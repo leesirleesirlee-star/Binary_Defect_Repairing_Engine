@@ -33,3 +33,4 @@ Status: M2 author self-review only; this is NOT a formal GitHub review or APPROV
 - Static AST node presence proves a function exists in the candidate tree, not test quality or coverage.
 - PR-only nodes not present in candidate main are reported not_run/not_on_main; no clean-main PASS is inferred.
 - #409/#419/#421/#422/#423 remain unmerged at the time of this checklist; clean-main rerun and M1 acceptance are future work.
+- Provenance check (2026-12-23b): verify capture manifest/SHA256SUMS binding and that provenance.state == verified_capture_manifest before treating observed rows as official; if untrusted_observed_input, do not present as official clean-main evidence. Frozen statuses remain unchanged; acceptance still requires M1 decision.

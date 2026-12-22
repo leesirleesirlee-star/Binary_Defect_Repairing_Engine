@@ -19,11 +19,16 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+try:
+    from scripts.p0_8_evidence_capture import validate_capture_bundle
+except ImportError:  # direct script execution
+    from p0_8_evidence_capture import validate_capture_bundle  # type: ignore[no-redef]
 from typing import Any
 
 REGISTER_SCHEMA = "p0-8-residual-register-v1"
 MAPPING_SCHEMA = "p0-8-clean-main-mapping-v1"
-OUTPUT_SCHEMA = "p0-8-clean-main-acceptance-v1"
+OUTPUT_SCHEMA = "p0-8-clean-main-acceptance-v2"
 DEFAULT_BASE_MAIN = "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
 STATUSES = ("PASS", "PARTIAL", "REPRODUCED", "NOT_RUN")
 EXPECTED_COUNTS = {"PASS": 18, "PARTIAL": 9, "REPRODUCED": 4, "NOT_RUN": 5}
@@ -579,8 +584,29 @@ def analyze(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                 "evidence_verification": evidence,
             }
         )
+    capture_supplied = bool(args.capture_manifest)
+    if capture_supplied:
+        manifest_path = Path(args.capture_manifest)
+        capture_root = Path(args.capture_root) if args.capture_root else manifest_path.parent
+        provenance = validate_capture_bundle(manifest_path, capture_root, args.candidate_head)
+    else:
+        provenance = {
+            "state": "untrusted_observed_input",
+            "ok": False,
+            "official_observed": False,
+            "errors": ["capture_manifest_missing"],
+        }
+    provenance = {
+        "state": provenance.get("state", "untrusted_observed_input"),
+        "official_observed": bool(provenance.get("official_observed")),
+        "capture_manifest_sha256": provenance.get("capture_manifest_sha256"),
+        "workflow": provenance.get("workflow"),
+        "required_jobs": provenance.get("required_jobs"),
+        "errors": list(provenance.get("errors") or []),
+    }
     report = {
         "schema_version": OUTPUT_SCHEMA,
+        "provenance": provenance,
         "candidate": {
             "head": worktree["head"],
             "clean_worktree": worktree["clean"],
@@ -591,6 +617,7 @@ def analyze(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         },
         "inputs": {
             "register_sha256": _sha256_file(register_path),
+            "capture_manifest_supplied": capture_supplied,
             "mapping_sha256": _sha256_file(mapping_path),
             "matrix_sha256": optional_hashes.get("matrix_sha256"),
             "records_sha256": optional_hashes.get("records_sha256"),
@@ -621,6 +648,8 @@ def analyze(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         if report["regressions"] or report["required_pass_incomplete"] or report["evidence_issues"]
         else 0
     )
+    if capture_supplied and not provenance["official_observed"]:
+        exit_code = 3
     return report, exit_code
 
 
@@ -640,6 +669,9 @@ def _render_markdown(report: dict[str, Any]) -> str:
         f"- evidence_issues: {report['evidence_issues']}",
         f"- report_sha256: {report.get('report_sha256')}",
         f"- acceptance_decision: {report['acceptance_decision']}",
+        f"- provenance_state: {report['provenance']['state']}",
+        f"- official_observed: {report['provenance']['official_observed']}",
+        f"- provenance_errors: {', '.join(report['provenance']['errors']) or 'none'}",
         "",
         "| Case | Category | Frozen | Observed | Delta | Register PR | Source PRs | Primary node(s) | Non-promotion / regression reason |",  # noqa: E501
         "|---|---|---|---|---|---|---|---|---|",
@@ -681,6 +713,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--main-ref")
     parser.add_argument("--matrix-file")
     parser.add_argument("--records-file")
+    parser.add_argument("--capture-manifest")
+    parser.add_argument("--capture-root")
     parser.add_argument("--json-out")
     parser.add_argument("--markdown-out")
     return parser
