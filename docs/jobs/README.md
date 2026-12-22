@@ -241,3 +241,11 @@ requires human approval and never authorizes execution or implies Verified.
   msvcrt lock fallback + fcntl-less import test, short-write write-all tests,
   closed old execution routes, ContractBindingV1 validation, argv/env bounds, ET_REL and
   bad ELF version, and no `verified` state.
+
+## R-W2 service authorization / durable claim boundary (design only, 2026-12-22)
+
+- Current execute-s1 CLI approval (#414) is not a service-layer security boundary; direct s1_service.execute_s1_job() calls can bypass CLI approval and concurrent requests can duplicate Apply. This remains open and is not fixed by the reference model in this PR.
+- Target design is in docs/jobs/RW2_DURABLE_CLAIM_APPLY_BOUNDARY.md: one public JobsService method, protected claim/execution credential, single-writer durable claim, durable apply intent, OUTCOME_UNKNOWN/QUARANTINED handling, and no exactly-once claim. M1 D1–D7 decision pack is in docs/jobs/RW2_M1_D1_D7_DECISION_PACK.md.
+- pipeline/jobs/rw2_claim_model.py is a NON-PRODUCTION pure reference model only; it is not imported by the CLI, s1_service, app or scripts. All simulation tests use mock/no-op executors and in-memory stores. No real Apply fault injection is performed.
+- policy TrustContext is never accepted from JSON/CLI; auto_frozen is not execution approval and not VERIFIED.
+- CLI vs service boundary: CLI/GUI/runner callers must eventually use the public Jobs service entry; direct engine/apply imports or caller-supplied approved booleans are forbidden. This is a target rule, not yet enforced in production code.
