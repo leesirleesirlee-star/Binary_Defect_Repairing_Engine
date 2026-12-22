@@ -93,11 +93,17 @@ tests/jobs/test_rw2_claim_model.py, test_rw2_boundary.py, test_rw2_serialization
 - Fencing token in intent and reclaim; paused worker resume after a new owner; CAS tamper and invalid record rejection; dual-lease/clock rollback; approval revoke/change races; binding hash change; store partial failures at claim/intent/applying/outcome/terminal/unknown/quarantine; unknown/raising executor quarantine.
 - Boundary: model imports only allowed stdlib modules; no production module references it; execute_s1_job/CLI unchanged; no real execution.
 
+
+### Multi-process storage conformance (2026-12-23b; test-only, non-production)
+
+- tests/jobs/rw2_multiprocess_support.py + test_rw2_multiprocess_conformance.py: test-only fcntl-locked JSON-file store; independent spawned processes create/CAS/submit the same Job; one winner, one executor invocation, stale version/token rejected; child exits before rename (exit 17) or after rename before response (exit 18); restart loads durable old/new record; corrupt record fail-closed; fsync order temp -> replace -> dir; transaction test double commit failure/rollback leaves old record.
+- No production DB/engine/Apply is used; fcntl tests skip where unavailable (e.g. Windows). Production DB adapter must implement equivalent conformance; see docs/jobs/RW2_STATE_INVARIANTS.md and RW2_M1_D1_D7_DECISION_PACK.md (2026-12-23b structured sections).
+
 ## 7. Files and boundaries
 
 - docs/jobs/RW2_DURABLE_CLAIM_APPLY_BOUNDARY.md (this file)
 - docs/jobs/RW2_M1_D1_D7_DECISION_PACK.md
 - pipeline/jobs/rw2_claim_model.py (reference only)
-- tests/jobs/test_rw2_claim_model.py, tests/jobs/test_rw2_boundary.py, tests/jobs/rw2_test_support.py, tests/jobs/test_rw2_serialization_restart.py, tests/jobs/test_rw2_storage_conformance.py, tests/jobs/test_rw2_schedule_fuzz.py
+- tests/jobs/test_rw2_claim_model.py, tests/jobs/test_rw2_boundary.py, tests/jobs/rw2_test_support.py, tests/jobs/test_rw2_serialization_restart.py, tests/jobs/test_rw2_storage_conformance.py, tests/jobs/test_rw2_schedule_fuzz.py, tests/jobs/rw2_multiprocess_support.py, tests/jobs/test_rw2_multiprocess_conformance.py, docs/jobs/RW2_STATE_INVARIANTS.md
 - docs/jobs/README.md updated to state service boundary is not yet enforced.
 - No changes to #414/#416/#420, #384–#399, execute_s1_job, CLI, s1_engine, schemas, or any verification/guest module. M1 D1–D7 and real Apply fault injection remain blocked.

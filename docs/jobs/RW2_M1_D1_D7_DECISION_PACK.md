@@ -44,3 +44,63 @@ The previous version of this pack used a different seven-dimension split. To avo
 - No production service authorization, durable claim, or Apply recovery is implemented.
 - No real Apply fault injection, no exactly-once guarantee, no P0-09 completion or release/VERIFIED claim.
 - #414 remains the CLI-layer approval PR; direct execute_s1_job still bypasses CLI and is unchanged by this design PR.
+
+## Structured decision mapping (2026-12-23b; options A/B/C, impact, minimal implementation, tests, rollback, default fail-closed)
+
+### D1 — Authoritative approval source / verification interface
+- Options: **A** trusted authorization provider/TrustContext bound to job/request/binary/contract/case/strategy/approval version/revocation epoch; **B** caller-supplied JSON/CLI approval; **C** caller approval boolean.
+- Security impact: B/C allow caller-controlled or stale approval to authorize Apply and cannot protect direct service calls; A requires P0-10 Trust Root/PolicyApproval key custody and revocation state.
+- Minimal implementation: service-owned TrustContext boundary + signed/authoritative decision; no caller-supplied approved=true or JSON TrustContext.
+- Tests: authorization_binding_mismatch, cross-job/policy/environment replay, approval revoke/version/epoch mismatch, missing/unknown/revoked key -> fail closed.
+- Rollback/failure: invalid/unavailable authorization provider fails closed (no claim); approval change/revocation invalidates old claims.
+- If undecided: fail closed; CLI-only approval never treated as service-layer authorization (#414/R-W2-02 open).
+
+### D2 — Claim uniqueness / single-writer boundary
+- Options: **A** durable DB UNIQUE(job_id) + transactional CAS; **B** filesystem lock; **C** in-process lock only.
+- Security impact: C cannot protect cross-process/service duplicates; B has host/FS failure and portability limits; A is recommended contract.
+- Minimal implementation: unique job constraint + atomic CAS version/fencing, duplicate request returns current outcome/conflict.
+- Tests: concurrent N=2..32, two independent processes, stale version, crash/restart, failure injection, transaction rollback, corruption fail-closed.
+- Rollback/failure: CAS/commit failure leaves old record; no partial claim; retry observes current record; no second executor call.
+- If undecided: fail closed; no auto-retry/duplicate claim; storage conformance suite applies (tests/jobs/test_rw2_storage_conformance.py, test_rw2_multiprocess_conformance.py).
+
+### D3 — Apply intent durability and fencing token
+- Options: **A** persist APPLY_INTENT_DURABLE + monotonic fencing token before executor; **B** linearize only at executor invocation; **C** no durable intent.
+- Security impact: B/C make crash-after-Apply indistinguishable from no Apply and prevent safe recovery; A is linearization point.
+- Minimal implementation: atomic claim/intent record with intent_sha256, operation/idempotency key, binding, approval binding, fencing token; every write checks token/version.
+- Tests: intent write failure never executes; crash before/after intent; paused worker resume; stale token rejected; restart rebuilds from durable files.
+- Rollback/failure: failed intent write -> no executor; post-intent failure -> OUTCOME_UNKNOWN/QUARANTINED, never auto-retry.
+- If undecided: fail closed; no executor before durable intent; no exactly-once claim.
+
+### D4 — Executor idempotency strategy
+- Options: **A** executor supports idempotency key lookup/dedup with proof; **B** executor non-idempotent, at-most-once attempt; **C** auto retry.
+- Security impact: C can duplicate side effects; A requires engine operation-id/dedup proof; B is safe default but leaves ambiguous outcomes.
+- Minimal implementation: persist operation_id/idempotency_key in intent; default at-most-once dispatch + OUTCOME_UNKNOWN/QUARANTINED.
+- Tests: unknown/raising executor, duplicate requests, crash windows, no auto retry, manual reconcile only.
+- Rollback/failure: ambiguous outcome -> quarantine; no automatic compensation/replay without M1 decision.
+- If undecided: B + quarantine.
+
+### D5 — Approval revoke/change race and revalidation point
+- Options: **A** validate at claim only; **B** validate at claim + immediately before durable intent; **C** additional pre-apply checkpoint.
+- Security impact: A leaves revocation window before intent; C narrows window but needs extra durable protocol; B recommended.
+- Minimal implementation: revalidate before durable intent; bind approval version/revocation epoch and lineage digests; revocation before intent blocks Apply.
+- Tests: revoke at pre-intent, claim-only vs pre-intent policy switch, binding change invalidates claim, revocation after linearization does not auto-rollback.
+- Rollback/failure: revocation before intent -> no Apply; after intent -> quarantine/manual policy, no auto-rollback.
+- If undecided: fail closed at claim and pre-intent.
+
+### D6 — Crash recovery semantics
+- Options: **A** release only expired CLAIMED without intent; quarantine post-intent; **B** auto-retry APPLYING; **C** infer success from temp files.
+- Security impact: B/C can duplicate Apply or claim success without evidence; A is conservative.
+- Minimal implementation: lease expiry releases only no-intent CLAIMED; APPLYING/OUTCOME_UNKNOWN/QUARANTINED never auto-replayed; clock rollback never enables duplicate claim; restart reads durable records.
+- Tests: all 16 CRASH_POINTS, restart/process crash, lease expiry, clock rollback, store failures, fsync/rename order.
+- Rollback/failure: no automatic replay; corrupted/incomplete records fail closed; manual reconciliation for in-doubt.
+- If undecided: A/quarantine.
+
+### D7 — Manual recovery, audit and unlock conditions
+- Options: **A** explicit authorized manual_reconcile with actor/resolution/evidence to TERMINAL; **B** automatic compensation; **C** manual edit of state files.
+- Security impact: B can hide ambiguity/duplicate side effects; C bypasses audit and immutability; A keeps evidence.
+- Minimal implementation: manual_reconcile only from OUTCOME_UNKNOWN/QUARANTINED; record actor, resolution, evidence digest, audit timestamp; role/approver defined by M1.
+- Tests: rejected reconcile for non-quarantine, missing actor/evidence, unauthorized actor, audit fields preserved, no state-file editing.
+- Rollback/failure: failed reconcile leaves quarantined; no automatic unlock; unresolved quarantine blocks Job finalization.
+- If undecided: A only; quarantine remains blocking; no automatic unlock.
+
+**Still WAIT_M1_DECISION:** none of these options is selected or implemented as production policy. The reference model is non-production; #414 remains CLI-only and R-W2-01/R-W2-02 remain open.
