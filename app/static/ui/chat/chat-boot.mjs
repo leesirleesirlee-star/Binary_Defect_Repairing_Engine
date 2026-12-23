@@ -24,18 +24,26 @@ function loadLegacyStyles() {
 }
 
 function isLegacyRequest() {
-  return params.get('mode') === 'legacy' || params.get('preview') === '1';
+  // Fail closed: only the explicit legacy compatibility route selects the
+  // legacy UI. preview=1 is not an implicit legacy selector; any synthetic
+  // preview route needs a separate, explicitly reviewed contract.
+  return params.get('mode') === 'legacy';
 }
 
 async function resolveLegacyJob() {
   const jobId = params.get('job');
   if (!jobId || isLegacyRequest() || params.get('mode') === 'general') return false;
   try {
-    await fetch('/api/session', {credentials: 'same-origin', cache: 'no-store'});
+    const session = await fetch('/api/session', {credentials: 'same-origin', cache: 'no-store'});
+    if (!session.ok) return false;
     const response = await fetch('/api/workspaces/jobs/' + encodeURIComponent(jobId), {
       credentials: 'same-origin', cache: 'no-store',
     });
-    return !response.ok;
+    // Fail closed: only an explicit legacy-route conflict may switch to legacy.
+    if (response.status !== 409) return false;
+    let payload = null;
+    try { payload = await response.json(); } catch { return false; }
+    return Boolean(payload && payload.detail && payload.detail.code === 'legacy_demo_route_separate');
   } catch {
     return false;
   }
