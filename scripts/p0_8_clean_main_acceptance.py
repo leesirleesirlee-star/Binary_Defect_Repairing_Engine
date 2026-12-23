@@ -28,7 +28,7 @@ from typing import Any
 
 REGISTER_SCHEMA = "p0-8-residual-register-v1"
 MAPPING_SCHEMA = "p0-8-clean-main-mapping-v1"
-OUTPUT_SCHEMA = "p0-8-clean-main-acceptance-v2"
+OUTPUT_SCHEMA = "p0-8-clean-main-acceptance-v3"
 DEFAULT_BASE_MAIN = "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
 STATUSES = ("PASS", "PARTIAL", "REPRODUCED", "NOT_RUN")
 EXPECTED_COUNTS = {"PASS": 18, "PARTIAL": 9, "REPRODUCED": 4, "NOT_RUN": 5}
@@ -599,6 +599,11 @@ def analyze(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     provenance = {
         "state": provenance.get("state", "untrusted_observed_input"),
         "official_observed": bool(provenance.get("official_observed")),
+        "attestation": provenance.get("attestation", "not_available_pending_P0-10"),
+        "capture_method": provenance.get("capture_method"),
+        "api_base": provenance.get("api_base"),
+        "repository_id": provenance.get("repository_id"),
+        "workflow_id": provenance.get("workflow_id"),
         "capture_manifest_sha256": provenance.get("capture_manifest_sha256"),
         "workflow": provenance.get("workflow"),
         "required_jobs": provenance.get("required_jobs"),
@@ -671,6 +676,8 @@ def _render_markdown(report: dict[str, Any]) -> str:
         f"- acceptance_decision: {report['acceptance_decision']}",
         f"- provenance_state: {report['provenance']['state']}",
         f"- official_observed: {report['provenance']['official_observed']}",
+        f"- provenance_attestation: {report['provenance']['attestation']}",
+        f"- capture_method: {report['provenance']['capture_method']}",
         f"- provenance_errors: {', '.join(report['provenance']['errors']) or 'none'}",
         "",
         "| Case | Category | Frozen | Observed | Delta | Register PR | Source PRs | Primary node(s) | Non-promotion / regression reason |",  # noqa: E501

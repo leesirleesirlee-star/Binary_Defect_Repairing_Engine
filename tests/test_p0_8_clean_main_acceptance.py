@@ -44,7 +44,7 @@ def _make_repo(tmp_path: Path, *, include_tests: bool = True) -> tuple[Path, str
     if include_tests:
         target = repo / "tests" / "sample"
         target.mkdir(parents=True)
-        shutil.copy2(FIXTURES / "test_p0_8_fixture.py", target / "test_p0_8_fixture.py")
+        shutil.copy2(FIXTURES / "p0_8_fixture_source.py", target / "test_p0_8_fixture.py")
         _git(repo, "add", "tests")
     else:
         (repo / "candidate.txt").write_text("candidate\n", encoding="utf-8")
