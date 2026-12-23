@@ -1,0 +1,5481 @@
+{
+  "accepted": false,
+  "approval_pool": [
+    "leesirleesirlee-star",
+    "chenfanaichifan",
+    "hxw64",
+    "lyz200807"
+  ],
+  "default_branch": "main",
+  "generated_at": "2026-12-23T18:54:56Z",
+  "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+  "missing_prs": [],
+  "open_pr_count": 70,
+  "pr_count": 70,
+  "prs": [
+    {
+      "accepted": false,
+      "additions": 646,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "644a820cd34e093e2074fb9f2f0200c44137feb1",
+        "modules": "failure",
+        "run_id": 51085465470,
+        "run_ids": {
+          "modules": 51085465470,
+          "test": 51085465470
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085465470"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "644a820cd34e093e2074fb9f2f0200c44137feb1",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 5,
+      "files": [
+        "docs/analysis/README.md",
+        "docs/analysis/binary-facts.md",
+        "pipeline/analyze/elf_facts.py",
+        "tests/analysis/README.md",
+        "tests/analysis/test_elf_facts.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "0303f50e0f826bf93247012d9bba7eae505d8a7f",
+          "eligibility_reason": "not_approved_state",
+          "id": 6392977659,
+          "matches_head": false,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "DISMISSED",
+          "submitted_at": "2026-12-17T14:13:26Z"
+        }
+      ],
+      "head_ref": "p1/binary-facts",
+      "head_sha": "644a820cd34e093e2074fb9f2f0200c44137feb1",
+      "labels": [
+        "module:analysis",
+        "priority:P1",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:analysis",
+      "module_labels": [
+        "module:analysis"
+      ],
+      "number": 311,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(analysis): extract deterministic ELF64 facts for ET_EXEC/PIE/stripped analysis (#310)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 513,
+      "approval_eligible": false,
+      "base_ref": "p1/binary-facts",
+      "base_sha": "644a820cd34e093e2074fb9f2f0200c44137feb1",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "eb980f5527a5c1cb1c6b12a182e14963f0d01d70",
+        "modules": "success",
+        "run_id": 51085463571,
+        "run_ids": {
+          "modules": 51085463571,
+          "test": 51085463571
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085463571"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "eb980f5527a5c1cb1c6b12a182e14963f0d01d70",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 4,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 4,
+      "files": [
+        "docs/analysis/binary-facts.md",
+        "pipeline/analyze/elf_symbols.py",
+        "tests/analysis/README.md",
+        "tests/analysis/test_elf_symbols.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "e6872b37f76859ee3680e9d8603f79828f3b00d1",
+          "eligibility_reason": "old_head",
+          "id": 6392977959,
+          "matches_head": false,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-17T14:13:27Z"
+        }
+      ],
+      "head_ref": "p1/elf-symbols",
+      "head_sha": "eb980f5527a5c1cb1c6b12a182e14963f0d01d70",
+      "labels": [
+        "module:analysis",
+        "priority:P1",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:analysis",
+      "module_labels": [
+        "module:analysis"
+      ],
+      "number": 312,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "p1/binary-facts",
+      "stack_parent_head_sha": "644a820cd34e093e2074fb9f2f0200c44137feb1",
+      "stack_parent_pr": 311,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(analysis): extract deterministic ELF64 symbol facts for P1-2 (#310)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 474,
+      "approval_eligible": false,
+      "base_ref": "p1/site-facts",
+      "base_sha": "337f13583bc1770c79ee2156ba623080e25e5f93",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "2ad5130466408c4e5254607446f02f46f5aeea8b",
+        "modules": "success",
+        "run_id": 51085468833,
+        "run_ids": {
+          "modules": 51085468833,
+          "test": 51085468833
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085468833"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "2ad5130466408c4e5254607446f02f46f5aeea8b",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 4,
+      "files": [
+        "docs/analysis/binary-facts.md",
+        "pipeline/analyze/elf_relocations.py",
+        "tests/analysis/README.md",
+        "tests/analysis/test_elf_relocations.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "b62932195dc791ad0b9e8e673e9b72f0172409cb",
+          "eligibility_reason": "old_head",
+          "id": 6392978283,
+          "matches_head": false,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-17T14:13:28Z"
+        }
+      ],
+      "head_ref": "p1/elf-relocations",
+      "head_sha": "2ad5130466408c4e5254607446f02f46f5aeea8b",
+      "labels": [
+        "module:analysis",
+        "priority:P1",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:analysis",
+      "module_labels": [
+        "module:analysis"
+      ],
+      "number": 313,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "p1/site-facts",
+      "stack_parent_head_sha": "337f13583bc1770c79ee2156ba623080e25e5f93",
+      "stack_parent_pr": 317,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(analysis): extract deterministic ELF64 relocation facts for P1-2 (#310)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 193,
+      "approval_eligible": false,
+      "base_ref": "p1/elf-symbols",
+      "base_sha": "eb980f5527a5c1cb1c6b12a182e14963f0d01d70",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "9c566e100993bc54dcc9a44522b119d504b32853",
+        "modules": "success",
+        "run_id": 51085475099,
+        "run_ids": {
+          "modules": 51085475099,
+          "test": 51085475099
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085475099"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "9c566e100993bc54dcc9a44522b119d504b32853",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 4,
+      "files": [
+        "docs/analysis/binary-facts.md",
+        "pipeline/analyze/binary_facts.py",
+        "tests/analysis/README.md",
+        "tests/analysis/test_binary_facts.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "f18d46bd8fe80e148af694b33b16ba22b8834d1c",
+          "eligibility_reason": "old_head",
+          "id": 6392764229,
+          "matches_head": false,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-17T14:01:03Z"
+        }
+      ],
+      "head_ref": "p1/unified-binary-facts",
+      "head_sha": "9c566e100993bc54dcc9a44522b119d504b32853",
+      "labels": [
+        "module:analysis",
+        "priority:P1",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:analysis",
+      "module_labels": [
+        "module:analysis"
+      ],
+      "number": 314,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "p1/elf-symbols",
+      "stack_parent_head_sha": "eb980f5527a5c1cb1c6b12a182e14963f0d01d70",
+      "stack_parent_pr": 312,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(analysis): aggregate unified ELF64 binary fact set for P1-2 (#310)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 229,
+      "approval_eligible": false,
+      "base_ref": "p1/unified-binary-facts",
+      "base_sha": "9c566e100993bc54dcc9a44522b119d504b32853",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "387dbe5a80f62e18fc58fdbd4569696d05de94e2",
+        "modules": "success",
+        "run_id": 51085480745,
+        "run_ids": {
+          "modules": 51085480745,
+          "test": 51085480745
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085480745"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "387dbe5a80f62e18fc58fdbd4569696d05de94e2",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 19,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 6,
+      "files": [
+        "docs/analysis/binary-facts.md",
+        "pipeline/analyze/abi_facts.py",
+        "pipeline/analyze/binary_facts.py",
+        "tests/analysis/README.md",
+        "tests/analysis/test_abi_facts.py",
+        "tests/analysis/test_binary_facts.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "61ba889702d8dbd8c391462ab44dd0139a2f9b09",
+          "eligibility_reason": "old_head",
+          "id": 6392764514,
+          "matches_head": false,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-17T14:01:04Z"
+        }
+      ],
+      "head_ref": "p1/abi-facts",
+      "head_sha": "387dbe5a80f62e18fc58fdbd4569696d05de94e2",
+      "labels": [
+        "module:analysis",
+        "priority:P1",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:analysis",
+      "module_labels": [
+        "module:analysis"
+      ],
+      "number": 315,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "p1/unified-binary-facts",
+      "stack_parent_head_sha": "9c566e100993bc54dcc9a44522b119d504b32853",
+      "stack_parent_pr": 314,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(analysis): infer x86-64 ABI facts and attach to unified facts for P1-2 (#310)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 349,
+      "approval_eligible": false,
+      "base_ref": "p1/abi-facts",
+      "base_sha": "387dbe5a80f62e18fc58fdbd4569696d05de94e2",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "47e80bb21a009d6303f4dd8342640230e603fac5",
+        "modules": "success",
+        "run_id": 51085487629,
+        "run_ids": {
+          "modules": 51085487629,
+          "test": 51085487629
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085487629"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "47e80bb21a009d6303f4dd8342640230e603fac5",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 4,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 4,
+      "files": [
+        "docs/analysis/binary-facts.md",
+        "pipeline/analyze/function_boundaries.py",
+        "tests/analysis/README.md",
+        "tests/analysis/test_function_boundaries.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "07887b8cfed1cad8b641811e79878425835bae7b",
+          "eligibility_reason": "old_head",
+          "id": 6392764793,
+          "matches_head": false,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-17T14:01:05Z"
+        }
+      ],
+      "head_ref": "p1/function-boundaries",
+      "head_sha": "47e80bb21a009d6303f4dd8342640230e603fac5",
+      "labels": [
+        "module:analysis",
+        "priority:P1",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:analysis",
+      "module_labels": [
+        "module:analysis"
+      ],
+      "number": 316,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "p1/abi-facts",
+      "stack_parent_head_sha": "387dbe5a80f62e18fc58fdbd4569696d05de94e2",
+      "stack_parent_pr": 315,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(analysis): add symbol-derived function boundary facts for P1-2 (#310)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 463,
+      "approval_eligible": false,
+      "base_ref": "p1/function-boundaries",
+      "base_sha": "47e80bb21a009d6303f4dd8342640230e603fac5",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "337f13583bc1770c79ee2156ba623080e25e5f93",
+        "modules": "success",
+        "run_id": 51085494141,
+        "run_ids": {
+          "modules": 51085494141,
+          "test": 51085494141
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085494141"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "337f13583bc1770c79ee2156ba623080e25e5f93",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 4,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 4,
+      "files": [
+        "docs/analysis/binary-facts.md",
+        "pipeline/analyze/site_facts.py",
+        "tests/analysis/README.md",
+        "tests/analysis/test_site_facts.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "fd486814d374e459daac0ddfa1d956d3b5611e27",
+          "eligibility_reason": "old_head",
+          "id": 6392765101,
+          "matches_head": false,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-17T14:01:06Z"
+        }
+      ],
+      "head_ref": "p1/site-facts",
+      "head_sha": "337f13583bc1770c79ee2156ba623080e25e5f93",
+      "labels": [
+        "module:analysis",
+        "priority:P1",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:analysis",
+      "module_labels": [
+        "module:analysis"
+      ],
+      "number": 317,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "p1/function-boundaries",
+      "stack_parent_head_sha": "47e80bb21a009d6303f4dd8342640230e603fac5",
+      "stack_parent_pr": 316,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(analysis): extract x86-64 call/branch/load/store instruction site facts for P1-2 (#310)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 962,
+      "approval_eligible": false,
+      "base_ref": "p1/elf-relocations",
+      "base_sha": "2ad5130466408c4e5254607446f02f46f5aeea8b",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "45a2055fc52ce3f7c72659edef49bfc32b063f41",
+        "modules": "success",
+        "run_id": 51085500960,
+        "run_ids": {
+          "modules": 51085500960,
+          "test": 51085500960
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085500960"
+      },
+      "commits": {
+        "count": 7,
+        "head_commit_sha": "45a2055fc52ce3f7c72659edef49bfc32b063f41",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 37,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 8,
+      "files": [
+        "docs/analysis/binary-facts.md",
+        "pipeline/analyze/binary_facts.py",
+        "pipeline/analyze/cfg_facts.py",
+        "pipeline/analyze/disasm_boundaries.py",
+        "tests/analysis/README.md",
+        "tests/analysis/test_binary_facts.py",
+        "tests/analysis/test_cfg_facts.py",
+        "tests/analysis/test_disasm_boundaries.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "a3ae7cfe9143a6ee2fe5b50b434f9aea037e842d",
+          "eligibility_reason": "old_head",
+          "id": 6392765428,
+          "matches_head": false,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-17T14:01:08Z"
+        }
+      ],
+      "head_ref": "p1/unified-facts-all",
+      "head_sha": "45a2055fc52ce3f7c72659edef49bfc32b063f41",
+      "labels": [
+        "module:analysis",
+        "priority:P1",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:analysis",
+      "module_labels": [
+        "module:analysis"
+      ],
+      "number": 318,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "p1/elf-relocations",
+      "stack_parent_head_sha": "2ad5130466408c4e5254607446f02f46f5aeea8b",
+      "stack_parent_pr": 313,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(analysis): aggregate relocations, boundaries and site facts into BinaryFactSetV1 (#310)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 794,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "f3e441aa0ece7e90518e9ca64fba934d49587aa4",
+        "modules": "failure",
+        "run_id": 51085505050,
+        "run_ids": {
+          "modules": 51085505050,
+          "test": 51085505050
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085505050"
+      },
+      "commits": {
+        "count": 5,
+        "head_commit_sha": "f3e441aa0ece7e90518e9ca64fba934d49587aa4",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 7,
+      "files": [
+        "docs/repair/REWRITER_BACKEND_POC.md",
+        "pipeline/repair/README.md",
+        "pipeline/repair/rewriter_backend_poc.py",
+        "pipeline/repair/rewriter_batch_poc.py",
+        "tests/repair/README.md",
+        "tests/repair/test_rewriter_backend_poc.py",
+        "tests/repair/test_rewriter_batch_poc.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "b2677b5e83692ba5c6ca989d8f49be627baac6a7",
+          "eligibility_reason": "not_approved_state",
+          "id": 6392765741,
+          "matches_head": false,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "DISMISSED",
+          "submitted_at": "2026-12-17T14:01:09Z"
+        }
+      ],
+      "head_ref": "p1/rewriter-backend-poc",
+      "head_sha": "f3e441aa0ece7e90518e9ca64fba934d49587aa4",
+      "labels": [
+        "module:repair",
+        "priority:P1",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:repair",
+      "module_labels": [
+        "module:repair"
+      ],
+      "number": 320,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(repair): add E9 trampoline binary rewriter backend PoC (#319)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 1479,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "e4616a1a4204689e8be42d2328c720bf11000538",
+        "modules": "failure",
+        "run_id": 51085509382,
+        "run_ids": {
+          "modules": 51085509382,
+          "test": 51085509382
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085509382"
+      },
+      "commits": {
+        "count": 4,
+        "head_commit_sha": "e4616a1a4204689e8be42d2328c720bf11000538",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 9,
+      "files": [
+        "docs/repair/SCRIBE_BACKEND_POC.md",
+        "pipeline/repair/README.md",
+        "pipeline/repair/scribe_backend_poc.py",
+        "pipeline/repair/scribe_retrofit.py",
+        "pipeline/repair/scribe_validity_argument.py",
+        "tests/repair/README.md",
+        "tests/repair/test_scribe_backend_poc.py",
+        "tests/repair/test_scribe_retrofit.py",
+        "tests/repair/test_scribe_validity_argument.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "352b56c1eba3a88672955c26aee6f9acbf230d93",
+          "eligibility_reason": "not_approved_state",
+          "id": 6392978609,
+          "matches_head": false,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "DISMISSED",
+          "submitted_at": "2026-12-17T14:13:29Z"
+        }
+      ],
+      "head_ref": "p1/scribe-backend-poc",
+      "head_sha": "e4616a1a4204689e8be42d2328c720bf11000538",
+      "labels": [
+        "module:repair",
+        "priority:P1",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:repair",
+      "module_labels": [
+        "module:repair"
+      ],
+      "number": 322,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(repair): add Scribe-style backend rewrite footprint PoC (#321)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 634,
+      "approval_eligible": true,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "15090cc7099553a8a539b7b5d600618d1cd610d7",
+        "modules": "failure",
+        "run_id": 51085514618,
+        "run_ids": {
+          "modules": 51085514618,
+          "test": 51085514618
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085514618"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "15090cc7099553a8a539b7b5d600618d1cd610d7",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [
+        "hxw64"
+      ],
+      "file_count": 3,
+      "files": [
+        "benchmark/b-line/tools/benchmark_preregistration.py",
+        "docs/plan/40-ws6-benchmark-preregistration.md",
+        "tests/benchmark/test_benchmark_preregistration.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": true,
+          "commit_id": "15090cc7099553a8a539b7b5d600618d1cd610d7",
+          "eligibility_reason": "eligible",
+          "id": 6392978897,
+          "matches_head": true,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-17T14:13:31Z"
+        }
+      ],
+      "head_ref": "p1/ws6-preregistration",
+      "head_sha": "15090cc7099553a8a539b7b5d600618d1cd610d7",
+      "labels": [
+        "module:infra",
+        "priority:P1",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 327,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(infra): add WS6 benchmark pre-registration validator (#326)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 1564,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "c602e90cf562d53ec4eb32c8e425bbce26d343b0",
+        "modules": "failure",
+        "run_id": 51085516634,
+        "run_ids": {
+          "modules": 51085516634,
+          "test": 51085516634
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085516634"
+      },
+      "commits": {
+        "count": 4,
+        "head_commit_sha": "c602e90cf562d53ec4eb32c8e425bbce26d343b0",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 8,
+      "files": [
+        "pipeline/evolve/MEMORY_EXPERIMENT.md",
+        "pipeline/evolve/README.md",
+        "pipeline/evolve/memory_experiment.py",
+        "pipeline/evolve/memory_snapshot.py",
+        "pipeline/evolve/negative_transfer.py",
+        "tests/evolve/test_memory_experiment.py",
+        "tests/evolve/test_memory_snapshot.py",
+        "tests/evolve/test_negative_transfer.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "672c19ed63b6dce39b6bed8776e951418e2dfa77",
+          "eligibility_reason": "not_approved_state",
+          "id": 6392979215,
+          "matches_head": false,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "DISMISSED",
+          "submitted_at": "2026-12-17T14:13:32Z"
+        }
+      ],
+      "head_ref": "p1/s3-memory-snapshot",
+      "head_sha": "c602e90cf562d53ec4eb32c8e425bbce26d343b0",
+      "labels": [
+        "module:evolve",
+        "priority:P1",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:evolve",
+      "module_labels": [
+        "module:evolve"
+      ],
+      "number": 328,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(evolve): add hash-bound S3 memory snapshot validation (#325)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 654,
+      "approval_eligible": true,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "81d8515b1467176989f0f3f7d579a530ca64ca99",
+        "modules": "failure",
+        "run_id": 51085523748,
+        "run_ids": {
+          "modules": 51085523748,
+          "test": 51085523748
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085523748"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "81d8515b1467176989f0f3f7d579a530ca64ca99",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [
+        "hxw64"
+      ],
+      "file_count": 3,
+      "files": [
+        "docs/analysis/SITE_CANDIDATE_UNIVERSE.md",
+        "pipeline/analyze/site_candidates.py",
+        "tests/analysis/test_site_candidates.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": true,
+          "commit_id": "81d8515b1467176989f0f3f7d579a530ca64ca99",
+          "eligibility_reason": "eligible",
+          "id": 6392979562,
+          "matches_head": true,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-17T14:13:33Z"
+        }
+      ],
+      "head_ref": "p1/site-candidate-universe",
+      "head_sha": "81d8515b1467176989f0f3f7d579a530ca64ca99",
+      "labels": [
+        "module:analysis",
+        "priority:P1",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:analysis",
+      "module_labels": [
+        "module:analysis"
+      ],
+      "number": 329,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(analysis): extend S2 site candidate universe to call/branch/format sites (#324)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 1645,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "9ea0f4fc13c66a8a9f1fe4ae2f193877b4468606",
+        "modules": "failure",
+        "run_id": 51085538786,
+        "run_ids": {
+          "modules": 51085538786,
+          "test": 51085538786
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085538786"
+      },
+      "commits": {
+        "count": 4,
+        "head_commit_sha": "9ea0f4fc13c66a8a9f1fe4ae2f193877b4468606",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 7,
+      "files": [
+        "docs/analysis/ROOT_CAUSE_HYPOTHESES.md",
+        "pipeline/analyze/root_cause.py",
+        "pipeline/analyze/root_cause_confirmation.py",
+        "pipeline/analyze/root_cause_pack.py",
+        "tests/analysis/test_root_cause.py",
+        "tests/analysis/test_root_cause_confirmation.py",
+        "tests/analysis/test_root_cause_pack.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "40cb3ca46edff3c1aa36adb647de2157fba215fb",
+          "eligibility_reason": "not_approved_state",
+          "id": 6392979966,
+          "matches_head": false,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "DISMISSED",
+          "submitted_at": "2026-12-17T14:13:34Z"
+        }
+      ],
+      "head_ref": "p1/root-cause-hypotheses",
+      "head_sha": "9ea0f4fc13c66a8a9f1fe4ae2f193877b4468606",
+      "labels": [
+        "module:analysis",
+        "priority:P1",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:analysis",
+      "module_labels": [
+        "module:analysis"
+      ],
+      "number": 330,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(analysis): add evidence-bound root-cause hypothesis review (#323)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 1242,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "985d9116af513a56210a03f009e5c2aba4edb40d",
+        "modules": "failure",
+        "run_id": 51085535097,
+        "run_ids": {
+          "modules": 51085535097,
+          "test": 51085535097
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085535097"
+      },
+      "commits": {
+        "count": 3,
+        "head_commit_sha": "985d9116af513a56210a03f009e5c2aba4edb40d",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 5,
+      "files": [
+        "pipeline/evolve/OFFLINE_EVOLUTION.md",
+        "pipeline/evolve/offline_evolution.py",
+        "pipeline/evolve/preservation_replay.py",
+        "tests/evolve/test_offline_evolution.py",
+        "tests/evolve/test_preservation_replay.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "454b5a32b519afcfe3477f5def295fa6cba066b1",
+          "eligibility_reason": "not_approved_state",
+          "id": 6392980363,
+          "matches_head": false,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "DISMISSED",
+          "submitted_at": "2026-12-17T14:13:35Z"
+        }
+      ],
+      "head_ref": "p2/offline-evolution",
+      "head_sha": "985d9116af513a56210a03f009e5c2aba4edb40d",
+      "labels": [
+        "module:evolve",
+        "priority:P2",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:evolve",
+      "module_labels": [
+        "module:evolve"
+      ],
+      "number": 336,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(evolve): add offline evolution candidate and human promotion records (#331)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 283,
+      "approval_eligible": true,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "8cac7eb7fbfbfa16c03cc605bbfb8868064c107e",
+        "modules": "failure",
+        "run_id": 51085540675,
+        "run_ids": {
+          "modules": 51085540675,
+          "test": 51085540675
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085540675"
+      },
+      "commits": {
+        "count": 3,
+        "head_commit_sha": "8cac7eb7fbfbfa16c03cc605bbfb8868064c107e",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [
+        "hxw64"
+      ],
+      "file_count": 4,
+      "files": [
+        ".github/workflows/ci.yml",
+        "docs/README.md",
+        "scripts/check_docs_links.py",
+        "tests/scripts/test_docs_links.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": true,
+          "commit_id": "8cac7eb7fbfbfa16c03cc605bbfb8868064c107e",
+          "eligibility_reason": "eligible",
+          "id": 6392980776,
+          "matches_head": true,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-17T14:13:37Z"
+        }
+      ],
+      "head_ref": "p2/docs-link-hygiene",
+      "head_sha": "8cac7eb7fbfbfa16c03cc605bbfb8868064c107e",
+      "labels": [
+        "module:infra",
+        "priority:P2",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 337,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "chore(infra): add docs link/index hygiene checker and refresh plan index (#335)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 1329,
+      "approval_eligible": true,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "515774b18bdf767d8d1294f77dbc1fc7f474a97e",
+        "modules": "failure",
+        "run_id": 51085547232,
+        "run_ids": {
+          "modules": 51085547232,
+          "test": 51085547232
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085547232"
+      },
+      "commits": {
+        "count": 3,
+        "head_commit_sha": "515774b18bdf767d8d1294f77dbc1fc7f474a97e",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [
+        "hxw64"
+      ],
+      "file_count": 5,
+      "files": [
+        "pipeline/evolve/TRAINING_EXPERIMENT.md",
+        "pipeline/evolve/training_experiment.py",
+        "pipeline/evolve/training_run_record.py",
+        "tests/evolve/test_training_experiment.py",
+        "tests/evolve/test_training_run_record.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": true,
+          "commit_id": "515774b18bdf767d8d1294f77dbc1fc7f474a97e",
+          "eligibility_reason": "eligible",
+          "id": 6392981079,
+          "matches_head": true,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-17T14:13:38Z"
+        }
+      ],
+      "head_ref": "p2/training-experiment",
+      "head_sha": "515774b18bdf767d8d1294f77dbc1fc7f474a97e",
+      "labels": [
+        "module:evolve",
+        "priority:P2",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:evolve",
+      "module_labels": [
+        "module:evolve"
+      ],
+      "number": 338,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(evolve): add training pre-registration and data-isolation validator (#333)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 1171,
+      "approval_eligible": true,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "406343eece4c7517da99289dc58726b641227066",
+        "modules": "failure",
+        "run_id": 51085551980,
+        "run_ids": {
+          "modules": 51085551980,
+          "test": 51085551980
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085551980"
+      },
+      "commits": {
+        "count": 3,
+        "head_commit_sha": "406343eece4c7517da99289dc58726b641227066",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [
+        "hxw64"
+      ],
+      "file_count": 6,
+      "files": [
+        "docs/README.md",
+        "docs/plan/41-ws7-partner-pilot.md",
+        "scripts/check_pilot_acceptance.py",
+        "scripts/check_pilot_package.py",
+        "tests/scripts/test_pilot_acceptance.py",
+        "tests/scripts/test_pilot_package.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": true,
+          "commit_id": "406343eece4c7517da99289dc58726b641227066",
+          "eligibility_reason": "eligible",
+          "id": 6392981378,
+          "matches_head": true,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-17T14:13:39Z"
+        }
+      ],
+      "head_ref": "p2/ws7-pilot-package",
+      "head_sha": "406343eece4c7517da99289dc58726b641227066",
+      "labels": [
+        "module:infra",
+        "priority:P2",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 339,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(infra): add WS7 partner-pilot package manifest validator (#334)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 1291,
+      "approval_eligible": true,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "c4b0ec1bce3b6d6d01bfe132e8a63195c5ab42af",
+        "modules": "failure",
+        "run_id": 51085557566,
+        "run_ids": {
+          "modules": 51085557566,
+          "test": 51085557566
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085557566"
+      },
+      "commits": {
+        "count": 3,
+        "head_commit_sha": "c4b0ec1bce3b6d6d01bfe132e8a63195c5ab42af",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [
+        "hxw64"
+      ],
+      "file_count": 6,
+      "files": [
+        "pipeline/evolve/POPULATION_ARCHIVE.md",
+        "pipeline/evolve/POPULATION_SELECTION.md",
+        "pipeline/evolve/population_archive.py",
+        "pipeline/evolve/population_selection.py",
+        "tests/evolve/test_population_archive.py",
+        "tests/evolve/test_population_selection.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": true,
+          "commit_id": "c4b0ec1bce3b6d6d01bfe132e8a63195c5ab42af",
+          "eligibility_reason": "eligible",
+          "id": 6392981727,
+          "matches_head": true,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-17T14:13:40Z"
+        }
+      ],
+      "head_ref": "p2/population-archive",
+      "head_sha": "c4b0ec1bce3b6d6d01bfe132e8a63195c5ab42af",
+      "labels": [
+        "module:evolve",
+        "priority:P2",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:evolve",
+      "module_labels": [
+        "module:evolve"
+      ],
+      "number": 340,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(evolve): add bounded S5 population archive validation (#332)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 1247,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "48d580296789be14e350f6c367993e8a42c7bec6",
+        "modules": "failure",
+        "run_id": 51085563064,
+        "run_ids": {
+          "modules": 51085563064,
+          "test": 51085563064
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085563064"
+      },
+      "commits": {
+        "count": 4,
+        "head_commit_sha": "48d580296789be14e350f6c367993e8a42c7bec6",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 6,
+      "files": [
+        "benchmark/b-line/tools/benchmark_report.py",
+        "benchmark/b-line/tools/benchmark_run_record.py",
+        "docs/README.md",
+        "docs/plan/42-ws6-run-record.md",
+        "tests/benchmark/test_benchmark_report.py",
+        "tests/benchmark/test_benchmark_run_record.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "95dd30df5ac20ceb111d1ac66aea1081ab1b0871",
+          "eligibility_reason": "not_approved_state",
+          "id": 6392982086,
+          "matches_head": false,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "DISMISSED",
+          "submitted_at": "2026-12-17T14:13:42Z"
+        }
+      ],
+      "head_ref": "p1/ws6-run-record",
+      "head_sha": "48d580296789be14e350f6c367993e8a42c7bec6",
+      "labels": [
+        "module:infra",
+        "priority:P1",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 341,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(infra): validate WS6 benchmark run records against pre-registration (#326)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 45,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "1995fc865bfb870a54ed30ea98a5d27cf8982f33",
+        "modules": "success",
+        "run_id": 51403921802,
+        "run_ids": {
+          "modules": 51403921802,
+          "test": 51403921802
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51403921802"
+      },
+      "commits": {
+        "count": 1,
+        "head_commit_sha": "1995fc865bfb870a54ed30ea98a5d27cf8982f33",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 4,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 2,
+      "files": [
+        "docs/plan/37-project-closeout-execution-backlog.md",
+        "docs/plan/39-ws2d-acceptance.md"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "746dbd0e1b855943a7a50b75cd57474531caebe7",
+          "eligibility_reason": "not_approved_state",
+          "id": 6392982480,
+          "matches_head": false,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "DISMISSED",
+          "submitted_at": "2026-12-17T14:13:43Z"
+        }
+      ],
+      "head_ref": "p2/plan37-status-refresh",
+      "head_sha": "1995fc865bfb870a54ed30ea98a5d27cf8982f33",
+      "labels": [
+        "module:infra",
+        "priority:P2",
+        "type:docs"
+      ],
+      "mergeable_state": "blocked",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 342,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "docs(infra): refresh plan/37 closeout snapshot (2026-12-23b) (#287/#335)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 430,
+      "approval_eligible": true,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "e58912a8029f4879ab93ab501b329efcc8005516",
+        "modules": "failure",
+        "run_id": 51085572760,
+        "run_ids": {
+          "modules": 51085572760,
+          "test": 51085572760
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085572760"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "e58912a8029f4879ab93ab501b329efcc8005516",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [
+        "hxw64"
+      ],
+      "file_count": 3,
+      "files": [
+        "pipeline/evolve/ROLLBACK_AUTHORIZATION.md",
+        "pipeline/evolve/rollback_authorization.py",
+        "tests/evolve/test_rollback_authorization.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": true,
+          "commit_id": "e58912a8029f4879ab93ab501b329efcc8005516",
+          "eligibility_reason": "eligible",
+          "id": 6392766033,
+          "matches_head": true,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-17T14:01:10Z"
+        }
+      ],
+      "head_ref": "p2/rollback-authorization",
+      "head_sha": "e58912a8029f4879ab93ab501b329efcc8005516",
+      "labels": [
+        "module:evolve",
+        "priority:P2",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:evolve",
+      "module_labels": [
+        "module:evolve"
+      ],
+      "number": 343,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(evolve): add human-authorized rollback record for S4 promotion (#331)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 265,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "d09e2a1ee9328077a32c620bf11ec145afd5f2fb",
+        "modules": "failure",
+        "run_id": 51085576548,
+        "run_ids": {
+          "modules": 51085576548,
+          "test": 51085576548
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085576548"
+      },
+      "commits": {
+        "count": 51,
+        "head_commit_sha": "d09e2a1ee9328077a32c620bf11ec145afd5f2fb",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 1,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 2,
+      "files": [
+        "docs/README.md",
+        "docs/plan/43-p1-p2-acceptance-matrix.md"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "d37892567cde143c275e87e85a7b24ad46fa20e4",
+          "eligibility_reason": "not_approved_state",
+          "id": 6392766310,
+          "matches_head": false,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "DISMISSED",
+          "submitted_at": "2026-12-17T14:01:11Z"
+        }
+      ],
+      "head_ref": "p2/p1p2-acceptance-matrix",
+      "head_sha": "d09e2a1ee9328077a32c620bf11ec145afd5f2fb",
+      "labels": [
+        "module:infra",
+        "priority:P1",
+        "status:parked",
+        "type:docs"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 344,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "docs(infra): add P1/P2 acceptance matrix and batch-review guide (#287)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 590,
+      "approval_eligible": true,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "e879c851a4d72fa6797054b2460d5dae4b5a4017",
+        "modules": "failure",
+        "run_id": 51085582948,
+        "run_ids": {
+          "modules": 51085582948,
+          "test": 51085582948
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085582948"
+      },
+      "commits": {
+        "count": 3,
+        "head_commit_sha": "e879c851a4d72fa6797054b2460d5dae4b5a4017",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [
+        "hxw64"
+      ],
+      "file_count": 3,
+      "files": [
+        "docs/analysis/BLIND_LOCALISATION_BUNDLE.md",
+        "pipeline/analyze/blind_bundle.py",
+        "tests/analysis/test_blind_bundle.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": true,
+          "commit_id": "e879c851a4d72fa6797054b2460d5dae4b5a4017",
+          "eligibility_reason": "eligible",
+          "id": 6392766633,
+          "matches_head": true,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-17T14:01:12Z"
+        }
+      ],
+      "head_ref": "p1/blind-bundle",
+      "head_sha": "e879c851a4d72fa6797054b2460d5dae4b5a4017",
+      "labels": [
+        "module:analysis",
+        "priority:P1",
+        "status:parked",
+        "type:feat"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:analysis",
+      "module_labels": [
+        "module:analysis"
+      ],
+      "number": 345,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(analysis): add frozen blind-localisation bundle and post-freeze scoring (#324)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 840,
+      "approval_eligible": true,
+      "base_ref": "p1/unified-facts-all",
+      "base_sha": "45a2055fc52ce3f7c72659edef49bfc32b063f41",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "f38d33838289b453582868333b7e118fbd95b4f1",
+        "modules": "success",
+        "run_id": 51085588043,
+        "run_ids": {
+          "modules": 51085588043,
+          "test": 51085588043
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085588043"
+      },
+      "commits": {
+        "count": 6,
+        "head_commit_sha": "f38d33838289b453582868333b7e118fbd95b4f1",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 49,
+      "draft": false,
+      "eligible_reviewers": [
+        "hxw64"
+      ],
+      "file_count": 12,
+      "files": [
+        "docs/analysis/README.md",
+        "docs/analysis/binary-facts-acceptance.md",
+        "docs/analysis/binary-facts.md",
+        "pipeline/analyze/binary_facts.py",
+        "pipeline/analyze/disasm_boundaries.py",
+        "pipeline/analyze/elf_facts.py",
+        "pipeline/analyze/site_facts.py",
+        "tests/analysis/README.md",
+        "tests/analysis/test_binary_fact_acceptance.py",
+        "tests/analysis/test_disasm_boundaries.py",
+        "tests/analysis/test_elf_facts.py",
+        "tests/analysis/test_site_facts.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": true,
+          "commit_id": "f38d33838289b453582868333b7e118fbd95b4f1",
+          "eligibility_reason": "eligible",
+          "id": 6424182871,
+          "matches_head": true,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-19T14:26:36Z"
+        }
+      ],
+      "head_ref": "analysis/p12-facts-acceptance",
+      "head_sha": "f38d33838289b453582868333b7e118fbd95b4f1",
+      "labels": [
+        "module:analysis",
+        "priority:P1",
+        "status:parked",
+        "type:test"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:analysis",
+      "module_labels": [
+        "module:analysis"
+      ],
+      "number": 351,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "p1/unified-facts-all",
+      "stack_parent_head_sha": "45a2055fc52ce3f7c72659edef49bfc32b063f41",
+      "stack_parent_pr": 318,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "test(analysis): add P1-2 BinaryFactSet acceptance matrix and invariants (#310)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 127,
+      "approval_eligible": true,
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "92bdf50550bcb282924a97416637901fa9b25200",
+        "modules": "failure",
+        "run_id": 51085387086,
+        "run_ids": {
+          "modules": 51085387086,
+          "test": 51085387086
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085387086"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "92bdf50550bcb282924a97416637901fa9b25200",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [
+        "hxw64"
+      ],
+      "file_count": 2,
+      "files": [
+        "docs/acceptance/live-ai-orchestration-acceptance-matrix.md",
+        "docs/architecture/live-ai-orchestration-v1.md"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": true,
+          "commit_id": "92bdf50550bcb282924a97416637901fa9b25200",
+          "eligibility_reason": "eligible",
+          "id": 6424120076,
+          "matches_head": true,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-19T14:12:45Z"
+        }
+      ],
+      "head_ref": "p0/353-live-ai-orchestration-design",
+      "head_sha": "92bdf50550bcb282924a97416637901fa9b25200",
+      "labels": [
+        "module:infra",
+        "priority:P0",
+        "status:deferred",
+        "type:docs"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 373,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "docs(infra): freeze read-only Live-AI orchestration boundaries and acceptance matrix (#353)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 122,
+      "approval_eligible": true,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "db14143d1d6196afb967e9dfb56082894aedf0a4",
+        "modules": "failure",
+        "run_id": 51085592800,
+        "run_ids": {
+          "modules": 51085592800,
+          "test": 51085592800
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085592800"
+      },
+      "commits": {
+        "count": 4,
+        "head_commit_sha": "db14143d1d6196afb967e9dfb56082894aedf0a4",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [
+        "hxw64"
+      ],
+      "file_count": 1,
+      "files": [
+        "docs/acceptance/p1-binary-facts-regression-audit.md"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": true,
+          "commit_id": "db14143d1d6196afb967e9dfb56082894aedf0a4",
+          "eligibility_reason": "eligible",
+          "id": 6424120149,
+          "matches_head": true,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-19T14:12:46Z"
+        }
+      ],
+      "head_ref": "p0/p1-binary-facts-audit-docs",
+      "head_sha": "db14143d1d6196afb967e9dfb56082894aedf0a4",
+      "labels": [
+        "module:infra",
+        "priority:P1",
+        "status:parked",
+        "type:docs"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 376,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "docs(infra): add independent P1-2 binary fact stack regression audit (#310)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 23,
+      "approval_eligible": true,
+      "base_ref": "p1/unified-facts-all",
+      "base_sha": "45a2055fc52ce3f7c72659edef49bfc32b063f41",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "2f39308e98b3f3165ac177bbdb89fa074d2611e4",
+        "modules": "success",
+        "run_id": 51085599520,
+        "run_ids": {
+          "modules": 51085599520,
+          "test": 51085599520
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085599520"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "2f39308e98b3f3165ac177bbdb89fa074d2611e4",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [
+        "hxw64"
+      ],
+      "file_count": 5,
+      "files": [
+        "pipeline/analyze/cfg_facts.py",
+        "pipeline/analyze/disasm_boundaries.py",
+        "tests/analysis/test_binary_facts.py",
+        "tests/analysis/test_cfg_facts.py",
+        "tests/analysis/test_disasm_boundaries.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": true,
+          "commit_id": "2f39308e98b3f3165ac177bbdb89fa074d2611e4",
+          "eligibility_reason": "eligible",
+          "id": 6424120218,
+          "matches_head": true,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-19T14:12:47Z"
+        }
+      ],
+      "head_ref": "p0/p1-facts-tool-versions",
+      "head_sha": "2f39308e98b3f3165ac177bbdb89fa074d2611e4",
+      "labels": [
+        "module:analysis",
+        "priority:P1",
+        "status:parked",
+        "type:fix"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:analysis",
+      "module_labels": [
+        "module:analysis"
+      ],
+      "number": 377,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "p1/unified-facts-all",
+      "stack_parent_head_sha": "45a2055fc52ce3f7c72659edef49bfc32b063f41",
+      "stack_parent_pr": 318,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "fix(analysis): record capstone tool_versions in candidate and CFG facts (#310)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 69,
+      "approval_eligible": true,
+      "base_ref": "main",
+      "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "9c439916a171bc69537059b6dd07ac4dd300ce8d",
+        "modules": "failure",
+        "run_id": 51085605677,
+        "run_ids": {
+          "modules": 51085605677,
+          "test": 51085605677
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085605677"
+      },
+      "commits": {
+        "count": 1,
+        "head_commit_sha": "9c439916a171bc69537059b6dd07ac4dd300ce8d",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [
+        "hxw64"
+      ],
+      "file_count": 1,
+      "files": [
+        "docs/acceptance/p1-e9-trampoline-research-audit.md"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": true,
+          "commit_id": "9c439916a171bc69537059b6dd07ac4dd300ce8d",
+          "eligibility_reason": "eligible",
+          "id": 6424120283,
+          "matches_head": true,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-19T14:12:49Z"
+        }
+      ],
+      "head_ref": "p0/p1-e9-research-audit",
+      "head_sha": "9c439916a171bc69537059b6dd07ac4dd300ce8d",
+      "labels": [
+        "module:infra",
+        "priority:P1",
+        "status:parked",
+        "type:docs"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 378,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "docs(infra): add independent P1-3 E9 trampoline research PoC audit (#319)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 77,
+      "approval_eligible": true,
+      "base_ref": "main",
+      "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "c30edeb832fbf611ea5dd9866f4875a98aa56751",
+        "modules": "failure",
+        "run_id": 51085612853,
+        "run_ids": {
+          "modules": 51085612853,
+          "test": 51085612853
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085612853"
+      },
+      "commits": {
+        "count": 4,
+        "head_commit_sha": "c30edeb832fbf611ea5dd9866f4875a98aa56751",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [
+        "hxw64"
+      ],
+      "file_count": 1,
+      "files": [
+        "docs/acceptance/p1-scribe-research-audit.md"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": true,
+          "commit_id": "c30edeb832fbf611ea5dd9866f4875a98aa56751",
+          "eligibility_reason": "eligible",
+          "id": 6424120364,
+          "matches_head": true,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-19T14:12:50Z"
+        }
+      ],
+      "head_ref": "p0/p1-scribe-research-audit",
+      "head_sha": "c30edeb832fbf611ea5dd9866f4875a98aa56751",
+      "labels": [
+        "module:infra",
+        "priority:P1",
+        "status:parked",
+        "type:docs"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 380,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "docs(infra): add independent P1-4 Scribe-style research PoC audit (#321)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 869,
+      "approval_eligible": true,
+      "base_ref": "main",
+      "base_sha": "536f67364162817ea2da47d3dcf5670951a5337c",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "0ba16afe5b053d003ab33c588148c3a7cee783e1",
+        "modules": "failure",
+        "run_id": 51085391494,
+        "run_ids": {
+          "modules": 51085391494,
+          "test": 51085391494
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085391494"
+      },
+      "commits": {
+        "count": 24,
+        "head_commit_sha": "0ba16afe5b053d003ab33c588148c3a7cee783e1",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 84,
+      "draft": false,
+      "eligible_reviewers": [
+        "hxw64"
+      ],
+      "file_count": 24,
+      "files": [
+        "docs/acceptance/p0-final-acceptance-2026-12-18/16-p0-09-cross-module-audit.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/19-current-pr-dependency-and-approval-matrix.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/20-final-approval-evidence-package.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/21-final-approval-pr-list.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/23-p0-full-clearance-reconciliation.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/24-guest-sandbox-evidence-audit.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/26-publication-evidence-audit.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/27-provider-capture-evidence-boundary-audit.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/28-d4-scope-impact-analysis.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/29-unified-main-final-audit-plan.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/30-m1-decision-records-2026-12-18.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/31-r1-linearizable-revocation-design.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/32-r1-authorization-boundary-decision-request.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/33-p0-09-integration-blocker-m1-decision-request.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/34-option-a-protocol-compatibility-prototype-results.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/35-p0-09-1-protocol-matrix-and-option-b-file-scope.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/36-p0-09-findings-matrix.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/37-m1-formal-response-decisions-2026-12-19.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/38-option-a-refresh-plan-and-cross-module-test-dependency.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/39-p0-05-367-369-refresh-results.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/40-r1-task-writer-inventory-and-transaction-plan.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/41-round56-replay-snapshot-r1-recovery-option-a-gui-migration.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/42-m3-unavailability-handoff-to-m1.md",
+        "docs/acceptance/p0-final-acceptance-2026-12-18/43-round57-replay-guest-isolation-r1-epoch-jobs-only.md"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": true,
+          "commit_id": "0ba16afe5b053d003ab33c588148c3a7cee783e1",
+          "eligibility_reason": "eligible",
+          "id": 6424183663,
+          "matches_head": true,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-19T14:26:44Z"
+        }
+      ],
+      "head_ref": "p0/r1-design-d4-input",
+      "head_sha": "0ba16afe5b053d003ab33c588148c3a7cee783e1",
+      "labels": [
+        "module:infra",
+        "priority:P0",
+        "status:deferred",
+        "type:docs"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 395,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "docs(infra): add R1 linearizable authorization design and D4 decision input",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 1144,
+      "approval_eligible": true,
+      "base_ref": "main",
+      "base_sha": "536f67364162817ea2da47d3dcf5670951a5337c",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "397b47a36362db235ac7d7aeb8d30862341e9dbd",
+        "modules": "failure",
+        "run_id": 51085398300,
+        "run_ids": {
+          "modules": 51085398300,
+          "test": 51085398300
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085398300"
+      },
+      "commits": {
+        "count": 36,
+        "head_commit_sha": "397b47a36362db235ac7d7aeb8d30862341e9dbd",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 1,
+      "draft": false,
+      "eligible_reviewers": [
+        "hxw64"
+      ],
+      "file_count": 8,
+      "files": [
+        "AGENTS.md",
+        "README.md",
+        "START-HERE.md",
+        "docs/README.md",
+        "docs/acceptance/p0-final-acceptance-freeze-checklist.md",
+        "docs/plan/37-project-closeout-execution-backlog.md",
+        "docs/plan/44-p0-p1-p2-final-execution-plan-2026-12-19.md",
+        "docs/plan/README.md"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": true,
+          "commit_id": "397b47a36362db235ac7d7aeb8d30862341e9dbd",
+          "eligibility_reason": "eligible",
+          "id": 6424183775,
+          "matches_head": true,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-19T14:26:46Z"
+        }
+      ],
+      "head_ref": "p0/plan-44-execution",
+      "head_sha": "397b47a36362db235ac7d7aeb8d30862341e9dbd",
+      "labels": [
+        "module:infra",
+        "priority:P0",
+        "status:deferred",
+        "type:docs"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 396,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "docs(plan): integrate Plan 44 P0/P1/P2 execution supplement with M2 status map",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 79,
+      "approval_eligible": true,
+      "base_ref": "main",
+      "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "0f7186d2a6763c83c19fc13e448d2527fae3014a",
+        "modules": "failure",
+        "run_id": 51085382194,
+        "run_ids": {
+          "modules": 51085382194,
+          "test": 51085382194
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085382194"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "0f7186d2a6763c83c19fc13e448d2527fae3014a",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [
+        "hxw64"
+      ],
+      "file_count": 1,
+      "files": [
+        "docs/adr/ADR-0019-temporary-p0-execution-delegation.md"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": true,
+          "commit_id": "0f7186d2a6763c83c19fc13e448d2527fae3014a",
+          "eligibility_reason": "eligible",
+          "id": 6428923742,
+          "matches_head": true,
+          "reviewer": "hxw64",
+          "reviewer_in_approval_pool": true,
+          "state": "APPROVED",
+          "submitted_at": "2026-12-20T07:24:02Z"
+        }
+      ],
+      "head_ref": "docs/adr-0019-temporary-p0-delegation",
+      "head_sha": "0f7186d2a6763c83c19fc13e448d2527fae3014a",
+      "labels": [
+        "module:contract",
+        "priority:P0",
+        "status:deferred",
+        "type:docs"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:contract",
+      "module_labels": [
+        "module:contract"
+      ],
+      "number": 405,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "docs(contract): add ADR-0019 temporary two-person P0 execution delegation",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 5426,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "5db5ab71016564a56c2bea99f5ec5724c959d808",
+        "modules": "success",
+        "run_id": 51387405213,
+        "run_ids": {
+          "modules": 51387405213,
+          "test": 51387405213
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51387405213"
+      },
+      "commits": {
+        "count": 4,
+        "head_commit_sha": "5db5ab71016564a56c2bea99f5ec5724c959d808",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 109,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 17,
+      "files": [
+        "docs/jobs/execute-approval.md",
+        "docs/jobs/p0-09-execution-entry-inventory.json",
+        "docs/jobs/p0-09-execution-entry-inventory.md",
+        "docs/jobs/service-guard.md",
+        "pipeline/jobs/__main__.py",
+        "pipeline/jobs/execution_approval.py",
+        "pipeline/jobs/s1_service.py",
+        "pipeline/jobs/service_guard.py",
+        "pipeline/jobs/service_guard_store.py",
+        "tests/jobs/service_guard_test_support.py",
+        "tests/jobs/test_execute_approval.py",
+        "tests/jobs/test_p0_09_entry_inventory.py",
+        "tests/jobs/test_runner_jobs_protocol_compat.py",
+        "tests/jobs/test_s1_cli.py",
+        "tests/jobs/test_s1_service.py",
+        "tests/jobs/test_service_guard.py",
+        "tests/jobs/test_service_guard_recovery.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "p0/jobs-optiona-post-d01a",
+      "head_sha": "5db5ab71016564a56c2bea99f5ec5724c959d808",
+      "labels": [
+        "module:jobs",
+        "priority:P0",
+        "type:fix"
+      ],
+      "mergeable_state": "blocked",
+      "module_label": "module:jobs",
+      "module_labels": [
+        "module:jobs"
+      ],
+      "number": 414,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "fix(jobs): enforce persisted approval at execute-s1 boundary (P0-09-1)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 1102,
+      "approval_eligible": false,
+      "base_ref": "p0/jobs-optiona-post-d01a",
+      "base_sha": "fe4ec3cb766d71aa49ae6094c90286b2cc64032b",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "80da843a51c55bfb05d02f9425a3e1ba74d5832c",
+        "modules": "success",
+        "run_id": 51085411001,
+        "run_ids": {
+          "modules": 51085411001,
+          "test": 51085411001
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085411001"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "80da843a51c55bfb05d02f9425a3e1ba74d5832c",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 41,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 9,
+      "files": [
+        "docs/jobs/README.md",
+        "docs/jobs/execute-approval.md",
+        "pipeline/jobs/__main__.py",
+        "pipeline/jobs/execution_approval.py",
+        "pipeline/jobs/s1_service.py",
+        "tests/jobs/test_execute_approval.py",
+        "tests/jobs/test_runner_jobs_protocol_compat.py",
+        "tests/jobs/test_s1_cli.py",
+        "tests/jobs/test_s1_service.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "docs/jobs-readme-approval-contract",
+      "head_sha": "80da843a51c55bfb05d02f9425a3e1ba74d5832c",
+      "labels": [
+        "module:jobs",
+        "priority:P0",
+        "status:deferred",
+        "type:docs"
+      ],
+      "mergeable_state": "dirty",
+      "module_label": "module:jobs",
+      "module_labels": [
+        "module:jobs"
+      ],
+      "number": 416,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "p0/jobs-optiona-post-d01a",
+      "stack_parent_head_sha": "5db5ab71016564a56c2bea99f5ec5724c959d808",
+      "stack_parent_pr": 414,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "docs(jobs): document execute-s1 approval boundary and API contract",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 16159,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "b821068edede5cd96b9aee92af9b06bf91dff758",
+        "modules": "success",
+        "run_id": 51402991671,
+        "run_ids": {
+          "modules": 51402991671,
+          "test": 51402991671
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51402991671"
+      },
+      "commits": {
+        "count": 4,
+        "head_commit_sha": "b821068edede5cd96b9aee92af9b06bf91dff758",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 116,
+      "files": [
+        "docs/evidence/p0-09-1-wave5a/README.md",
+        "docs/evidence/p0-09-1-wave5a/REPRODUCE.md",
+        "docs/evidence/p0-09-1-wave5a/SHA256SUMS",
+        "docs/evidence/p0-09-1-wave5a/manifest.json",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/ext_logs/n32_r0/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/ext_logs/n32_r1/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/ext_logs/n32_r2/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/ext_logs/n32_r3/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/ext_logs/n32_r4/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n16_r0/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n16_r1/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n16_r2/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n16_r3/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n16_r4/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n2_r0/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n2_r1/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n2_r2/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n2_r3/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n2_r4/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n4_r0/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n4_r1/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n4_r2/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n4_r3/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n4_r4/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n8_r0/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n8_r1/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n8_r2/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n8_r3/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/original_logs/n8_r4/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/recomputed_summary_150.json",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/recomputed_summary_160.json",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/rw201_results_ext.json",
+        "docs/evidence/p0-09-1-wave5a/raw/legacy_recompute/rw201_results_original.json",
+        "docs/evidence/p0-09-1-wave5a/raw/p0_8_execution/WAVE5_P0_8_EXECUTION_REPORT.md",
+        "docs/evidence/p0-09-1-wave5a/raw/p0_8_execution/WAVE5_P0_8_TEST_PROPOSALS.md",
+        "docs/evidence/p0-09-1-wave5a/raw/p0_8_execution/gui_02_route_probe_output.txt",
+        "docs/evidence/p0-09-1-wave5a/raw/p0_8_execution/legacy_facades_tests_output.txt",
+        "docs/evidence/p0-09-1-wave5a/raw/p0_8_execution/main_p0_5_revalidation_junit.xml",
+        "docs/evidence/p0-09-1-wave5a/raw/p0_8_execution/main_p0_5_revalidation_tests_output.txt",
+        "docs/evidence/p0-09-1-wave5a/raw/p0_8_execution/main_p0_8_junit.xml",
+        "docs/evidence/p0-09-1-wave5a/raw/p0_8_execution/main_p0_8_tests_output.txt",
+        "docs/evidence/p0-09-1-wave5a/raw/p0_8_execution/p0_8_execution_records_v1.json",
+        "docs/evidence/p0-09-1-wave5a/raw/p0_8_execution/pr409_label_junit.xml",
+        "docs/evidence/p0-09-1-wave5a/raw/p0_8_execution/pr409_label_tests_output.txt",
+        "docs/evidence/p0-09-1-wave5a/raw/p0_8_execution/pr414_approval_junit.xml",
+        "docs/evidence/p0-09-1-wave5a/raw/p0_8_execution/pr414_approval_tests_output.txt",
+        "docs/evidence/p0-09-1-wave5a/raw/t0_07/WAVE5_T0_07_ENHANCED_VERIFICATION.md",
+        "docs/evidence/p0-09-1-wave5a/raw/t0_07/candidate_provenance.json",
+        "docs/evidence/p0-09-1-wave5a/raw/t0_07/original_provenance.json",
+        "docs/evidence/p0-09-1-wave5a/raw/t0_07/renders/candidate_p12.png",
+        "docs/evidence/p0-09-1-wave5a/raw/t0_07/renders/candidate_p2.png",
+        "docs/evidence/p0-09-1-wave5a/raw/t0_07/renders/candidate_p6.png",
+        "docs/evidence/p0-09-1-wave5a/raw/t0_07/renders/main_p1.png",
+        "docs/evidence/p0-09-1-wave5a/raw/t0_07/renders/main_p148.png",
+        "docs/evidence/p0-09-1-wave5a/raw/t0_07/renders/original_p12.png",
+        "docs/evidence/p0-09-1-wave5a/raw/t0_07/renders/original_p2.png",
+        "docs/evidence/p0-09-1-wave5a/raw/t0_07/renders/original_p6.png",
+        "docs/evidence/p0-09-1-wave5a/raw/t0_07/t0_07_reference_results.json",
+        "docs/evidence/p0-09-1-wave5a/raw/t0_07/t0_07_v5_results.json",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/commit.txt",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/integrity_negative_tests_output.txt",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/integrity_negative_tests_results.json",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/recomputed_summary.json",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/run_output.txt",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/control_missing_task/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n16_r0/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n16_r1/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n16_r2/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n16_r3/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n16_r4/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n2_r0/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n2_r1/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n2_r2/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n2_r3/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n2_r4/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n32_r0/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n32_r1/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n32_r2/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n32_r3/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n32_r4/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n4_r0/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n4_r1/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n4_r2/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n4_r3/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n4_r4/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n8_r0/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n8_r1/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n8_r2/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n8_r3/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_logs/n8_r4/apply-events.jsonl",
+        "docs/evidence/p0-09-1-wave5a/raw/telemetry/rw201_results.json",
+        "docs/evidence/p0-09-1-wave5a/scripts/rw201_cli_wrapper.py.example",
+        "docs/evidence/p0-09-1-wave5a/scripts/rw201_integrity_tests.py",
+        "docs/evidence/p0-09-1-wave5a/scripts/rw201_recompute.py",
+        "docs/evidence/p0-09-1-wave5a/scripts/rw201_telemetry_repro.py.example",
+        "docs/evidence/p0-09-1-wave5a/scripts/t0_07_verify_reference.py",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE5_M1_DECISION_PACKET.md",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE5_PR414_REVIEW_ADDENDUM.md",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE5_RW201_EVIDENCE_PACKAGE.md",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE5_RW201_FAILURE_INJECTION_PLAN.md",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE5_RW201_TRANSITION_TABLE.json",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE5_RW201_TRANSITION_TABLE.md",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE5_RW202_CALL_GRAPH_AND_THREAT_BOUNDARY.json",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE5_RW202_CALL_GRAPH_AND_THREAT_BOUNDARY.md",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE6_ARCHIVE_CURRENT_STATE_2026-12-23e.md",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE6_ARCHIVE_CURRENT_STATE_2026-12-24.md",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE6_G2_G4_POLICY_SYNC.md",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE6_M1_DECISION_CROSSCHECK.md",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE6_M1_DECISION_INDEX.json",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE6_M1_DECISION_ONE_PAGER.md",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE6_P0_1_P0_3_REPLAY_PROTOCOL.md",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE6_P0_8_RESIDUAL_MAPPING.json",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE6_P0_8_RESIDUAL_MAPPING.md",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE6_PR409_EXACT_HEAD_REVIEW_PACKAGE.md",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE6_PR415_DAG_CHANGE_LIST.md",
+        "docs/evidence/p0-09-1-wave5a/summary/WAVE6_T0_07_INDEPENDENT_REPRO_PACK.md"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "docs/p0-09-1-wave5a-evidence",
+      "head_sha": "b821068edede5cd96b9aee92af9b06bf91dff758",
+      "labels": [
+        "module:infra",
+        "priority:P0",
+        "type:docs"
+      ],
+      "mergeable_state": "blocked",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 417,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "docs(infra): archive P0-09-1 Wave 5A execution-safety evidence",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 2254,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "bbf5c8af273511e88967455fe387dbbebbbd8915",
+        "modules": "success",
+        "run_id": 50656953904,
+        "run_ids": {
+          "modules": 50656953904,
+          "test": 50656953904
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/50656953904"
+      },
+      "commits": {
+        "count": 3,
+        "head_commit_sha": "bbf5c8af273511e88967455fe387dbbebbbd8915",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 55,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 20,
+      "files": [
+        "app/main.py",
+        "app/static/ui/chat/chat-app.mjs",
+        "app/static/ui/chat/chat-boot.mjs",
+        "app/static/ui/chat/chat-copy.mjs",
+        "app/static/ui/chat/chat-general.mjs",
+        "app/static/ui/chat/chat-progress.mjs",
+        "app/static/ui/chat/general.css",
+        "app/static/ui/chat/index.html",
+        "app/static/ui/chat/smooth.css",
+        "app/static/ui/welcome/index.html",
+        "app/static/ui/workspaces/index.html",
+        "app/static/ui/workspaces/workspaces.css",
+        "app/static/ui/workspaces/workspaces.mjs",
+        "docs/gui/unified-workspaces.md",
+        "tests/app/p0_four_surface_support.py",
+        "tests/app/test_chat_general_integration.py",
+        "tests/app/test_p0_four_surface_audit.py",
+        "tests/app/test_ui_preview_assets.py",
+        "tests/app/test_unified_workspaces.py",
+        "tests/app/workspaces_dom_harness.mjs"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "bbf5c8af273511e88967455fe387dbbebbbd8915",
+          "eligibility_reason": "not_approved_state",
+          "id": 6463063899,
+          "matches_head": true,
+          "reviewer": "huajinyao",
+          "reviewer_in_approval_pool": false,
+          "state": "COMMENTED",
+          "submitted_at": "2026-12-22T15:33:13Z"
+        }
+      ],
+      "head_ref": "feat/ui/redesign-2026-12-20",
+      "head_sha": "bbf5c8af273511e88967455fe387dbbebbbd8915",
+      "labels": [
+        "module:gui"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:gui",
+      "module_labels": [
+        "module:gui"
+      ],
+      "number": 418,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": true,
+      "superseded_by": [
+        462
+      ],
+      "superseded_markers": [],
+      "title": "feat(gui): redesign general chat and execution details",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 43,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "d4e2a55d00874c754bde4e8bc04b336a7d6d9c72",
+        "modules": "success",
+        "run_id": 51399609269,
+        "run_ids": {
+          "modules": 51399609269,
+          "test": 51399609269
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51399609269"
+      },
+      "commits": {
+        "count": 5,
+        "head_commit_sha": "d4e2a55d00874c754bde4e8bc04b336a7d6d9c72",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 1,
+      "files": [
+        "docs/jobs/r-w2-one-page-decision-proposal.md"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "docs/r-w2-durable-approval-design",
+      "head_sha": "d4e2a55d00874c754bde4e8bc04b336a7d6d9c72",
+      "labels": [
+        "module:jobs",
+        "priority:P0",
+        "type:design"
+      ],
+      "mergeable_state": "blocked",
+      "module_label": "module:jobs",
+      "module_labels": [
+        "module:jobs"
+      ],
+      "number": 420,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "docs(jobs): one-page R-W2 decision proposal for #414 blockers",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 413,
+      "approval_eligible": false,
+      "base_ref": "feat/ui/redesign-2026-12-20",
+      "base_sha": "bbf5c8af273511e88967455fe387dbbebbbd8915",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "86f495ee5acad37e05035174063beb4cdfba7a33",
+        "modules": "success",
+        "run_id": 50793964071,
+        "run_ids": {
+          "modules": 50793964071,
+          "test": 50793964071
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/50793964071"
+      },
+      "commits": {
+        "count": 1,
+        "head_commit_sha": "86f495ee5acad37e05035174063beb4cdfba7a33",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 25,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 7,
+      "files": [
+        "app/static/ui/chat/chat-general.mjs",
+        "app/static/ui/chat/composer-keys.mjs",
+        "app/static/ui/chat/general.css",
+        "app/static/ui/chat/scroll-follow.mjs",
+        "docs/gui/settings-parity.md",
+        "tests/app/chat_general_settings_checks.mjs",
+        "tests/app/test_chat_general_settings.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "feat/gui-settings-parity",
+      "head_sha": "86f495ee5acad37e05035174063beb4cdfba7a33",
+      "labels": [
+        "module:gui",
+        "priority:P0",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:gui",
+      "module_labels": [
+        "module:gui"
+      ],
+      "number": 424,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "feat/ui/redesign-2026-12-20",
+      "stack_parent_head_sha": "bbf5c8af273511e88967455fe387dbbebbbd8915",
+      "stack_parent_pr": 418,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(gui): restore full shared Settings in General Chat (Wave 6C-5)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 290,
+      "approval_eligible": false,
+      "base_ref": "feat/gui-settings-parity",
+      "base_sha": "86f495ee5acad37e05035174063beb4cdfba7a33",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "883bb168ac3ba6de8572aaf208b129732d08dc34",
+        "modules": "success",
+        "run_id": 50795342672,
+        "run_ids": {
+          "modules": 50795342672,
+          "test": 50795342672
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/50795342672"
+      },
+      "commits": {
+        "count": 1,
+        "head_commit_sha": "883bb168ac3ba6de8572aaf208b129732d08dc34",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 116,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 8,
+      "files": [
+        "app/static/ui/chat/chat-general.mjs",
+        "app/static/ui/chat/general.css",
+        "app/static/ui/chat/smooth.css",
+        "app/static/ui/shared/settings-preferences.mjs",
+        "docs/gui/gui-motion.md",
+        "tests/app/chat_general_motion_checks.mjs",
+        "tests/app/test_chat_general_integration.py",
+        "tests/app/test_chat_general_motion.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "perf/gui-motion-compositor",
+      "head_sha": "883bb168ac3ba6de8572aaf208b129732d08dc34",
+      "labels": [
+        "module:gui",
+        "priority:P0",
+        "type:refactor"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:gui",
+      "module_labels": [
+        "module:gui"
+      ],
+      "number": 425,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "feat/gui-settings-parity",
+      "stack_parent_head_sha": "86f495ee5acad37e05035174063beb4cdfba7a33",
+      "stack_parent_pr": 424,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "perf(gui): keep rail and details motion on transform layers (Wave 6C-6)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 390,
+      "approval_eligible": false,
+      "base_ref": "perf/gui-motion-compositor",
+      "base_sha": "883bb168ac3ba6de8572aaf208b129732d08dc34",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "b5e541148f55d7c03a329d83b98edccb47bf3b1c",
+        "modules": "success",
+        "run_id": 50795966808,
+        "run_ids": {
+          "modules": 50795966808,
+          "test": 50795966808
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/50795966808"
+      },
+      "commits": {
+        "count": 1,
+        "head_commit_sha": "b5e541148f55d7c03a329d83b98edccb47bf3b1c",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 10,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 7,
+      "files": [
+        "app/static/ui/chat/chat-general.mjs",
+        "app/static/ui/chat/smooth.css",
+        "app/static/ui/shared/settings.css",
+        "docs/gui/gui-responsive-accessibility.md",
+        "docs/gui/unified-workspaces.md",
+        "tests/app/test_chat_general_accessibility.py",
+        "tests/app/test_chat_general_motion.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "fix/gui-responsive-accessibility",
+      "head_sha": "b5e541148f55d7c03a329d83b98edccb47bf3b1c",
+      "labels": [
+        "module:gui",
+        "priority:P0",
+        "type:fix"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:gui",
+      "module_labels": [
+        "module:gui"
+      ],
+      "number": 426,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "perf/gui-motion-compositor",
+      "stack_parent_head_sha": "883bb168ac3ba6de8572aaf208b129732d08dc34",
+      "stack_parent_pr": 425,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "fix(gui): add responsive drawer and accessibility contract (Wave 6C-7)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 389,
+      "approval_eligible": false,
+      "base_ref": "fix/gui-responsive-accessibility",
+      "base_sha": "b5e541148f55d7c03a329d83b98edccb47bf3b1c",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "d8b5336aa44fa358060d802bc07a23f2f536edd1",
+        "modules": "success",
+        "run_id": 50796901031,
+        "run_ids": {
+          "modules": 50796901031,
+          "test": 50796901031
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/50796901031"
+      },
+      "commits": {
+        "count": 1,
+        "head_commit_sha": "d8b5336aa44fa358060d802bc07a23f2f536edd1",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 43,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 9,
+      "files": [
+        "app/static/ui/chat/chat-general.mjs",
+        "app/static/ui/chat/transcript-store.mjs",
+        "app/static/ui/workspaces/view-request-gate.mjs",
+        "app/static/ui/workspaces/workspaces.mjs",
+        "docs/gui/gui-state-rendering.md",
+        "tests/app/gui_state_rendering_checks.mjs",
+        "tests/app/test_gui_state_rendering.py",
+        "tests/app/test_p0_four_surface_audit.py",
+        "tests/app/workspaces_dom_harness.mjs"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "perf/gui-state-rendering",
+      "head_sha": "d8b5336aa44fa358060d802bc07a23f2f536edd1",
+      "labels": [
+        "module:gui",
+        "priority:P0",
+        "type:refactor"
+      ],
+      "mergeable_state": "unstable",
+      "module_label": "module:gui",
+      "module_labels": [
+        "module:gui"
+      ],
+      "number": 427,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "fix/gui-responsive-accessibility",
+      "stack_parent_head_sha": "b5e541148f55d7c03a329d83b98edccb47bf3b1c",
+      "stack_parent_pr": 426,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "perf(gui): guard stale views and reuse transcript rows (Wave 6C-8)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 913,
+      "approval_eligible": false,
+      "base_ref": "perf/gui-state-rendering",
+      "base_sha": "d8b5336aa44fa358060d802bc07a23f2f536edd1",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "c65f6a52456394644ad2919795d4ca9f191612e6",
+        "modules": "success",
+        "run_id": 50799035200,
+        "run_ids": {
+          "modules": 50799035200,
+          "test": 50799035200
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/50799035200"
+      },
+      "commits": {
+        "count": 4,
+        "head_commit_sha": "c65f6a52456394644ad2919795d4ca9f191612e6",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 1,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 5,
+      "files": [
+        "app/static/ui/chat/chat-general.mjs",
+        "docs/gui/gui-acceptance-matrix.md",
+        "tests/app/gui_browser_probe.py",
+        "tests/app/test_chat_general_accessibility.py",
+        "tests/app/test_gui_acceptance_matrix.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "test/gui-performance-accessibility",
+      "head_sha": "c65f6a52456394644ad2919795d4ca9f191612e6",
+      "labels": [
+        "module:gui",
+        "priority:P0",
+        "type:test"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:gui",
+      "module_labels": [
+        "module:gui"
+      ],
+      "number": 428,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "perf/gui-state-rendering",
+      "stack_parent_head_sha": "d8b5336aa44fa358060d802bc07a23f2f536edd1",
+      "stack_parent_pr": 427,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "test(gui): add browser acceptance probe and keep Settings singleton (Wave 6C-9)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 5005,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "e882d284bb9936ec65b96463d06002f6872927f6",
+        "modules": "success",
+        "run_id": 51403271160,
+        "run_ids": {
+          "modules": 51403271160,
+          "test": 51403271160
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51403271160"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "e882d284bb9936ec65b96463d06002f6872927f6",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 17,
+      "files": [
+        "docs/jobs/hermetic-replay.md",
+        "pipeline/jobs/replay.py",
+        "tests/jobs/fixtures/hermetic_replay/FROZEN_INPUTS.json",
+        "tests/jobs/fixtures/hermetic_replay/job.json",
+        "tests/jobs/fixtures/hermetic_replay/strategy-artifact.json",
+        "tests/jobs/fixtures/hermetic_replay/var/artifacts/sha256/074d6315ea755c4ae0a39616bd9a6ea121b93162f10f4c241f89a8ad65891599",
+        "tests/jobs/fixtures/hermetic_replay/var/artifacts/sha256/41f3439f5b35089d46e9806a34e8579d6b3d3ecb37f6482d181ea6159fac8f59",
+        "tests/jobs/fixtures/hermetic_replay/var/artifacts/sha256/66f00fc74651a6bf0a8d3bf12658da5a405055da8ef0594a7414c5886ba7b52e",
+        "tests/jobs/fixtures/hermetic_replay/var/artifacts/sha256/81a92b59767181aa5837cb66d4b91099173aa25550bf719cdd5e6460382a2759",
+        "tests/jobs/fixtures/hermetic_replay/var/artifacts/sha256/888b7c87a87bb60f83c7ed7ed3acab6bf8281cc3d95cacfb445252b79cc9b25d",
+        "tests/jobs/fixtures/hermetic_replay/var/artifacts/sha256/9407dad2f5483e197895db9c6ba536b5ded3058e6b63049ec0c2cdb4a2a4d569",
+        "tests/jobs/fixtures/hermetic_replay/var/artifacts/sha256/e6ba3c11b640bd49395ce518d109d48230d68cc653302975eb0f649202185b2a",
+        "tests/jobs/fixtures/hermetic_replay/var/artifacts/tsk_0123456789abcdef/s1-execution-result.json",
+        "tests/jobs/historical_apply_evidence.py",
+        "tests/jobs/replay_fixture.py",
+        "tests/jobs/test_hermetic_replay.py",
+        "tests/jobs/test_historical_apply_evidence.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "feat/jobs-hermetic-replay",
+      "head_sha": "e882d284bb9936ec65b96463d06002f6872927f6",
+      "labels": [
+        "module:jobs",
+        "priority:P0",
+        "type:feat"
+      ],
+      "mergeable_state": "blocked",
+      "module_label": "module:jobs",
+      "module_labels": [
+        "module:jobs"
+      ],
+      "number": 429,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(jobs): add frozen-fixture hermetic replay core (Wave 6D-1)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 3604,
+      "approval_eligible": false,
+      "base_ref": "feat/jobs-hermetic-replay",
+      "base_sha": "e882d284bb9936ec65b96463d06002f6872927f6",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "02ec9d6a5a70c60f45cc3bc1a495642904b86354",
+        "modules": "success",
+        "run_id": 50804322102,
+        "run_ids": {
+          "modules": 50804322102,
+          "test": 50804322102
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/50804322102"
+      },
+      "commits": {
+        "count": 3,
+        "head_commit_sha": "02ec9d6a5a70c60f45cc3bc1a495642904b86354",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 17,
+      "files": [
+        "docs/acceptance/hermetic-replay.md",
+        "docs/jobs/hermetic-replay.md",
+        "pipeline/jobs/replay.py",
+        "scripts/hermetic_replay.py",
+        "scripts/hermetic_replay_control.py",
+        "scripts/hermetic_replay_guard.py",
+        "tests/jobs/fixtures/hermetic_replay/FROZEN_INPUTS.json",
+        "tests/jobs/fixtures/hermetic_replay/job.json",
+        "tests/jobs/fixtures/hermetic_replay/strategy-artifact.json",
+        "tests/jobs/fixtures/hermetic_replay/var/artifacts/sha256/41f3439f5b35089d46e9806a34e8579d6b3d3ecb37f6482d181ea6159fac8f59",
+        "tests/jobs/fixtures/hermetic_replay/var/artifacts/sha256/66f00fc74651a6bf0a8d3bf12658da5a405055da8ef0594a7414c5886ba7b52e",
+        "tests/jobs/fixtures/hermetic_replay/var/artifacts/sha256/81a92b59767181aa5837cb66d4b91099173aa25550bf719cdd5e6460382a2759",
+        "tests/jobs/fixtures/hermetic_replay/var/artifacts/sha256/888b7c87a87bb60f83c7ed7ed3acab6bf8281cc3d95cacfb445252b79cc9b25d",
+        "tests/jobs/fixtures/hermetic_replay/var/artifacts/sha256/e6ba3c11b640bd49395ce518d109d48230d68cc653302975eb0f649202185b2a",
+        "tests/jobs/replay_fixture.py",
+        "tests/jobs/test_hermetic_replay.py",
+        "tests/test_hermetic_replay_runner.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "feat/infra-hermetic-replay-runner",
+      "head_sha": "02ec9d6a5a70c60f45cc3bc1a495642904b86354",
+      "labels": [
+        "module:infra",
+        "priority:P0",
+        "type:feat"
+      ],
+      "mergeable_state": "UNKNOWN",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 430,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "feat/jobs-hermetic-replay",
+      "stack_parent_head_sha": "e882d284bb9936ec65b96463d06002f6872927f6",
+      "stack_parent_pr": 429,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(infra): add hermetic replay runner with OS isolation and guard (Wave 6D-2)",
+      "unknown_fields": [
+        "mergeable_state"
+      ]
+    },
+    {
+      "accepted": false,
+      "additions": 620,
+      "approval_eligible": false,
+      "base_ref": "feat/infra-hermetic-replay-runner",
+      "base_sha": "02ec9d6a5a70c60f45cc3bc1a495642904b86354",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "985dbdb0222b3bd9d42b75c7b67a9391575eedc5",
+        "modules": "success",
+        "run_id": 51085415137,
+        "run_ids": {
+          "modules": 51085415137,
+          "test": 51085415137
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085415137"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "985dbdb0222b3bd9d42b75c7b67a9391575eedc5",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 13,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 5,
+      "files": [
+        "docs/acceptance/hermetic-replay.md",
+        "scripts/hermetic_replay.py",
+        "scripts/hermetic_replay_control.py",
+        "scripts/hermetic_replay_policy.py",
+        "tests/test_hermetic_replay_runner.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "feat/infra-hermetic-boundary",
+      "head_sha": "985dbdb0222b3bd9d42b75c7b67a9391575eedc5",
+      "labels": [
+        "module:infra",
+        "priority:P0",
+        "status:deferred",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 431,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "feat/infra-hermetic-replay-runner",
+      "stack_parent_head_sha": "02ec9d6a5a70c60f45cc3bc1a495642904b86354",
+      "stack_parent_pr": 430,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(infra): add hermetic credential and filesystem boundary (Wave 6D-3A)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 706,
+      "approval_eligible": false,
+      "base_ref": "feat/infra-hermetic-boundary",
+      "base_sha": "985dbdb0222b3bd9d42b75c7b67a9391575eedc5",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "23e803ceeee1796cd6d983b3913c9d754c9b5309",
+        "modules": "success",
+        "run_id": 51085420121,
+        "run_ids": {
+          "modules": 51085420121,
+          "test": 51085420121
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085420121"
+      },
+      "commits": {
+        "count": 1,
+        "head_commit_sha": "23e803ceeee1796cd6d983b3913c9d754c9b5309",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 12,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 6,
+      "files": [
+        "docs/acceptance/hermetic-replay.md",
+        "scripts/hermetic_replay.py",
+        "scripts/hermetic_replay_cgroup.py",
+        "scripts/hermetic_replay_guard.py",
+        "scripts/hermetic_replay_policy.py",
+        "tests/test_hermetic_replay_runner.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "feat/infra-hermetic-resource-containment",
+      "head_sha": "23e803ceeee1796cd6d983b3913c9d754c9b5309",
+      "labels": [
+        "module:infra",
+        "priority:P0",
+        "status:deferred",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 432,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "feat/infra-hermetic-boundary",
+      "stack_parent_head_sha": "985dbdb0222b3bd9d42b75c7b67a9391575eedc5",
+      "stack_parent_pr": 431,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(infra): add hermetic resource and process-tree containment (Wave 6D-3B)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 800,
+      "approval_eligible": false,
+      "base_ref": "feat/infra-hermetic-resource-containment",
+      "base_sha": "23e803ceeee1796cd6d983b3913c9d754c9b5309",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "8d6e7247ea77c88df4c97cca44049625fa36454d",
+        "modules": "success",
+        "run_id": 51085423984,
+        "run_ids": {
+          "modules": 51085423984,
+          "test": 51085423984
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085423984"
+      },
+      "commits": {
+        "count": 3,
+        "head_commit_sha": "8d6e7247ea77c88df4c97cca44049625fa36454d",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 10,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 4,
+      "files": [
+        "docs/acceptance/hermetic-replay.md",
+        "scripts/hermetic_replay.py",
+        "scripts/hermetic_replay_netprobe.py",
+        "tests/test_hermetic_replay_runner.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "feat/infra-hermetic-network-coverage",
+      "head_sha": "8d6e7247ea77c88df4c97cca44049625fa36454d",
+      "labels": [
+        "module:infra",
+        "priority:P0",
+        "status:deferred",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 433,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "feat/infra-hermetic-resource-containment",
+      "stack_parent_head_sha": "23e803ceeee1796cd6d983b3913c9d754c9b5309",
+      "stack_parent_pr": 432,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(infra): add hermetic network coverage matrix and trace parser (Wave 6D-3C)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 266,
+      "approval_eligible": false,
+      "base_ref": "feat/infra-hermetic-network-coverage",
+      "base_sha": "8d6e7247ea77c88df4c97cca44049625fa36454d",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "e67f74bbb4d1d276f7f2e5acd6cd28844f041b97",
+        "modules": "success",
+        "run_id": 51085428181,
+        "run_ids": {
+          "modules": 51085428181,
+          "test": 51085428181
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085428181"
+      },
+      "commits": {
+        "count": 1,
+        "head_commit_sha": "e67f74bbb4d1d276f7f2e5acd6cd28844f041b97",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 3,
+      "files": [
+        "docs/jobs/hermetic-replay.md",
+        "pipeline/jobs/replay.py",
+        "tests/jobs/test_hermetic_replay.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "feat/jobs-replay-manifest-v2",
+      "head_sha": "e67f74bbb4d1d276f7f2e5acd6cd28844f041b97",
+      "labels": [
+        "module:jobs",
+        "priority:P0",
+        "status:deferred",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:jobs",
+      "module_labels": [
+        "module:jobs"
+      ],
+      "number": 434,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "feat/infra-hermetic-network-coverage",
+      "stack_parent_head_sha": "8d6e7247ea77c88df4c97cca44049625fa36454d",
+      "stack_parent_pr": 433,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(jobs): add hermetic replay observation and manifest V2 provenance (Wave 6D-3D)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 137,
+      "approval_eligible": false,
+      "base_ref": "feat/jobs-replay-manifest-v2",
+      "base_sha": "e67f74bbb4d1d276f7f2e5acd6cd28844f041b97",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "0af8f844e2a3125460d3dfb818b5723ea7978746",
+        "modules": "success",
+        "run_id": 51085436834,
+        "run_ids": {
+          "modules": 51085436834,
+          "test": 51085436834
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085436834"
+      },
+      "commits": {
+        "count": 1,
+        "head_commit_sha": "0af8f844e2a3125460d3dfb818b5723ea7978746",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 3,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 3,
+      "files": [
+        "docs/acceptance/hermetic-replay.md",
+        "scripts/hermetic_replay.py",
+        "tests/test_hermetic_replay_runner.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "feat/infra-replay-provenance-v2",
+      "head_sha": "0af8f844e2a3125460d3dfb818b5723ea7978746",
+      "labels": [
+        "module:infra",
+        "priority:P0",
+        "status:deferred",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 435,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "feat/jobs-replay-manifest-v2",
+      "stack_parent_head_sha": "e67f74bbb4d1d276f7f2e5acd6cd28844f041b97",
+      "stack_parent_pr": 434,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(infra): emit hermetic replay manifest V2 provenance (Wave 6D-3D)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 490,
+      "approval_eligible": false,
+      "base_ref": "feat/infra-replay-provenance-v2",
+      "base_sha": "0af8f844e2a3125460d3dfb818b5723ea7978746",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "81999a2effbc5720d48438b9bcc08ebe17c46527",
+        "modules": "success",
+        "run_id": 51085440095,
+        "run_ids": {
+          "modules": 51085440095,
+          "test": 51085440095
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085440095"
+      },
+      "commits": {
+        "count": 8,
+        "head_commit_sha": "81999a2effbc5720d48438b9bcc08ebe17c46527",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 94,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 7,
+      "files": [
+        "docs/acceptance/hermetic-replay.md",
+        "scripts/hermetic_replay.py",
+        "scripts/hermetic_replay_cgroup.py",
+        "scripts/hermetic_replay_control.py",
+        "scripts/hermetic_replay_policy.py",
+        "tests/test_hermetic_replay_runner.py",
+        "tests/test_hermetic_strict_linux.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "feat/infra-hermetic-strict-acceptance",
+      "head_sha": "81999a2effbc5720d48438b9bcc08ebe17c46527",
+      "labels": [
+        "module:infra",
+        "priority:P0",
+        "status:deferred",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 436,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "feat/infra-replay-provenance-v2",
+      "stack_parent_head_sha": "0af8f844e2a3125460d3dfb818b5723ea7978746",
+      "stack_parent_pr": 435,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(infra): Linux strict filesystem/resource acceptance (Wave 6D-3E)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 411,
+      "approval_eligible": false,
+      "base_ref": "feat/infra-hermetic-strict-acceptance",
+      "base_sha": "176b891fcc56624ac01adae83681a763abee4cba",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "641b70d73c03d3e1590592266f585b456884d6f7",
+        "modules": "success",
+        "run_id": 51085446593,
+        "run_ids": {
+          "modules": 51085446593,
+          "test": 51085446593
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085446593"
+      },
+      "commits": {
+        "count": 5,
+        "head_commit_sha": "641b70d73c03d3e1590592266f585b456884d6f7",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 49,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 7,
+      "files": [
+        "docs/acceptance/hermetic-replay.md",
+        "scripts/hermetic_replay.py",
+        "scripts/hermetic_replay_guard.py",
+        "scripts/hermetic_replay_netprobe.py",
+        "tests/test_hermetic_network_matrix.py",
+        "tests/test_hermetic_replay_runner.py",
+        "tests/test_hermetic_strict_linux.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "feat/infra-hermetic-network-closure",
+      "head_sha": "641b70d73c03d3e1590592266f585b456884d6f7",
+      "labels": [
+        "module:infra",
+        "priority:P1",
+        "status:deferred",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 437,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "feat/infra-hermetic-strict-acceptance",
+      "stack_parent_head_sha": "81999a2effbc5720d48438b9bcc08ebe17c46527",
+      "stack_parent_pr": 436,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(infra): close network matrix evidence dimensions and trace parsing (Wave 6D-3F)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 1192,
+      "approval_eligible": false,
+      "base_ref": "test/gui-performance-accessibility",
+      "base_sha": "c65f6a52456394644ad2919795d4ca9f191612e6",
+      "ci": {
+        "conclusion": "failure",
+        "head_sha": "9bb3c0bbff81354bdcd1337ad9e2199fb59e941e",
+        "modules": "failure",
+        "run_id": 50827287529,
+        "run_ids": {
+          "modules": 50827287529,
+          "test": 50827287529
+        },
+        "status": "completed",
+        "test": "failure",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/50827287529"
+      },
+      "commits": {
+        "count": 11,
+        "head_commit_sha": "9bb3c0bbff81354bdcd1337ad9e2199fb59e941e",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 333,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 24,
+      "files": [
+        "app/api.py",
+        "app/g4.py",
+        "app/static/ui/chat/chat-general.mjs",
+        "app/static/ui/chat/general.css",
+        "app/static/ui/chat/smooth.css",
+        "app/static/ui/shared/settings-copy.mjs",
+        "app/static/ui/shared/settings-dialog.mjs",
+        "app/static/ui/shared/settings-flyout.mjs",
+        "app/static/ui/shared/settings.css",
+        "docs/gui/g4-walkthrough.md",
+        "docs/gui/gui-acceptance-matrix.md",
+        "docs/gui/gui-motion.md",
+        "docs/gui/gui-responsive-accessibility.md",
+        "docs/gui/settings-parity.md",
+        "docs/gui/unified-workspaces.md",
+        "pipeline/jobs/__main__.py",
+        "pipeline/jobs/admission.py",
+        "pipeline/jobs/auto_contract.py",
+        "tests/app/gui_browser_probe.py",
+        "tests/app/test_chat_general_accessibility.py",
+        "tests/app/test_chat_general_integration.py",
+        "tests/app/test_chat_general_motion.py",
+        "tests/app/test_chat_general_settings.py",
+        "tests/jobs/test_ws2a_admission.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "preview/gui-wave6c-2026-12-21",
+      "head_sha": "9bb3c0bbff81354bdcd1337ad9e2199fb59e941e",
+      "labels": [
+        "module:gui",
+        "module:jobs",
+        "priority:P0",
+        "type:fix"
+      ],
+      "mergeable_state": "unstable",
+      "module_label": null,
+      "module_labels": [
+        "module:gui",
+        "module:jobs"
+      ],
+      "number": 438,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "huajinyao",
+        "hxw64",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "test/gui-performance-accessibility",
+      "stack_parent_head_sha": "c65f6a52456394644ad2919795d4ca9f191612e6",
+      "stack_parent_pr": 428,
+      "state": "open",
+      "superseded": true,
+      "superseded_by": [
+        461
+      ],
+      "superseded_markers": [],
+      "title": "fix(gui): Wave 6C review follow-ups for settings, details slide and composer",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 8,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "a5f3b21489af78899b23eed5d29487cb8bc387ad",
+        "modules": "success",
+        "run_id": 51329088360,
+        "run_ids": {
+          "modules": 51329088360,
+          "test": 51329088360
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51329088360"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "a5f3b21489af78899b23eed5d29487cb8bc387ad",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 4,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 5,
+      "files": [
+        "docs/fixture/M3-HANDOFF.md",
+        "docs/fixture/README.md",
+        "docs/fixture/stack-overflow-01.md",
+        "fixtures/README.md",
+        "tests/fixture/README.md"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "71d549c22dc25f085bf2205f30cecf9b1f43562d",
+          "eligibility_reason": "not_approved_state",
+          "id": 6461971458,
+          "matches_head": false,
+          "reviewer": "huajinyao",
+          "reviewer_in_approval_pool": false,
+          "state": "COMMENTED",
+          "submitted_at": "2026-12-22T14:32:19Z"
+        }
+      ],
+      "head_ref": "docs/fixture/2026-12-21-owner-wording",
+      "head_sha": "a5f3b21489af78899b23eed5d29487cb8bc387ad",
+      "labels": [
+        "module:fixture",
+        "type:docs"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:fixture",
+      "module_labels": [
+        "module:fixture"
+      ],
+      "number": 442,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "docs(fixture): update current-owner wording after D-01A",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 9,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "a4c7b92263a70c92fb6a3b21c58abbf8922f1c50",
+        "modules": "success",
+        "run_id": 50826216290,
+        "run_ids": {
+          "modules": 50826216290,
+          "test": 50826216290
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/50826216290"
+      },
+      "commits": {
+        "count": 1,
+        "head_commit_sha": "a4c7b92263a70c92fb6a3b21c58abbf8922f1c50",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 8,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 4,
+      "files": [
+        "docs/guest/production-guest-backend.md",
+        "docs/guest/s1-guest.md",
+        "guest/README.md",
+        "guest/s1_guest.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "a4c7b92263a70c92fb6a3b21c58abbf8922f1c50",
+          "eligibility_reason": "not_approved_state",
+          "id": 6461972189,
+          "matches_head": true,
+          "reviewer": "huajinyao",
+          "reviewer_in_approval_pool": false,
+          "state": "COMMENTED",
+          "submitted_at": "2026-12-22T14:32:21Z"
+        }
+      ],
+      "head_ref": "docs/guest/2026-12-21-owner-wording",
+      "head_sha": "a4c7b92263a70c92fb6a3b21c58abbf8922f1c50",
+      "labels": [
+        "module:guest",
+        "type:docs"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:guest",
+      "module_labels": [
+        "module:guest"
+      ],
+      "number": 443,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "docs(guest): update current-owner wording after D-01A",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 15,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "4dc40bc724ae1065b2e9549a35395215201b1abd",
+        "modules": "success",
+        "run_id": 50826232531,
+        "run_ids": {
+          "modules": 50826232531,
+          "test": 50826232531
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/50826232531"
+      },
+      "commits": {
+        "count": 1,
+        "head_commit_sha": "4dc40bc724ae1065b2e9549a35395215201b1abd",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 16,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 10,
+      "files": [
+        "pipeline/verify/README.md",
+        "pipeline/verify/attestation.py",
+        "pipeline/verify/behaviour.py",
+        "pipeline/verify/contract_compliance.py",
+        "pipeline/verify/coverage/README.md",
+        "pipeline/verify/legacy_contract_compliance.py",
+        "pipeline/verify/two_proof_coverage.py",
+        "pipeline/verify/two_proof_gate.py",
+        "tests/verify/README.md",
+        "tests/verify/test_two_proof_coverage.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [
+        {
+          "approval_eligible": false,
+          "commit_id": "4dc40bc724ae1065b2e9549a35395215201b1abd",
+          "eligibility_reason": "not_approved_state",
+          "id": 6461972925,
+          "matches_head": true,
+          "reviewer": "huajinyao",
+          "reviewer_in_approval_pool": false,
+          "state": "COMMENTED",
+          "submitted_at": "2026-12-22T14:32:24Z"
+        }
+      ],
+      "head_ref": "docs/verify/2026-12-21-owner-wording",
+      "head_sha": "4dc40bc724ae1065b2e9549a35395215201b1abd",
+      "labels": [
+        "module:verify",
+        "type:docs"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:verify",
+      "module_labels": [
+        "module:verify"
+      ],
+      "number": 444,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "docs(verify): update current-owner wording after D-01A",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 179,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "505f19150bdd4e3be09a1f439fe643ffe2d06170",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "775fcb03d3313029ee7eb3dccba034c3904bb504",
+        "modules": "success",
+        "run_id": 51355327003,
+        "run_ids": {
+          "modules": 51355327003,
+          "test": 51355327003
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51355327003"
+      },
+      "commits": {
+        "count": 1,
+        "head_commit_sha": "775fcb03d3313029ee7eb3dccba034c3904bb504",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 2,
+      "files": [
+        "docs/adr/ADR-0020-policy-authorized-contract-instantiation-and-auto-freeze.md",
+        "docs/interfaces/policy-contract-instantiation-v1.md"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "docs/contract-policy-adr",
+      "head_sha": "775fcb03d3313029ee7eb3dccba034c3904bb504",
+      "labels": [
+        "module:contract",
+        "priority:P0",
+        "type:feat"
+      ],
+      "mergeable_state": "behind",
+      "module_label": "module:contract",
+      "module_labels": [
+        "module:contract"
+      ],
+      "number": 445,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "docs(contract): add ADR-0020 and policy contract instantiation interface",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 1133,
+      "approval_eligible": false,
+      "base_ref": "docs/contract-policy-adr",
+      "base_sha": "775fcb03d3313029ee7eb3dccba034c3904bb504",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "ce1039150df9a2d7069da1d03e8857bb3186549c",
+        "modules": "success",
+        "run_id": 51355337023,
+        "run_ids": {
+          "modules": 51355337023,
+          "test": 51355337023
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51355337023"
+      },
+      "commits": {
+        "count": 1,
+        "head_commit_sha": "ce1039150df9a2d7069da1d03e8857bb3186549c",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 6,
+      "files": [
+        "schemas/PolicyApprovalRecordV1.schema.json",
+        "schemas/RepairIntentV1.schema.json",
+        "schemas/RepairPolicyPackV1.schema.json",
+        "schemas/policy_lifecycle_semantics.py",
+        "tests/contract/policy_fixtures.py",
+        "tests/contract/test_policy_pack_v1.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "feat/contract-policy-pack-v1",
+      "head_sha": "ce1039150df9a2d7069da1d03e8857bb3186549c",
+      "labels": [
+        "module:contract",
+        "priority:P0",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:contract",
+      "module_labels": [
+        "module:contract"
+      ],
+      "number": 446,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "docs/contract-policy-adr",
+      "stack_parent_head_sha": "775fcb03d3313029ee7eb3dccba034c3904bb504",
+      "stack_parent_pr": 445,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(contract): add policy pack, approval record and repair intent v1 (CL1)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 1122,
+      "approval_eligible": false,
+      "base_ref": "feat/contract-policy-pack-v1",
+      "base_sha": "ce1039150df9a2d7069da1d03e8857bb3186549c",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "1566840de9e52388db44be9ab08be2de39daf3ff",
+        "modules": "success",
+        "run_id": 51355342698,
+        "run_ids": {
+          "modules": 51355342698,
+          "test": 51355342698
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51355342698"
+      },
+      "commits": {
+        "count": 1,
+        "head_commit_sha": "1566840de9e52388db44be9ab08be2de39daf3ff",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 4,
+      "files": [
+        "schemas/ContractInstantiationRecordV1.schema.json",
+        "schemas/RepairContractFreezeV2.schema.json",
+        "schemas/instantiation_semantics.py",
+        "tests/contract/test_instantiation_freeze_v2.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "feat/contract-instantiation-freeze-v2",
+      "head_sha": "1566840de9e52388db44be9ab08be2de39daf3ff",
+      "labels": [
+        "module:contract",
+        "priority:P0",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:contract",
+      "module_labels": [
+        "module:contract"
+      ],
+      "number": 447,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "feat/contract-policy-pack-v1",
+      "stack_parent_head_sha": "ce1039150df9a2d7069da1d03e8857bb3186549c",
+      "stack_parent_pr": 446,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(contract): add instantiation record and freeze v2 (CL2)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 7774,
+      "approval_eligible": false,
+      "base_ref": "feat/contract-instantiation-freeze-v2",
+      "base_sha": "1566840de9e52388db44be9ab08be2de39daf3ff",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "1943914c20ba0549462c83305e71be7a53e92407",
+        "modules": "success",
+        "run_id": 51388319429,
+        "run_ids": {
+          "modules": 51388319429,
+          "test": 51388319429
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51388319429"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "1943914c20ba0549462c83305e71be7a53e92407",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 17,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 13,
+      "files": [
+        "docs/adr/ADR-0020-policy-authorized-contract-instantiation-and-auto-freeze.md",
+        "docs/interfaces/policy-contract-instantiation-v1.md",
+        "schemas/CaseSetV3.schema.json",
+        "schemas/CompilerManifestV1.schema.json",
+        "schemas/CompilerRuntimeSnapshotV1.schema.json",
+        "schemas/ContractInstantiationRecordV2.schema.json",
+        "schemas/README.md",
+        "schemas/RepairContractFreezeV3.schema.json",
+        "schemas/compiler_runtime.py",
+        "schemas/contract_compiler.py",
+        "tests/contract/snapshot_fixtures.py",
+        "tests/contract/test_compiler_runtime_snapshot.py",
+        "tests/contract/test_contract_compiler.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "feat/contract-caseset-v3-compiler",
+      "head_sha": "1943914c20ba0549462c83305e71be7a53e92407",
+      "labels": [
+        "module:contract",
+        "priority:P0",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:contract",
+      "module_labels": [
+        "module:contract"
+      ],
+      "number": 448,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "feat/contract-instantiation-freeze-v2",
+      "stack_parent_head_sha": "1566840de9e52388db44be9ab08be2de39daf3ff",
+      "stack_parent_pr": 447,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(contract): add CaseSetV3 and deterministic contract compiler (CL3)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 642,
+      "approval_eligible": false,
+      "base_ref": "feat/contract-caseset-v3-compiler",
+      "base_sha": "36410187ef72433ed8499ae0bc8def1345e64499",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "0455188e453f559a73e6d03f202e7c938b8709f6",
+        "modules": "success",
+        "run_id": 51355353751,
+        "run_ids": {
+          "modules": 51355353751,
+          "test": 51355353751
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51355353751"
+      },
+      "commits": {
+        "count": 1,
+        "head_commit_sha": "0455188e453f559a73e6d03f202e7c938b8709f6",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 3,
+      "files": [
+        "schemas/RepairJobV1.schema.json",
+        "schemas/examples/RepairJobV1-lifecycle-fields-example.json",
+        "tests/contract/test_repair_job_lifecycle_fields.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "feat/contract-job-lifecycle-fields",
+      "head_sha": "0455188e453f559a73e6d03f202e7c938b8709f6",
+      "labels": [
+        "module:contract",
+        "priority:P0",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:contract",
+      "module_labels": [
+        "module:contract"
+      ],
+      "number": 449,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "feat/contract-caseset-v3-compiler",
+      "stack_parent_head_sha": "1943914c20ba0549462c83305e71be7a53e92407",
+      "stack_parent_pr": 448,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(contract): add optional RepairJobV1 lifecycle fields (CL4)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 1387,
+      "approval_eligible": false,
+      "base_ref": "feat/contract-job-lifecycle-fields",
+      "base_sha": "0455188e453f559a73e6d03f202e7c938b8709f6",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "ec7669fa21441d3118f4cf9f4d9c0f6d0fdc4cbc",
+        "modules": "success",
+        "run_id": 51355361272,
+        "run_ids": {
+          "modules": 51355361272,
+          "test": 51355361272
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51355361272"
+      },
+      "commits": {
+        "count": 1,
+        "head_commit_sha": "ec7669fa21441d3118f4cf9f4d9c0f6d0fdc4cbc",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 141,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 5,
+      "files": [
+        "docs/jobs/policy-contract-lifecycle.md",
+        "pipeline/jobs/admission.py",
+        "pipeline/jobs/contract_lifecycle.py",
+        "pipeline/jobs/s1_service.py",
+        "tests/jobs/test_policy_contract_lifecycle.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "feat/jobs-policy-contract-lifecycle",
+      "head_sha": "ec7669fa21441d3118f4cf9f4d9c0f6d0fdc4cbc",
+      "labels": [
+        "module:jobs",
+        "priority:P0",
+        "type:feat"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:jobs",
+      "module_labels": [
+        "module:jobs"
+      ],
+      "number": 450,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "feat/contract-job-lifecycle-fields",
+      "stack_parent_head_sha": "0455188e453f559a73e6d03f202e7c938b8709f6",
+      "stack_parent_pr": 449,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(jobs): add policy contract lifecycle resolution and S1 gate (J1)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 2803,
+      "approval_eligible": false,
+      "base_ref": "feat/jobs-policy-contract-lifecycle",
+      "base_sha": "ec7669fa21441d3118f4cf9f4d9c0f6d0fdc4cbc",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "90a7431ca453c12cb0cf792839f83498ff0b440c",
+        "modules": "success",
+        "run_id": 51355370679,
+        "run_ids": {
+          "modules": 51355370679,
+          "test": 51355370679
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51355370679"
+      },
+      "commits": {
+        "count": 6,
+        "head_commit_sha": "90a7431ca453c12cb0cf792839f83498ff0b440c",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 518,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 23,
+      "files": [
+        "docs/adr/ADR-0020-policy-authorized-contract-instantiation-and-auto-freeze.md",
+        "docs/interfaces/policy-contract-instantiation-v1.md",
+        "schemas/CaseSetV3.schema.json",
+        "schemas/CompilerManifestV1.schema.json",
+        "schemas/ContractInstantiationRecordV1.schema.json",
+        "schemas/OraclePrecheckBundleV1.schema.json",
+        "schemas/PolicyCaseTemplatesV1.schema.json",
+        "schemas/RepairContractFreezeV2.schema.json",
+        "schemas/RepairJobV1.schema.json",
+        "schemas/RepairPolicyPackV1.schema.json",
+        "schemas/ResourceBudgetV1.schema.json",
+        "schemas/S1InputContextV1.schema.json",
+        "schemas/contract_compiler.py",
+        "schemas/examples/RepairJobV1-accepted.json",
+        "schemas/examples/RepairJobV1-analysis-only.json",
+        "schemas/examples/RepairJobV1-lifecycle-fields-example.json",
+        "schemas/instantiation_semantics.py",
+        "schemas/policy_lifecycle_semantics.py",
+        "schemas/policy_registries.py",
+        "tests/contract/policy_fixtures.py",
+        "tests/contract/test_contract_compiler.py",
+        "tests/contract/test_instantiation_freeze_v2.py",
+        "tests/contract/test_policy_security_closure.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "fix/contract-policy-security",
+      "head_sha": "90a7431ca453c12cb0cf792839f83498ff0b440c",
+      "labels": [
+        "module:contract",
+        "priority:P0",
+        "type:fix"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:contract",
+      "module_labels": [
+        "module:contract"
+      ],
+      "number": 451,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "feat/jobs-policy-contract-lifecycle",
+      "stack_parent_head_sha": "ec7669fa21441d3118f4cf9f4d9c0f6d0fdc4cbc",
+      "stack_parent_pr": 450,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "fix(contract): close CLJ1 policy and compiler security gaps (S1)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 1710,
+      "approval_eligible": false,
+      "base_ref": "fix/contract-policy-security",
+      "base_sha": "90a7431ca453c12cb0cf792839f83498ff0b440c",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "fd191e0c6237837018bd9d19509575ab515fa33d",
+        "modules": "success",
+        "run_id": 51355375954,
+        "run_ids": {
+          "modules": 51355375954,
+          "test": 51355375954
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51355375954"
+      },
+      "commits": {
+        "count": 3,
+        "head_commit_sha": "fd191e0c6237837018bd9d19509575ab515fa33d",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 578,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 9,
+      "files": [
+        "docs/jobs/policy-contract-lifecycle.md",
+        "pipeline/jobs/__main__.py",
+        "pipeline/jobs/admission.py",
+        "pipeline/jobs/cas.py",
+        "pipeline/jobs/contract_lifecycle.py",
+        "pipeline/jobs/s1_service.py",
+        "tests/jobs/test_policy_contract_lifecycle.py",
+        "tests/jobs/test_policy_lifecycle_security_closure.py",
+        "tests/jobs/test_ws2a_admission.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "fix/jobs-policy-lifecycle-security",
+      "head_sha": "fd191e0c6237837018bd9d19509575ab515fa33d",
+      "labels": [
+        "module:jobs",
+        "priority:P0",
+        "type:fix"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:jobs",
+      "module_labels": [
+        "module:jobs"
+      ],
+      "number": 452,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "fix/contract-policy-security",
+      "stack_parent_head_sha": "90a7431ca453c12cb0cf792839f83498ff0b440c",
+      "stack_parent_pr": 451,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "fix(jobs): close CLJ1 lifecycle gate and CAS security gaps (S2)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 157,
+      "approval_eligible": false,
+      "base_ref": "fix/jobs-policy-lifecycle-security",
+      "base_sha": "fd191e0c6237837018bd9d19509575ab515fa33d",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "2de789e757121730a22c33f5ad7967d1e7c810ca",
+        "modules": "success",
+        "run_id": 51355384844,
+        "run_ids": {
+          "modules": 51355384844,
+          "test": 51355384844
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51355384844"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "2de789e757121730a22c33f5ad7967d1e7c810ca",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 78,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 10,
+      "files": [
+        "docs/adr/ADR-0020-policy-authorized-contract-instantiation-and-auto-freeze.md",
+        "docs/interfaces/policy-contract-instantiation-v1.md",
+        "schemas/CaseSetV3.schema.json",
+        "schemas/ContractInstantiationRecordV1.schema.json",
+        "schemas/PolicyCaseTemplatesV1.schema.json",
+        "schemas/RepairContractFreezeV2.schema.json",
+        "schemas/contract_compiler.py",
+        "tests/contract/test_contract_compiler.py",
+        "tests/contract/test_instantiation_freeze_v2.py",
+        "tests/contract/test_policy_security_closure.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "fix/contract-policy-enforcement",
+      "head_sha": "2de789e757121730a22c33f5ad7967d1e7c810ca",
+      "labels": [
+        "module:contract",
+        "priority:P0",
+        "type:fix"
+      ],
+      "mergeable_state": "clean",
+      "module_label": "module:contract",
+      "module_labels": [
+        "module:contract"
+      ],
+      "number": 453,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": "fix/jobs-policy-lifecycle-security",
+      "stack_parent_head_sha": "fd191e0c6237837018bd9d19509575ab515fa33d",
+      "stack_parent_pr": 452,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "fix(contract): enforce strict lifecycle schemas and oracle bundle (S3)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 6522,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "ff2980d3d87f11c7fee143b79e01e962947ed472",
+        "modules": "success",
+        "run_id": 51399631884,
+        "run_ids": {
+          "modules": 51399631884,
+          "test": 51399631884
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51399631884"
+      },
+      "commits": {
+        "count": 7,
+        "head_commit_sha": "ff2980d3d87f11c7fee143b79e01e962947ed472",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 16,
+      "files": [
+        "docs/acceptance/p0-8-clean-main-acceptance.md",
+        "docs/acceptance/p0-8-clean-main-mapping.json",
+        "docs/acceptance/p0-8-clean-main-review-checklist.md",
+        "docs/acceptance/p0-8-evidence-workflow-proposal.md",
+        "scripts/p0_8_capture_models.py",
+        "scripts/p0_8_capture_validation.py",
+        "scripts/p0_8_clean_main_acceptance.py",
+        "scripts/p0_8_evidence_capture.py",
+        "scripts/p0_8_github_capture.py",
+        "tests/fixtures/p0_8_clean_main_acceptance/evidence/raw/evidence.txt",
+        "tests/fixtures/p0_8_clean_main_acceptance/mapping.json",
+        "tests/fixtures/p0_8_clean_main_acceptance/p0_8_fixture_source.py",
+        "tests/fixtures/p0_8_clean_main_acceptance/register.json",
+        "tests/test_p0_8_clean_main_acceptance.py",
+        "tests/test_p0_8_evidence_capture.py",
+        "tests/test_pytest_collection_hygiene.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "feat/p0-8-clean-main-acceptance",
+      "head_sha": "ff2980d3d87f11c7fee143b79e01e962947ed472",
+      "labels": [
+        "module:infra",
+        "priority:P0",
+        "type:feat"
+      ],
+      "mergeable_state": "blocked",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 454,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "feat(infra): add P0-8 clean-main acceptance aggregator and mapping",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 3332,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "a168c6f697062de0f8ca6e2126b96e9928996695",
+        "modules": "success",
+        "run_id": 51403559917,
+        "run_ids": {
+          "modules": 51403559917,
+          "test": 51403559917
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51403559917"
+      },
+      "commits": {
+        "count": 7,
+        "head_commit_sha": "a168c6f697062de0f8ca6e2126b96e9928996695",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 16,
+      "files": [
+        "docs/jobs/README.md",
+        "docs/jobs/RW2_BYPASS_TEST_PLAN.md",
+        "docs/jobs/RW2_DECISION_STATUS_2026-12-24.md",
+        "docs/jobs/RW2_DURABLE_CLAIM_APPLY_BOUNDARY.md",
+        "docs/jobs/RW2_EXECUTION_ENTRY_INVENTORY.md",
+        "docs/jobs/RW2_M1_D1_D7_DECISION_PACK.md",
+        "docs/jobs/RW2_STATE_INVARIANTS.md",
+        "pipeline/jobs/rw2_claim_model.py",
+        "tests/jobs/rw2_multiprocess_support.py",
+        "tests/jobs/rw2_test_support.py",
+        "tests/jobs/test_rw2_boundary.py",
+        "tests/jobs/test_rw2_claim_model.py",
+        "tests/jobs/test_rw2_multiprocess_conformance.py",
+        "tests/jobs/test_rw2_schedule_fuzz.py",
+        "tests/jobs/test_rw2_serialization_restart.py",
+        "tests/jobs/test_rw2_storage_conformance.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "design/jobs-rw2-durable-claim-boundary",
+      "head_sha": "a168c6f697062de0f8ca6e2126b96e9928996695",
+      "labels": [
+        "module:jobs",
+        "priority:P0",
+        "type:design"
+      ],
+      "mergeable_state": "blocked",
+      "module_label": "module:jobs",
+      "module_labels": [
+        "module:jobs"
+      ],
+      "number": 455,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "design(jobs): define R-W2 durable claim/apply boundary and reference model",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 488,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "9ea835d34941fec59b5ff58e4d6d4e63ad2ece94",
+        "modules": "success",
+        "run_id": 51403016045,
+        "run_ids": {
+          "modules": 51403016045,
+          "test": 51403016045
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51403016045"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "9ea835d34941fec59b5ff58e4d6d4e63ad2ece94",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 0,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 1,
+      "files": [
+        "tests/test_legacy_isolation_matrix.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "fix/infra-legacy-isolation-matrix",
+      "head_sha": "9ea835d34941fec59b5ff58e4d6d4e63ad2ece94",
+      "labels": [
+        "module:infra",
+        "priority:P0",
+        "type:test"
+      ],
+      "mergeable_state": "blocked",
+      "module_label": "module:infra",
+      "module_labels": [
+        "module:infra"
+      ],
+      "number": 460,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "test(infra): add legacy isolation regression matrix (#354)",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 279,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "f9c4f7a7bea4179e890a92b80e1061259538533c",
+        "modules": "success",
+        "run_id": 51389586775,
+        "run_ids": {
+          "modules": 51389586775,
+          "test": 51389586775
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51389586775"
+      },
+      "commits": {
+        "count": 2,
+        "head_commit_sha": "f9c4f7a7bea4179e890a92b80e1061259538533c",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 2,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 4,
+      "files": [
+        "pipeline/jobs/__main__.py",
+        "pipeline/jobs/admission.py",
+        "pipeline/jobs/auto_contract.py",
+        "tests/jobs/test_ws2a_admission.py"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "fix/jobs-wave6c-successor",
+      "head_sha": "f9c4f7a7bea4179e890a92b80e1061259538533c",
+      "labels": [
+        "module:jobs",
+        "priority:P0",
+        "type:fix"
+      ],
+      "mergeable_state": "blocked",
+      "module_label": "module:jobs",
+      "module_labels": [
+        "module:jobs"
+      ],
+      "number": 461,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "fix(jobs): extract Wave 6C Jobs successor from #438",
+      "unknown_fields": []
+    },
+    {
+      "accepted": false,
+      "additions": 2609,
+      "approval_eligible": false,
+      "base_ref": "main",
+      "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+      "ci": {
+        "conclusion": "success",
+        "head_sha": "be46f55295b7e288bf63456c71adbaf8795eebce",
+        "modules": "success",
+        "run_id": 51403024288,
+        "run_ids": {
+          "modules": 51403024288,
+          "test": 51403024288
+        },
+        "status": "completed",
+        "test": "success",
+        "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51403024288"
+      },
+      "commits": {
+        "count": 5,
+        "head_commit_sha": "be46f55295b7e288bf63456c71adbaf8795eebce",
+        "head_matches": true,
+        "truncated": false
+      },
+      "deletions": 55,
+      "draft": false,
+      "eligible_reviewers": [],
+      "file_count": 22,
+      "files": [
+        "app/main.py",
+        "app/static/ui/chat/chat-app.mjs",
+        "app/static/ui/chat/chat-boot.mjs",
+        "app/static/ui/chat/chat-copy.mjs",
+        "app/static/ui/chat/chat-general.mjs",
+        "app/static/ui/chat/chat-progress.mjs",
+        "app/static/ui/chat/general.css",
+        "app/static/ui/chat/index.html",
+        "app/static/ui/chat/smooth.css",
+        "app/static/ui/welcome/index.html",
+        "app/static/ui/workspaces/index.html",
+        "app/static/ui/workspaces/workspaces.css",
+        "app/static/ui/workspaces/workspaces.mjs",
+        "docs/gui/unified-workspaces.md",
+        "tests/app/gui_routing_probe.mjs",
+        "tests/app/p0_four_surface_support.py",
+        "tests/app/test_chat_general_integration.py",
+        "tests/app/test_legacy_routing_fail_closed.py",
+        "tests/app/test_p0_four_surface_audit.py",
+        "tests/app/test_ui_preview_assets.py",
+        "tests/app/test_unified_workspaces.py",
+        "tests/app/workspaces_dom_harness.mjs"
+      ],
+      "files_fetched": true,
+      "formal_reviews": [],
+      "head_ref": "feat/gui-fail-closed-successor",
+      "head_sha": "be46f55295b7e288bf63456c71adbaf8795eebce",
+      "labels": [
+        "module:gui",
+        "priority:P0",
+        "type:fix"
+      ],
+      "mergeable_state": "blocked",
+      "module_label": "module:gui",
+      "module_labels": [
+        "module:gui"
+      ],
+      "number": 462,
+      "requested_reviewers": [
+        "chenfanaichifan",
+        "hxw64",
+        "leesirleesirlee-star",
+        "lyz200807"
+      ],
+      "stack_parent_head_ref": null,
+      "stack_parent_head_sha": null,
+      "stack_parent_pr": null,
+      "state": "open",
+      "superseded": false,
+      "superseded_by": [],
+      "superseded_markers": [],
+      "title": "fix(gui): fail-closed routing successor for #418",
+      "unknown_fields": []
+    }
+  ],
+  "repo": "leesirleesirlee-star/Binary_Defect_Repairing_Engine",
+  "requested_prs": [],
+  "schema": "github-pr-state-audit-v1",
+  "source": {
+    "api": "https://api.github.com",
+    "authenticated": true,
+    "read_only": true,
+    "requests": 423
+  },
+  "unknown_fields": []
+}
