@@ -272,6 +272,7 @@ def inspect_verified_outcome_integrity(
     *,
     root: str | Path,
     evidence_bundle: dict[str, Any] | None = None,
+    job: dict[str, Any] | None = None,
     cas_root: str | Path | None = None,
     now: datetime | None = None,
     p0_accepted_at: datetime | None = None,
@@ -284,6 +285,8 @@ def inspect_verified_outcome_integrity(
         raise OutcomeIntegrityError("outcome schema_version must be RepairJobOutcomeV2")
     if evidence_bundle is not None and not isinstance(evidence_bundle, dict):
         raise OutcomeIntegrityError("evidence_bundle must be a JSON object or null")
+    if job is not None and not isinstance(job, dict):
+        raise OutcomeIntegrityError("job must be a JSON object or null")
     base = {
         "schema_version": SCHEMA_VERSION,
         "applicable": False,
@@ -297,6 +300,7 @@ def inspect_verified_outcome_integrity(
         "candidate": None,
         "manifest": None,
         "evidence_bundle": None,
+        "job_binary": None,
         "verifier_executed": False,
         "outcome_mutated": False,
         "note": (
@@ -322,6 +326,55 @@ def inspect_verified_outcome_integrity(
     artifact_kind = outcome.get("artifact_kind")
     bindings = outcome.get("bindings") if isinstance(outcome.get("bindings"), dict) else {}
     scope = claim.get("verified_scope") if isinstance(claim.get("verified_scope"), dict) else {}
+    outcome_job = outcome.get("job") if isinstance(outcome.get("job"), dict) else {}
+    declared_binary = bindings.get("binary_sha256")
+    job_binary_view: dict[str, Any] = {
+        "supplied": job is not None,
+        "job_id": None,
+        "expected_sha256": None,
+        "declared_sha256": declared_binary if isinstance(declared_binary, str) else None,
+        "ok": False,
+        "reason": None,
+    }
+    if job is None:
+        warnings.append("job_binary_binding_not_checked")
+    elif job.get("job_id") != outcome_job.get("job_id"):
+        job_binary_view["reason"] = "job_identity_mismatch"
+        add(
+            "job_binary_binding",
+            False,
+            "job_identity_mismatch",
+            {"job_id": job.get("job_id"), "outcome_job_id": outcome_job.get("job_id")},
+        )
+    else:
+        job_binary = job.get("binary") if isinstance(job.get("binary"), dict) else {}
+        expected_binary = job_binary.get("sha256")
+        job_binary_view["job_id"] = job.get("job_id")
+        job_binary_view["expected_sha256"] = (
+            expected_binary if isinstance(expected_binary, str) else None
+        )
+        if not _is_hex64(expected_binary) or not _is_hex64(declared_binary):
+            job_binary_view["reason"] = "job_binary_binding_missing_or_invalid"
+            add(
+                "job_binary_binding",
+                False,
+                "job_binary_binding_missing_or_invalid",
+                {
+                    "job_sha256": expected_binary if isinstance(expected_binary, str) else None,
+                    "outcome_sha256": declared_binary if isinstance(declared_binary, str) else None,
+                },
+            )
+        elif expected_binary != declared_binary:
+            job_binary_view["reason"] = "outcome_binary_binding_mismatch"
+            add(
+                "job_binary_binding",
+                False,
+                "outcome_binary_binding_mismatch",
+                {"job_sha256": expected_binary, "outcome_sha256": declared_binary},
+            )
+        else:
+            job_binary_view["ok"] = True
+            add("job_binary_binding", True, detail={"sha256": expected_binary})
     if artifact_kind not in _CLAIM_LABEL_BY_KIND:
         add("artifact_kind", False, "artifact_kind_invalid", artifact_kind)
     else:
@@ -768,6 +821,7 @@ def inspect_verified_outcome_integrity(
         "candidate": candidate_view,
         "manifest": manifest_view,
         "evidence_bundle": bundle_view,
+        "job_binary": job_binary_view,
         "capability": capability_view,
         "capability_source": {
             "bundle_has_capability_fields": False,
