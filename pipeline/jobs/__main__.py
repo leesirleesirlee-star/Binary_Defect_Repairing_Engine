@@ -84,6 +84,8 @@ def _build_general(payload: dict[str, Any], root: Path) -> dict[str, Any]:
         request=payload.get("request") or {},
         idempotency_key=payload.get("idempotency_key"),
         root=root,
+        auto_contract=bool(payload.get("auto_contract")),
+        defect=str(payload.get("defect") or ""),
     )
 
 
@@ -147,12 +149,9 @@ def _execute_s1(payload: dict[str, Any], root: Path) -> dict[str, Any]:
 def _inspect_outcome(payload: dict[str, Any], root: Path) -> dict[str, Any]:
     outcome = payload.get("outcome")
     bundle = payload.get("evidence_bundle")
-    job = payload.get("job")
     if not isinstance(outcome, dict):
         raise admission.AdmissionInputError("invalid_request")
     if bundle is not None and not isinstance(bundle, dict):
-        raise admission.AdmissionInputError("invalid_request")
-    if job is not None and not isinstance(job, dict):
         raise admission.AdmissionInputError("invalid_request")
     from pipeline.jobs.outcome_integrity import inspect_verified_outcome_integrity
 
@@ -160,7 +159,6 @@ def _inspect_outcome(payload: dict[str, Any], root: Path) -> dict[str, Any]:
         outcome,
         root=root,
         evidence_bundle=bundle,
-        job=job,
     )
 
 
