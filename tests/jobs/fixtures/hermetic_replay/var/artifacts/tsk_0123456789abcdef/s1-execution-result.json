@@ -1,0 +1,37 @@
+{
+  "bindings": {
+    "behaviour_proof_sha256": null,
+    "binary_sha256": "81a92b59767181aa5837cb66d4b91099173aa25550bf719cdd5e6460382a2759",
+    "candidate_sha256": "9407dad2f5483e197895db9c6ba536b5ded3058e6b63049ec0c2cdb4a2a4d569",
+    "case_set_sha256": "41020b39af7eac74224bd6257e3284b67b35b81df6daa313b25f4b3cc9c078e1",
+    "compliance_record_sha256": null,
+    "contract_sha256": "e6ba3c11b640bd49395ce518d109d48230d68cc653302975eb0f649202185b2a",
+    "edit_manifest_sha256": "074d6315ea755c4ae0a39616bd9a6ea121b93162f10f4c241f89a8ad65891599",
+    "strategy_sha256": "41f3439f5b35089d46e9806a34e8579d6b3d3ecb37f6482d181ea6159fac8f59"
+  },
+  "claim_status": "unverified",
+  "execution": {
+    "backend": "github-linux",
+    "finished_at": "2026-12-21T00:00:01Z",
+    "started_at": "2026-12-21T00:00:00Z",
+    "status": "completed"
+  },
+  "input_context_sha256": "35d8942f318b100a0376ec242ee0c6a4f9cdb99bd37e6b09362b25392d636c16",
+  "intake_mode": "general_upload",
+  "job_id": "tsk_0123456789abcdef",
+  "proofs": {
+    "behaviour": {
+      "status": "not_run"
+    },
+    "compliance": {
+      "checker": "contract_compliance@ws2b-2",
+      "status": "not_run"
+    }
+  },
+  "schema_version": "S1ExecutionResultV1",
+  "verdict_reason_codes": [
+    "candidate_generated",
+    "behaviour_missing",
+    "compliance_missing"
+  ]
+}

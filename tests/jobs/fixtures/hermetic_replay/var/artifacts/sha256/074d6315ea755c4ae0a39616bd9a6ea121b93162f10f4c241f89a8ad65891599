@@ -1,0 +1,72 @@
+{
+  "binary_sha256": "81a92b59767181aa5837cb66d4b91099173aa25550bf719cdd5e6460382a2759",
+  "candidate_sha256": "9407dad2f5483e197895db9c6ba536b5ded3058e6b63049ec0c2cdb4a2a4d569",
+  "case_set_sha256": "41020b39af7eac74224bd6257e3284b67b35b81df6daa313b25f4b3cc9c078e1",
+  "cave_path": "zero_cave",
+  "cave_vaddr": "0x401220",
+  "checks": {
+    "displaced_instruction_replayed_verbatim": true,
+    "entry_point_unchanged": true,
+    "message_data_present": true,
+    "no_model_bytes_outside_declared_edits": true,
+    "no_new_segments_and_no_wx": true,
+    "return_target_is_after_instruction": true,
+    "site_redirect_is_e9_to_cave": true,
+    "successor_prefix_safe_to_replay": true
+  },
+  "context_sha256": "35d8942f318b100a0376ec242ee0c6a4f9cdb99bd37e6b09362b25392d636c16",
+  "contract_sha256": "e6ba3c11b640bd49395ce518d109d48230d68cc653302975eb0f649202185b2a",
+  "edits": [
+    {
+      "length": 5,
+      "name": "patch_site",
+      "offset": 4500,
+      "postimage": "e987000000",
+      "preimage": "488b009090"
+    },
+    {
+      "length": 94,
+      "name": "stub_code",
+      "offset": 4640,
+      "postimage": "488b0090904885c00f8537000000bf02000000488d3530000000ba14000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf000000000f05e92fffffff4e554c4c2d434845434b3a20736b69707065640a",
+      "preimage": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "executed_on_host": false,
+  "instruction_length": 3,
+  "intake_mode": "general_upload",
+  "job_id": "tsk_0123456789abcdef",
+  "kind": "s1-apply-record",
+  "limits": {
+    "max_code_bytes": 256,
+    "max_data_bytes": 64,
+    "max_stub_bytes": 128
+  },
+  "original_sha256": "81a92b59767181aa5837cb66d4b91099173aa25550bf719cdd5e6460382a2759",
+  "patch_size": 5,
+  "reject_atoms": [
+    "write_stream",
+    "exit"
+  ],
+  "schema_version": 2,
+  "site_function": "main",
+  "site_instruction": "488b00",
+  "site_source": "analysis_fact",
+  "site_target": "memory_load",
+  "site_vaddr": "0x401194",
+  "strategy_id": "cwe476-null-deref-stderr-guard-v1",
+  "strategy_sha256": "41f3439f5b35089d46e9806a34e8579d6b3d3ecb37f6482d181ea6159fac8f59",
+  "strategy_version": "1.0.0",
+  "stub_code_hex": "488b0090904885c00f8537000000bf02000000488d3530000000ba14000000b8010000000f0585c00f8e0b0000004801c629c20f85e6ffffffb8e7000000bf000000000f05e92fffffff",
+  "stub_code_len": 74,
+  "stub_data_hex": "4e554c4c2d434845434b3a20736b69707065640a",
+  "stub_data_len": 20,
+  "stub_labels": {
+    ".reject": "0x40122e",
+    ".valid": "0x401265",
+    ".w0_done": "0x401259",
+    ".w0_loop": "0x40123f",
+    "message": "0x40126a"
+  },
+  "verdict": null
+}
