@@ -1,5 +1,9 @@
 # R-W2 one-page decision proposal — service boundary, durable claim, and #414 disposition
 
+> **Superseded — historical decision input only (status update 2026-12-24).** This proposal is **not current authority**. **#455 remains the reference/decision pack**, and #420 is marked superseded by the #455 decision (+ M1 decision): M1 **D1–D7 are DECIDED**, reference **#455 comment 7999667354** (2026-12-24; snapshot decision reference **#448 comment 7999704790**), limited to the **minimum Jobs Service Guard** — **not** production Trust Root, production key, Release, exactly-once, or P0-09 acceptance. Current implementation: **#414 Service Guard** Head `5db5ab71016564a56c2bea99f5ec5724c959d808`, base main `4263e242be7c7a8a7ded3658debcb56c81701d6f`, exact CI run **51387405213** success, **0 formal reviews**, **M1 review pending**; the submitted D1–D7 implementation does **not** equal acceptance. **#448 snapshot** is implemented and pending review. No claim of R1/#395 D4 completion.
+>
+> The 2026-12-22 proposal below is preserved unchanged as historical decision input; read it with the #455 decision pack and the M1 decision above.
+
 Status: **PROPOSED FOR M1/M4 DECISION (2026-12-22)**. No runtime code, schema, migration, policy or production behavior is changed by this document. M2 does not decide D1–D7 and does not claim P0-09 completion.
 
 Scope: **R-W2-01** (concurrent/direct execute-s1 can duplicate Apply; no job-level durable claim/idempotency) and **R-W2-02** (direct `pipeline.jobs.s1_service.execute_s1_job()` can bypass persisted approval). Evidence: #414 head `0028c38d52dae7a6b8b07e7df403fbc73a83a519`; #455 reference model and D1–D7 pack; Wave5 evidence (#417); R-W2-01 25/25 duplicate rounds; R-W2-02 direct service call apply_enter=1; #414 protects only the CLI boundary.
