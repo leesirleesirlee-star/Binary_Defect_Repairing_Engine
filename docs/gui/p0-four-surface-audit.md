@@ -153,3 +153,63 @@ Test file prefix: `tests/app/test_p0_four_surface_audit.py::`.
   `--base 70d7227` (PR #358 head `p0/283-legacy-gui-retirement`) and
   `--base 3de6c2ac` are run in the handoff; all files touched by this branch
   are under `app/`, `tests/app/` or `docs/gui/` (module `gui`).
+
+## Update 2026-12-21: GUI-02 route-security automation and four-surface coverage matrix
+
+**Scope:** this update adds tests/app/test_gui02_pipeline_live_route.py (new file), including Apply-boundary spies with a positive control, and records the existing field/negative coverage on current main. No production code was changed. This is not a final merged-head acceptance, not an M1 approval, and does not change P0/Gate/Stage 0/T0-07/Release status.
+
+### GUI-02 retired route automation
+
+tests/app/test_gui02_pipeline_live_route.py now covers the retired /api/pipeline/live surface:
+
+- GET with or without a session -> 405 (method not allowed); PUT/PATCH/DELETE -> 405.
+- Anonymous POST (no body, empty object, legacy body) -> 401 session_required.
+- Session-only POST or wrong x-csrf-token -> 403 request_forbidden.
+- Session + valid CSRF with no body, empty object, live-mode body, legacy payload and replay-mode body -> 410 legacy_live_repair_retired, with /api/pipeline/live and RepairJobV1 in problems.
+- Malformed JSON -> 422; no variant returns 2xx and the /api/tasks and /api/workspaces/jobs snapshots are unchanged before/after (apply_count stays 0; no legacy task or workspace job is created).
+- Apply=0 is now directly observed, not inferred only from snapshots: test spies replace the real execution boundaries app.workspaces._spawn_runner, pipeline.jobs.s1_service.execute_s1_job, pipeline.repair.s1_engine.apply_strategy and pipeline.repair.apply_plan.apply_guard_plan; every request asserts the spy call count stays zero. A positive-control test calls a spied boundary directly and proves the spy captures and counts it.
+
+The committed Wave 5 probe recorded POST-without-auth as 403; the current main contract returns 401 session_required because require_session runs before require_csrf. The automated test asserts the current implementation contract (401 anonymous, 403 missing/wrong CSRF) and does not copy the historical probe value blindly.
+
+### Required field mapping (persisted truth to GUI)
+
+| Required field | Actual projection keys | API / persisted / CLI coverage | DOM coverage | Main test nodes |
+|---|---|---|---|---|
+| binary SHA | binary.sha256, contract binary_sha256, outcome bindings.binary_sha256 | admission contract re-hash; outcome integrity binding checks; execute-s1/verify CLI parity | Binary tab shows ELF identity; no verified label for mismatches | test_b6_unregistered_supported_elf_four_surfaces; test_b7_contract_binding_error_verifier_outcome_four_surfaces; tests/jobs/test_outcome_integrity.py::test_evidence_bundle_missing_schema_and_internal_mismatches (binary_sha256 parameter) |
+| contract SHA | contract.sha256, bindings.contract_sha256 | contract binding checks and workspace artifact re-hash; verify/build-general CLI | contract mismatch refuses workspace view or downgrades claim | test_b7_admission_contract_binding_mismatch_four_surfaces; test_b7_contract_binding_error_verifier_outcome_four_surfaces |
+| case-set SHA | cases.case_set_sha256, bindings.case_set_sha256 | case-set binding mismatch fails closed | analysis_only/not_run list row and no verified label | test_b7_admission_contract_binding_mismatch_four_surfaces; tests/jobs/test_outcome_integrity.py::test_contract_case_set_and_capability_bindings_fail_closed |
+| strategy artifact SHA | patch_review.strategy descriptor/CAS, approval.strategy_sha256 | strategy authoring/CAS and approval binding; validate-approval CLI | strategy card and approval/Start disabled states | test_unified_workspaces.py::test_authoring_and_human_approval_binding_flow; test_changed_strategy_descriptor_or_cas_clears_approval; test_b7_stale_approval_four_surfaces |
+| approval binding | approval.binding_digest, strategy_sha256, approved, revoked | stale/forged/replayed/cross-job approval rejection; validate-approval CLI | approval notice and Start disabled; no verified label | test_b7_stale_approval_four_surfaces; test_unified_workspaces.py::test_approval_replay_forgery_and_wrong_binding_are_revoked; test_cross_job_approval_replay_is_rejected |
+| candidate SHA | evidence_release bindings.candidate_sha256, candidate CAS | candidate CAS integrity and proof-binding check; outcome-inspect CLI | UNVERIFIED + proof_binding_mismatch; no verified label | test_b7_candidate_sha_mismatch_four_surfaces; test_b7_manifest_candidate_mismatch_four_surfaces; test_verified_outcome_cas_revalidation.py::test_replaced_candidate_artifact_downgrades |
+| manifest SHA | bindings.manifest_sha256, manifest CAS | manifest candidate mismatch and missing/mismatched manifest downgrade; outcome-inspect CLI | UNVERIFIED with explicit issue; no verified label | test_b7_manifest_candidate_mismatch_four_surfaces; test_verified_outcome_cas_revalidation.py::test_missing_and_mismatched_manifest_downgrade |
+| capability profile | capability profile object, bindings.capability_profile_sha256 | capability projection fail-closed and binding mismatch; expiry analogue at contract layer | unavailable/error/note cells; verified claim downgraded; no verified label | test_b7_missing_capability_and_binding_mismatch_four_surfaces; test_b7_capability_binding_mismatch_should_not_keep_verified_claim; test_unified_workspaces.py::test_capability_binding_projection_and_fail_closed |
+| oracle profile | oracle state/profile fields, OracleProfileV1 | missing/invalid/inconsistent oracle fail-closed; verify/CLI parity | ORACLE_INVALID/not_run with no verified label | test_b7_missing_oracle_four_surfaces; test_b7_invalid_or_inconsistent_oracle_four_surfaces; test_b7_expired_oracle_model_gap_and_expiry_analogues_fail_closed |
+| compliance proof | proofs.compliance | compliance passed/not_run and proof binding; execute-s1 parity | compliance passed/not_run shown with UNVERIFIED | test_b6_unregistered_supported_elf_four_surfaces; test_b6_missing_proof_four_surfaces; test_b7_missing_proof_outcome_four_surfaces |
+| behaviour proof | proofs.behaviour | behaviour not_run/missing and proof hash binding; execute-s1 parity | UNVERIFIED + behaviour_missing; no verified label | test_b6_missing_proof_four_surfaces; test_b7_missing_proof_outcome_four_surfaces; test_b7_candidate_sha_mismatch_four_surfaces |
+| verification status | claim.status, failure_attribution.state | persisted OutcomeV2 state is not recomputed; verify/build-general CLI | label only when persisted claim.status is verified | test_gui_renders_verified_label_only_for_verified_claim; test_persisted_outcome_states_render_honestly |
+| claim status | claim.status, reason_codes, verification_label | API/persisted/CLI parity checks; tampered fields fail closed | UNVERIFIED/REJECTED/NEEDS_REQUIREMENTS/NOT_RUN rendered truthfully | test_b7_tampered_verdict_four_surfaces; test_b7_missing_capability_and_binding_mismatch_four_surfaces; test_unified_workspaces.py::test_persisted_outcome_states_render_honestly |
+| legacy scope | legacy fixture route, legacy_scope fields | legacy route separated; null-capability policy; GUI-07 pending #409 | legacy fixture job never appears in generic unified list; legacy mapped claim is unverified | test_b6_registered_supported_elf_legacy_route_separation; test_legacy_mapped_outcome_and_other_claims_render_truthfully; test_unified_workspaces.py::test_legacy_g4_demo_route_stays_separate |
+| EvidenceBundle | evidence_bundle availability, record, bindings | missing/schema/internal mismatch/malformed CLI fail-closed; outcome-inspect CLI | unavailable/error/issue text; no verified label | test_b7_missing_evidence_bundle_and_release_envelope_four_surfaces; test_verified_outcome_cas_revalidation.py::test_evidence_bundle_and_contract_capability_mismatch_downgrade; test_malformed_incomplete_integrity_cli_output_fails_closed |
+| ReleaseEnvelope | release_envelope availability, record, release_status | missing envelope warning, separate from claim; no public OutcomeV2/ReleaseEnvelope CLI emitter in this base | release warning rendered; verified label never implied by release record | test_b7_missing_evidence_bundle_and_release_envelope_four_surfaces; test_unified_workspaces.py::test_verified_outcome_shows_bindings_capability_and_separate_release |
+
+### Required negative mapping
+
+| Negative case | Automated coverage | Status / residual |
+|---|---|---|
+| missing evidence | test_b7_missing_evidence_bundle_and_release_envelope_four_surfaces; test_b7_missing_proof_outcome_four_surfaces; tests/jobs/test_outcome_integrity.py::test_evidence_bundle_missing_schema_and_internal_mismatches | Covered; OutcomeV2 has no public CLI emitter (documented gap) |
+| malformed evidence | test_verified_outcome_cas_revalidation.py::test_malformed_incomplete_integrity_cli_output_fails_closed; tests/jobs/test_outcome_integrity.py::test_evidence_bundle_missing_schema_and_internal_mismatches; test_missing_and_mismatched_manifest_downgrade | Covered; malformed CLI JSON fails closed |
+| cross-job binding | test_verified_outcome_cas_revalidation.py::test_evidence_bundle_bound_to_another_job_downgrades_gui; test_unified_workspaces.py::test_cross_job_approval_replay_is_rejected | Covered (GUI downgrade + approval replay rejection) |
+| cross-binary binding | tests/jobs/test_outcome_integrity.py::test_evidence_bundle_missing_schema_and_internal_mismatches (binary_sha256 parameter -> evidence_bundle_original_mismatch); new test_cross_binary_evidence_bundle_binding_is_downgraded in test_gui02_pipeline_live_route.py | Covered at integrity layer and new GUI downgrade test; outcome bindings.binary_sha256 mutation alone is not independently downgraded when the bundle is absent, so GUI remains fail-closed only when a bound bundle/integrity check is present; residual risk noted for owner review |
+| stale approval | test_b7_stale_approval_four_surfaces | Covered (API/persisted/DOM/CLI) |
+| revoked approval | test_unified_workspaces.py::test_approval_replay_forgery_and_wrong_binding_are_revoked; test_b7_stale_approval_four_surfaces | Covered |
+| proof hash mismatch | test_b7_candidate_sha_mismatch_four_surfaces; test_b7_manifest_candidate_mismatch_four_surfaces; test_b7_contract_binding_error_verifier_outcome_four_surfaces | Covered; OutcomeV2 CLI parity gap remains |
+| expired capability | test_b7_expired_oracle_model_gap_and_expiry_analogues_fail_closed; tests/contract/test_capability_certification.py (contract layer) | Partition: expiry enforced pre-persistence; no persisted expired capability four-surface record exists; documented gap, not a claimed GUI PASS |
+| unknown scope | new test_unknown_scope_claim_is_downgraded_without_verified_label (test_gui02_pipeline_live_route.py); test_persisted_outcome_states_render_honestly | Covered for persisted claim scope_label mismatch: downgraded unverified, verified_scope null, no verified label, original bytes unchanged |
+| missing ReleaseEnvelope | test_b7_missing_evidence_bundle_and_release_envelope_four_surfaces | Covered (warning + unavailable; no verified implication); no public ReleaseEnvelope CLI emitter |
+
+### GUI-02 residual limits
+
+- GUI-07 remains pending #409 review/merge (bounded legacy scope label tests exist only on the PR branch, not on main).
+- The expired Oracle/capability model gap and OutcomeV2/ReleaseEnvelope CLI emitter gap remain explicit; this update does not mark them PASS.
+- The new tests run against main cd8c2cdc and are independent of the open GUI refactor #418; no #418 files are modified.
+- A dedicated OutcomeV2 public CLI emitter/validator remains absent; API/persisted/DOM/CLI fail-closed checks are the strongest available assertions.
