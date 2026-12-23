@@ -352,6 +352,10 @@ class PersistedTaskAuthorizationProvider:
                 code,
                 reason_codes=codes or ["approval_invalid"],
             )
+        if decision.get("binding_digest") != digest:
+            raise GuardAuthorizationError(
+                "authorization_denied", reason_codes=["approval_binding_digest_mismatch"]
+            )
         expires_raw = approval.get("expires_at_utc", approval.get("expires_at"))
         expiry = None
         if expires_raw is not None:

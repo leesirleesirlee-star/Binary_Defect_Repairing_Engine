@@ -803,13 +803,11 @@ class SQLiteClaimStore:
             raise ServiceGuardStoreError("invalid_request", "invalid revocation_epoch")
         with self._tx() as conn:
             epoch = self._epoch_in_tx(conn, binding["job_id"])
+            if binding["revocation_epoch"] != epoch:
+                raise ServiceGuardStoreError("authorization_revoked", "revocation epoch is stale")
             current = self._get_row(conn, binding["job_id"])
             if current is None:
-                if binding["revocation_epoch"] != epoch:
-                    raise ServiceGuardStoreError(
-                        "authorization_revoked", "revocation epoch is stale"
-                    )
-                inserted = self._insert_claim(
+                return self._insert_claim(
                     conn,
                     binding,
                     owner_id=owner_id,
@@ -817,11 +815,94 @@ class SQLiteClaimStore:
                     lease_ttl_s=lease_ttl_s,
                     now=now,
                 )
-                return inserted
-            if current["binding_sha256"] != binding["binding_sha256"]:
+            rebind = {
+                "binding_sha256": binding["binding_sha256"],
+                "approval_record_sha256": binding["approval_record_sha256"],
+                "approval_binding_sha256": binding["approval_binding_sha256"],
+                "approval_version": binding["approval_version"],
+                "revocation_epoch": binding["revocation_epoch"],
+            }
+            binding_changed = current["binding_sha256"] != binding["binding_sha256"]
+            # A changed authorization (new approval / new revocation epoch) may
+            # supersede only a job with no active owner and no durable intent:
+            # PREPARED or an expired no-intent CLAIMED row. Active claims and
+            # every post-intent state reject binding changes.
+            if binding_changed and current["state"] == "PREPARED":
+                token = self._next_token(conn, current["job_id"], current["fencing_token"])
+                new = self._update_state(
+                    conn,
+                    current,
+                    state="CLAIMED",
+                    version=current["version"] + 1,
+                    token=token,
+                    owner_id=owner_id,
+                    lease_ttl_s=lease_ttl_s,
+                    lease_expires_at=now + lease_ttl_s,
+                    now=now,
+                    extra=rebind,
+                )
+                self._audit(
+                    conn,
+                    job_id=current["job_id"],
+                    claim_id=current["claim_id"],
+                    event_type="claim_rebound",
+                    from_state="PREPARED",
+                    to_state="CLAIMED",
+                    version=new["version"],
+                    fencing_token=token,
+                    actor=None,
+                    owner_id=owner_id,
+                    operation_id=None,
+                    payload={
+                        "previous_binding_sha256": current["binding_sha256"],
+                        "binding_sha256": binding["binding_sha256"],
+                    },
+                    now=now,
+                )
+                return new
+            if (
+                binding_changed
+                and current["state"] == "CLAIMED"
+                and current["intent_sha256"] is None
+                and current["lease_expires_at"] is not None
+                and current["lease_expires_at"] <= now
+            ):
+                token = self._next_token(conn, current["job_id"], current["fencing_token"])
+                new = self._update_state(
+                    conn,
+                    current,
+                    state="CLAIMED",
+                    version=current["version"] + 1,
+                    token=token,
+                    owner_id=owner_id,
+                    lease_ttl_s=lease_ttl_s,
+                    lease_expires_at=now + lease_ttl_s,
+                    now=now,
+                    extra=rebind,
+                )
+                self._audit(
+                    conn,
+                    job_id=current["job_id"],
+                    claim_id=current["claim_id"],
+                    event_type="claim_reclaimed",
+                    from_state="CLAIMED",
+                    to_state="CLAIMED",
+                    version=new["version"],
+                    fencing_token=token,
+                    actor=None,
+                    owner_id=owner_id,
+                    operation_id=None,
+                    payload={
+                        "previous_owner": current["owner_id"],
+                        "previous_fencing_token": current["fencing_token"],
+                        "previous_binding_sha256": current["binding_sha256"],
+                        "binding_sha256": binding["binding_sha256"],
+                    },
+                    now=now,
+                )
+                return new
+            if binding_changed:
                 raise ClaimConflict("binding_mismatch", current)
-            if binding["revocation_epoch"] != epoch:
-                raise ServiceGuardStoreError("authorization_revoked", "revocation epoch is stale")
             if current["state"] == "PREPARED":
                 token = self._next_token(conn, current["job_id"], current["fencing_token"])
                 new = self._update_state(

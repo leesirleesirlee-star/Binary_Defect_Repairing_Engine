@@ -330,3 +330,59 @@ def test_revoke_approval_requires_current_persisted_approval(
     out = json.loads(capsys.readouterr().out)
     assert out["error"] == "service_guard"
     assert out["code"] == "approval_task_missing"
+
+
+def test_changed_authorization_rebinds_only_prepared_or_expired_no_intent(tmp_path: Path) -> None:
+    store = SQLiteClaimStore(tmp_path)
+    first_binding = _binding("a")
+    first = store.acquire(first_binding, owner_id="worker-old", lease_ttl_s=10, now=100)
+    released = store.release(
+        first["job_id"],
+        first["claim_id"],
+        first["owner_id"],
+        first["version"],
+        first["fencing_token"],
+        now=101,
+    )
+    assert released["state"] == "PREPARED"
+    epoch = store.revoke(
+        first["job_id"],
+        actor="m1",
+        reason="new approval",
+        evidence_digest="d" * 64,
+        revoked_approval_binding_sha256="c" * 64,
+        revoked_approval_record_sha256="b" * 64,
+        now=102,
+    )
+    assert epoch == 1
+    new_binding = {
+        "job_id": JOB_ID,
+        "binding_sha256": "e" * 64,
+        "approval_record_sha256": "d" * 64,
+        "approval_binding_sha256": "f" * 64,
+        "approval_version": "f" * 64,
+        "revocation_epoch": 1,
+    }
+    rebound = store.acquire(new_binding, owner_id="worker-new", lease_ttl_s=60, now=103)
+    assert rebound["state"] == "CLAIMED"
+    assert rebound["binding_sha256"] == "e" * 64
+    assert rebound["approval_binding_sha256"] == "f" * 64
+    assert rebound["revocation_epoch"] == 1
+    assert rebound["owner_id"] == "worker-new"
+    assert rebound["fencing_token"] == first["fencing_token"] + 1
+    # Active claim with a different binding cannot be superseded.
+    other = dict(new_binding, binding_sha256="1" * 64, approval_binding_sha256="2" * 64)
+    with pytest.raises(ClaimConflict) as conflict:
+        store.acquire(other, owner_id="worker-third", lease_ttl_s=60, now=104)
+    assert conflict.value.code == "binding_mismatch"
+    # Old owner remains stale.
+    with pytest.raises(ClaimConflict):
+        store.record_intent(
+            JOB_ID,
+            first["claim_id"],
+            first["owner_id"],
+            first["version"],
+            first["fencing_token"],
+            _intent(first),
+            now=105,
+        )
