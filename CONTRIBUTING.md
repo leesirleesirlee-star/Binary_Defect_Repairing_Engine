@@ -31,10 +31,14 @@ they did not run. A green CI is not a repair verdict.
 
 ## Review
 
-- The module owner reviews; M1 reviews gate PRs and all shared files.
-- One approval plus green `ci / test` and `ci / modules` is required.
+- Formal approval: any ONE APPROVED review from the current
+  [`CODEOWNERS`](.github/CODEOWNERS) approval pool (M1/M3/M4/M5), plus green
+  `ci / test` and `ci / modules` and the current branch-protection rules.
+- Request and record input from affected module owners for shared interfaces
+  or contracts. That input is consultation, not formal approval.
+- M2 is an implementer/ordinary reviewer, not a code owner. Never approve your
+  own PR; never merge with a failing required check.
 - Squash merge only; delete the branch after merge.
-- Never approve your own PR and never merge with a failing required check.
 
 ## Evidence
 

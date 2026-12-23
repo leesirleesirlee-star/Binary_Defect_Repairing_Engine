@@ -52,7 +52,12 @@ def test_matching_candidate_cas_preserves_verified_claim(client: TestClient) -> 
     view = support.workspace(client, job_id)
     ev = view["evidence_release"]
     assert ev["claim"]["status"] == "verified"
-    assert ev["claim"]["verification_label"] == "BINARY_REPAIR_VERIFIED"
+    assert ev["claim"]["verification_label"] == "legacy_s1_historical_verified_within_p0_scope"
+    assert ev["claim"]["persisted_verification_label"] == "BINARY_REPAIR_VERIFIED"
+    assert (
+        ev["claim"]["verified_scope"]["scope_label"]
+        == "legacy_s1_historical_verified_within_p0_scope"
+    )
     integrity = ev["integrity"]
     assert integrity["applicable"] is True
     assert integrity["ok"] is True
@@ -67,7 +72,8 @@ def test_matching_candidate_cas_preserves_verified_claim(client: TestClient) -> 
     assert path.read_bytes() == before
     _, _, dom = support.gui_for(client, job_id, view=view)
     text = support.tab_text(dom, "evidence")
-    assert "BINARY_REPAIR_VERIFIED" in text
+    assert "legacy_s1_historical_verified_within_p0_scope" in text
+    assert "not general production VERIFIED" in text
     assert "Candidate CAS Integrity" in text
     assert "verified" in text
 
