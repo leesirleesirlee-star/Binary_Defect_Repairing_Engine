@@ -1,11 +1,10 @@
-"""T04/T05 audit tests for P0-09 execution-entry inventory and open service bypass."""
+"""T04/T05 audit tests for P0-09 execution-entry inventory and closed service bypass."""
+
 from __future__ import annotations
 
 import inspect
 import json
 from pathlib import Path
-
-import pytest
 
 from pipeline.jobs import s1_service
 
@@ -13,9 +12,17 @@ ROOT = Path(__file__).resolve().parents[2]
 INVENTORY = ROOT / "docs/jobs/p0-09-execution-entry-inventory.json"
 
 REQUIRED_FIELDS = {
-    "entry_id", "module_owner", "caller", "callee", "approval_check",
-    "job_binding_check", "intent_binding_check", "claim_check",
-    "fencing_check", "side_effect_possible", "test_reference",
+    "entry_id",
+    "module_owner",
+    "caller",
+    "callee",
+    "approval_check",
+    "job_binding_check",
+    "intent_binding_check",
+    "claim_check",
+    "fencing_check",
+    "side_effect_possible",
+    "test_reference",
 }
 
 
@@ -38,17 +45,33 @@ def test_inventory_covers_required_entrypoints_and_fields() -> None:
         assert required in joined, required
     bypass = [e for e in entries if e["entry_id"] == "E02"]
     assert len(bypass) == 1
-    assert bypass[0]["approval_check"] == "none_direct_service_bypass_open"
-    assert bypass[0]["claim_check"] == "none"
-    assert bypass[0]["fencing_check"] == "none"
+    assert bypass[0]["approval_check"] == "service_guard_persisted_approval_required"
+    assert bypass[0]["claim_check"] == "sqlite_unique_claim_cas"
+    assert bypass[0]["fencing_check"] == "monotonic_store_token"
+    assert bypass[0]["intent_binding_check"] == "apply_intent_durable"
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="R-W2-02 open: direct execute_s1_job lacks approval gate; blocked on M1 D1-D7",
-)
-def test_direct_service_signature_has_no_approval_gate_xfail() -> None:
-    """Must XPASS once a production approval/claim gate is wired; not coverage today."""
+def test_direct_service_has_no_caller_authority_parameters() -> None:
+    """D1: execute_s1_job never accepts caller approval/trust/claim overrides.
+
+    Guard authority comes only from the Jobs-owned persisted Task approval
+    provider and the SQLite claim/intent store. Guard behavior (rejection with
+    zero Apply, concurrency, quarantine) is tested in test_service_guard.py.
+    """
     params = inspect.signature(s1_service.execute_s1_job).parameters
-    assert "approval" in params or "trust_context" in params
-    assert "claim" in params or "claim_store" in params
+    for forbidden in (
+        "approval",
+        "approved",
+        "trust_context",
+        "purpose",
+        "approval_required",
+        "claim",
+        "claim_store",
+        "claim_id",
+        "fencing_token",
+        "owner_id",
+        "revocation_epoch",
+        "authorization_provider",
+    ):
+        assert forbidden not in params
+    assert set(params) == {"job", "strategy_artifact", "root", "out_dir", "strategy_bytes"}

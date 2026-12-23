@@ -1,11 +1,17 @@
-"""Approval validation at the public Jobs execute-s1 execution boundary.
+"""Canonical persisted approval validation used by the Jobs Service Guard.
 
-The Jobs CLI must not execute an S1 job merely because a caller invokes it.
-Approval is a GeneralS1ApprovalV1 record bound to the Job id, request
-fingerprint and frozen StrategyArtifactV1 descriptor. This module delegates the
-canonical binding/CAS validation to the public Strategy Authoring CLI
-(validate-approval) instead of copying the approval digest algorithm, and
-fails closed on unavailable/invalid/stale approval.
+The Jobs Service Guard never executes an S1 job merely because a caller invokes
+it. The trusted PersistedTaskAuthorizationProvider reads the canonical
+GeneralS1ApprovalV1 record bound to the Job id, request fingerprint and frozen
+StrategyArtifactV1 descriptor. This module delegates the canonical binding/CAS
+validation to the public Strategy Authoring CLI (validate-approval) instead of
+copying the approval digest algorithm, and fails closed on unavailable,
+invalid, stale, revoked or mismatched approval.
+
+Caller-supplied approval/digest helpers in this module are retained only for
+canonical historical tests; the CLI and Service Guard do not accept caller
+approval, approved booleans, TrustContext, purpose, claim/token/owner or
+alternate var_root as authorization.
 """
 
 from __future__ import annotations

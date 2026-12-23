@@ -1,8 +1,7 @@
-"""P0-09-1 tests: approval enforcement at the public Jobs execute-s1 boundary."""
+"""P0-09 Service Guard authorization tests at the public execute-s1 boundary."""
 
 from __future__ import annotations
 
-import hashlib
 import io
 import json
 import sys
@@ -13,7 +12,8 @@ import pytest
 
 from pipeline.ai.strategy_authoring import APPROVAL_SCHEMA_VERSION, approval_digest
 from pipeline.jobs import __main__ as jobs_cli
-from pipeline.jobs import execution_approval, s1_service
+from pipeline.jobs import execution_approval, s1_service, service_guard
+from pipeline.jobs.service_guard_store import SQLiteClaimStore
 
 ROOT = Path(__file__).resolve().parents[2]
 STRATEGY = (
@@ -26,25 +26,17 @@ FINGERPRINT = "1" * 64
 
 
 def _world(tmp_path: Path) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], str]:
-    data = STRATEGY.read_bytes()
-    sha = hashlib.sha256(data).hexdigest()
-    cas = tmp_path / "var" / "artifacts" / "sha256"
-    cas.mkdir(parents=True, exist_ok=True)
-    (cas / sha).write_bytes(data)
-    descriptor = {
-        "artifact_ref": f"var/artifacts/sha256/{sha}",
-        "size": len(data),
-        "sha256": sha,
-        "schema": "StrategyArtifactV1",
-    }
-    job = {"job_id": JOB_ID, "provenance": {"request_fingerprint": FINGERPRINT}}
-    digest = approval_digest(JOB_ID, FINGERPRINT, descriptor)
+    from tests.jobs.test_s1_service import _make_job
+
+    job, descriptor, root = _make_job(tmp_path)
+    assert root == tmp_path
+    digest = approval_digest(job["job_id"], job["provenance"]["request_fingerprint"], descriptor)
     approval = {
         "approved": True,
         "binding_digest": digest,
-        "strategy_sha256": sha,
-        "job_request_fingerprint": FINGERPRINT,
-        "job_id": JOB_ID,
+        "strategy_sha256": descriptor["sha256"],
+        "job_request_fingerprint": job["provenance"]["request_fingerprint"],
+        "job_id": job["job_id"],
         "strategy_artifact": descriptor,
         "schema_version": APPROVAL_SCHEMA_VERSION,
     }
@@ -117,7 +109,6 @@ def test_real_canonical_approval_binding_and_tamper_refusals(tmp_path: Path) -> 
         tmp_path, job, descriptor, approval, "0" * 64
     )
     assert stale_review["valid"] is False
-    # Mutating the strategy CAS bytes invalidates the canonical CAS check.
     cas = tmp_path / "var" / "artifacts" / "sha256"
     sha = descriptor["sha256"]
     (cas / sha).write_bytes((cas / sha).read_bytes() + b"\n")
@@ -132,85 +123,111 @@ def _run_cli(payload: dict[str, Any], monkeypatch: pytest.MonkeyPatch, capsys) -
     return jobs_cli.main(["execute-s1"])
 
 
+def _payload(
+    tmp_path: Path,
+    job: dict[str, Any],
+    descriptor: dict[str, Any],
+    approval: dict[str, Any] | None = None,
+    digest: str | None = None,
+) -> dict[str, Any]:
+    """Three-field production payload; caller approval/digest are never trusted."""
+    return {"root": str(tmp_path), "job": job, "strategy_artifact": descriptor}
+
+
 def test_execute_s1_rejects_missing_or_invalid_approval_before_service(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+    tmp_path: Path, monkeypatch, capsys
 ) -> None:
     job, descriptor, approval, digest = _world(tmp_path)
+    (tmp_path / "var" / "tasks" / (job["job_id"] + ".json")).unlink()
+    calls = {"apply": 0}
 
-    def forbidden(*args: Any, **kwargs: Any) -> dict[str, Any]:
-        raise AssertionError("Jobs service must not be called without valid approval")
+    def forbidden_apply(*args: Any, **kwargs: Any) -> Any:
+        calls["apply"] += 1
+        raise AssertionError("Apply must not be called")
 
-    monkeypatch.setattr(s1_service, "execute_s1_job", forbidden)
-    base = {"root": str(tmp_path), "job": job, "strategy_artifact": descriptor}
-    task_path = tmp_path / "var" / "tasks" / (job["job_id"] + ".json")
-    saved = task_path.read_text(encoding="utf-8")
-    task_path.unlink()
-    assert _run_cli(base, monkeypatch, capsys) == 2
-    assert json.loads(capsys.readouterr().out) == {"error": "approval_task_missing"}
-    task_path.write_text(saved, encoding="utf-8")
+    monkeypatch.setattr(s1_service.s1_engine, "apply_strategy", forbidden_apply)
+    assert _run_cli(_payload(tmp_path, job, descriptor), monkeypatch, capsys) == 2
+    out = json.loads(capsys.readouterr().out)
+    assert out["error"] == "service_guard"
+    assert out["code"] == "authorization_required"
+    assert "approval_task_missing" in out["reason_codes"]
+    assert calls["apply"] == 0
+    assert SQLiteClaimStore(tmp_path).get(job["job_id"]) is None
 
-    bad = dict(base, approval=dict(approval, approved=False), review_binding_digest=digest)
-    assert _run_cli(bad, monkeypatch, capsys) == 2
-    assert json.loads(capsys.readouterr().out) == {"error": "approval_required"}
 
-    stale = dict(
-        base,
-        approval=dict(approval, binding_digest="0" * 64),
-        review_binding_digest=digest,
-    )
-    assert _run_cli(stale, monkeypatch, capsys) == 2
-    assert json.loads(capsys.readouterr().out) == {"error": "approval_task_mismatch"}
+def test_cli_rejects_approved_false_and_caller_authority(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    job, descriptor, approval, digest = _world(tmp_path)
+    _write_task(tmp_path, job, descriptor, dict(approval, approved=False), digest)
+    assert _run_cli(_payload(tmp_path, job, descriptor), monkeypatch, capsys) == 2
+    out = json.loads(capsys.readouterr().out)
+    assert out["error"] == "service_guard"
+    assert out["code"] == "authorization_required"
+    assert "approval_required" in out["reason_codes"]
 
-    mismatch = dict(
-        base,
-        job=dict(job, job_id="tsk_ffffffffffffffff"),
-        approval=approval,
-        review_binding_digest=digest,
-    )
-    assert _run_cli(mismatch, monkeypatch, capsys) == 2
-    assert json.loads(capsys.readouterr().out) == {"error": "approval_task_missing"}
+    _write_task(tmp_path, job, descriptor, approval, digest)
+    for field, value in (
+        ("approval", approval),
+        ("review_binding_digest", digest),
+        ("approved", True),
+        ("trust_context", {"trusted": True}),
+        ("purpose", "execute_s1"),
+        ("var_root", str(tmp_path / "var")),
+    ):
+        payload = dict(_payload(tmp_path, job, descriptor), **{field: value})
+        assert _run_cli(payload, monkeypatch, capsys) == 2
+        assert json.loads(capsys.readouterr().out) == {"error": "caller_authority_rejected"}
 
-    extra = dict(base, approval=approval, review_binding_digest=digest, backend="caller")
-    assert _run_cli(extra, monkeypatch, capsys) == 2
+
+def test_cli_unknown_field_rejected(tmp_path: Path, monkeypatch, capsys) -> None:
+    job, descriptor, approval, digest = _world(tmp_path)
+    payload = dict(_payload(tmp_path, job, descriptor), backend="caller")
+    assert _run_cli(payload, monkeypatch, capsys) == 2
     assert json.loads(capsys.readouterr().out) == {"error": "invalid_request"}
 
 
-def test_execute_s1_runs_with_valid_approval(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+def test_missing_corrupt_symlink_oversized_task_fail_closed(
+    tmp_path: Path, monkeypatch, capsys
 ) -> None:
     job, descriptor, approval, digest = _world(tmp_path)
-    calls: dict[str, Any] = {}
+    task = tmp_path / "var" / "tasks" / (job["job_id"] + ".json")
+    saved = task.read_text(encoding="utf-8")
+    task.write_text("{corrupt", encoding="utf-8")
+    assert _run_cli(_payload(tmp_path, job, descriptor), monkeypatch, capsys) == 2
+    out = json.loads(capsys.readouterr().out)
+    assert out["error"] == "service_guard" and "approval_task_invalid" in out["reason_codes"]
 
-    def fake_execute(
-        job_arg: Any, strategy_arg: Any, *, root: Any, strategy_bytes: Any = None
-    ) -> dict[str, Any]:
-        calls.update(
-            {
-                "job": job_arg,
-                "strategy": strategy_arg,
-                "root": root,
-                "strategy_bytes": strategy_bytes,
-            }
-        )
-        return {"schema_version": "S1ExecutionResultV1", "claim_status": "unverified"}
+    outside = tmp_path / "outside-task.json"
+    outside.write_text(saved, encoding="utf-8")
+    task.unlink()
+    task.symlink_to(outside)
+    assert _run_cli(_payload(tmp_path, job, descriptor), monkeypatch, capsys) == 2
+    out = json.loads(capsys.readouterr().out)
+    assert out["error"] == "service_guard" and "approval_task_invalid" in out["reason_codes"]
 
-    monkeypatch.setattr(s1_service, "execute_s1_job", fake_execute)
-    payload = {
-        "root": str(tmp_path),
-        "job": job,
-        "strategy_artifact": descriptor,
-        "approval": approval,
-        "review_binding_digest": digest,
-    }
-    assert _run_cli(payload, monkeypatch, capsys) == 0
-    assert json.loads(capsys.readouterr().out) == {
-        "schema_version": "S1ExecutionResultV1",
-        "claim_status": "unverified",
-    }
-    assert calls["job"] == job
-    assert calls["strategy"] == descriptor
-    assert calls["root"] == tmp_path.resolve()
-    assert calls["strategy_bytes"] == STRATEGY.read_bytes()
+    task.unlink()
+    task.write_text(saved + " " * 2000000, encoding="utf-8")
+    assert _run_cli(_payload(tmp_path, job, descriptor), monkeypatch, capsys) == 2
+    out = json.loads(capsys.readouterr().out)
+    assert out["error"] == "service_guard" and "approval_task_invalid" in out["reason_codes"]
+
+
+def test_strategy_cas_replaced_after_approval_fails_closed(tmp_path: Path) -> None:
+    job, descriptor, approval, digest = _world(tmp_path)
+    provider = service_guard.PersistedTaskAuthorizationProvider(tmp_path)
+    # Minimal approval binding world is not a full S1 job, but canonical
+    # validation still reaches the CAS/approval check in the authoring CLI.
+    decision = provider.authorize(job, descriptor, revocation_epoch=0)
+    assert decision["binding"]["job_id"] == job["job_id"]
+    assert decision["binding"]["approval_binding_sha256"] == digest
+
+    cas_path = tmp_path / "var" / "artifacts" / "sha256" / descriptor["sha256"]
+    cas_path.write_bytes(cas_path.read_bytes() + b" ")
+    with pytest.raises(service_guard.GuardAuthorizationError) as exc:
+        provider.authorize(job, descriptor, revocation_epoch=0)
+    assert exc.value.code == "authorization_denied"
+    assert exc.value.reason_codes
 
 
 def test_approval_validator_unavailable_fails_closed(
@@ -229,218 +246,48 @@ def test_approval_validator_unavailable_fails_closed(
     assert "approval_validation_unavailable" in result["errors"]
 
 
-def _payload(
-    tmp_path: Path,
-    job: dict[str, Any],
-    descriptor: dict[str, Any],
-    approval: dict[str, Any],
-    digest: str,
-) -> dict[str, Any]:
-    return {
-        "root": str(tmp_path),
-        "job": job,
-        "strategy_artifact": descriptor,
-        "approval": approval,
-        "review_binding_digest": digest,
-    }
+def test_e2e_guarded_real_engine_with_persisted_approval(tmp_path: Path, monkeypatch) -> None:
+    from tests.jobs.service_guard_test_support import make_world, write_persisted_task
 
-
-def test_missing_or_corrupt_persisted_task_fails_closed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
-) -> None:
-    job, descriptor, approval, digest = _world(tmp_path)
-
-    def forbidden(*args: Any, **kwargs: Any) -> dict[str, Any]:
-        raise AssertionError("service must not be called")
-
-    monkeypatch.setattr(s1_service, "execute_s1_job", forbidden)
-    task = tmp_path / "var" / "tasks" / (job["job_id"] + ".json")
-    task.unlink()
-    assert _run_cli(_payload(tmp_path, job, descriptor, approval, digest), monkeypatch, capsys) == 2
-    assert json.loads(capsys.readouterr().out) == {"error": "approval_task_missing"}
-
-    task.parent.mkdir(parents=True, exist_ok=True)
-    task.write_text("{corrupt", encoding="utf-8")
-    assert _run_cli(_payload(tmp_path, job, descriptor, approval, digest), monkeypatch, capsys) == 2
-    assert json.loads(capsys.readouterr().out) == {"error": "approval_task_invalid"}
-
-
-def test_persisted_approval_changed_or_digest_mismatch_fails_closed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
-) -> None:
-    job, descriptor, approval, digest = _world(tmp_path)
-
-    def forbidden(*args: Any, **kwargs: Any) -> dict[str, Any]:
-        raise AssertionError("service must not be called")
-
-    monkeypatch.setattr(s1_service, "execute_s1_job", forbidden)
-    task_path = tmp_path / "var" / "tasks" / (job["job_id"] + ".json")
-    task = json.loads(task_path.read_text(encoding="utf-8"))
-    changed = json.loads(json.dumps(task))
-    changed["approval"]["binding_digest"] = "0" * 64
-    task_path.write_text(json.dumps(changed), encoding="utf-8")
-    assert _run_cli(_payload(tmp_path, job, descriptor, approval, digest), monkeypatch, capsys) == 2
-    assert json.loads(capsys.readouterr().out) == {"error": "approval_task_mismatch"}
-    task_path.write_text(json.dumps(task), encoding="utf-8")
-
-    wrong_digest = dict(
-        _payload(tmp_path, job, descriptor, approval, digest), review_binding_digest="0" * 64
-    )
-    assert _run_cli(wrong_digest, monkeypatch, capsys) == 2
-    assert json.loads(capsys.readouterr().out) == {"error": "approval_task_mismatch"}
-
-
-def test_strategy_cas_replaced_after_approval_fails_closed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
-) -> None:
-    job, descriptor, approval, digest = _world(tmp_path)
-
-    def forbidden(*args: Any, **kwargs: Any) -> dict[str, Any]:
-        raise AssertionError("service must not be called")
-
-    monkeypatch.setattr(s1_service, "execute_s1_job", forbidden)
-    cas_path = tmp_path / "var" / "artifacts" / "sha256" / descriptor["sha256"]
-    cas_path.write_bytes(cas_path.read_bytes() + b" ")
-    assert _run_cli(_payload(tmp_path, job, descriptor, approval, digest), monkeypatch, capsys) == 2
-    assert json.loads(capsys.readouterr().out) == {"error": "approval_invalid"}
+    job, descriptor, root = make_world(tmp_path)
+    write_persisted_task(root, job, descriptor)
+    result = s1_service.execute_s1_job(job, descriptor, root=root)
+    assert result["execution"]["status"] == "completed"
+    assert result["proofs"]["compliance"]["status"] == "passed"
+    record = SQLiteClaimStore(root).get(job["job_id"])
+    assert record is not None and record["state"] == "TERMINAL"
+    events = [item["event_type"] for item in SQLiteClaimStore(root).audit_events(job["job_id"])]
+    assert events[-1] == "terminal"
+    assert "apply_intent_durable" in events
 
 
 def test_strategy_cas_replaced_after_initial_validation_fails_before_apply(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+    tmp_path: Path, monkeypatch
 ) -> None:
-    job, descriptor, approval, digest = _world(tmp_path)
+    from tests.jobs.service_guard_test_support import write_persisted_task
+    from tests.jobs.test_s1_service import _make_job
 
-    def forbidden(*args: Any, **kwargs: Any) -> dict[str, Any]:
-        raise AssertionError("service must not be called")
-
-    monkeypatch.setattr(s1_service, "execute_s1_job", forbidden)
-    original_validate = execution_approval.validate_execute_approval
-    cas_path = tmp_path / "var" / "artifacts" / "sha256" / descriptor["sha256"]
+    job, descriptor, root = _make_job(tmp_path)
+    write_persisted_task(root, job, descriptor)
+    original = execution_approval.validate_execute_approval
+    cas_path = root / "var" / "artifacts" / "sha256" / descriptor["sha256"]
 
     def validate_then_replace(*args: Any, **kwargs: Any) -> dict[str, Any]:
-        result = original_validate(*args, **kwargs)
+        result = original(*args, **kwargs)
         cas_path.write_bytes(cas_path.read_bytes() + b" ")
         return result
 
     monkeypatch.setattr(execution_approval, "validate_execute_approval", validate_then_replace)
-    assert _run_cli(_payload(tmp_path, job, descriptor, approval, digest), monkeypatch, capsys) == 2
-    assert json.loads(capsys.readouterr().out) == {"error": "strategy_cas_invalid"}
+    calls = {"apply": 0}
 
+    def forbidden_apply(*args: Any, **kwargs: Any) -> Any:
+        calls["apply"] += 1
+        raise AssertionError("Apply must not be called after CAS replacement")
 
-def test_verified_strategy_bytes_are_used_after_cas_replacement(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
-) -> None:
-    job, descriptor, approval, digest = _world(tmp_path)
-    expected = STRATEGY.read_bytes()
-    captured: dict[str, Any] = {}
-
-    def fake_execute(
-        job_arg: Any, strategy_arg: Any, *, root: Any, strategy_bytes: Any = None, **kwargs: Any
-    ) -> dict[str, Any]:
-        cas_path = tmp_path / "var" / "artifacts" / "sha256" / descriptor["sha256"]
-        cas_path.write_bytes(b"replaced-after-boundary-read")
-        captured["strategy_bytes"] = strategy_bytes
-        return {"schema_version": "S1ExecutionResultV1", "claim_status": "unverified"}
-
-    monkeypatch.setattr(s1_service, "execute_s1_job", fake_execute)
-    assert _run_cli(_payload(tmp_path, job, descriptor, approval, digest), monkeypatch, capsys) == 0
-    assert captured["strategy_bytes"] == expected
-
-
-def test_task_symlink_escape_and_oversized_task_are_rejected(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
-) -> None:
-    job, descriptor, approval, digest = _world(tmp_path)
-
-    def forbidden(*args: Any, **kwargs: Any) -> dict[str, Any]:
-        raise AssertionError("service must not be called")
-
-    monkeypatch.setattr(s1_service, "execute_s1_job", forbidden)
-    task = tmp_path / "var" / "tasks" / (job["job_id"] + ".json")
-    outside = tmp_path / "outside-task.json"
-    outside.write_text(task.read_text(encoding="utf-8"), encoding="utf-8")
-    task.unlink()
-    task.symlink_to(outside)
-    assert _run_cli(_payload(tmp_path, job, descriptor, approval, digest), monkeypatch, capsys) == 2
-    assert json.loads(capsys.readouterr().out) == {"error": "approval_task_invalid"}
-    task.unlink()
-    task.write_text(json.dumps({"id": job["job_id"]}) + " " * 2000000, encoding="utf-8")
-    assert _run_cli(_payload(tmp_path, job, descriptor, approval, digest), monkeypatch, capsys) == 2
-    assert json.loads(capsys.readouterr().out) == {"error": "approval_task_invalid"}
-
-
-def test_symlink_var_root_is_rejected(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
-) -> None:
-    job, descriptor, approval, digest = _world(tmp_path)
-    real = tmp_path / "real-var"
-    (tmp_path / "var").rename(real)
-    (tmp_path / "var").symlink_to(real)
-    task_path = real / "tasks" / (job["job_id"] + ".json")
-    task_path.write_text(task_path.read_text(encoding="utf-8"), encoding="utf-8")
-
-    def forbidden(*args: Any, **kwargs: Any) -> dict[str, Any]:
-        raise AssertionError("service must not be called")
-
-    monkeypatch.setattr(s1_service, "execute_s1_job", forbidden)
-    payload = _payload(tmp_path, job, descriptor, approval, digest)
-    payload["var_root"] = str(tmp_path / "var")
-    assert _run_cli(payload, monkeypatch, capsys) == 2
-    assert json.loads(capsys.readouterr().out) == {"error": "approval_task_invalid"}
-
-
-
-def test_full_jobs_to_engine_uses_verified_bytes_after_cas_replacement(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
-) -> None:
-    from tests.jobs.test_s1_service import _make_job
-
-    job, descriptor, root = _make_job(tmp_path / "e2e")
-    digest = approval_digest(job["job_id"], job["provenance"]["request_fingerprint"], descriptor)
-    approval = {
-        "approved": True,
-        "binding_digest": digest,
-        "strategy_sha256": descriptor["sha256"],
-        "job_request_fingerprint": job["provenance"]["request_fingerprint"],
-        "job_id": job["job_id"],
-        "strategy_artifact": descriptor,
-        "schema_version": APPROVAL_SCHEMA_VERSION,
-    }
-    task_path = root / "var" / "tasks" / (job["job_id"] + ".json")
-    task_path.parent.mkdir(parents=True, exist_ok=True)
-    task_path.write_text(
-        json.dumps(
-            {
-                "id": job["job_id"],
-                "repair_job": job,
-                "strategy_artifact": descriptor,
-                "approval": approval,
-                "review_binding_digest": digest,
-            }
-        ),
-        encoding="utf-8",
-    )
-    cas_path = root / "var" / "artifacts" / "sha256" / descriptor["sha256"]
-    original_read = execution_approval.read_verified_strategy
-
-    def read_then_replace(*args: Any, **kwargs: Any) -> Any:
-        result = original_read(*args, **kwargs)
-        # Simulate replacement after Jobs verified the bytes and before service/engine.
-        cas_path.write_bytes(b"{}")
-        return result
-
-    monkeypatch.setattr(execution_approval, "read_verified_strategy", read_then_replace)
-    payload = {
-        "root": str(root),
-        "job": job,
-        "strategy_artifact": descriptor,
-        "approval": approval,
-        "review_binding_digest": digest,
-    }
-    assert _run_cli(payload, monkeypatch, capsys) == 0
-    result = json.loads(capsys.readouterr().out)
-    assert result["execution"]["status"] == "completed"
-    assert result["proofs"]["compliance"]["status"] == "passed"
-    assert cas_path.read_bytes() == b"{}"
-    out_artifact = tmp_path / "e2e" / "var" / "s1-work"
-    assert out_artifact.is_dir()
+    monkeypatch.setattr(s1_service.s1_engine, "apply_strategy", forbidden_apply)
+    result = s1_service.execute_s1_job(job, descriptor, root=root)
+    assert result["execution"]["status"] == "failed"
+    assert "input_integrity_failed" in result["verdict_reason_codes"]
+    assert calls["apply"] == 0
+    record = SQLiteClaimStore(root).get(job["job_id"])
+    assert record is None or record["state"] == "PREPARED"

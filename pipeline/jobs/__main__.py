@@ -4,7 +4,11 @@ Commands read one JSON object on stdin and write one JSON object on stdout:
     build-general   -> RepairJobV1 (general_upload)
     build-legacy    -> RepairJobV1 (legacy_fixture_demo adapter)
     verify          -> {"errors": [...]} artifact integrity re-hash
-    execute-s1      -> S1ExecutionResultV1 through the fixed Jobs service
+    execute-s1      -> S1ExecutionResultV1 through the fixed guarded Jobs service
+    manual-reconcile / revoke-approval
+                    -> operator-only Service Guard transitions/revocation (owner-provisioned
+                       operator-authorizations.json; absent denies all)
+
     inspect-outcome -> read-only Candidate/Manifest/Evidence binding integrity for a
                        persisted verified OutcomeV2 (never runs the verifier)
     outcome-inspect / outcome-validate
@@ -131,86 +135,112 @@ def _verify(payload: dict[str, Any], root: Path) -> dict[str, Any]:
 
 
 def _execute_s1(payload: dict[str, Any], root: Path) -> dict[str, Any]:
-    """Execute one frozen approved S1 job; no caller-selected backend/provider is accepted.
+    """Execute one S1 job only through the D1-D7 Jobs Service Guard.
 
-    The public CLI is an execution boundary: execute-s1 requires a valid
-    GeneralS1ApprovalV1 record bound to the Job and frozen StrategyArtifactV1
-    and validates it through the canonical public authoring CLI. Missing,
-    stale, mismatched or unverifiable approval fails closed before the Jobs
-    service is called.
+    The public CLI boundary accepts no caller-supplied approval record, approved
+    boolean, TrustContext, purpose, claim, token, owner, or alternate var_root.
+    The Jobs-owned AuthorizationProvider reads the canonical persisted Task
+    approval; the guard owns claim/intent/fencing/audit. Caller authority
+    fields are rejected before the service is invoked.
     """
-    allowed = {"root", "job", "strategy_artifact", "approval", "review_binding_digest", "var_root"}
-    if set(payload) - allowed:
+    caller_authority_fields = {
+        "approval",
+        "review_binding_digest",
+        "approved",
+        "trust_context",
+        "purpose",
+        "var_root",
+        "claim",
+        "claim_id",
+        "fencing_token",
+        "owner_id",
+        "revocation_epoch",
+    }
+    if set(payload) & caller_authority_fields:
+        raise admission.AdmissionInputError("caller_authority_rejected")
+    if set(payload) - {"root", "job", "strategy_artifact"}:
         raise admission.AdmissionInputError("invalid_request")
     job = payload.get("job")
     strategy = payload.get("strategy_artifact")
     if not isinstance(job, dict) or not isinstance(strategy, dict):
         raise admission.AdmissionInputError("invalid_request")
 
-    from pipeline.jobs import execution_approval, s1_service
+    from pipeline.jobs import s1_service
 
-    canonical_var_root = (Path(root).resolve() / "var").resolve()
-    var_root = payload.get("var_root")
-    if var_root is not None:
-        if not isinstance(var_root, str):
-            raise admission.AdmissionInputError("invalid_request")
-        candidate = Path(var_root)
-        if candidate.is_symlink():
-            raise admission.AdmissionInputError("approval_task_invalid")
-        if candidate.resolve() != canonical_var_root:
-            raise admission.AdmissionInputError("invalid_var_root")
-    effective_var_root = str(canonical_var_root)
-    has_caller_approval = "approval" in payload or "review_binding_digest" in payload
-    if not has_caller_approval:
-        # Backward compatibility for old Runner payloads: Jobs itself reads
-        # the authoritative persisted Task approval; no caller fact is trusted.
-        persisted_approval, persisted_digest, binding_errors = (
-            execution_approval.load_persisted_approval(
-                effective_var_root,
-                job,
-                strategy,
-            )
-        )
-    else:
-        approval = payload.get("approval")
-        if not isinstance(approval, dict) or approval.get("approved") is not True:
-            raise admission.AdmissionInputError("approval_required")
-        review_binding_digest = payload.get("review_binding_digest")
-        if review_binding_digest is not None and not isinstance(review_binding_digest, str):
-            raise admission.AdmissionInputError("invalid_request")
-        persisted_approval, persisted_digest, binding_errors = (
-            execution_approval.validate_persisted_binding(
-                effective_var_root,
-                job,
-                strategy,
-                approval,
-                review_binding_digest,
-            )
-        )
-    if binding_errors:
-        raise admission.AdmissionInputError(binding_errors[0])
-    decision = execution_approval.validate_execute_approval(
+    # No approval pre-check here: the Service Guard performs the single
+    # authoritative persisted-approval + claim + intent validation internally.
+    return s1_service.execute_s1_job(job, strategy, root=root)
+
+
+def _manual_reconcile(payload: dict[str, Any], root: Path) -> dict[str, Any]:
+    allowed = {
+        "root",
+        "job_id",
+        "actor",
+        "resolution",
+        "evidence_digest",
+        "expected_version",
+        "expected_token",
+    }
+    if set(payload) != allowed:
+        raise admission.AdmissionInputError("invalid_request")
+    values = {key: payload.get(key) for key in allowed}
+    if (
+        not isinstance(values["job_id"], str)
+        or not isinstance(values["actor"], str)
+        or not isinstance(values["resolution"], str)
+        or not isinstance(values["evidence_digest"], str)
+        or isinstance(values["expected_version"], bool)
+        or not isinstance(values["expected_version"], int)
+        or isinstance(values["expected_token"], bool)
+        or not isinstance(values["expected_token"], int)
+    ):
+        raise admission.AdmissionInputError("invalid_request")
+    from pipeline.jobs import service_guard
+
+    record = service_guard.manual_reconcile(
         root,
-        job,
-        strategy,
-        persisted_approval,
-        persisted_digest,
+        actor=values["actor"],
+        job_id=values["job_id"],
+        resolution=values["resolution"],
+        evidence_digest=values["evidence_digest"],
+        expected_version=values["expected_version"],
+        expected_token=values["expected_token"],
     )
-    if not decision.get("valid"):
-        errors = list(decision.get("errors") or [])
-        code = "approval_required" if "approval_required" in errors else "approval_invalid"
-        raise admission.AdmissionInputError(code)
-    strategy_bytes, strategy_errors = execution_approval.read_verified_strategy(root, strategy)
-    if strategy_errors or strategy_bytes is None:
-        raise admission.AdmissionInputError(
-            strategy_errors[0] if strategy_errors else "strategy_cas_invalid"
-        )
-    return s1_service.execute_s1_job(
-        job,
-        strategy,
-        root=root,
-        strategy_bytes=strategy_bytes,
+    return {
+        "status": "reconciled",
+        "job_id": record["job_id"],
+        "claim_id": record["claim_id"],
+        "state": record["state"],
+        "version": record["version"],
+        "fencing_token": record["fencing_token"],
+        "reconciled_by": record.get("reconciled_by"),
+        "outcome_sha256": record.get("outcome_sha256"),
+    }
+
+
+def _revoke_approval(payload: dict[str, Any], root: Path) -> dict[str, Any]:
+    allowed = {"root", "job_id", "actor", "reason", "evidence_digest"}
+    if set(payload) != allowed:
+        raise admission.AdmissionInputError("invalid_request")
+    values = {key: payload.get(key) for key in allowed}
+    if (
+        not isinstance(values["job_id"], str)
+        or not isinstance(values["actor"], str)
+        or not isinstance(values["reason"], str)
+        or not isinstance(values["evidence_digest"], str)
+    ):
+        raise admission.AdmissionInputError("invalid_request")
+    from pipeline.jobs import service_guard
+
+    result = service_guard.revoke_approval(
+        root,
+        actor=values["actor"],
+        job_id=values["job_id"],
+        reason=values["reason"],
+        evidence_digest=values["evidence_digest"],
     )
+    return {"status": "revoked", **result}
 
 
 def _inspect_outcome(payload: dict[str, Any], root: Path) -> dict[str, Any]:
@@ -258,6 +288,8 @@ def main(argv: list[str] | None = None) -> int:
         "build-legacy",
         "verify",
         "execute-s1",
+        "manual-reconcile",
+        "revoke-approval",
         "inspect-outcome",
         "outcome-inspect",
         "outcome-validate",
@@ -277,6 +309,10 @@ def main(argv: list[str] | None = None) -> int:
             result = _build_legacy(payload, root)
         elif args[0] == "verify":
             result = _verify(payload, root)
+        elif args[0] == "manual-reconcile":
+            result = _manual_reconcile(payload, root)
+        elif args[0] == "revoke-approval":
+            result = _revoke_approval(payload, root)
         elif args[0] == "inspect-outcome":
             result = _inspect_outcome(payload, root)
         elif args[0] in {
@@ -299,6 +335,18 @@ def main(argv: list[str] | None = None) -> int:
         code = getattr(error, "code", None)
         print(json.dumps({"error": code or "invalid_request"}))
         return 2
+    except Exception as error:
+        # Import lazily so build/read-only CLI commands do not load the engine.
+        from pipeline.jobs.service_guard import ServiceGuardError
+        from pipeline.jobs.service_guard_store import ServiceGuardStoreError
+
+        if isinstance(error, ServiceGuardError):
+            print(json.dumps(error.to_dict(), ensure_ascii=False))
+            return error.exit_code
+        if isinstance(error, ServiceGuardStoreError):
+            print(json.dumps({"error": "service_guard", "code": error.code}, ensure_ascii=False))
+            return 2
+        raise
 
 
 if __name__ == "__main__":

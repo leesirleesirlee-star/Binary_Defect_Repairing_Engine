@@ -312,7 +312,7 @@ def test_integrity_mismatch_returns_closed_result_before_any_downstream_call(
     monkeypatch.setattr(s1_service.contract_compliance, "check_candidate", forbidden)
     monkeypatch.setattr(s1_service.behaviour, "run_s1_behaviour_check", forbidden)
 
-    result = s1_service.execute_s1_job(job, strategy, root=root)
+    result = s1_service._execute_s1_core(job, strategy, root=root)
     assert result["claim_status"] == "unverified"
     assert result["execution"]["status"] == "failed"
     assert result["verdict_reason_codes"] == ["input_integrity_failed"]
@@ -341,7 +341,7 @@ def test_strategy_error_maps_only_to_strategy_failed(
         s1_service.behaviour, "run_s1_behaviour_check",
         lambda **kwargs: pytest.fail("behaviour must not run after engine failure"),
     )
-    result = s1_service.execute_s1_job(job, strategy, root=root)
+    result = s1_service._execute_s1_core(job, strategy, root=root)
     assert result["verdict_reason_codes"] == ["strategy_failed"]
     assert result["execution"]["status"] == "failed"
     assert result["proofs"]["behaviour"]["status"] == "not_run"
@@ -363,7 +363,7 @@ def test_successful_engine_without_candidate_is_candidate_generation_failed(
         s1_service.behaviour, "run_s1_behaviour_check",
         lambda **kwargs: pytest.fail("behaviour must not run without candidate evidence"),
     )
-    result = s1_service.execute_s1_job(job, strategy, root=root)
+    result = s1_service._execute_s1_core(job, strategy, root=root)
     assert result["verdict_reason_codes"] == ["candidate_generation_failed"]
     assert result["execution"]["status"] == "failed"
 
@@ -375,7 +375,7 @@ def test_real_engine_and_compliance_with_test_double_guest_backend(
     backend = _FakeBackend()
     monkeypatch.setattr(behaviour, "_resolve_backend", lambda: backend)
 
-    result = s1_service.execute_s1_job(job, strategy, root=root, out_dir=tmp_path / "out")
+    result = s1_service._execute_s1_core(job, strategy, root=root, out_dir=tmp_path / "out")
 
     assert result["execution"]["status"] == "completed"
     assert result["bindings"]["candidate_sha256"]
