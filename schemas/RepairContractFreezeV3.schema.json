@@ -1,0 +1,529 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bdre.local/schemas/RepairContractFreezeV3.schema.json",
+  "title": "RepairContractFreezeV3",
+  "description": "Snapshot-bound repair contract freeze (ADR-0020, #448). References CompilerRuntimeSnapshotV1, CompilerManifestV1 and ContractInstantiationRecordV2; historical RepairContractFreezeV2 is not accepted by the authoritative path.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "contract_sha256",
+        "contract_id",
+        "binary_sha256",
+        "case_set_v3_sha256",
+        "execution_case_set_sha256",
+        "oracle_profile",
+        "runtime_snapshot",
+        "compiler_manifest",
+        "compiler",
+        "requirements_binding",
+        "lifecycle_state",
+        "invalidated",
+        "supersedes_freeze_sha256",
+        "policy_version_tag",
+        "authorization_mode",
+        "freeze",
+        "policy_authorization"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "RepairContractFreezeV3"
+        },
+        "contract_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "contract_id": {
+          "type": "string",
+          "pattern": "^rc_[a-f0-9]{16}$"
+        },
+        "binary_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "case_set_v3_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "execution_case_set_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "oracle_profile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "profile_id",
+            "profile_version",
+            "profile_sha256"
+          ],
+          "properties": {
+            "profile_id": {
+              "const": "OracleExitV1"
+            },
+            "profile_version": {
+              "const": 1
+            },
+            "profile_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "runtime_snapshot": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "snapshot_version",
+            "snapshot_id",
+            "snapshot_sha256"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "CompilerRuntimeSnapshotV1"
+            },
+            "snapshot_version": {
+              "const": 1
+            },
+            "snapshot_id": {
+              "type": "string",
+              "pattern": "^crs_[a-f0-9]{16}$"
+            },
+            "snapshot_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "compiler_manifest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "manifest_version",
+            "manifest_id",
+            "manifest_sha256"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "CompilerManifestV1"
+            },
+            "manifest_version": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+            },
+            "manifest_id": {
+              "type": "string",
+              "pattern": "^cm_[a-f0-9]{16}$"
+            },
+            "manifest_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "compiler": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "compiler_id",
+            "version",
+            "rule_set_version",
+            "manifest_version",
+            "implementation_sha256"
+          ],
+          "properties": {
+            "compiler_id": {
+              "const": "bdre.contract_compiler"
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+            },
+            "rule_set_version": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+            },
+            "manifest_version": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+            },
+            "implementation_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "requirements_binding": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "user_intent_sha256",
+            "deterministic_facts_sha256"
+          ],
+          "properties": {
+            "user_intent_sha256": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/sha256"
+                }
+              ]
+            },
+            "deterministic_facts_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "lifecycle_state": {
+          "const": "frozen"
+        },
+        "invalidated": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "reason",
+                "invalidated_at"
+              ],
+              "properties": {
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "invalidated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          ]
+        },
+        "supersedes_freeze_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "policy_version_tag": {
+          "const": "ContractFreezeLifecycleV3"
+        },
+        "authorization_mode": {
+          "const": "policy_authorized_auto"
+        },
+        "policy_authorization": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "policy_id",
+            "policy_version",
+            "policy_sha256",
+            "approval_record_sha256",
+            "instantiation_record_schema_version",
+            "instantiation_record_sha256"
+          ],
+          "properties": {
+            "policy_id": {
+              "type": "string",
+              "pattern": "^rpp_[a-f0-9]{16}$"
+            },
+            "policy_version": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "policy_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "approval_record_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "instantiation_record_schema_version": {
+              "const": "ContractInstantiationRecordV2"
+            },
+            "instantiation_record_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "freeze": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "frozen_by",
+            "frozen_at",
+            "approval_kind",
+            "compiler_version"
+          ],
+          "properties": {
+            "frozen_by": {
+              "const": "system:contract-compiler"
+            },
+            "frozen_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "approval_kind": {
+              "const": "policy_authorized_auto"
+            },
+            "compiler_version": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "contract_sha256",
+        "contract_id",
+        "binary_sha256",
+        "case_set_v3_sha256",
+        "execution_case_set_sha256",
+        "oracle_profile",
+        "runtime_snapshot",
+        "compiler_manifest",
+        "compiler",
+        "requirements_binding",
+        "lifecycle_state",
+        "invalidated",
+        "supersedes_freeze_sha256",
+        "policy_version_tag",
+        "authorization_mode",
+        "freeze"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "RepairContractFreezeV3"
+        },
+        "contract_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "contract_id": {
+          "type": "string",
+          "pattern": "^rc_[a-f0-9]{16}$"
+        },
+        "binary_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "case_set_v3_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "execution_case_set_sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "oracle_profile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "profile_id",
+            "profile_version",
+            "profile_sha256"
+          ],
+          "properties": {
+            "profile_id": {
+              "const": "OracleExitV1"
+            },
+            "profile_version": {
+              "const": 1
+            },
+            "profile_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "runtime_snapshot": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "snapshot_version",
+            "snapshot_id",
+            "snapshot_sha256"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "CompilerRuntimeSnapshotV1"
+            },
+            "snapshot_version": {
+              "const": 1
+            },
+            "snapshot_id": {
+              "type": "string",
+              "pattern": "^crs_[a-f0-9]{16}$"
+            },
+            "snapshot_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "compiler_manifest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "schema_version",
+            "manifest_version",
+            "manifest_id",
+            "manifest_sha256"
+          ],
+          "properties": {
+            "schema_version": {
+              "const": "CompilerManifestV1"
+            },
+            "manifest_version": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+            },
+            "manifest_id": {
+              "type": "string",
+              "pattern": "^cm_[a-f0-9]{16}$"
+            },
+            "manifest_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "compiler": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "compiler_id",
+            "version",
+            "rule_set_version",
+            "manifest_version",
+            "implementation_sha256"
+          ],
+          "properties": {
+            "compiler_id": {
+              "const": "bdre.contract_compiler"
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+            },
+            "rule_set_version": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+            },
+            "manifest_version": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+            },
+            "implementation_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "requirements_binding": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "user_intent_sha256",
+            "deterministic_facts_sha256"
+          ],
+          "properties": {
+            "user_intent_sha256": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "$ref": "#/$defs/sha256"
+                }
+              ]
+            },
+            "deterministic_facts_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "lifecycle_state": {
+          "const": "frozen"
+        },
+        "invalidated": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "reason",
+                "invalidated_at"
+              ],
+              "properties": {
+                "reason": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "invalidated_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          ]
+        },
+        "supersedes_freeze_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "policy_version_tag": {
+          "const": "ContractFreezeLifecycleV3"
+        },
+        "authorization_mode": {
+          "const": "human_frozen"
+        },
+        "freeze": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "frozen_by",
+            "frozen_at",
+            "approval_kind",
+            "review_record_sha256"
+          ],
+          "properties": {
+            "frozen_by": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9:_.-]{0,127}$"
+            },
+            "frozen_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "approval_kind": {
+              "const": "human_frozen"
+            },
+            "review_record_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

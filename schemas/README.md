@@ -104,3 +104,28 @@ Owned by M1 (`contract` module). JSON Schema 2020-12. Every schema has an
 ## Naming
 
 `<Name>V<major>.schema.json`, for example `ContractV1.schema.json`.
+
+## New in #448 (snapshot-bound compiler path, ADR-0020 addendum)
+
+- `CompilerRuntimeSnapshotV1` binds the actual compiler runtime environment and compiler/
+  rule-set/manifest identity: Python implementation/version/ABI, host OS/arch, target
+  OS/arch/ABI (explicit target or documented host default), explicit toolchain
+  applicable=false+reason, critical dependency versions/sources + requirements.txt
+  digest, canonical serializer id/version/domain separation + implementation digest,
+  schema bundle versions + per-file SHA-256 + bundle hash, and compiler implementation
+  digests. `hashed_fields` is bound by `snapshot_sha256`; `non_hashed_metadata`
+  (captured_at_utc, host_platform_release) is display-only and excluded. No secrets,
+  absolute paths, usernames or environment-variable values are included.
+- `CompilerManifestV1` binds compiler identity, the snapshot reference and input/output
+  bindings; `ContractInstantiationRecordV2` and `RepairContractFreezeV3` reference the
+  snapshot and manifest and remain acyclic (record never binds the freeze).
+- `schemas/compiler_runtime.py` implements production capture, domain-separated hashes,
+  manifest construction, authoritative validators and replay environment validation.
+  `schemas/contract_compiler.py` adds `instantiate_contract_v2`,
+  `build_contract_freeze_v3` and validator wrappers.
+- Historical `ContractInstantiationRecordV1` / `RepairContractFreezeV2` schemas,
+  functions, canonical vectors and hashes are unchanged and remain historical/test-only;
+  the authoritative path rejects V1 records / V2 freezes and missing snapshots. Test-only
+  snapshot injection lives under `tests/contract/` and cannot produce accepted artifacts.
+- Provenance/reproducibility only: not a Guest proof, independent verifier trust root,
+  signing attestation, or P0-7/P0-10/P0-5 completion.

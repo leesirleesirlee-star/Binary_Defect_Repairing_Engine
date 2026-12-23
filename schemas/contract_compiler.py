@@ -4,6 +4,12 @@ Pure reference implementation for M2 Phase 0-3. It performs no network/model cal
 not execute guest/verifier code, and fails closed without a valid TrustContext and an
 external OracleValidationRecordV1/Original Observation. Production trust root (P0-10)
 and M1 independent verification remain external blockers.
+
+Historical ContractInstantiationRecordV1 / RepairContractFreezeV2 functions and
+validators remain unchanged for historical canonical vectors/tests only. The
+snapshot-bound authoritative path (#448) is instantiate_contract_v2 /
+build_contract_freeze_v3 plus the validate_*_v2/v3, snapshot and manifest validators
+below; it rejects snapshot-less legacy records/freezes fail-closed.
 """
 
 from __future__ import annotations
@@ -18,6 +24,34 @@ from typing import Any
 import jsonschema
 
 from schemas import oracle_semantics
+from schemas.compiler_runtime import (
+    FREEZE_V3_SCHEMA,
+    FREEZE_V3_VERSION_TAG,
+    RECORD_V1_SCHEMA,
+    RECORD_V2_SCHEMA,
+    RuntimeSnapshotError,
+    build_compiler_manifest,
+    capture_runtime_snapshot,
+    compiler_manifest_reference,
+    derive_instantiation_record_v2_id,
+    instantiation_record_v2_sha256,
+    runtime_snapshot_reference,
+)
+from schemas.compiler_runtime import (
+    validate_compiler_manifest as _validate_compiler_manifest,
+)
+from schemas.compiler_runtime import (
+    validate_compiler_runtime_snapshot as _validate_compiler_runtime_snapshot,
+)
+from schemas.compiler_runtime import (
+    validate_contract_freeze_v3 as _validate_contract_freeze_v3,
+)
+from schemas.compiler_runtime import (
+    validate_instantiation_record_v2 as _validate_instantiation_record_v2,
+)
+from schemas.compiler_runtime import (
+    validate_replay_environment as _validate_replay_environment,
+)
 from schemas.instantiation_semantics import (
     derive_instantiation_record_id,
     instantiation_record_sha256,
@@ -991,3 +1025,365 @@ def validate_instantiation_record(
     extra = dict(artifacts)
     extra.setdefault("policy_pack", policy_pack)
     return validate_instantiation_record_semantics(record, extra)
+
+
+# ---------------------------------------------------------------------------
+# Snapshot-bound authoritative path (#448, ADR-0020 addendum)
+#
+# Historical instantiate_contract / build_contract_freeze_v2 and their validators above
+# remain unchanged for historical canonical vectors and tests. They are NOT accepted by the
+# authoritative path below: every output binds CompilerRuntimeSnapshotV1 and
+# CompilerManifestV1, and legacy V1 record / V2 freeze are rejected fail-closed.
+# ---------------------------------------------------------------------------
+
+
+def _compiler_identity_from_snapshot(snapshot: dict[str, Any]) -> dict[str, str]:
+    compiler = snapshot["hashed_fields"]["compiler"]
+    return {
+        "compiler_id": compiler["compiler_id"],
+        "version": compiler["version"],
+        "rule_set_version": compiler["rule_set_version"],
+        "manifest_version": compiler["manifest_version"],
+        "implementation_sha256": compiler["implementation_sha256"],
+    }
+
+
+def instantiate_contract_v2(
+    job: dict[str, Any],
+    policy_pack: dict[str, Any],
+    facts: dict[str, Any],
+    user_intent: dict[str, Any] | None,
+    *,
+    approval_record: dict[str, Any],
+    trust_context: Any,
+    now: str | None,
+    parameter_schema: dict[str, Any],
+    case_templates: dict[str, Any],
+    generated_at: str | None = None,
+    ai_suggestions: dict[str, Any] | None = None,
+    input_request_fingerprint: str | None = None,
+    target: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Authoritative snapshot-bound contract instantiation (RecordV2 + ManifestV1).
+
+    The runtime environment is always captured from the real host (no override parameter);
+    only the optional compilation `target` declaration may be supplied explicitly. Legacy
+    snapshot-less outputs are never produced here.
+    """
+    # Reuse the unchanged deterministic contract/CaseSetV3 core so contract_sha256,
+    # case_set_v3_sha256 and execution_case_set_sha256 stay byte-identical to historical
+    # outputs. The V1 record produced by the legacy helper is replaced below and is never
+    # returned or accepted by the authoritative path.
+    base = instantiate_contract(
+        job,
+        policy_pack,
+        facts,
+        user_intent,
+        approval_record=approval_record,
+        trust_context=trust_context,
+        now=now,
+        parameter_schema=parameter_schema,
+        case_templates=case_templates,
+        generated_at=generated_at,
+        ai_suggestions=ai_suggestions,
+        input_request_fingerprint=input_request_fingerprint,
+    )
+    if (
+        isinstance(target, dict)
+        and "arch" in target
+        and target.get("arch") != facts.get("architecture")
+    ):
+        raise CompilerBlocked(["target_arch_facts_mismatch"])
+    try:
+        snapshot = capture_runtime_snapshot(target=target)
+    except RuntimeSnapshotError as exc:
+        raise CompilerBlocked(exc.reason_codes) from exc
+    record_v1 = base["instantiation_record"]
+    generated = record_v1["audit"]["generated_at"]
+    input_bindings = {
+        "job_id": base["job_id"],
+        "binary_sha256": base["contract"]["binary_sha256"],
+        "input_request_fingerprint": base["input_request_fingerprint"],
+        "user_intent_sha256": base["user_intent_sha256"],
+        "deterministic_facts_sha256": base["deterministic_facts_sha256"],
+        "policy_id": record_v1["policy"]["policy_id"],
+        "policy_version": record_v1["policy"]["policy_version"],
+        "policy_sha256": record_v1["policy"]["policy_sha256"],
+        "approval_record_sha256": record_v1["policy"]["approval_record_sha256"],
+        "parameter_schema_sha256": record_v1["input_hashes"]["parameter_schema_sha256"],
+        "case_templates_sha256": record_v1["input_hashes"]["case_templates_sha256"],
+    }
+    output_bindings = {
+        "contract_sha256": base["contract_sha256"],
+        "case_set_v3_sha256": base["case_set_v3_sha256"],
+        "execution_case_set_sha256": base["execution_case_set_sha256"],
+    }
+    try:
+        manifest = build_compiler_manifest(
+            snapshot,
+            input_bindings=input_bindings,
+            output_bindings=output_bindings,
+            generated_at=generated,
+        )
+    except RuntimeSnapshotError as exc:
+        raise CompilerBlocked(exc.reason_codes) from exc
+    compiler_identity = _compiler_identity_from_snapshot(snapshot)
+    record = {
+        "schema_version": RECORD_V2_SCHEMA,
+        "instantiation_record_id": "cir2_0000000000000000",
+        "job_id": record_v1["job_id"],
+        "binary_sha256": record_v1["binary_sha256"],
+        "input_request_fingerprint": record_v1["input_request_fingerprint"],
+        "user_intent_sha256": record_v1["user_intent_sha256"],
+        "deterministic_facts": copy.deepcopy(record_v1["deterministic_facts"]),
+        "policy": copy.deepcopy(record_v1["policy"]),
+        "ai_suggestions": copy.deepcopy(record_v1["ai_suggestions"]),
+        "template_selection": copy.deepcopy(record_v1["template_selection"]),
+        "parameters": copy.deepcopy(record_v1["parameters"]),
+        "compiler": compiler_identity,
+        "runtime_snapshot": runtime_snapshot_reference(snapshot),
+        "compiler_manifest": compiler_manifest_reference(manifest),
+        "contract_sha256": record_v1["contract_sha256"],
+        "case_set_v3_sha256": record_v1["case_set_v3_sha256"],
+        "execution_case_set_sha256": record_v1["execution_case_set_sha256"],
+        "oracle_profile": copy.deepcopy(record_v1["oracle_profile"]),
+        "validation_state": copy.deepcopy(record_v1["validation_state"]),
+        "audit": copy.deepcopy(record_v1["audit"]),
+        "input_hashes": copy.deepcopy(record_v1["input_hashes"]),
+        "output_hashes": copy.deepcopy(record_v1["output_hashes"]),
+    }
+    record["instantiation_record_id"] = derive_instantiation_record_v2_id(record)
+    output = {
+        "status": "auto_freeze_ready",
+        "reason_codes": [],
+        "job_id": base["job_id"],
+        "binary_sha256": base["contract"]["binary_sha256"],
+        "contract": base["contract"],
+        "contract_bytes": base["contract_bytes"],
+        "contract_sha256": base["contract_sha256"],
+        "case_set_v3": base["case_set_v3"],
+        "case_set_v3_sha256": base["case_set_v3_sha256"],
+        "execution_case_set_sha256": base["execution_case_set_sha256"],
+        "execution_cases": base["execution_cases"],
+        "raw_case_files": base["raw_case_files"],
+        "runtime_snapshot": snapshot,
+        "runtime_snapshot_id": snapshot["snapshot_id"],
+        "runtime_snapshot_sha256": snapshot["snapshot_sha256"],
+        "compiler_manifest": manifest,
+        "compiler_manifest_id": manifest["manifest_id"],
+        "compiler_manifest_sha256": manifest["manifest_sha256"],
+        "instantiation_record": record,
+        "instantiation_record_sha256": instantiation_record_v2_sha256(record),
+        "deterministic_facts_sha256": base["deterministic_facts_sha256"],
+        "deterministic_facts": copy.deepcopy(record_v1["deterministic_facts"]),
+        "input_hashes": copy.deepcopy(record_v1["input_hashes"]),
+        "user_intent_sha256": base["user_intent_sha256"],
+        "input_request_fingerprint": base["input_request_fingerprint"],
+        "policy_pack": base["policy_pack"],
+        "approval_record": base["approval_record"],
+        "facts": base["facts"],
+        "user_intent": base["user_intent"],
+        "oracle_precheck_required": True,
+    }
+    snapshot_errors = _validate_compiler_runtime_snapshot(snapshot)
+    if snapshot_errors:
+        raise CompilerBlocked(["runtime_snapshot_invalid"] + snapshot_errors)
+    manifest_errors = _validate_compiler_manifest(manifest, snapshot, output)
+    if manifest_errors:
+        raise CompilerBlocked(["compiler_manifest_invalid"] + manifest_errors)
+    record_errors = _validate_instantiation_record_v2(record, output)
+    if record_errors:
+        raise CompilerBlocked(["instantiation_record_invalid"] + record_errors)
+    return output
+
+
+def build_contract_freeze_v3(
+    instantiation_outputs: dict[str, Any],
+    oracle_precheck: dict[str, Any] | None,
+    *,
+    frozen_at: str | None = None,
+    trust_context: Any = None,
+    now: str | None = None,
+) -> dict[str, Any]:
+    """Authoritative snapshot-bound freeze builder (RepairContractFreezeV3 only).
+
+    Rejects legacy V1 instantiation records, snapshot-less outputs, environment drift,
+    manifest/record/snapshot mismatches and invalid Oracle prechecks fail-closed.
+    """
+    output = instantiation_outputs
+    if not isinstance(output, dict):
+        raise CompilerBlocked(["authoritative_outputs_invalid"])
+    record = output.get("instantiation_record")
+    if not isinstance(record, dict):
+        raise CompilerBlocked(["instantiation_record_missing"])
+    record_version = record.get("schema_version")
+    if record_version == RECORD_V1_SCHEMA:
+        raise CompilerBlocked(
+            ["authoritative_instantiation_record_v2_required", "legacy_v1_record_rejected"]
+        )
+    if record_version != RECORD_V2_SCHEMA:
+        raise CompilerBlocked(["authoritative_instantiation_record_v2_required"])
+    if not isinstance(output.get("runtime_snapshot"), dict):
+        raise CompilerBlocked(["runtime_snapshot_missing"])
+    if not isinstance(output.get("compiler_manifest"), dict):
+        raise CompilerBlocked(["compiler_manifest_missing"])
+    required_fields = (
+        "contract",
+        "contract_bytes",
+        "contract_sha256",
+        "case_set_v3_sha256",
+        "execution_case_set_sha256",
+        "user_intent_sha256",
+        "deterministic_facts_sha256",
+        "input_request_fingerprint",
+        "policy_pack",
+        "approval_record",
+        "job_id",
+    )
+    missing = [field for field in required_fields if field not in output]
+    if missing:
+        raise CompilerBlocked(
+            ["authoritative_outputs_incomplete"]
+            + ["missing_output_field:" + field for field in missing]
+        )
+    contract = output.get("contract")
+    if (
+        not isinstance(contract, dict)
+        or not isinstance(contract.get("contract_id"), str)
+        or not isinstance(contract.get("binary_sha256"), str)
+    ):
+        raise CompilerBlocked(["authoritative_outputs_invalid", "output_contract_invalid"])
+    precheck_errors, _precheck = _validate_oracle_precheck(
+        oracle_precheck,
+        binary_sha256=output["contract"]["binary_sha256"],
+        contract_sha256=output["contract_sha256"],
+        execution_case_set_sha256_value=output["execution_case_set_sha256"],
+    )
+    if precheck_errors:
+        raise CompilerBlocked(precheck_errors)
+    snapshot = output["runtime_snapshot"]
+    manifest = output["compiler_manifest"]
+    snapshot_errors = _validate_compiler_runtime_snapshot(snapshot)
+    if snapshot_errors:
+        raise CompilerBlocked(["runtime_snapshot_invalid"] + snapshot_errors)
+    manifest_errors = _validate_compiler_manifest(manifest, snapshot, output)
+    if manifest_errors:
+        raise CompilerBlocked(["compiler_manifest_invalid"] + manifest_errors)
+    record_errors = _validate_instantiation_record_v2(record, output)
+    if record_errors:
+        raise CompilerBlocked(["instantiation_record_invalid"] + record_errors)
+    frozen = frozen_at or "2026-12-21T00:00:00Z"
+    try:
+        datetime.fromisoformat(frozen.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise CompilerBlocked(["frozen_at_invalid"]) from exc
+    policy = output["policy_pack"]
+    approval = output["approval_record"]
+    compiler_identity = _compiler_identity_from_snapshot(snapshot)
+    freeze = {
+        "schema_version": FREEZE_V3_SCHEMA,
+        "authorization_mode": "policy_authorized_auto",
+        "contract_sha256": output["contract_sha256"],
+        "contract_id": output["contract"]["contract_id"],
+        "binary_sha256": output["contract"]["binary_sha256"],
+        "case_set_v3_sha256": output["case_set_v3_sha256"],
+        "execution_case_set_sha256": output["execution_case_set_sha256"],
+        "oracle_profile": dict(_ORACLE_EXIT_REF),
+        "runtime_snapshot": runtime_snapshot_reference(snapshot),
+        "compiler_manifest": compiler_manifest_reference(manifest),
+        "compiler": compiler_identity,
+        "requirements_binding": {
+            "user_intent_sha256": output["user_intent_sha256"],
+            "deterministic_facts_sha256": output["deterministic_facts_sha256"],
+        },
+        "policy_authorization": {
+            "policy_id": policy["policy_id"],
+            "policy_version": policy["policy_version"],
+            "policy_sha256": policy_pack_sha256(policy),
+            "approval_record_sha256": policy_approval_record_sha256(approval),
+            "instantiation_record_schema_version": RECORD_V2_SCHEMA,
+            "instantiation_record_sha256": instantiation_record_v2_sha256(record),
+        },
+        "freeze": {
+            "frozen_by": "system:contract-compiler",
+            "frozen_at": frozen,
+            "approval_kind": "policy_authorized_auto",
+            "compiler_version": compiler_identity["version"],
+        },
+        "lifecycle_state": "frozen",
+        "invalidated": None,
+        "supersedes_freeze_sha256": None,
+        "policy_version_tag": FREEZE_V3_VERSION_TAG,
+    }
+    artifacts = {
+        **output,
+        "contract_bytes": output["contract_bytes"],
+        "instantiation_record": record,
+        "runtime_snapshot": snapshot,
+        "compiler_manifest": manifest,
+        "oracle_profile": _ORACLE_EXIT_PROFILE,
+        "job_id": output["job_id"],
+        "input_request_fingerprint": output["input_request_fingerprint"],
+        "user_intent_sha256": output["user_intent_sha256"],
+        "deterministic_facts": record["deterministic_facts"],
+        "binary_sha256": output["contract"]["binary_sha256"],
+        "case_set_v3_sha256": output["case_set_v3_sha256"],
+        "execution_case_set_sha256": output["execution_case_set_sha256"],
+    }
+    errors = _validate_contract_freeze_v3(freeze, artifacts, trust_context, now)
+    if errors:
+        raise CompilerBlocked(["freeze_invalid"] + errors)
+    return freeze
+
+
+def validate_compiler_runtime_snapshot(snapshot: Any) -> list[str]:
+    """Authoritative CompilerRuntimeSnapshotV1 validation (see compiler_runtime)."""
+    return _validate_compiler_runtime_snapshot(snapshot)
+
+
+def validate_compiler_manifest(
+    manifest: Any, runtime_snapshot: Any, artifacts: Any = None
+) -> list[str]:
+    """Authoritative CompilerManifestV1 validation (see compiler_runtime)."""
+    return _validate_compiler_manifest(manifest, runtime_snapshot, artifacts)
+
+
+def validate_instantiation_record_v2(
+    record: Any,
+    artifacts: Any = None,
+    *,
+    runtime_snapshot: Any = None,
+    compiler_manifest: Any = None,
+) -> list[str]:
+    """Authoritative ContractInstantiationRecordV2 validation; legacy V1 is rejected."""
+    return _validate_instantiation_record_v2(
+        record,
+        artifacts,
+        runtime_snapshot=runtime_snapshot,
+        compiler_manifest=compiler_manifest,
+    )
+
+
+def validate_contract_freeze_v3(
+    freeze: Any,
+    all_bound_artifacts: Any,
+    trust_context: Any = None,
+    now: str | None = None,
+    *,
+    runtime_snapshot: Any = None,
+    compiler_manifest: Any = None,
+) -> list[str]:
+    """Authoritative RepairContractFreezeV3 validation; legacy V2 is rejected."""
+    return _validate_contract_freeze_v3(
+        freeze,
+        all_bound_artifacts,
+        trust_context,
+        now,
+        runtime_snapshot=runtime_snapshot,
+        compiler_manifest=compiler_manifest,
+    )
+
+
+def validate_replay_environment(runtime_snapshot: Any) -> list[str]:
+    """Replay environment gate (see compiler_runtime); non-empty means reject, never PASS."""
+    return _validate_replay_environment(runtime_snapshot)
