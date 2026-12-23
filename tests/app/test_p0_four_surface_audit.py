@@ -1348,14 +1348,21 @@ def test_b7_tampered_verdict_four_surfaces(client: TestClient) -> None:
     view = support.workspace(client, job_id)
     ev = view["evidence_release"]
     assert ev["claim"]["status"] == "verified"
-    assert ev["claim"]["verification_label"] == "BINARY_REPAIR_VERIFIED"
-    assert ev["claim"]["verified_scope"]["scope_label"] == "VERIFIED within declared scope"
+    assert ev["claim"]["verification_label"] == "legacy_s1_historical_verified_within_p0_scope"
+    assert (
+        ev["claim"]["verified_scope"]["scope_label"]
+        == "legacy_s1_historical_verified_within_p0_scope"
+    )
+    assert ev["claim"]["persisted_verification_label"] == "BINARY_REPAIR_VERIFIED"
+    assert "not general production VERIFIED" in " ".join(
+        ev["claim"]["verified_scope"]["limitations"]
+    )
     assert ev["evidence_bundle"]["available"] is True
     assert ev["release_envelope"]["available"] is True
     _, _, dom = support.gui_for(client, job_id, view=view)
     evidence_text = support.tab_text(dom, "evidence")
-    assert "BINARY_REPAIR_VERIFIED" in evidence_text
-    assert "VERIFIED within declared scope" in evidence_text
+    assert "legacy_s1_historical_verified_within_p0_scope" in evidence_text
+    assert "not general production VERIFIED" in evidence_text
     assert "state: VERIFIED" in evidence_text
 
 

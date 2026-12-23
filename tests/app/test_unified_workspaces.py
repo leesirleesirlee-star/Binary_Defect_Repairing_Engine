@@ -1321,14 +1321,19 @@ def test_persisted_outcome_states_render_honestly(client: TestClient) -> None:
     claim = ev["claim"]
     assert claim["status"] == "verified"
     assert claim["state"] == "VERIFIED"
-    assert claim["verification_label"] == "BINARY_REPAIR_VERIFIED"
-    assert claim["verified_scope"]["scope_label"] == "VERIFIED within declared scope"
+    assert claim["verification_label"] == "legacy_s1_historical_verified_within_p0_scope"
+    assert claim["verified_scope"]["scope_label"] == "legacy_s1_historical_verified_within_p0_scope"
+    assert claim["persisted_verification_label"] == "BINARY_REPAIR_VERIFIED"
+    assert claim["persisted_verified_scope"]["scope_label"] == "VERIFIED within declared scope"
     assert claim["verified_scope"]["artifact_kind"] == "binary_repair"
     assert claim["verified_scope"]["not_checked"]
     assert claim["verified_scope"]["excluded_criteria"] == [
         "stated_criteria.expected_invalid_stderr"
     ]
-    assert claim["verified_scope"]["limitations"]
+    assert claim["verified_scope"]["limitations"] == [
+        "legacy S1 mapped historical evidence only",
+        "current non-production P0 scope; not general production VERIFIED",
+    ]
     assert ev["artifact_kind"] == "binary_repair"
     assert ev["oracle"]["state"] == "valid"
     assert ev["oracle"]["profile_id"] == "OracleExitV1"
@@ -1786,7 +1791,14 @@ def test_verified_outcome_shows_bindings_capability_and_separate_release(
     assert ev["capability"]["capability_id"] is None
     assert ev["capability"]["version"] is None
     assert "No CapabilityProfileV1 binding is persisted" in ev["capability"]["note"]
-    assert ev["verified_scope"] == outcome["claim"]["verified_scope"]
+    persisted_scope = outcome["claim"]["verified_scope"]
+    assert ev["verified_scope"]["scope_label"] == "legacy_s1_historical_verified_within_p0_scope"
+    assert ev["verified_scope"]["artifact_kind"] == persisted_scope["artifact_kind"]
+    assert ev["verified_scope"]["not_checked"] == persisted_scope["not_checked"]
+    assert ev["verified_scope"]["excluded_criteria"] == persisted_scope["excluded_criteria"]
+    assert "legacy S1 mapped historical evidence only" in ev["verified_scope"]["limitations"]
+    assert "not general production VERIFIED" in " ".join(ev["verified_scope"]["limitations"])
+    assert ev["claim"]["persisted_verified_scope"] == persisted_scope
     assert ev["limitations"]
     assert ev["not_checked"]
     assert ev["excluded_criteria"] == ["stated_criteria.expected_invalid_stderr"]

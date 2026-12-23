@@ -549,3 +549,255 @@ def test_legacy_source_record_missing_or_tampered_downgrades(tmp_path: Path) -> 
         world["outcome"], root=tmp_path, evidence_bundle=world["bundle"]
     )
     assert "legacy_source_binding_mismatch" in result["issues"]
+
+
+def _job_for(
+    world: dict[str, Any],
+    *,
+    job_id: str | None = None,
+    binary_sha256: str | None = None,
+) -> dict[str, Any]:
+    outcome = world["outcome"]
+    return {
+        "schema_version": "RepairJobV1",
+        "job_id": job_id if job_id is not None else outcome["job"]["job_id"],
+        "binary": {
+            "sha256": (
+                binary_sha256
+                if binary_sha256 is not None
+                else outcome["bindings"]["binary_sha256"]
+            )
+        },
+    }
+
+
+def _cli_inspect(
+    tmp_path: Path,
+    outcome: dict[str, Any],
+    bundle: dict[str, Any] | None,
+    job: dict[str, Any] | None,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
+        "root": str(tmp_path),
+        "outcome": outcome,
+        "evidence_bundle": bundle,
+    }
+    if job is not None:
+        payload["job"] = job
+    proc = subprocess.run(
+        [sys.executable, "-m", "pipeline.jobs", "inspect-outcome"],
+        cwd=ROOT,
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout)
+
+
+def test_job_binary_binding_matches_and_missing_bundle_keeps_policy(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    job = _job_for(world)
+    missing_bundle = inspect_verified_outcome_integrity(
+        world["outcome"], root=tmp_path, job=job
+    )
+    assert missing_bundle["job_binary"]["supplied"] is True
+    assert missing_bundle["job_binary"]["ok"] is True
+    assert "outcome_binary_binding_mismatch" not in missing_bundle["issues"]
+    assert "job_binary_binding_not_checked" not in missing_bundle["warnings"]
+    assert "evidence_bundle_missing" in missing_bundle["issues"]
+    assert missing_bundle["ok"] is False
+    assert missing_bundle["status"] == "integrity_error"
+
+    matching = inspect_verified_outcome_integrity(
+        world["outcome"], root=tmp_path, evidence_bundle=world["bundle"], job=job
+    )
+    assert matching["ok"] is True
+    assert matching["status"] == "verified"
+    assert matching["job_binary"]["expected_sha256"] == job["binary"]["sha256"]
+
+
+def test_outcome_binary_binding_mismatch_without_or_with_bundle(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    job = _job_for(world)
+    outcome = copy.deepcopy(world["outcome"])
+    outcome["bindings"]["binary_sha256"] = "b" * 64
+    before = copy.deepcopy(outcome)
+
+    no_bundle = inspect_verified_outcome_integrity(outcome, root=tmp_path, job=job)
+    assert no_bundle["ok"] is False
+    assert no_bundle["status"] == "integrity_error"
+    assert no_bundle["claim_preserved"] is False
+    assert "outcome_binary_binding_mismatch" in no_bundle["issues"]
+    assert no_bundle["job_binary"]["reason"] == "outcome_binary_binding_mismatch"
+    assert outcome == before
+    assert no_bundle["verifier_executed"] is False
+    assert no_bundle["outcome_mutated"] is False
+
+    with_bundle = inspect_verified_outcome_integrity(
+        outcome, root=tmp_path, evidence_bundle=world["bundle"], job=job
+    )
+    assert with_bundle["ok"] is False
+    assert "outcome_binary_binding_mismatch" in with_bundle["issues"]
+
+
+def test_job_binary_mismatch_three_way_and_bundle_original_mismatch(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    job = _job_for(world)
+
+    other_job = _job_for(world, binary_sha256="c" * 64)
+    result = inspect_verified_outcome_integrity(
+        world["outcome"], root=tmp_path, evidence_bundle=world["bundle"], job=other_job
+    )
+    assert result["ok"] is False
+    assert "outcome_binary_binding_mismatch" in result["issues"]
+
+    bundle = copy.deepcopy(world["bundle"])
+    bundle["bindings"]["binary_sha256"] = "7" * 64
+    bundle_sha = osem.verification_evidence_bundle_sha256(bundle)
+    outcome = copy.deepcopy(world["outcome"])
+    outcome["bindings"]["verification_evidence_bundle_sha256"] = bundle_sha
+    result = inspect_verified_outcome_integrity(
+        outcome, root=tmp_path, evidence_bundle=bundle, job=job
+    )
+    assert result["ok"] is False
+    assert "evidence_bundle_original_mismatch" in result["issues"]
+
+    outcome2 = copy.deepcopy(world["outcome"])
+    outcome2["bindings"]["binary_sha256"] = "b" * 64
+    job2 = _job_for(world, binary_sha256="c" * 64)
+    bundle2 = copy.deepcopy(world["bundle"])
+    bundle2["bindings"]["binary_sha256"] = "7" * 64
+    outcome2["bindings"]["verification_evidence_bundle_sha256"] = (
+        osem.verification_evidence_bundle_sha256(bundle2)
+    )
+    result2 = inspect_verified_outcome_integrity(
+        outcome2, root=tmp_path, evidence_bundle=bundle2, job=job2
+    )
+    assert result2["ok"] is False
+    assert "outcome_binary_binding_mismatch" in result2["issues"]
+    assert "evidence_bundle_original_mismatch" in result2["issues"]
+
+
+def test_job_identity_and_missing_job_binary_fail_closed(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    wrong_id = _job_for(world, job_id="tsk_ffffffffffffffff")
+    result = inspect_verified_outcome_integrity(
+        world["outcome"], root=tmp_path, evidence_bundle=world["bundle"], job=wrong_id
+    )
+    assert result["ok"] is False
+    assert "job_identity_mismatch" in result["issues"]
+
+    malformed = {"schema_version": "RepairJobV1", "job_id": world["outcome"]["job"]["job_id"]}
+    result = inspect_verified_outcome_integrity(
+        world["outcome"], root=tmp_path, evidence_bundle=world["bundle"], job=malformed
+    )
+    assert result["ok"] is False
+    assert "job_binary_binding_missing_or_invalid" in result["issues"]
+
+    with pytest.raises(OutcomeIntegrityError):
+        inspect_verified_outcome_integrity(
+            world["outcome"], root=tmp_path, job=["not-an-object"]
+        )
+
+
+def test_job_omitted_keeps_compatibility_warning(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    result = inspect_verified_outcome_integrity(
+        world["outcome"], root=tmp_path, evidence_bundle=world["bundle"]
+    )
+    assert result["ok"] is True
+    assert result["job_binary"]["supplied"] is False
+    assert "job_binary_binding_not_checked" in result["warnings"]
+
+
+def test_cli_inspect_outcome_with_job_and_bad_job(tmp_path: Path) -> None:
+    world = _world(tmp_path)
+    job = _job_for(world)
+    matching = _cli_inspect(tmp_path, world["outcome"], world["bundle"], job)
+    assert matching["ok"] is True
+    assert matching["status"] == "verified"
+    assert matching["job_binary"]["ok"] is True
+
+    outcome = copy.deepcopy(world["outcome"])
+    outcome["bindings"]["binary_sha256"] = "b" * 64
+    mismatch = _cli_inspect(tmp_path, outcome, world["bundle"], job)
+    assert mismatch["ok"] is False
+    assert mismatch["status"] == "integrity_error"
+    assert "outcome_binary_binding_mismatch" in mismatch["issues"]
+
+    bad = subprocess.run(
+        [sys.executable, "-m", "pipeline.jobs", "inspect-outcome"],
+        cwd=ROOT,
+        input=json.dumps(
+            {
+                "root": str(tmp_path),
+                "outcome": world["outcome"],
+                "evidence_bundle": world["bundle"],
+                "job": ["bad"],
+            }
+        ),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert bad.returncode == 2
+    assert json.loads(bad.stdout)["error"] == "invalid_request"
+
+
+@pytest.mark.parametrize(
+    "scenario, expected_issue",
+    [
+        ("missing_candidate", "candidate_artifact_missing"),
+        ("replaced_candidate", "candidate_artifact_sha_mismatch"),
+        ("missing_manifest", "manifest_artifact_missing"),
+        ("manifest_candidate_mismatch", "manifest_candidate_mismatch"),
+        ("bundle_internal_mismatch", "evidence_bundle_candidate_mismatch"),
+    ],
+)
+def test_cli_inspect_outcome_covers_residual_integrity_cases(
+    tmp_path: Path, scenario: str, expected_issue: str
+) -> None:
+    world = _world(tmp_path)
+    job = _job_for(world)
+    outcome = world["outcome"]
+    bundle = world["bundle"]
+    candidate_path = tmp_path / "var" / "artifacts" / "sha256" / world["candidate_sha"]
+    manifest_path = tmp_path / "var" / "artifacts" / "sha256" / world["manifest_sha"]
+
+    if scenario == "missing_candidate":
+        candidate_path.unlink()
+    elif scenario == "replaced_candidate":
+        candidate_path.write_bytes(b"replaced-candidate")
+    elif scenario == "missing_manifest":
+        manifest_path.unlink()
+    elif scenario == "manifest_candidate_mismatch":
+        other = copy.deepcopy(world["manifest"])
+        other["preview"]["candidate_sha256_if_applied"] = "b" * 64
+        other_bytes = json.dumps(other, sort_keys=True, separators=(",", ":")).encode()
+        other_sha = _sha(other_bytes)
+        (manifest_path.parent / other_sha).write_bytes(other_bytes)
+        outcome = copy.deepcopy(outcome)
+        outcome["bindings"]["edit_manifest_sha256"] = other_sha
+        bundle = copy.deepcopy(bundle)
+        bundle["bindings"]["edit_manifest_sha256"] = other_sha
+        outcome["bindings"]["verification_evidence_bundle_sha256"] = (
+            osem.verification_evidence_bundle_sha256(bundle)
+        )
+    else:
+        bundle = copy.deepcopy(bundle)
+        bundle["bindings"]["candidate_sha256"] = "7" * 64
+        outcome = copy.deepcopy(outcome)
+        outcome["bindings"]["verification_evidence_bundle_sha256"] = (
+            osem.verification_evidence_bundle_sha256(bundle)
+        )
+
+    result = _cli_inspect(tmp_path, outcome, bundle, job)
+    assert result["ok"] is False
+    assert result["status"] == "integrity_error"
+    assert expected_issue in result["issues"]
+    assert result["verifier_executed"] is False
+    assert result["outcome_mutated"] is False
