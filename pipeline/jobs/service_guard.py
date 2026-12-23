@@ -592,7 +592,11 @@ class ServiceGuard:
         self, job_id: str, binding: dict[str, Any], *, record: dict[str, Any] | None = None
     ) -> None:
         try:
-            revoked = self.store.approval_is_revoked(job_id, binding["approval_binding_sha256"])
+            revoked = self.store.approval_is_revoked(
+                job_id,
+                binding["approval_binding_sha256"],
+                binding.get("approval_record_sha256"),
+            )
         except ServiceGuardStoreError as exc:
             raise self._store_error(exc, record=record) from exc
         if revoked:
@@ -660,11 +664,6 @@ class ServiceGuard:
         owner = self._new_owner()
 
         try:
-            self.store.recover(job_id, now=now)
-        except ServiceGuardStoreError as exc:
-            raise self._store_error(exc) from exc
-
-        try:
             epoch = self.store.current_epoch(job_id)
             decision = self.provider.authorize(
                 job,
@@ -690,7 +689,23 @@ class ServiceGuard:
             raise GuardAuthorizationError(
                 "binding_invalid", reason_codes=["provider_binding_sha_invalid"]
             )
+        if (
+            binding.get("strategy_sha256") != strategy["sha256"]
+            or binding.get("request_fingerprint") != job["provenance"]["request_fingerprint"]
+        ):
+            raise GuardAuthorizationError(
+                "binding_invalid", reason_codes=["provider_binding_mismatch"]
+            )
         self._deny_if_approval_revoked(job_id, binding)
+
+        # Recovery runs only after successful authorization and binding
+        # validation, so an unauthorized/duplicate caller cannot mutate or
+        # quarantine another worker's active claim. recover itself only
+        # quarantines lease-expired post-intent residue.
+        try:
+            self.store.recover(job_id, now=now)
+        except ServiceGuardStoreError as exc:
+            raise self._store_error(exc) from exc
 
         try:
             record = self.store.acquire(
@@ -909,17 +924,16 @@ class ServiceGuard:
                 claim=record,
             ) from exc
 
-        if (
-            not isinstance(result, dict)
-            or (result.get("execution") or {}).get("status") != "completed"
-        ):
+        execution = result.get("execution") if isinstance(result, dict) else None
+        if not isinstance(execution, dict) or execution.get("status") != "completed":
             self._mark_unknown_and_quarantine(record, "executor_failed_after_intent")
             raise GuardQuarantinedError(
                 "apply_unknown",
                 reason_codes=["executor_failed_after_intent"],
                 claim=record,
             )
-        candidate_sha = (result.get("bindings") or {}).get("candidate_sha256")
+        bindings = result.get("bindings") if isinstance(result, dict) else None
+        candidate_sha = bindings.get("candidate_sha256") if isinstance(bindings, dict) else None
         if not _is_sha(candidate_sha):
             self._mark_unknown_and_quarantine(record, "outcome_binding_invalid")
             raise GuardQuarantinedError(

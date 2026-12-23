@@ -211,6 +211,17 @@ class SQLiteClaimStore:
                 job_id TEXT PRIMARY KEY,
                 last_token INTEGER NOT NULL
             )""",
+            """CREATE TABLE revoked_approvals (
+                job_id TEXT NOT NULL,
+                approval_binding_sha256 TEXT NOT NULL,
+                approval_record_sha256 TEXT NOT NULL,
+                revocation_epoch INTEGER NOT NULL,
+                revoked_at INTEGER NOT NULL,
+                actor TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                evidence_digest TEXT NOT NULL,
+                PRIMARY KEY (job_id, approval_binding_sha256, approval_record_sha256)
+            )""",
             """CREATE TABLE claims (
                 job_id TEXT PRIMARY KEY,
                 claim_id TEXT NOT NULL UNIQUE,
@@ -327,6 +338,16 @@ class SQLiteClaimStore:
                 "payload_json",
                 "created_at",
             },
+            "revoked_approvals": {
+                "job_id",
+                "approval_binding_sha256",
+                "approval_record_sha256",
+                "revocation_epoch",
+                "revoked_at",
+                "actor",
+                "reason",
+                "evidence_digest",
+            },
         }
         for table, columns in required_columns.items():
             existing = {
@@ -373,7 +394,12 @@ class SQLiteClaimStore:
                     "claims",
                     "fencing_counters",
                     "approval_epochs",
+                    "revoked_approvals",
                     "audit_events",
+                    "audit_events_no_update",
+                    "audit_events_no_delete",
+                    "claims_terminal_no_update",
+                    "claims_no_delete",
                 }.issubset(objects_after):
                     try:
                         self._verify_columns(conn)
@@ -391,7 +417,12 @@ class SQLiteClaimStore:
             "claims",
             "fencing_counters",
             "approval_epochs",
+            "revoked_approvals",
             "audit_events",
+            "audit_events_no_update",
+            "audit_events_no_delete",
+            "claims_terminal_no_update",
+            "claims_no_delete",
         }
         if not required.issubset(objects):
             raise ServiceGuardStoreError(
@@ -740,6 +771,35 @@ class SQLiteClaimStore:
                     revoked_approval_record_sha256,
                 ),
             )
+            if (
+                revoked_approval_binding_sha256 is not None
+                and revoked_approval_record_sha256 is not None
+            ):
+                conn.execute(
+                    """
+                    INSERT INTO revoked_approvals(
+                        job_id, approval_binding_sha256, approval_record_sha256,
+                        revocation_epoch, revoked_at, actor, reason, evidence_digest
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(job_id, approval_binding_sha256, approval_record_sha256)
+                    DO UPDATE SET
+                        revocation_epoch = excluded.revocation_epoch,
+                        revoked_at = excluded.revoked_at,
+                        actor = excluded.actor,
+                        reason = excluded.reason,
+                        evidence_digest = excluded.evidence_digest
+                    """,
+                    (
+                        job_id,
+                        revoked_approval_binding_sha256,
+                        revoked_approval_record_sha256,
+                        epoch,
+                        now,
+                        actor.strip(),
+                        reason.strip(),
+                        evidence_digest,
+                    ),
+                )
             self._audit(
                 conn,
                 job_id=job_id,
@@ -764,19 +824,37 @@ class SQLiteClaimStore:
             )
             return epoch
 
-    def approval_is_revoked(self, job_id: str, approval_binding_sha256: str) -> bool:
-        """Whether the current approval binding digest was explicitly revoked."""
+    def approval_is_revoked(
+        self,
+        job_id: str,
+        approval_binding_sha256: str,
+        approval_record_sha256: str | None = None,
+    ) -> bool:
+        """Whether this exact approval record/binding was explicitly revoked.
+
+        Revocations are retained as history rows so a later revocation of a
+        different approval cannot erase an earlier revoked approval. When a
+        record digest is supplied, a new approval record with the same job/
+        strategy binding digest is a new authorization and is not considered
+        revoked by an older record's revocation.
+        """
         if not _JOB_ID.fullmatch(str(job_id or "")) or not _is_sha(approval_binding_sha256):
             raise ServiceGuardStoreError("invalid_request", "invalid revocation lookup")
+        if approval_record_sha256 is not None and not _is_sha(approval_record_sha256):
+            raise ServiceGuardStoreError("invalid_request", "invalid revocation lookup")
         with self._read() as conn:
+            if approval_record_sha256 is not None:
+                row = conn.execute(
+                    "SELECT 1 FROM revoked_approvals "
+                    "WHERE job_id = ? AND approval_record_sha256 = ?",
+                    (job_id, approval_record_sha256),
+                ).fetchone()
+                return row is not None
             row = conn.execute(
-                "SELECT revoked_approval_binding_sha256 FROM approval_epochs WHERE job_id = ?",
-                (job_id,),
+                "SELECT 1 FROM revoked_approvals WHERE job_id = ? AND approval_binding_sha256 = ?",
+                (job_id, approval_binding_sha256),
             ).fetchone()
-            if row is None:
-                return False
-            stored = row["revoked_approval_binding_sha256"]
-            return isinstance(stored, str) and stored == approval_binding_sha256
+            return row is not None
 
     # -- claim lifecycle ----------------------------------------------------
     def acquire(
@@ -1124,6 +1202,14 @@ class SQLiteClaimStore:
                 raise ClaimConflict("intent_already_durable", current)
             if current["lease_expires_at"] is not None and current["lease_expires_at"] <= now:
                 raise ClaimConflict("claim_expired", current)
+            if (
+                intent.get("job_id") != job_id
+                or intent.get("claim_id") != claim_id
+                or intent.get("owner_id") != owner_id
+            ):
+                raise ClaimConflict("binding_mismatch", current)
+            if intent.get("fencing_token") != fencing_token:
+                raise ClaimConflict("stale_fencing", current)
             epoch = self._epoch_in_tx(conn, job_id)
             if epoch != current["revocation_epoch"] or epoch != intent["revocation_epoch"]:
                 raise ClaimConflict("authorization_revoked", current)
@@ -1477,6 +1563,12 @@ class SQLiteClaimStore:
                 return None
             state = current["state"]
             if state in {"APPLYING", "APPLY_INTENT_DURABLE"}:
+                # Recovery must not quarantine a claim whose owner/lease may
+                # still be active. Only expired or lease-less post-intent
+                # residue is crash evidence; active duplicates wait/conflict.
+                lease_expires = current["lease_expires_at"]
+                if lease_expires is None or lease_expires > now:
+                    return current
                 reason = "recovered_post_intent_without_result"
                 first = self._update_state(
                     conn,
