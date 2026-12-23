@@ -261,6 +261,59 @@ CLI digest/validation are exercised).
   legacy live-repair execution path is retired as above. This change claims no
   generality or verified capability.
 
+## Chat routing fail-closed contract (2026-12-24, #418/#462)
+
+`app/static/ui/chat/chat-boot.mjs` is the only router for `/ui/chat/`.
+Legacy engine modules (`chat-app.mjs`, `route-activity.mjs`, legacy styles) are
+imported only inside the explicit legacy branch selected by `?mode=legacy`.
+The default branch imports only `chat-general.mjs`.
+
+The automatic fallback `resolveLegacyJob()` switches to legacy only when all of
+these hold: a `job` query is present; `mode` is neither `legacy` nor
+`general`; the `/api/session` fetch is `ok`; the `/api/workspaces/jobs/<id>`
+response is HTTP `409`; its body is valid JSON; and `detail.code ===
+"legacy_demo_route_separate"`. Every other outcome fails closed to general Chat
+with no legacy import or legacy fallback: 200 general, a 409 with a plain,
+other, missing or malformed body, 302, 400, 401, 403, 404, 429, 5xx, timeout /
+network error, and session `!ok`. `?mode=general` stays general even when the
+job would return the legacy 409 marker.
+
+### `preview=1` behavior (M1 decision pending)
+
+`preview=1` is **not** consulted by routing and does not expand legacy routing:
+
+| URL | Current behavior |
+| --- | --- |
+| `/ui/chat/?preview=1` | General Chat loads; no legacy engine import; no fetch by routing. |
+| `/ui/chat/?preview=1&job=<general job>` | General Chat; 200/4xx/5xx/timeout/session failures stay general. |
+| `/ui/chat/?preview=1&job=<legacy job>` | Legacy fallback only because the job's 409 `detail.code` is `legacy_demo_route_separate`; the marker, not `preview=1`, authorizes the switch. `preview=1` stays in the URL after the switch, so the legacy shell's own `previewMode` still selects the old `chatPreview` synthetic preview (M1 should also decide whether to strip `preview` on fallback). |
+| `/ui/chat/?mode=legacy&preview=1` | Explicit legacy compatibility route; old `chatPreview` synthetic preview remains available there. |
+
+M2 recommends that `preview=1` never expands legacy routing: keep the
+general-route default strict and keep synthetic preview only behind the
+explicit legacy route (or remove it). If M1 chooses removal, the exact change is
+to remove the `previewMode`/`chatPreview` branch and `chatPreview` import from
+`app/static/ui/chat/chat-app.mjs` (use `chatTask` unconditionally and
+`loadHistory()` unconditionally), remove the now-unused `chatPreview` export
+from `app/static/ui/chat/chat-stream.mjs` (the file has no other export), update
+the stale `?preview=1` references in `app/STATIC-SHELL.md`,
+`app/static/ui/README.md`, `docs/gui/s6-walkthrough.md`,
+`docs/gui/g4-walkthrough.md` and
+`docs/adr/0003-conversation-console-and-runner.md`, and keep the probe rows
+asserting `preview=1` never selects legacy.
+
+Test evidence:
+
+- `node tests/app/gui_routing_probe.mjs app/static/ui/chat/chat-boot.mjs`:
+  62/62 checks pass, including the full 200/302/400/401/403/404/409/429/5xx/
+  timeout/session matrix for both the normal and `preview=1` routes, and the
+  explicit `mode=legacy`, `mode=general` and `preview=1` alone rows.
+- `python -m pytest tests/app/test_legacy_routing_fail_closed.py -q`:
+  runs the Node probe and statically asserts that the default HTML/general
+  Chat import closure contains none of `chat-app.mjs`, `chat-task.mjs`,
+  `chat-stream.mjs`, `route-activity.mjs`, `chat-live.mjs`, and that
+  `isLegacyRequest` reads only `mode`, never `preview`.
+
 ## Verification
 
 Run in `/tmp/bdre-283` with `/tmp/bdre-venv/bin/python` and
