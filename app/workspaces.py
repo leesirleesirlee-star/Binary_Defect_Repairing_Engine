@@ -1308,6 +1308,41 @@ def _attestation_view(
     return view
 
 
+LEGACY_S1_SCOPE_LABEL = "legacy_s1_historical_verified_within_p0_scope"
+
+
+def _apply_bounded_legacy_scope(claim: dict[str, Any], integrity: dict[str, Any]) -> dict[str, Any]:
+    """Show the bounded legacy S1 label when Jobs reports eligible legacy scope.
+
+    The Jobs read-only integrity result is authoritative; the GUI never recomputes
+    eligibility. The persisted claim is not changed; only this display projection
+    carries the bounded scope label and limitations.
+    """
+    if not isinstance(claim, dict) or not isinstance(integrity, dict):
+        return claim
+    scope = integrity.get("legacy_scope")
+    if (
+        claim.get("status") != "verified"
+        or integrity.get("ok") is not True
+        or scope != LEGACY_S1_SCOPE_LABEL
+    ):
+        return claim
+    bounded = dict(claim)
+    bounded["legacy_scope"] = scope
+    bounded["verification_label"] = scope
+    existing = claim.get("verified_scope")
+    existing = existing if isinstance(existing, dict) else {}
+    bounded["verified_scope"] = {
+        **existing,
+        "scope_label": scope,
+        "limitations": [
+            "legacy S1 mapped historical evidence only",
+            "current non-production P0 scope; not general production VERIFIED",
+        ],
+    }
+    return bounded
+
+
 def _claim_display(
     outcome: dict[str, Any] | None,
     result: dict[str, Any] | None,
@@ -2061,6 +2096,7 @@ def view(task_id: str, task: dict[str, Any]) -> dict[str, Any]:
             + integrity_issues,
         }
         claim_reasons = list(claim_reasons) + ["candidate_cas_integrity_failed"] + integrity_issues
+    claim = _apply_bounded_legacy_scope(claim, integrity)
     artifact_bits = _artifacts_view(task_id, outcome, result)
     proofs = artifact_bits["proofs"]
     attestation = artifact_bits["attestation"]
