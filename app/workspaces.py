@@ -317,13 +317,16 @@ def _run_authoring_author(
 
 
 def _run_jobs_integrity_cli(
-    outcome: dict[str, Any], evidence_bundle: dict[str, Any] | None
+    outcome: dict[str, Any],
+    evidence_bundle: dict[str, Any] | None,
+    job: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Invoke the public Jobs inspect-outcome CLI; never import pipeline internals."""
     payload = {
         "root": str(ROOT),
         "outcome": outcome,
         "evidence_bundle": evidence_bundle,
+        "job": job,
     }
     proc = subprocess.run(
         [sys.executable, "-m", JOBS_CLI_MODULE, "inspect-outcome"],
@@ -396,6 +399,7 @@ def _outcome_integrity_unavailable(code: str) -> dict[str, Any]:
 def _outcome_integrity_view(
     outcome: dict[str, Any] | None,
     evidence_bundle: dict[str, Any] | None,
+    job: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Read-only Candidate CAS integrity view for a persisted verified OutcomeV2."""
     if not isinstance(outcome, dict):
@@ -432,7 +436,7 @@ def _outcome_integrity_view(
             "outcome_mutated": False,
         }
     try:
-        return _run_jobs_integrity_cli(outcome, evidence_bundle)
+        return _run_jobs_integrity_cli(outcome, evidence_bundle, job)
     except (WorkspaceError, OSError, subprocess.TimeoutExpired, ValueError):
         return _outcome_integrity_unavailable("integrity_check_unavailable")
 
@@ -2072,7 +2076,7 @@ def view(task_id: str, task: dict[str, Any]) -> dict[str, Any]:
             "issues": list(integrity.get("issues") or []) + ["capability_binding_invalid"],
         }
         claim_reasons = list(claim_reasons) + ["capability_binding_invalid"]
-    integrity = _outcome_integrity_view(outcome, bundle_record)
+    integrity = _outcome_integrity_view(outcome, bundle_record, job)
     if (
         isinstance(outcome, dict)
         and claim.get("status") == "verified"
