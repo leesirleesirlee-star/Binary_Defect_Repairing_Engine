@@ -42,7 +42,7 @@ cd /tmp/wave5a-repro && python3 rw201_integrity_tests.py
 ## 4. P0-8 记录校验
 
 - raw/p0_8_execution/p0_8_execution_records_v1.json 的 validation.ok=true、counts={PASS:18, PARTIAL:9, REPRODUCED:4, NOT_RUN:5}；对照日志：main 45 passed、#414 12 passed、#409 10 passed、P0-5 13 passed、legacy 44 passed/2 skipped。
-- 如需重跑：在干净 main（cd8c2cdc）运行 tests/app/test_p0_four_surface_audit.py、tests/jobs/test_outcome_integrity.py、tests/app/test_legacy_live_route_retired.py、tests/test_p0_gui_legacy_retirement.py；#414 head 运行 tests/jobs/test_execute_approval.py；#409 head 运行 tests/app/test_legacy_scope_display.py。PR-head 结果不冒充 main。
+- 如需重跑：在干净 main（cd8c2cdc）运行 tests/app/test_p0_four_surface_audit.py、tests/jobs/test_outcome_integrity.py、tests/app/test_legacy_live_route_retired.py、tests/test_p0_gui_legacy_retirement.py；#414 head 运行 tests/jobs/test_execute_approval.py；#409 head 运行 tests/app/test_legacy_scope_display.py。PR-head 结果不冒充 main。上述为 Wave 5A 历史基准 cd8c2cdc 的复现步骤，不代表在 2026-12-24 当前 main 4263e242 上重跑；当前状态见 summary/WAVE6_ARCHIVE_CURRENT_STATE_2026-12-24.md。
 
 ## 5. T0-07 复算
 
@@ -60,12 +60,16 @@ python3 t0_07_verify_reference.py --source-dir <dir> --candidate-dir <dir> --out
 shasum -a 256 -c SHA256SUMS   # macOS; Linux 可用 sha256sum -c SHA256SUMS
 ~~~
 
-在证据包根目录执行；SHA256SUMS 列出 113 个内容文件 + 最终 manifest.json（共 114 项），不含自身。manifest.json（v3）的 files[] 只列 113 个内容文件，不含 manifest.json/SHA256SUMS；evidence_snapshot_commit=2b97fdd76115cdcef1b13de45a00cca31d850907 是内容快照提交，最终 PR head 由 GitHub 元数据与外部审计记录绑定，不在 manifest 内自引用。
+在证据包根目录执行；SHA256SUMS 列出 114 个内容文件 + 最终 manifest.json（共 115 项），不含自身。manifest.json（revision 4）的 files[] 只列 114 个内容文件，不含 manifest.json/SHA256SUMS；evidence_snapshot_commit=2b97fdd76115cdcef1b13de45a00cca31d850907 是内容快照提交，最终 PR head 由 GitHub 元数据与外部审计记录绑定，不在 manifest 内自引用。
 
 ## 7. 不应错误推断的内容
 
-- 本证据不证明 R-W2-01/02 已修复；不构成 M1 批准/Code Owner approval/Gate 通过；不把 PR-head 测试当 main acceptance；不把 T0-07 本地复算当独立验收或候选已接受。
+- 本证据不证明 R-W2-01/02 已修复；不构成 M1 批准/Code Owner approval/Gate 通过；不把 PR-head 测试当 main acceptance；不把 T0-07 本地复算当独立验收或候选已接受；不把 2026-12-24 当前 main 4263e242 的合并状态当作 Wave 5A 旧证据的重新生成或 clean-main/P0-8 验收。
 
 ## Revision 3 (2026-12-23e)
 
 Adds the dated current-state mapping file and index updates; 113 content files, 114 SHA256SUMS entries; raw evidence unchanged.
+
+## Revision 4 (2026-12-24)
+
+Adds summary/WAVE6_ARCHIVE_CURRENT_STATE_2026-12-24.md (current-state mapping for live main 4263e242; historical Wave 5A base remains cd8c2cd and old evidence is not re-generated on new main); 114 content files, 115 SHA256SUMS entries; raw evidence, old mapping files and historical hashes unchanged; current-state mapping is not clean-main acceptance or P0-8 acceptance.
