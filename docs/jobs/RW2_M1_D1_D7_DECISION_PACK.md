@@ -1,5 +1,9 @@
 # R-W2 M1 D1–D7 decision pack (M2 preparation; WAIT_M1_DECISION)
 
+> **Post-decision status addendum (2026-12-24).** M1 **D1–D7 are DECIDED** — reference **#455 comment 7999667354**; snapshot decision reference **#448 comment 7999704790**. Scope is limited to the **minimum Jobs Service Guard**; this is **not** production Trust Root, production key, Release, exactly-once, or P0-09 acceptance. Current implementation: **#414 Service Guard** Head `5db5ab71016564a56c2bea99f5ec5724c959d808` (base main `4263e242be7c7a8a7ded3658debcb56c81701d6f`), exact CI run **51387405213** success, **0 formal reviews**, **M1 review pending**; the submitted D1–D7 implementation does **not** equal acceptance. **#448 snapshot** is implemented and pending review. **#455 remains the reference/decision pack**; **#420 is historical decision input**, superseded by the #455 decision (+ M1 decision), not current authority. No claim of R1/#395 D4 completion. See `docs/jobs/RW2_DECISION_STATUS_2026-12-24.md`.
+>
+> The pre-decision text below is preserved unchanged as the historical record (2026-12-22/23). Where it says WAIT_M1_DECISION or that decisions are pending, read it with this addendum.
+
 Status: **WAIT_M1_DECISION**. M2 does not answer these decisions. The reference model parameterizes the choices below for non-execution simulation; defaults are conservative reference behavior, not approved policy. No production service authorization, durable claim, or real Apply fault injection is enabled.
 
 ## Primary decision table — latest task-book definitions (2026-12-22)

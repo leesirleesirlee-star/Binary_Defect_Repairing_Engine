@@ -2,6 +2,8 @@
 
 > **T1 design contract (DESIGN — PENDING M1 DECISION; docs-only, no production change):** [T1_APPROVAL_REGISTRATION_MIGRATION_CONTRACT.md](T1_APPROVAL_REGISTRATION_MIGRATION_CONTRACT.md) defines the Option A strict approval-registration/migration API, CLI, operator authorization, audit payload, 12-scenario test contract, T2 module:gui contract and M1 decision checklist; D1–D7 design review companion: [T1_DECISION_REVIEW_2026-12-25.md](T1_DECISION_REVIEW_2026-12-25.md) on current main `dd6bc071`. T1 is required before P0-09 acceptance/production; T2 is mandatory before P0-09 acceptance/closure. No P0-09 closure, Trust Root/IAM, Release/Verified or exactly-once claim.
 
+> **R-W2 status (2026-12-24; historical snapshot — superseded by the 2026-12-25 current-status update):** M1 **D1–D7 are DECIDED** — reference **#455 comment 7999667354**, snapshot decision reference **#448 comment 7999704790** — limited to the **minimum Jobs Service Guard**; this is **not** production Trust Root, production key, Release, exactly-once, or P0-09 acceptance. **#414 Service Guard** implementation: Head `5db5ab71016564a56c2bea99f5ec5724c959d808`, base main `4263e242be7c7a8a7ded3658debcb56c81701d6f`, exact CI run **51387405213** success, **0 formal reviews**, **M1 review pending**; the submitted D1–D7 implementation does **not** equal acceptance. **#448 snapshot** is implemented and pending review. **#455 remains the reference/decision pack**; **#420 is historical decision input**, superseded by the #455 decision (+ M1 decision), not current authority. No claim of R1/#395 D4 completion. Details: `docs/jobs/RW2_DECISION_STATUS_2026-12-24.md`; the pre-decision R-W2 text below is preserved as history.
+
 This module implements ADR-0012 (merged in #260): a generic admission model for
 arbitrary uploaded ELFs, cases, evidence and contracts, replacing registry-SHA
 matching and filename heuristics on the general upload path.
@@ -243,6 +245,8 @@ requires human approval and never authorizes execution or implies Verified.
   bad ELF version, and no `verified` state.
 
 ## R-W2 service authorization / durable claim boundary (design only, 2026-12-22)
+
+> **Pre-decision record (2026-12-22/23), preserved as history.** The bullets in this section were written while D1–D7 were WAIT_M1_DECISION. For the current post-decision status, see the 2026-12-24 banner at the top of this file and `docs/jobs/RW2_DECISION_STATUS_2026-12-24.md`.
 
 - Current execute-s1 CLI approval (#414) is not a service-layer security boundary; direct s1_service.execute_s1_job() calls can bypass CLI approval and concurrent requests can duplicate Apply. This remains open and is not fixed by the reference model in this PR.
 - Target design is in docs/jobs/RW2_DURABLE_CLAIM_APPLY_BOUNDARY.md: one public JobsService method, protected claim/execution credential, single-writer durable claim, durable apply intent, OUTCOME_UNKNOWN/QUARANTINED handling, and no exactly-once claim. M1 D1–D7 decision pack is in docs/jobs/RW2_M1_D1_D7_DECISION_PACK.md.
