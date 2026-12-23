@@ -1,10 +1,10 @@
 {
   "schema_version": "p0-pr-dag/v1",
-  "generated_at": "2026-12-19T22:55:00+08:00",
+  "generated_at": "2026-12-23T22:22:00+08:00",
   "repository": "leesirleesirlee-star/Binary_Defect_Repairing_Engine",
-  "main_sha": "2be4aa37efd634ce6a43af0f09efc305ed1c90d1",
+  "main_sha": "505f19150bdd4e3be09a1f439fe643ffe2d06170",
   "authority": "M1 comment 7868961340 on #384 (M1-NOW-02) requesting a single machine-readable PR DAG; M1 Option A decision on #399 comment 7861555336; user two-person P0 boundary 2026-12-19",
-  "dag_status": "REVISED_FOR_M1_REVIEW; GUI-only #407 merged; Jobs-only PR next (not created); old stack rejected; runner obsolete",
+  "dag_status": "CURRENT_STATE_2026-12-23d; #422 MERGED; #423 OPEN; #414 OPEN/incomplete; #455 DEFERRED; D-03 ACTIVE temporary; M1-only operational approval",
   "two_person_boundary": "P/M2 sole P0 implementer; M1 sole P0 technical reviewer, existing Code Owner approver, internal P0 acceptance; M3/M4/M5 have no P0 duties; no M3/M4/M5 review requested; Independent Verifier remains independent software; no third-party human audit claimed",
   "nodes": [
     {
@@ -23,13 +23,13 @@
       "id": "382",
       "pr_number": 382,
       "module_label": "module:infra",
-      "head_sha": "fba690ee30f15a043aed48a01983e6059da261aa",
+      "head_sha": "31ef88d8669a6d366d3e4282eb37dba9043147d4",
       "base_branch": "main",
-      "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+      "base_sha": "babc9486c1450b9eaeb161967899f6fcc28e19dd",
       "parent_dependencies": [],
       "target_merge_branch": "main",
       "status": "MERGED_PRE_MERGE_AUDIT",
-      "notes": "Docs-only PRE-MERGE audit merged via 2be4aa37efd634ce6a43af0f09efc305ed1c90d1; #355 remains OPEN; not FINAL acceptance"
+      "notes": "Docs-only PRE-MERGE audit; final merged head 31ef88d8, base babc9486; merged via 2be4aa37efd634ce6a43af0f09efc305ed1c90d1; #355 remains OPEN; not FINAL acceptance"
     },
     {
       "id": "384",
@@ -40,8 +40,12 @@
       "base_sha": "536f67364162817ea2da47d3dcf5670951a5337c",
       "parent_dependencies": [],
       "target_merge_branch": "main",
-      "status": "REJECTED_OLD_STACK_TEST_FAILURE",
-      "notes": "old base main 536f; test failure; rejected by M1 7868961340 and earlier 7861555336; not to be approved"
+      "status": "SUPERSEDED_NOT_MERGE_CANDIDATE",
+      "notes": "SUPERSEDED / NOT_REQUIRED under Option A: runner approval-forwarding is unnecessary because Jobs execute-s1 loads the authoritative persisted Task approval for old 3-field payloads (#414 backward-compat tests); closure pending M1/owner after #414 merge. Original rejection retained: old base 536f; test failure; M1 7868961340.",
+      "disposition": "SUPERSEDED_NOT_MERGE_CANDIDATE",
+      "covered_by": [
+        "NEW-JOBS-OPTIONA"
+      ]
     },
     {
       "id": "385",
@@ -54,8 +58,13 @@
         "384"
       ],
       "target_merge_branch": "main",
-      "status": "REJECTED_OLD_STACK_BROKEN_EDGE",
-      "notes": "intended parent #384; base 46779f98 is not #384 current head 0d07c8ac; old head rejected"
+      "status": "SUPERSEDED_NOT_MERGE_CANDIDATE",
+      "notes": "SUPERSEDED / OLD TEST SEMANTICS: GUI-only test migration #407 is merged and #414 old 3-field compatibility keeps tests/app green; no independent remaining value; closure pending M1/owner after #414 merge. Original rejection retained: intended parent #384; base 46779f98 was not #384 head.",
+      "disposition": "SUPERSEDED_NOT_MERGE_CANDIDATE",
+      "covered_by": [
+        "NEW-GUI-OPTIONA-TESTS",
+        "NEW-JOBS-OPTIONA"
+      ]
     },
     {
       "id": "386",
@@ -68,8 +77,12 @@
         "385"
       ],
       "target_merge_branch": "main",
-      "status": "REJECTED_OLD_STACK_TEST_FAILURE",
-      "notes": "old stack; test failure; superseded by Option A jobs PR"
+      "status": "SUPERSEDED_NOT_MERGE_CANDIDATE",
+      "notes": "SUPERSEDED / OLD JOBS BOUNDARY: #414 covers the same files (docs/jobs/execute-approval.md, pipeline/jobs/__main__.py, execution_approval.py, tests) with persisted Task binding, forged/symlink var_root checks, unknown-field rejection and expanded tests; closure pending M1/owner after #414 merge.",
+      "disposition": "SUPERSEDED_NOT_MERGE_CANDIDATE",
+      "covered_by": [
+        "NEW-JOBS-OPTIONA"
+      ]
     },
     {
       "id": "390",
@@ -82,8 +95,12 @@
         "386"
       ],
       "target_merge_branch": "main",
-      "status": "REJECTED_OLD_STACK_TEST_FAILURE",
-      "notes": "old stack; test failure; superseded by Option A jobs PR"
+      "status": "SUPERSEDED_NOT_MERGE_CANDIDATE",
+      "notes": "SUPERSEDED / OLD APPROVAL REVALIDATION: #414 includes persisted approval binding, review_binding_digest matching, Strategy CAS bytes verification and fail-closed tests; closure pending M1/owner after #414 merge.",
+      "disposition": "SUPERSEDED_NOT_MERGE_CANDIDATE",
+      "covered_by": [
+        "NEW-JOBS-OPTIONA"
+      ]
     },
     {
       "id": "391",
@@ -96,8 +113,12 @@
         "390"
       ],
       "target_merge_branch": "main",
-      "status": "REJECTED_OLD_STACK_SUPERSEDED_BY_404",
-      "notes": "old stack; repair strategy_bytes behavior is in main via merged #404; old head rejected; no new repair PR planned from this stack"
+      "status": "SUPERSEDED_NOT_MERGE_CANDIDATE",
+      "notes": "SUPERSEDED_BY_MERGED_404: strategy_bytes support is already in main via #404; #414 consumes it; no unique remaining repair patch; closure pending M1/owner after #414 merge. Old head rejected.",
+      "disposition": "SUPERSEDED_NOT_MERGE_CANDIDATE",
+      "covered_by": [
+        "404"
+      ]
     },
     {
       "id": "398",
@@ -111,7 +132,11 @@
       ],
       "target_merge_branch": "main",
       "status": "OLD_PLAN_ARTIFACT_NOT_MERGE_CANDIDATE",
-      "notes": "old-plan artifact per M1; do not merge; module:integration restricted"
+      "notes": "OLD_PLAN_ARTIFACT: ws2d acceptance caller approval fields are covered by Jobs-side persisted approval loading and old 3-field compatibility; tests/ws2d pass on #414 without this patch; no unique security fix; closure pending M1/owner after #414 merge.",
+      "disposition": "OLD_PLAN_ARTIFACT_NOT_MERGE_CANDIDATE",
+      "covered_by": [
+        "NEW-JOBS-OPTIONA"
+      ]
     },
     {
       "id": "399",
@@ -125,7 +150,12 @@
       ],
       "target_merge_branch": "main",
       "status": "OLD_PLAN_ARTIFACT_NOT_MERGE_CANDIDATE",
-      "notes": "old-plan artifact per M1; do not merge; Option A supersedes split"
+      "notes": "OLD_PLAN_ARTIFACT: its strategy_bytes changes to s1_service.prepare_context/verify/engine are superseded by #414 s1_service changes plus merged #404 engine support; no unique remaining logic; closure pending M1/owner after #414 merge.",
+      "disposition": "OLD_PLAN_ARTIFACT_NOT_MERGE_CANDIDATE",
+      "covered_by": [
+        "NEW-JOBS-OPTIONA",
+        "404"
+      ]
     },
     {
       "id": "NEW-GUI-OPTIONA-TESTS",
@@ -133,38 +163,58 @@
       "module_label": "module:gui",
       "head_sha": "82be43a84f6be334b7f5ca965a653da273253eea",
       "base_branch": "main",
-      "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+      "base_sha": "429e403b64a0f3c113d925cd86545d1404783d68",
       "parent_dependencies": [],
       "target_merge_branch": "main",
       "status": "MERGED",
       "replaces": [
         "385"
       ],
-      "notes": "#407 GUI-only tests merged via squash 156a0ebcc9ef38aca34f181d6971ef9cf737c506; exact-head test/modules success",
+      "notes": "#407 GUI-only tests merged via squash 156a0ebcc9ef38aca34f181d6971ef9cf737c506; final head 82be43a8; base 429e403b; exact-head test/modules success",
       "merge_commit_sha": "156a0ebcc9ef38aca34f181d6971ef9cf737c506"
     },
     {
       "id": "NEW-JOBS-OPTIONA",
-      "pr_number": null,
+      "pr_number": 414,
       "module_label": "module:jobs",
-      "head_sha": null,
+      "head_sha": "0028c38d52dae7a6b8b07e7df403fbc73a83a519",
       "base_branch": "main",
-      "base_sha": "2be4aa37efd634ce6a43af0f09efc305ed1c90d1",
+      "base_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
       "parent_dependencies": [
         "NEW-GUI-OPTIONA-TESTS"
       ],
       "target_merge_branch": "main",
-      "status": "NEXT_TO_CREATE_AFTER_GUI_MERGED",
+      "status": "PR_CREATED_REVIEW_PENDING",
       "replaces": [
         "386",
         "390"
       ],
-      "local_scratch": {
-        "branch": "optiona-clean",
-        "head": "23cff1c",
-        "full_host_suite": "2456 passed, 6 skipped, 23 deselected, 123 subtests; exit 0"
+      "notes": "Option A Jobs-only PR #414 created from current main with 8 module:jobs files; exact-head CI run 50634901667 test+modules success; no review yet; parent chain GUI #407 merged -> #414 pending review/merge -> merged-main revalidation; no module:integration; #355 remains OPEN and Gate not PASS. Closure of old stack PRs is pending M1/owner after #414 merge.",
+      "branch": "p0/jobs-optiona-post-d01a",
+      "labels": [
+        "module:jobs",
+        "type:fix",
+        "priority:P0"
+      ],
+      "changed_files": [
+        "docs/jobs/execute-approval.md",
+        "pipeline/jobs/__main__.py",
+        "pipeline/jobs/execution_approval.py",
+        "pipeline/jobs/s1_service.py",
+        "tests/jobs/test_execute_approval.py",
+        "tests/jobs/test_runner_jobs_protocol_compat.py",
+        "tests/jobs/test_s1_cli.py",
+        "tests/jobs/test_s1_service.py"
+      ],
+      "ci": {
+        "run_id": 50634901667,
+        "test": "success",
+        "modules": "success",
+        "head_sha": "0028c38d52dae7a6b8b07e7df403fbc73a83a519",
+        "note": "earlier cancelled run 50634900641 not counted"
       },
-      "notes": "GUI-only #407 merged; Jobs-only module:jobs PR is next after rebase on current main; not yet created; no module:integration"
+      "reviews": [],
+      "merge_state": "OPEN; mergeable_state=blocked (awaiting required review); not merged"
     },
     {
       "id": "NEW-JOBS-R1",
@@ -172,7 +222,7 @@
       "module_label": "module:jobs",
       "head_sha": null,
       "base_branch": "main",
-      "base_sha": "2be4aa37efd634ce6a43af0f09efc305ed1c90d1",
+      "base_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
       "parent_dependencies": [
         "NEW-JOBS-OPTIONA"
       ],
@@ -186,7 +236,7 @@
       "module_label": "module:infra",
       "head_sha": null,
       "base_branch": "main",
-      "base_sha": "2be4aa37efd634ce6a43af0f09efc305ed1c90d1",
+      "base_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
       "parent_dependencies": [],
       "target_merge_branch": "main",
       "status": "OBSOLETE_NOT_REQUIRED_M1",
@@ -237,7 +287,7 @@
     },
     {
       "id": "JOBS-OPTIONA-NEXT",
-      "description": "GUI-only #407 merged; Jobs-only module:jobs PR is next (not yet created); no integration label"
+      "description": "PR #414 created (head 0028c38d, base main cd8c2cdc), 8 module:jobs files, exact-head CI run 50634901667 test+modules success, no review yet; requires M1 P0 technical review + current-head Code Owner APPROVED; not merged; no integration label"
     }
   ],
   "edges": [
@@ -287,7 +337,7 @@
       "from": "NEW-GUI-OPTIONA-TESTS",
       "to": "NEW-JOBS-OPTIONA",
       "kind": "parent",
-      "status": "GUI_MERGED_JOBS_NEXT"
+      "status": "GUI_MERGED_JOBS_PR_CREATED_REVIEW_PENDING"
     }
   ],
   "m1_route_decisions": {
@@ -295,5 +345,64 @@
     "infra_runner": "NOT_REQUIRED for current P0-09-1 under Option A; historical/obsolete",
     "source_comment": "M1 #406 review 6424476117 / 2026-12-19T15:23:15Z"
   },
-  "updated_at": "2026-12-20T01:10:00+08:00"
+  "updated_at": "2026-12-20T22:35:07+08:00",
+  "governance_facts": [
+    {
+      "id": "D-01A-2026-12-20",
+      "kind": "module_ownership_update",
+      "refs": [
+        "#401",
+        "#402",
+        "#403",
+        "#410"
+      ],
+      "merged_main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+      "module_owners": {
+        "M1": [
+          "fixture",
+          "guest",
+          "verify"
+        ],
+        "M2": [
+          "contract",
+          "infra",
+          "gui",
+          "jobs",
+          "evolve",
+          "repair"
+        ],
+        "M4": [
+          "analysis",
+          "ai",
+          "audit"
+        ]
+      },
+      "approval_pool_unchanged": true,
+      "owner_authorization": "NOT_IMPLIED",
+      "accepted_gap": "D-01A-EX-01: 1 accepted critical review gap (M2 final-head review missing and not counted; D-01A not counted toward 100% two-independent-review coverage)",
+      "notes": "Fact record only; does not authorize cross-module writes, owner delegation, merge authority, or Code Owner approval-pool changes. D-02 Option A (four-person approval pool, any one valid APPROVED) remains the current policy."
+    }
+  ],
+  "current_state_2026_12_23d": {
+    "main_sha": "505f19150bdd4e3be09a1f439fe643ffe2d06170",
+    "facts": {
+      "#422": "MERGED (squash 505f191); #423 dependency cleared, but #423 remains OPEN/mergeable dirty and needs rebase/single-module check",
+      "#409": "MERGED",
+      "#421": "MERGED",
+      "#412": "CLOSED superseded",
+      "#413": "CLOSED superseded",
+      "#355": "CLOSED (GUI acceptance not implied complete)",
+      "#414": "OPEN; CLI persisted-approval boundary only; direct s1_service.execute_s1_job bypass remains; incomplete; base old; no service guard/claim/fencing until M1 D1-D7",
+      "#423": "OPEN; four-surface tests; mergeable dirty; contains jobs paths that must be removed/split; dependency #422 merged",
+      "#454": "OPEN; base behind; provenance v2 + fixture hygiene implemented; api_capture_verified not trusted attestation; real main capture currently blocked because ci push run has modules skipped and no artifacts",
+      "#455": "OPEN/status:deferred; D1-D7 WAIT_M1_DECISION; reference model only; no production service guard/claim/Apply",
+      "#420": "decision input only, not authorization",
+      "#416": "interface documentation only, not execution-safety proof",
+      "#300": "OPEN; design done; contract slice pending",
+      "D-01A": "ACTIVE module ownership fact; approval pool unchanged",
+      "D-03": "ACTIVE temporary M1+M2 P0 execution/Critical-review exception (#459); expires earlier of M4 return or 2026-12-31 23:59:59 SGT; no CODEOWNERS/ruleset/approval-pool/owner change; D-03-EX ledger required per Critical P0; M1-only operational approval; exact-head review",
+      "#445-#453": "OPEN; stacked; 0 formal reviews; rebase to main 505f191 pending; M1 review needed; no merge/approval claim"
+    },
+    "note": "Additive current-state record; historical DAG nodes retained; not a merge/approval/acceptance claim. M1 review requested on exact final Head."
+  }
 }
