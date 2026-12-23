@@ -1,0 +1,545 @@
+"""Tests for the P0 attack-matrix evidence runner (module:infra, 2026-12-24)."""
+
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from scripts.audit import p0_attack_matrix as am
+
+ROOT = Path(__file__).resolve().parents[2]
+MATRIX_PATH = ROOT / "docs" / "acceptance" / "p0-attack-matrix.json"
+EVIDENCE = "tests/conftest.py"
+REQUIRED_OUTPUT_FIELDS = (
+    "initial_state",
+    "injected_failure",
+    "expected_state",
+    "observed_state",
+    "apply_count",
+    "persistent_records",
+    "recovery_result",
+    "evidence_sha256",
+    "status",
+)
+FAST_NODES = (
+    "tests/release/test_bundle_and_signatures.py::test_cli_has_no_insecure_bypass_flags",
+    "tests/test_import_boundaries.py::test_computed_dynamic_import_is_rejected_fail_closed",
+    "tests/app/test_legacy_scope_display.py::test_tampered_policy_scope_mismatch_leaves_claim_unchanged",
+)
+
+
+def _case(**overrides: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "case_id": "TST-01",
+        "category": "Admission",
+        "test_node": "tests/fake.py::test_ok",
+        "initial_state": "initial",
+        "injected_failure": "injected",
+        "expected_state": "FAIL_CLOSED",
+        "apply_count_required": 0,
+        "evidence_ref": EVIDENCE,
+    }
+    base.update(overrides)
+    return base
+
+
+def _matrix(cases: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "schema_version": "p0-attack-matrix-v1",
+        "base_main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+        "cases": cases,
+    }
+
+
+def _write(tmp_path: Path, data: object, name: str = "matrix.json") -> Path:
+    path = tmp_path / name
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return path
+
+
+class FakeRunner:
+    def __init__(self, results: dict[str, Any]) -> None:
+        self.results = results
+        self.calls: list[tuple[str, float]] = []
+
+    def __call__(self, node_id: str, timeout: float) -> Any:
+        self.calls.append((node_id, timeout))
+        value = self.results[node_id]
+        if isinstance(value, Exception):
+            raise value
+        return value
+
+
+def _committed() -> dict[str, Any]:
+    return json.loads(MATRIX_PATH.read_text(encoding="utf-8"))
+
+
+def test_committed_matrix_is_valid_and_covers_all_categories() -> None:
+    data = _committed()
+    assert am.validate_attack_matrix(data) == []
+    assert data["schema_version"] == "p0-attack-matrix-v1"
+    assert data["base_main_sha"] == "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+    cases = data["cases"]
+    assert len(cases) == 15
+    ids = [case["case_id"] for case in cases]
+    assert len(set(ids)) == len(ids)
+    assert {case["category"] for case in cases} == set(am.CATEGORIES)
+    for category in am.CATEGORIES:
+        assert any(case["category"] == category for case in cases), category
+    assert all(case["apply_count_required"] == 0 for case in cases)
+    assert any(case["test_node"] == "NOT_RUN" for case in cases)
+    for case in cases:
+        if case["evidence_ref"] != "NOT_RUN":
+            assert (ROOT / case["evidence_ref"]).is_file(), case["evidence_ref"]
+        node = case["test_node"]
+        if node == "NOT_RUN":
+            continue
+        path_part, _, test_name = node.partition("::")
+        test_file = ROOT / path_part
+        assert test_file.is_file(), node
+        assert f"def {test_name}(" in test_file.read_text(encoding="utf-8"), node
+
+
+@pytest.mark.parametrize(
+    ("mutation", "expected"),
+    [
+        (lambda d: d.update(schema_version="bad"), "bad_schema_version"),
+        (lambda d: d.update(cases=[]), "cases_missing_or_empty"),
+        (lambda d: d["cases"].extend([copy.deepcopy(d["cases"][0])]), "duplicate_case_id"),
+        (lambda d: d["cases"][0].update(category="NotACategory"), "bad_category"),
+        (
+            lambda d: d["cases"][0].update(test_node="tests/x.py::test_ok; rm -rf /"),
+            "test_node_not_whitelisted",
+        ),
+        (lambda d: d["cases"][0].update(test_node="-k foo"), "test_node_not_whitelisted"),
+        (
+            lambda d: d["cases"][0].update(test_node="/tmp/x.py::test_ok"),
+            "test_node_not_whitelisted",
+        ),
+        (
+            lambda d: d["cases"][0].update(test_node="tests/../tests/x.py::test_ok"),
+            "test_node_not_whitelisted",
+        ),
+        (
+            lambda d: d["cases"][0].update(test_node="scripts/check_modules.py::main"),
+            "test_node_not_whitelisted",
+        ),
+        (
+            lambda d: d["cases"][0].update(test_node="tests/x.py"),
+            "test_node_not_whitelisted",
+        ),
+        (lambda d: d["cases"][0].update(apply_count_required=-1), "bad_apply_count_required"),
+        (lambda d: d["cases"][0].update(apply_count_required=True), "bad_apply_count_required"),
+        (
+            lambda d: d["cases"][0].update(apply_count_required="0"),
+            "bad_apply_count_required",
+        ),
+        (lambda d: d["cases"][0].update(evidence_ref="../secret.md"), "bad_evidence_ref"),
+        (lambda d: d["cases"][0].update(evidence_ref="/etc/passwd"), "bad_evidence_ref"),
+        (lambda d: d["cases"][0].update(injected_failure=" "), "bad_injected_failure"),
+        (lambda d: d["cases"][0].pop("expected_state"), "missing_field:expected_state"),
+        (lambda d: d["cases"].__setitem__(0, "not-an-object"), "not_object"),
+        (lambda d: d.update(base_main_sha="bad"), "bad_base_main_sha"),
+    ],
+)
+def test_matrix_validation_rejects_malformed_or_unsafe_cases(
+    tmp_path: Path, mutation: Any, expected: str
+) -> None:
+    data = _committed()
+    mutation(data)
+    assert any(expected in problem for problem in am.validate_attack_matrix(data))
+    path = _write(tmp_path, data)
+    fake = FakeRunner({})
+    with pytest.raises(am.AttackMatrixError) as error:
+        am.run_attack_matrix(path, root=ROOT, node_runner=fake)
+    assert any(expected in problem for problem in error.value.problems)
+    assert fake.calls == []
+
+
+def test_real_runner_is_rejected_for_unsafe_node_ids_before_subprocess(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    called = []
+    monkeypatch.setattr(
+        am.subprocess, "run", lambda *a, **k: called.append((a, k))
+    )
+    result = am.run_pytest_node("tests/x.py::test_ok; rm -rf /", timeout=5)
+    assert result.status == "UNKNOWN"
+    assert result.detail == "node_not_whitelisted"
+    assert called == []
+
+
+def test_fake_runner_pass_fail_not_run_unknown_and_output_fields(tmp_path: Path) -> None:
+    cases = [
+        _case(case_id="TST-01", test_node="tests/fake.py::test_pass"),
+        _case(case_id="TST-02", test_node="tests/fake.py::test_fail"),
+        _case(case_id="TST-03", test_node="tests/fake.py::test_not_run"),
+        _case(case_id="TST-04", test_node="tests/fake.py::test_unknown"),
+    ]
+    path = _write(tmp_path, _matrix(cases))
+    fake = FakeRunner(
+        {
+            "tests/fake.py::test_pass": am.NodeResult(
+                status="PASS",
+                exit_code=0,
+                observed_state="FAIL_CLOSED",
+                apply_count=0,
+                persistent_records=[],
+                recovery_result="not_required",
+            ),
+            "tests/fake.py::test_fail": am.NodeResult(status="FAIL", exit_code=1),
+            "tests/fake.py::test_not_run": am.NodeResult(status="NOT_RUN", exit_code=5),
+            "tests/fake.py::test_unknown": am.NodeResult(
+                status="UNKNOWN", detail="timeout"
+            ),
+        }
+    )
+    report = am.run_attack_matrix(path, root=ROOT, node_runner=fake, timeout=7.0)
+    assert fake.calls == [
+        ("tests/fake.py::test_pass", 7.0),
+        ("tests/fake.py::test_fail", 7.0),
+        ("tests/fake.py::test_not_run", 7.0),
+        ("tests/fake.py::test_unknown", 7.0),
+    ]
+    assert report["counts"] == {"PASS": 1, "FAIL": 1, "NOT_RUN": 1, "UNKNOWN": 1}
+    assert report["aggregate_status"] == "FAIL"
+    assert report["acceptance_claims"] is False
+    assert report["acceptance_writes"] is False
+    rows = {row["case_id"]: row for row in report["cases"]}
+    for row in rows.values():
+        for field in REQUIRED_OUTPUT_FIELDS:
+            assert field in row, field
+        assert row["status"] in am.STATUSES
+        assert row["evidence_sha256"] == hashlib.sha256(
+            (ROOT / EVIDENCE).read_bytes()
+        ).hexdigest()
+    passed = rows["TST-01"]
+    assert passed["status"] == "PASS"
+    assert passed["observed_state"] == "FAIL_CLOSED"
+    assert passed["apply_count"] == 0
+    assert passed["apply_count_basis"] == "runner_observation"
+    assert passed["persistent_records"] == []
+    assert passed["recovery_result"] == "not_required"
+    failed = rows["TST-02"]
+    assert failed["status"] == "FAIL"
+    assert failed["observed_state"] == "UNEXPECTED_STATE"
+    assert failed["apply_count"] is None
+    not_run = rows["TST-03"]
+    assert not_run["status"] == "NOT_RUN"
+    assert not_run["observed_state"] == "NOT_RUN"
+    assert not_run["apply_count"] is None
+    unknown = rows["TST-04"]
+    assert unknown["status"] == "UNKNOWN"
+    assert unknown["observed_state"] == "UNKNOWN"
+    assert "timeout" in unknown["reason"]
+
+
+def test_pass_defaults_and_observation_mismatches_fail(tmp_path: Path) -> None:
+    cases = [
+        _case(case_id="TST-01", test_node="tests/fake.py::test_default"),
+        _case(case_id="TST-02", test_node="tests/fake.py::test_bad_state"),
+        _case(
+            case_id="TST-03",
+            test_node="tests/fake.py::test_bad_count",
+            apply_count_required=0,
+        ),
+        _case(case_id="TST-04", test_node="tests/fake.py::test_dict"),
+        _case(case_id="TST-05", test_node="tests/fake.py::test_raises"),
+    ]
+    path = _write(tmp_path, _matrix(cases))
+    fake = FakeRunner(
+        {
+            "tests/fake.py::test_default": am.NodeResult(status="PASS", exit_code=0),
+            "tests/fake.py::test_bad_state": am.NodeResult(
+                status="PASS", exit_code=0, observed_state="WRONG"
+            ),
+            "tests/fake.py::test_bad_count": am.NodeResult(
+                status="PASS", exit_code=0, apply_count=1
+            ),
+            "tests/fake.py::test_dict": {"status": "PASS", "exit_code": 0},
+            "tests/fake.py::test_raises": RuntimeError("runner exploded"),
+        }
+    )
+    report = am.run_attack_matrix(path, root=ROOT, node_runner=fake)
+    rows = {row["case_id"]: row for row in report["cases"]}
+    default = rows["TST-01"]
+    assert default["status"] == "PASS"
+    assert default["observed_state"] == "FAIL_CLOSED"
+    assert default["apply_count"] == 0
+    assert default["apply_count_basis"] == "pytest_node_assertion"
+    assert default["persistent_records"] == am.NOT_MEASURED
+    assert default["recovery_result"] == am.NOT_MEASURED
+    bad_state = rows["TST-02"]
+    assert bad_state["status"] == "FAIL"
+    assert bad_state["observed_state"] == "WRONG"
+    assert "observed_state_mismatch" in bad_state["reason"]
+    bad_count = rows["TST-03"]
+    assert bad_count["status"] == "FAIL"
+    assert bad_count["apply_count"] == 1
+    assert bad_count["apply_count_basis"] == "runner_observation"
+    assert "apply_count_mismatch" in bad_count["reason"]
+    assert rows["TST-04"]["status"] == "PASS"
+    exploded = rows["TST-05"]
+    assert exploded["status"] == "UNKNOWN"
+    assert "runner_error:RuntimeError" in exploded["reason"]
+
+
+def test_not_run_placeholder_and_missing_evidence_fail_closed(tmp_path: Path) -> None:
+    cases = [
+        _case(
+            case_id="TST-01",
+            test_node="NOT_RUN",
+            expected_state="NOT_RUN_EXPECTED",
+            evidence_ref="NOT_RUN",
+        ),
+        _case(
+            case_id="TST-02",
+            test_node="tests/fake.py::test_ok",
+            evidence_ref="tests/does-not-exist.md",
+        ),
+        _case(
+            case_id="TST-03",
+            test_node="tests/fake.py::test_ok",
+            evidence_ref="NOT_RUN",
+        ),
+        _case(
+            case_id="TST-04",
+            test_node="NOT_RUN",
+            evidence_ref="tests/does-not-exist.md",
+        ),
+    ]
+    path = _write(tmp_path, _matrix(cases))
+    fake = FakeRunner({"tests/fake.py::test_ok": am.NodeResult(status="PASS")})
+    report = am.run_attack_matrix(path, root=ROOT, node_runner=fake)
+    assert fake.calls == [
+        ("tests/fake.py::test_ok", 120.0),
+        ("tests/fake.py::test_ok", 120.0),
+    ]
+    rows = {row["case_id"]: row for row in report["cases"]}
+    placeholder = rows["TST-01"]
+    assert placeholder["status"] == "NOT_RUN"
+    assert placeholder["observed_state"] == "NOT_RUN"
+    assert placeholder["apply_count"] is None
+    assert placeholder["evidence_sha256"] is None
+    assert placeholder["persistent_records"] == "NOT_RUN"
+    missing = rows["TST-02"]
+    assert missing["status"] == "UNKNOWN"
+    assert missing["observed_state"] == "UNKNOWN"
+    assert missing["evidence_sha256"] is None
+    assert "evidence_ref_missing" in missing["reason"]
+    assert missing["apply_count"] is None
+    no_evidence = rows["TST-03"]
+    assert no_evidence["status"] == "UNKNOWN"
+    assert "evidence_ref_not_run" in no_evidence["reason"]
+    missing_not_run = rows["TST-04"]
+    assert missing_not_run["status"] == "UNKNOWN"
+    assert missing_not_run["evidence_sha256"] is None
+
+
+def test_committed_matrix_with_fake_runner_marks_not_run_placeholders() -> None:
+    data = _committed()
+    real_nodes = [case["test_node"] for case in data["cases"] if case["test_node"] != "NOT_RUN"]
+    fake = FakeRunner({node: am.NodeResult(status="PASS", exit_code=0) for node in real_nodes})
+    report = am.run_attack_matrix(MATRIX_PATH, root=ROOT, node_runner=fake)
+    assert len(fake.calls) == len(real_nodes)
+    assert report["counts"] == {"PASS": 12, "FAIL": 0, "NOT_RUN": 3, "UNKNOWN": 0}
+    assert report["aggregate_status"] == "NOT_RUN"
+    assert {row["case_id"] for row in report["cases"] if row["status"] == "NOT_RUN"} == {
+        "GST-02",
+        "REC-02",
+        "REL-02",
+    }
+    assert {row["category"] for row in report["cases"]} == set(am.CATEGORIES)
+    for row in report["cases"]:
+        for field in REQUIRED_OUTPUT_FIELDS:
+            assert field in row, field
+    md = am.render_markdown(report)
+    for field in REQUIRED_OUTPUT_FIELDS:
+        assert field in md, field
+    assert "not M1 acceptance" in md
+    assert "GST-02 — Guest — NOT_RUN" in md
+
+
+def test_pytest_command_is_fixed_and_node_is_last() -> None:
+    node = "tests/fake.py::test_ok"
+    cmd = am._pytest_command(node, Path("/tmp/junit.xml"))
+    assert isinstance(cmd, list)
+    assert cmd[0] == sys.executable
+    assert cmd[1:3] == ["-m", "pytest"]
+    assert cmd[-1] == node
+    assert "--junitxml" in cmd
+    assert cmd[cmd.index("--junitxml") + 1] == "/tmp/junit.xml"
+    assert list(am.FIXED_PYTEST_ARGS) == cmd[3:-3]
+    assert "not guest" in cmd
+    source = (ROOT / "scripts" / "audit" / "p0_attack_matrix.py").read_text(
+        encoding="utf-8"
+    )
+    assert "shell=True" not in source
+    assert "shell=False" in source
+
+
+def _junit(tests: int, failures: int = 0, errors: int = 0, skipped: int = 0) -> str:
+    return (
+        "<testsuites>"
+        f'<testsuite tests="{tests}" failures="{failures}" errors="{errors}" '
+        f'skipped="{skipped}"><testcase name="t"/></testsuite></testsuites>'
+    )
+
+
+@pytest.mark.parametrize(
+    ("xml_body", "returncode", "expected"),
+    [
+        (_junit(1), 0, "PASS"),
+        (_junit(1, failures=1), 1, "FAIL"),
+        (_junit(1, errors=1), 1, "FAIL"),
+        (_junit(1, skipped=1), 0, "NOT_RUN"),
+        (_junit(2, skipped=1), 0, "UNKNOWN"),
+        (_junit(0), 0, "NOT_RUN"),
+        (_junit(1), 2, "UNKNOWN"),
+        (None, 5, "NOT_RUN"),
+        (None, 1, "UNKNOWN"),
+        ("not xml", 0, "UNKNOWN"),
+    ],
+)
+def test_run_pytest_node_maps_junit_to_status(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    xml_body: str | None,
+    returncode: int,
+    expected: str,
+) -> None:
+    root = tmp_path / "repo"
+    root.mkdir()
+    captured: dict[str, Any] = {}
+
+    def fake_run(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        captured["cmd"] = cmd
+        captured["kwargs"] = kwargs
+        junit = Path(cmd[cmd.index("--junitxml") + 1])
+        if xml_body is not None:
+            junit.write_text(xml_body, encoding="utf-8")
+        return subprocess.CompletedProcess(cmd, returncode, stdout="out", stderr="")
+
+    monkeypatch.setattr(am.subprocess, "run", fake_run)
+    result = am.run_pytest_node("tests/fake.py::test_ok", timeout=3.5, root=root)
+    assert result.status == expected
+    assert captured["cmd"][-1] == "tests/fake.py::test_ok"
+    assert captured["cmd"][1:3] == ["-m", "pytest"]
+    assert captured["kwargs"]["cwd"] == str(root)
+    assert captured["kwargs"]["shell"] is False
+    assert captured["kwargs"]["timeout"] == 3.5
+    assert captured["kwargs"]["check"] is False
+
+
+def test_run_pytest_node_timeout_and_oserror_are_unknown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def timeout_run(cmd: list[str], **kwargs: Any) -> Any:
+        raise subprocess.TimeoutExpired(cmd, kwargs.get("timeout", 1))
+
+    monkeypatch.setattr(am.subprocess, "run", timeout_run)
+    result = am.run_pytest_node("tests/fake.py::test_ok", timeout=1)
+    assert result.status == "UNKNOWN"
+    assert result.detail == "pytest_timeout"
+
+    def oserror_run(cmd: list[str], **kwargs: Any) -> Any:
+        raise OSError("exec failed")
+
+    monkeypatch.setattr(am.subprocess, "run", oserror_run)
+    result = am.run_pytest_node("tests/fake.py::test_ok", timeout=1)
+    assert result.status == "UNKNOWN"
+    assert result.detail.startswith("pytest_exec_error:")
+
+
+def test_real_fast_nodes_pass_with_real_runner(tmp_path: Path) -> None:
+    cases = [
+        _case(case_id=f"TST-{index + 1:02d}", test_node=node, evidence_ref=EVIDENCE)
+        for index, node in enumerate(FAST_NODES)
+    ]
+    path = _write(tmp_path, _matrix(cases))
+    report = am.run_attack_matrix(path, root=ROOT, timeout=60.0)
+    assert report["counts"] == {"PASS": 3, "FAIL": 0, "NOT_RUN": 0, "UNKNOWN": 0}
+    assert report["aggregate_status"] == "PASS"
+    for row in report["cases"]:
+        assert row["status"] == "PASS", row
+        assert row["observed_state"] == "FAIL_CLOSED"
+        assert row["apply_count"] == 0
+        assert row["apply_count_basis"] == "pytest_node_assertion"
+        assert len(row["evidence_sha256"] or "") == 64
+
+
+def test_cli_outputs_json_md_and_rejects_acceptance_writes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = _write(
+        tmp_path,
+        _matrix([_case(case_id="TST-01", test_node="tests/fake.py::test_ok")]),
+    )
+    monkeypatch.setattr(
+        am, "run_pytest_node", lambda node, timeout: am.NodeResult(status="PASS")
+    )
+    assert am.main(["--matrix", str(path), "--format", "json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["counts"]["PASS"] == 1
+    assert payload["cases"][0]["status"] == "PASS"
+
+    assert am.main(["--matrix", str(path), "--format", "md"]) == 0
+    md = capsys.readouterr().out
+    assert "# P0 Attack Matrix Result" in md
+    assert "not M1 acceptance" in md
+    assert "persistent_records" in md and "recovery_result" in md
+
+    out_path = tmp_path / "out" / "result.json"
+    assert am.main(["--matrix", str(path), "--out", str(out_path)]) == 0
+    assert json.loads(out_path.read_text(encoding="utf-8"))["counts"]["PASS"] == 1
+    capsys.readouterr()
+
+    acceptance_dir = ROOT / "docs" / "acceptance"
+    before = {
+        item.name: hashlib.sha256(item.read_bytes()).hexdigest()
+        for item in acceptance_dir.iterdir()
+        if item.is_file()
+    }
+    forbidden = acceptance_dir / "p0-attack-matrix.json"
+    assert am.main(["--matrix", str(path), "--out", str(forbidden)]) == 2
+    err = capsys.readouterr()
+    assert "acceptance_write_forbidden" in err.err
+    assert forbidden.read_bytes() == MATRIX_PATH.read_bytes()
+    after = {
+        item.name: hashlib.sha256(item.read_bytes()).hexdigest()
+        for item in acceptance_dir.iterdir()
+        if item.is_file()
+    }
+    assert after == before
+    assert not (acceptance_dir / "written-by-test.json").exists()
+
+
+def test_cli_exit_codes_for_fail_not_run_and_invalid(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = _write(
+        tmp_path,
+        _matrix([_case(case_id="TST-01", test_node="tests/fake.py::test_ok")]),
+    )
+    monkeypatch.setattr(
+        am, "run_pytest_node", lambda node, timeout: am.NodeResult(status="FAIL")
+    )
+    assert am.main(["--matrix", str(path)]) == 1
+    capsys.readouterr()
+    monkeypatch.setattr(
+        am, "run_pytest_node", lambda node, timeout: am.NodeResult(status="NOT_RUN")
+    )
+    assert am.main(["--matrix", str(path)]) == 3
+    capsys.readouterr()
+    bad = _write(tmp_path, _matrix([_case(test_node="bad node")]), name="bad.json")
+    assert am.main(["--matrix", str(bad)]) == 2
+    err = capsys.readouterr()
+    assert "attack_matrix_invalid" in err.err
+    assert "test_node_not_whitelisted" in err.err
