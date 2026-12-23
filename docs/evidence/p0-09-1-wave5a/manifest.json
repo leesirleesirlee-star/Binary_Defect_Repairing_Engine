@@ -1,8 +1,8 @@
 {
   "schema_version": "wave5a-evidence-manifest-v2",
-  "manifest_revision": 2,
+  "manifest_revision": 3,
   "generated_at_utc": "2026-12-20T16:25:00Z",
-  "manifest_revised_at_utc": "2026-12-20T17:09:37Z",
+  "manifest_revised_at_utc": "2026-12-23T15:00:00Z",
   "base_main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
   "archive_commit_base_main": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
   "evidence_snapshot_commit": "2b97fdd76115cdcef1b13de45a00cca31d850907",
@@ -15,13 +15,13 @@
     "pymupdf_fitz": "available"
   },
   "coverage_rules": {
-    "manifest.files": "lists exactly the 112 content files (relative POSIX paths, lexicographic order); excludes manifest.json and SHA256SUMS",
-    "SHA256SUMS": "lists the 112 content files plus the final manifest.json (113 entries, lexicographic order); excludes SHA256SUMS itself",
+    "manifest.files": "lists exactly the 113 content files (relative POSIX paths, lexicographic order); excludes manifest.json and SHA256SUMS",
+    "SHA256SUMS": "lists the 113 content files plus the final manifest.json (114 entries, lexicographic order); excludes SHA256SUMS itself",
     "path_format": "relative POSIX paths using /; no absolute paths, no .., no symlinks, no duplicate paths",
     "manifest_self_reference": "forbidden; SHA256SUMS never lists itself",
     "hash_format": "sha256 lowercase 64-hex; bytes is exact file byte length"
   },
-  "supersedes_manifest_sha256": "5c5c3ab001e52ae98134ba8da4344b930c260feabc4aae173cd976d9e5402eeb",
+  "supersedes_manifest_sha256": "c8c40fa69256ccb42cffa171ad6119ae0f824e2201633ad15fe1be2cc5c1c067",
   "correction_summary": {
     "wave": "Wave 6C-0",
     "resolves": [
@@ -46,17 +46,17 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 5699,
-      "sha256": "b34d3467e05c9016d6528af32e3558bb01d4e5a4bd056e04a982b59a5ae4c085",
+      "bytes": 6102,
+      "sha256": "90188bc014314753674b1207758918133f0cef3c36a6c3b25a9d32630dbaeadd",
       "layer": "index",
-      "source": "generated in Wave 6A"
+      "source": "2026-12-23e archive current-state revision"
     },
     {
       "path": "REPRODUCE.md",
-      "bytes": 4680,
-      "sha256": "b81f6f86ee46d208d4ae8901c458de88c505aaec85832752d35abe616eaec9fe",
+      "bytes": 4839,
+      "sha256": "fad949bfff37180ef4b213bb7e25309264d859581d15962d6ca1d114345fef23",
       "layer": "index",
-      "source": "generated in Wave 6A"
+      "source": "2026-12-23e archive current-state revision"
     },
     {
       "path": "raw/legacy_recompute/ext_logs/n32_r0/apply-events.jsonl",
@@ -759,6 +759,13 @@
       "source": "wave5/WAVE5_RW202_CALL_GRAPH_AND_THREAT_BOUNDARY.md"
     },
     {
+      "path": "summary/WAVE6_ARCHIVE_CURRENT_STATE_2026-12-23e.md",
+      "bytes": 3020,
+      "sha256": "fd118bb04b305fd0fac0bed2aa0443c69b1850cf4f7a2764acba961002ae5672",
+      "layer": "index",
+      "source": "2026-12-23e archive current-state revision"
+    },
+    {
       "path": "summary/WAVE6_G2_G4_POLICY_SYNC.md",
       "bytes": 2947,
       "sha256": "1a379dd020699a440003803d6d5849f01095737c8ab5221906ddb7af9992c22e",
@@ -828,5 +835,19 @@
       "layer": "summary",
       "source": "wave6/summary/WAVE6_T0_07_INDEPENDENT_REPRO_PACK.md"
     }
-  ]
+  ],
+  "revision_3": {
+    "date": "2026-12-23e",
+    "added": [
+      "summary/WAVE6_ARCHIVE_CURRENT_STATE_2026-12-23e.md"
+    ],
+    "updated": [
+      "README.md",
+      "REPRODUCE.md"
+    ],
+    "raw_files_changed": 0,
+    "content_files": 113,
+    "sha256sums_entries": 114,
+    "note": "Current-state mapping revision; historical v2 counts above remain historical."
+  }
 }

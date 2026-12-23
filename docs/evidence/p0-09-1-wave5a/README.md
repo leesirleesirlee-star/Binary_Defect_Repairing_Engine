@@ -21,7 +21,7 @@ Wave 5A 的 R-W2-01/R-W2-02 证据此前只保存在本地工作区，M1/独立�
 - raw/t0_07/：T0-07 加强核验 JSON/报告、参数化复算结果、原始/候选 provenance JSON、p2/p6/p12 等渲染图；**不包含 PDF 二进制**（原件与候选在本地只读保存，按 manifest/脚本复算）。
 - summary/：M1 交叉核对、一页决策书、决策索引、P0-8 残余映射、G-2/G-4 语义同步、#409 审查包、#415 变更清单、T0-07 独立复核包、P0-1/P0-3 replay 协议、Wave 5 决策包/transition table/C01–C20/调用图。
 - scripts/：只读复算脚本（rw201_recompute.py、rw201_integrity_tests.py、t0_07_verify_reference.py）。仓库版 rw201_recompute.py 仅增加相对 log 路径 fallback，逻辑与 Wave 5 一致。telemetry repro/wrapper 归档为 .py.example（避免在 module:infra docs 中静态 import pipeline/tests）；从 raw/ 复算不需要运行它们。
-- manifest.json（v2）：files[] 只列 112 个内容文件，按相对 POSIX 路径字典序，不含 manifest.json 与 SHA256SUMS；SHA256SUMS：112 个内容文件 + 最终 manifest.json 共 113 项，按字典序，不含自身。REPRODUCE.md 记录复算与校验步骤。
+- manifest.json（v3）：files[] 只列 113 个内容文件，按相对 POSIX 路径字典序，不含 manifest.json 与 SHA256SUMS；SHA256SUMS：113 个内容文件 + 最终 manifest.json 共 114 项，按字典序，不含自身。REPRODUCE.md 记录复算与校验步骤。
 
 ## 独立复算快速入口
 
@@ -34,10 +34,10 @@ python3 scripts/rw201_recompute.py --root raw/telemetry --out /tmp/recomputed-te
 ## Manifest v2 与覆盖规则（Wave 6C-0 修正）
 
 - 本证据包最初在 PR #417 提交 2b97fdd 归档；Wave 6B 审计发现 manifest.files 把 manifest 自身列入且记录写入前 bytes/SHA（D-417-01），并导致 113/114 覆盖口径不一致（D-417-02）。Wave 6C-0 仅重建 manifest 与 SHA256SUMS，未改动任何内容文件。
-- manifest.files：**112 个内容文件**，不含 manifest.json、不含 SHA256SUMS；无重复/绝对/.. 路径；按 path 字典序。
-- SHA256SUMS：**113 项** = 112 个内容文件 + 最终 manifest.json；不含 SHA256SUMS 自身；按 path 字典序；对 manifest.json 的摘要为最终 v2 manifest bytes 的 SHA-256。
+- manifest.files：**113 个内容文件**，不含 manifest.json、不含 SHA256SUMS；无重复/绝对/.. 路径；按 path 字典序。
+- SHA256SUMS：**114 项** = 113 个内容文件 + 最终 manifest.json；不含 SHA256SUMS 自身；按 path 字典序；对 manifest.json 的摘要为最终 manifest bytes 的 SHA-256。
 - evidence_snapshot_commit = 2b97fdd76115cdcef1b13de45a00cca31d850907（内容快照提交）；manifest 不包含最终 PR head；外部审计记录必须记录 PR number、base SHA、head SHA、CI run ID、manifest SHA、SHA256SUMS SHA 与 evidence_snapshot_commit。
-- 旧 manifest（v1，实际 SHA-256 5c5c3ab001e52ae98134ba8da4344b930c260feabc4aae173cd976d9e5402eeb）由新 manifest 的 supersedes_manifest_sha256 记录；110 个非文档内容文件与 2b97fdd 逐字节相同；README.md 与 REPRODUCE.md 仅补充 manifest v2 覆盖规则与 evidence_snapshot_commit 语义；raw 证据文件未变。当前 112 个内容文件的 bytes/SHA 以本 manifest v2 为准。
+- 旧 manifest（v1，实际 SHA-256 5c5c3ab001e52ae98134ba8da4344b930c260feabc4aae173cd976d9e5402eeb）由新 manifest 的 supersedes_manifest_sha256 记录；110 个非文档内容文件与 2b97fdd 逐字节相同；README.md 与 REPRODUCE.md 仅补充 manifest v2 覆盖规则与 evidence_snapshot_commit 语义；raw 证据文件未变。当前 113 个内容文件的 bytes/SHA 以本 manifest v3 为准。
 - 未变限制：PDF 二进制仍不在 PR；T0-07 仍 PARTIAL / NOT ACCEPTED；Stage 0 仍 BLOCKED；R-W2-01/02 未修复；M1 D1–D7 待答复；M2 复算不等于 M1 独立验收。
 
 ## 已知限制 / 不作为
@@ -48,3 +48,8 @@ python3 scripts/rw201_recompute.py --root raw/telemetry --out /tmp/recomputed-te
 - raw JSON 中保留本地路径（/Users/...、/private/tmp/...）以便追溯；未包含凭据/token/私钥；详见 manifest.excluded。
 - 本包未修改任何产品代码/测试/schema；未合并/未批准；不改变 P0/Gate/Stage 0/T0-07/Release/D-01A-EX-01/G-2/G-4/P0-4。
 - M1 七个决策问题（D1–D7）仍待回答，证据见 summary/WAVE6_M1_DECISION_ONE_PAGER.md 与 WAVE6_M1_DECISION_CROSSCHECK.md。
+
+## Revision 3 (2026-12-23e) current-state mapping
+
+- Adds summary/WAVE6_ARCHIVE_CURRENT_STATE_2026-12-23e.md and updates README/REPRODUCE; manifest.files now lists 113 content files and SHA256SUMS has 114 entries (113 content + manifest.json). Raw evidence and historical v2 correction details are preserved.
+- Historical Wave 5A base remains cd8c2cd; current-state mapping is not clean-main acceptance.
