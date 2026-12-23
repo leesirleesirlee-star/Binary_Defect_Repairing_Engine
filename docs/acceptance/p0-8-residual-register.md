@@ -1,6 +1,6 @@
 # P0-8 Residual Register (36-case frozen denominator)
 
-**Schema:** p0-8-residual-register-v1
+**Schema:** p0-8-residual-register-v2
 **Base main:** cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0
 **Matrix SHA-256:** 6daa7f4f0d7456b1e1788daf64f1c1b898551e367f8dbd467eb9cda8fc9f7a8e
 **Records SHA-256:** d6a802019fa9fc157910e681a58f005bfa6ff2909722064bd114a2cd8306317d
@@ -844,3 +844,169 @@
 - evidence_refs: (none)
 - local_evidence_refs: (none)
 - note: governance boundary (Release/Gate/Stage 0); not a product test; NOT_RUN
+
+
+## Residual Tracking
+
+**Residual schema:** p0-8-residual-tracking-v1
+**Residual counts:** OPEN=6; BLOCKED=3; DEFERRED=1; RESOLVED=0
+
+**Residual rules:**
+- Residual IDs are permanent and unique (P08-Rxxx); a residual may not be removed or renumbered.
+- Only RESOLVED counts as resolved; OPEN, BLOCKED and DEFERRED are unresolved. DEFERRED/BLOCKED/NOT_RUN are never counted as resolved or PASS.
+- A residual becomes RESOLVED only with resolution_evidence that resolves to a real file and last_verified_head as a 40-hex commit; PR CI green, local tests or merged status alone cannot close it.
+- m1_acceptance in this M2-authored register is always PENDING; any ACCEPTED value is rejected. M1 acceptance is recorded by M1 in the formal review/issue, not written here by M2.
+- evidence_ref must be NOT_RUN or resolve to an existing repository/evidence-root file; missing evidence fails closed.
+- Frozen 36-case denominator and counts (18 PASS / 9 PARTIAL / 4 REPRODUCED / 5 NOT_RUN) remain unchanged; residual_counts must equal derived counts.
+- official_observed may only be true when capture_provenance is api_capture_verified; offline/local manifests cannot promote official_observed and api_capture_verified is not trusted_capture_attested.
+- The validator is read-only and network-free; it does not approve or accept any PR, and M2 does not self-approve.
+
+### P08-R001
+- description: Four surfaces (GUI/API/CLI/DOM) are not yet proven on a merged clean main to read the same persisted RepairJobV1, Outcome and Evidence state.
+- affected_surface: cross
+- severity: High
+- status: OPEN
+- owner: M2
+- dependency: #423 four-surface evidence and clean-main run
+- evidence_ref: docs/gui/p0-four-surface-audit.md
+- last_verified_head: 505f19150bdd4e3be09a1f439fe643ffe2d06170
+- resolution_criteria: A clean-main public-entry run demonstrates GUI/API/CLI/DOM read identical persisted job/outcome/evidence bindings plus negative cases; M1 records acceptance.
+- related_case_ids: GUI-01, GUI-02, GUI-03, GUI-04, GUI-05, GUI-06, GUI-07
+- related_prs: 423, 419
+- resolution_evidence: (none)
+- m1_acceptance: PENDING
+
+### P08-R002
+- description: OutcomeV2 binding to the persisted Job, Binary and Candidate CAS is not independently accepted across all consumers.
+- affected_surface: cross
+- severity: High
+- status: OPEN
+- owner: M2
+- dependency: #423 regression evidence and #422 merged main
+- evidence_ref: docs/jobs/outcome-integrity.md
+- last_verified_head: 505f19150bdd4e3be09a1f439fe643ffe2d06170
+- resolution_criteria: Tests prove wrong job/binary/candidate bindings fail closed and never render VERIFIED; M1 records acceptance.
+- related_case_ids: ART-04, ART-05, ART-06, EVI-06
+- related_prs: 423, 422
+- resolution_evidence: (none)
+- m1_acceptance: PENDING
+
+### P08-R003
+- description: EvidenceBundle and RepairReleaseEnvelope persistence/separation is not yet proven end-to-end on clean main; bundle must not be treated as release.
+- affected_surface: cross
+- severity: High
+- status: OPEN
+- owner: M2
+- dependency: #454 provenance and release-envelope scope decision
+- evidence_ref: schemas/RepairReleaseEnvelopeV1.schema.json
+- last_verified_head: 505f19150bdd4e3be09a1f439fe643ffe2d06170
+- resolution_criteria: GUI/CLI/API distinguish bundle vs release, preserve not_requested status, and provide negative tests; M1 records acceptance.
+- related_case_ids: EVI-01, EVI-02, EVI-03, EVI-04, EVI-05, EVI-07, REL-01, REL-02
+- related_prs: 454, 417
+- resolution_evidence: (none)
+- m1_acceptance: PENDING
+
+### P08-R004
+- description: CapabilityProfile version/binding to a specific Job is not yet verified end-to-end for all consumers.
+- affected_surface: cross
+- severity: High
+- status: OPEN
+- owner: M2
+- dependency: #423/#300 capability consumer work
+- evidence_ref: schemas/CapabilityProfileV1.schema.json
+- last_verified_head: 505f19150bdd4e3be09a1f439fe643ffe2d06170
+- resolution_criteria: Consumers fail closed on missing/stale/wrong capability binding and expose only read-only evidence-bound status; M1 records acceptance.
+- related_case_ids: GUI-05
+- related_prs: 423, 300
+- resolution_evidence: (none)
+- m1_acceptance: PENDING
+
+### P08-R005
+- description: OracleProfileV1 lacks production expiry/revocation semantics; G-2 remains deferred.
+- affected_surface: cross
+- severity: Medium
+- status: DEFERRED
+- owner: M1
+- dependency: M1 G-2 schema/acceptance decision
+- evidence_ref: schemas/OracleProfileV1.schema.json
+- last_verified_head: 505f19150bdd4e3be09a1f439fe643ffe2d06170
+- resolution_criteria: Oracle expiry/revocation semantics defined and tested without fabricating valid_until; M1 records acceptance.
+- related_case_ids: GUI-04
+- related_prs: 419, 417
+- resolution_evidence: (none)
+- m1_acceptance: PENDING
+
+### P08-R006
+- description: Legacy null-capability compatibility exception is bounded but not yet accepted as a closed residual.
+- affected_surface: cross
+- severity: Medium
+- status: OPEN
+- owner: M2
+- dependency: #354 legacy isolation and M1 G-4 acceptance
+- evidence_ref: tests/test_p0_gui_legacy_retirement.py
+- last_verified_head: 505f19150bdd4e3be09a1f439fe643ffe2d06170
+- resolution_criteria: Legacy compatibility path is read-only/historical, cannot create new Job/Outcome/Verdict/Release or bypass Jobs Service; M1 accepts the bounded exception.
+- related_case_ids: GUI-02
+- related_prs: 354, 423
+- resolution_evidence: (none)
+- m1_acceptance: PENDING
+
+### P08-R007
+- description: UI presentation of missing evidence, invalid bindings, expired approvals, UNSUPPORTED and NOT_RUN states is not yet fully covered by clean-main four-surface tests.
+- affected_surface: GUI
+- severity: High
+- status: OPEN
+- owner: M2
+- dependency: #423 four-surface negative tests
+- evidence_ref: tests/app/test_p0_four_surface_audit.py
+- last_verified_head: 505f19150bdd4e3be09a1f439fe643ffe2d06170
+- resolution_criteria: GUI shows fail-closed error/unverified/NOT_RUN/UNSUPPORTED states, never VERIFIED; M1 records acceptance.
+- related_case_ids: GUI-05, GUI-06, GUI-07
+- related_prs: 423
+- resolution_evidence: (none)
+- m1_acceptance: PENDING
+
+### P08-R008
+- description: Clean-main four-surface audit has not been executed on the final merged main.
+- affected_surface: cross
+- severity: High
+- status: BLOCKED
+- owner: M2
+- dependency: #423 and #454 merged clean-main run
+- evidence_ref: NOT_RUN
+- last_verified_head: NOT_RUN
+- resolution_criteria: A final main run records all four surfaces, bindings and negatives and M1 accepts.
+- related_case_ids:
+- related_prs: 423, 454
+- resolution_evidence: (none)
+- m1_acceptance: PENDING
+
+### P08-R009
+- description: Real main GitHub API capture smoke has not completed; current main push runs lack modules success and artifacts and the evidence workflow is not landed.
+- affected_surface: cross
+- severity: Critical
+- status: BLOCKED
+- owner: M2
+- dependency: M1/Owner workflow-scope landing plus main run artifacts
+- evidence_ref: NOT_RUN
+- last_verified_head: NOT_RUN
+- resolution_criteria: A real push/main run with unique test+modules success, verified artifacts/digests and stable main ref yields api_capture_verified (still not trusted_capture_attested); M1 records acceptance.
+- related_case_ids:
+- related_prs: 454
+- resolution_evidence: (none)
+- m1_acceptance: PENDING
+
+### P08-R010
+- description: M1 G1-G5 formal review/acceptance remains pending for the P0-8 residual register and clean-main evidence.
+- affected_surface: cross
+- severity: High
+- status: BLOCKED
+- owner: M1
+- dependency: M1 formal review and acceptance
+- evidence_ref: NOT_RUN
+- last_verified_head: NOT_RUN
+- resolution_criteria: M1 records formal acceptance in the M1 review/issue; M2 register remains PENDING.
+- related_case_ids:
+- related_prs: 417, 419, 423, 454
+- resolution_evidence: (none)
+- m1_acceptance: PENDING

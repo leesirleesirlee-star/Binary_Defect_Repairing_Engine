@@ -15,8 +15,15 @@ import sys
 from pathlib import Path
 from typing import Any
 
-SCHEMA = "p0-8-residual-register-v1"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from p0_8_residual_tracking import (  # noqa: E402
+    render_residual_markdown,
+    validate_residual_tracking,
+)
+
+SCHEMA = "p0-8-residual-register-v2"
 MAIN_SHA = "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+CURRENT_MAIN_SHA = "505f19150bdd4e3be09a1f439fe643ffe2d06170"
 MATRIX_SHA = "6daa7f4f0d7456b1e1788daf64f1c1b898551e367f8dbd467eb9cda8fc9f7a8e"
 RECORDS_SHA = "d6a802019fa9fc157910e681a58f005bfa6ff2909722064bd114a2cd8306317d"
 PR417_HEAD = "88f9a2845d38505abcb81987d3ba73cff7e5cac5"
@@ -235,6 +242,7 @@ def render_markdown(data: dict[str, Any]) -> str:
                 value = case.get(field)
             lines.append("- " + field + ": " + _value(value))
         lines.append("")
+    lines.extend(render_residual_markdown(data).splitlines())
     return "\n".join(line.rstrip() for line in lines).rstrip("\n") + "\n"
 
 
@@ -274,6 +282,13 @@ def validate(
         err("unexpected_records_ref")
     if data.get("frozen_denominator") != 36:
         err("unexpected_frozen_denominator")
+    if data.get("current_main_sha") != CURRENT_MAIN_SHA:
+        err("unexpected_current_main_sha")
+    if (
+        not isinstance(data.get("refreshed_at_utc"), str)
+        or not data.get("refreshed_at_utc", "").strip()
+    ):
+        err("missing_refreshed_at_utc")
     pkg = data.get("evidence_package") or {}
     if (
         not isinstance(pkg, dict)
@@ -555,6 +570,11 @@ def validate(
     elif evidence_root is not None:
         err("source_records_path_unresolvable")
 
+    residual_errors, residual_counts, residual_count = validate_residual_tracking(
+        data, root, evidence_root, set(EXPECTED_IDS)
+    )
+    errors.extend(residual_errors)
+
     if md_path.exists():
         md = md_path.read_text(encoding="utf-8")
         if check_markdown:
@@ -568,6 +588,8 @@ def validate(
         "errors": errors,
         "root": str(root),
         "cases": len(cases),
+        "residuals": residual_count,
+        "derived_residual_counts": residual_counts,
         "derived_counts": derived,
         "declared_counts": data.get("counts"),
         "source_records_checked": source_records_checked,

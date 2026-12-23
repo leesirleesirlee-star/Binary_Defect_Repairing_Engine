@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 """Tests for the frozen P0-8 residual register validator (Wave 6C-4)."""
 
 from __future__ import annotations
@@ -61,6 +62,21 @@ def write_root(
         records = root / RECORDS_REL
         records.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(FIXTURE, records)
+    data_for_refs = data if data is not None else base_data()
+    for row in data_for_refs.get("residuals", []):
+        if not isinstance(row, dict):
+            continue
+        for field in ("evidence_ref", "resolution_evidence"):
+            rel = row.get(field)
+            if not isinstance(rel, str) or rel == "NOT_RUN":
+                continue
+            if rel.startswith("/") or ".." in Path(rel).parts or "\\" in rel:
+                continue
+            src = ROOT / rel
+            if src.is_file():
+                dest = root / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, dest)
     return root
 
 
@@ -358,3 +374,79 @@ def test_evidence_missing_fails(tmp_path: Path) -> None:
     assert result.returncode != 0
     report = json.loads(result.stdout)
     assert any(error.startswith("evidence_path_error:") for error in report["errors"])
+
+
+def test_residual_tracking_v2_shape_and_counts() -> None:
+    data = base_data()
+    assert data["schema_version"] == "p0-8-residual-register-v2"
+    assert data["current_main_sha"] == "505f19150bdd4e3be09a1f439fe643ffe2d06170"
+    assert data["base_main_sha"] == "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+    assert len(data["residuals"]) == 10
+    assert len({r["residual_id"] for r in data["residuals"]}) == 10
+    assert all(r["m1_acceptance"] == "PENDING" for r in data["residuals"])
+    counts = {s: sum(1 for r in data["residuals"] if r["status"] == s) for s in ("OPEN", "BLOCKED", "DEFERRED", "RESOLVED")}
+    assert data["residual_counts"] == counts
+    assert counts["RESOLVED"] == 0
+    assert data["counts"] == {"PASS": 18, "PARTIAL": 9, "REPRODUCED": 4, "NOT_RUN": 5}
+    assert data["frozen_denominator"] == 36
+
+
+def find_residual(data: dict, residual_id: str) -> dict:
+    return next(r for r in data["residuals"] if r["residual_id"] == residual_id)
+
+
+@pytest.mark.parametrize(
+    "name, mutation, expected",
+    [
+        ("dup_id", lambda d: d["residuals"].append(copy.deepcopy(d["residuals"][0])), "duplicate_residual_id:P08-R001"),
+        ("missing_desc", lambda d: find_residual(d, "P08-R001").__setitem__("description", ""), "bad_residual_field:P08-R001:description"),
+        ("bad_status", lambda d: find_residual(d, "P08-R001").__setitem__("status", "NOT_RUN"), "bad_residual_status:P08-R001:NOT_RUN"),
+        ("bad_severity", lambda d: find_residual(d, "P08-R001").__setitem__("severity", "Blocker"), "bad_residual_severity:P08-R001"),
+        ("bad_surface", lambda d: find_residual(d, "P08-R001").__setitem__("affected_surface", "terminal"), "bad_residual_surface:P08-R001"),
+        ("bad_owner", lambda d: find_residual(d, "P08-R001").__setitem__("owner", "M4"), "bad_residual_owner:P08-R001"),
+        ("m2_accepts", lambda d: find_residual(d, "P08-R001").__setitem__("m1_acceptance", "ACCEPTED"), "m1_acceptance_must_be_pending_in_m2_register:P08-R001"),
+        ("missing_evidence", lambda d: find_residual(d, "P08-R001").__setitem__("evidence_ref", "docs/does-not-exist.md"), "residual_evidence_ref_missing:P08-R001:docs/does-not-exist.md"),
+        ("unsafe_evidence", lambda d: find_residual(d, "P08-R001").__setitem__("evidence_ref", "../secret"), "residual_evidence_ref_missing:P08-R001:../secret"),
+        ("bad_head", lambda d: find_residual(d, "P08-R001").__setitem__("last_verified_head", "main"), "bad_last_verified_head:P08-R001"),
+        ("bad_related_case", lambda d: find_residual(d, "P08-R001").__setitem__("related_case_ids", ["FAKE-01"]), "bad_related_case_ids:P08-R001"),
+        ("empty_related_prs", lambda d: find_residual(d, "P08-R001").__setitem__("related_prs", []), "bad_related_prs:P08-R001"),
+        ("count_mismatch", lambda d: d["residual_counts"].__setitem__("OPEN", 7), "residual_counts_mismatch"),
+        ("resolved_no_evidence", lambda d: (find_residual(d, "P08-R001").__setitem__("status", "RESOLVED"), d["residual_counts"].__setitem__("OPEN", 5), d["residual_counts"].__setitem__("RESOLVED", 1)), "resolved_requires_resolution_evidence:P08-R001"),
+        ("resolved_evidence_missing", lambda d: (find_residual(d, "P08-R001").__setitem__("status", "RESOLVED"), find_residual(d, "P08-R001").__setitem__("resolution_evidence", "docs/does-not-exist.md"), d["residual_counts"].__setitem__("OPEN", 5), d["residual_counts"].__setitem__("RESOLVED", 1)), "resolution_evidence_missing:P08-R001:docs/does-not-exist.md"),
+        ("deferred_not_resolved", lambda d: (find_residual(d, "P08-R005").__setitem__("status", "DEFERRED"), d["residual_counts"].__setitem__("DEFERRED", 0), d["residual_counts"].__setitem__("RESOLVED", 1)), "residual_counts_mismatch"),
+        ("official_without_capture", lambda d: d.__setitem__("official_observed", True), "official_observed_requires_api_capture_verified"),
+        ("local_official", lambda d: (d.__setitem__("official_observed", True), d.__setitem__("capture_provenance", "offline_local")), "official_observed_requires_api_capture_verified"),
+    ],
+)
+def test_invalid_residual_tracking_fails_closed(tmp_path: Path, name: str, mutation, expected: str) -> None:
+    data = base_data()
+    mutation(data)
+    root = write_root(tmp_path, name, data=data)
+    result = run_validator(root)
+    assert result.returncode != 0, name
+    report = json.loads(result.stdout)
+    assert expected in report["errors"], report["errors"]
+
+
+def test_resolved_residual_with_real_evidence_passes(tmp_path: Path) -> None:
+    data = base_data()
+    target = find_residual(data, "P08-R001")
+    target["status"] = "RESOLVED"
+    target["resolution_evidence"] = "docs/gui/p0-four-surface-audit.md"
+    target["last_verified_head"] = "505f19150bdd4e3be09a1f439fe643ffe2d06170"
+    data["residual_counts"]["OPEN"] -= 1
+    data["residual_counts"]["RESOLVED"] += 1
+    root = write_root(tmp_path, "resolved-ok", data=data)
+    result = run_validator(root)
+    assert result.returncode == 0, result.stdout
+    report = json.loads(result.stdout)
+    assert report["derived_residual_counts"] == {"OPEN": 5, "BLOCKED": 3, "DEFERRED": 1, "RESOLVED": 1}
+    assert report["residuals"] == 10
+
+
+def test_committed_markdown_includes_residual_section() -> None:
+    text = MARKDOWN.read_text(encoding="utf-8")
+    assert "## Residual Tracking" in text
+    assert "### P08-R001" in text
+    assert "### P08-R010" in text
+    assert "- m1_acceptance: PENDING" in text
