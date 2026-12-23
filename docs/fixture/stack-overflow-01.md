@@ -1,4 +1,4 @@
-# Fixture design 鈥?stack-overflow-01 (x86-64, ADR 0001)
+﻿# Fixture design 鈥?stack-overflow-01 (x86-64, ADR 0001)
 
 Current owner: M1 (fixture + verifier; former M3 authorship and sign-off history retained below).
 
@@ -59,3 +59,4 @@ G1 signoff                NOT CLAIMED by M3
 ```
 
 G1 signoff still belongs to M1 after independent structural review.
+
