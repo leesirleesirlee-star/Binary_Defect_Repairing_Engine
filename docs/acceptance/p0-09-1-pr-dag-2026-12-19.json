@@ -1,10 +1,10 @@
 {
   "schema_version": "p0-pr-dag/v1",
-  "generated_at": "2026-12-20T22:35:07+08:00",
+  "generated_at": "2026-12-23T22:22:00+08:00",
   "repository": "leesirleesirlee-star/Binary_Defect_Repairing_Engine",
-  "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+  "main_sha": "505f19150bdd4e3be09a1f439fe643ffe2d06170",
   "authority": "M1 comment 7868961340 on #384 (M1-NOW-02) requesting a single machine-readable PR DAG; M1 Option A decision on #399 comment 7861555336; user two-person P0 boundary 2026-12-19",
-  "dag_status": "REVISED_FOR_M1_REVIEW; GUI-only #407 merged; Jobs-only PR #414 created/review pending; old stack superseded; runner obsolete",
+  "dag_status": "CURRENT_STATE_2026-12-23d; #422 MERGED; #423 OPEN; #414 OPEN/incomplete; #455 DEFERRED; D-03 ACTIVE temporary; M1-only operational approval",
   "two_person_boundary": "P/M2 sole P0 implementer; M1 sole P0 technical reviewer, existing Code Owner approver, internal P0 acceptance; M3/M4/M5 have no P0 duties; no M3/M4/M5 review requested; Independent Verifier remains independent software; no third-party human audit claimed",
   "nodes": [
     {
@@ -382,5 +382,27 @@
       "accepted_gap": "D-01A-EX-01: 1 accepted critical review gap (M2 final-head review missing and not counted; D-01A not counted toward 100% two-independent-review coverage)",
       "notes": "Fact record only; does not authorize cross-module writes, owner delegation, merge authority, or Code Owner approval-pool changes. D-02 Option A (four-person approval pool, any one valid APPROVED) remains the current policy."
     }
-  ]
+  ],
+  "current_state_2026_12_23d": {
+    "main_sha": "505f19150bdd4e3be09a1f439fe643ffe2d06170",
+    "facts": {
+      "#422": "MERGED (squash 505f191); #423 dependency cleared, but #423 remains OPEN/mergeable dirty and needs rebase/single-module check",
+      "#409": "MERGED",
+      "#421": "MERGED",
+      "#412": "CLOSED superseded",
+      "#413": "CLOSED superseded",
+      "#355": "CLOSED (GUI acceptance not implied complete)",
+      "#414": "OPEN; CLI persisted-approval boundary only; direct s1_service.execute_s1_job bypass remains; incomplete; base old; no service guard/claim/fencing until M1 D1-D7",
+      "#423": "OPEN; four-surface tests; mergeable dirty; contains jobs paths that must be removed/split; dependency #422 merged",
+      "#454": "OPEN; base behind; provenance v2 + fixture hygiene implemented; api_capture_verified not trusted attestation; real main capture currently blocked because ci push run has modules skipped and no artifacts",
+      "#455": "OPEN/status:deferred; D1-D7 WAIT_M1_DECISION; reference model only; no production service guard/claim/Apply",
+      "#420": "decision input only, not authorization",
+      "#416": "interface documentation only, not execution-safety proof",
+      "#300": "OPEN; design done; contract slice pending",
+      "D-01A": "ACTIVE module ownership fact; approval pool unchanged",
+      "D-03": "ACTIVE temporary M1+M2 P0 execution/Critical-review exception (#459); expires earlier of M4 return or 2026-12-31 23:59:59 SGT; no CODEOWNERS/ruleset/approval-pool/owner change; D-03-EX ledger required per Critical P0; M1-only operational approval; exact-head review",
+      "#445-#453": "OPEN; stacked; 0 formal reviews; rebase to main 505f191 pending; M1 review needed; no merge/approval claim"
+    },
+    "note": "Additive current-state record; historical DAG nodes retained; not a merge/approval/acceptance claim. M1 review requested on exact final Head."
+  }
 }
