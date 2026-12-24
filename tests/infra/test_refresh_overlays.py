@@ -365,6 +365,17 @@ def test_d03_overlay_fields_and_scope(api: FakeAPI) -> None:
     assert overlay[1]["m1_exact_head_review"] is False
     assert overlay[1]["d03_exception_registered"] == "UNKNOWN"
     assert overlay[1]["d03_active"] is True
+    assert overlay[1]["d03_marker_present"] is False
+    assert overlay[1]["d03_register_entry_present"] == "UNKNOWN"
+    assert overlay[1]["d03_registration_source"] == "none"
+    assert overlay[1]["d03_exception_id"] is None
+    for field in (
+        "d03_status_source",
+        "d03_last_confirmed_at",
+        "d03_revocation_status",
+        "d03_early_return_status",
+    ):
+        assert overlay[1][field] == "UNKNOWN"
 
     assert overlay[2]["formal_codeowner_approval"] is True
     assert overlay[2]["m1_exact_head_review"] is True
@@ -409,6 +420,11 @@ def test_d03_overlay_fields_and_scope(api: FakeAPI) -> None:
     assert snapshot["d03"]["d03_active_at_snapshot"] is True
     assert snapshot["d03"]["exception_register"]["status"] == "NOT_PROVIDED"
     assert "d03_exception_register" in snapshot["unknown_fields"]
+    assert "d03_status" in snapshot["unknown_fields"]
+    assert snapshot["d03"]["d03_status_source"] == "UNKNOWN"
+    assert snapshot["d03"]["d03_revocation_status"] == "UNKNOWN"
+    assert snapshot["d03"]["d03_early_return_status"] == "UNKNOWN"
+    assert snapshot["d03"]["d03_last_confirmed_at"] == "UNKNOWN"
     assert snapshot["governance"] == {
         "branch_protection": {
             "status": "NOT_FETCHED",
@@ -437,14 +453,47 @@ def test_d03_exception_register_and_markers(api: FakeAPI, tmp_path: Path) -> Non
     entries = [{"d03_ex_id": "D-03-EX-01", "pr": 1, "head_sha": HEAD}]
     snapshot = build(api, d03_register=entries)
     by_number = {pr["number"]: pr for pr in snapshot["prs"]}
-    assert by_number[1]["d03_overlay"]["d03_exception_registered"] is True
-    assert by_number[1]["d03_overlay"]["d03_exception_id"] == "D-03-EX-01"
-    assert by_number[2]["d03_overlay"]["d03_exception_registered"] is False
-    assert by_number[2]["d03_overlay"]["d03_exception_id"] is None
-    assert by_number[3]["d03_overlay"]["d03_exception_registered"] is True
+    o1 = by_number[1]["d03_overlay"]
+    assert o1["d03_exception_registered"] is True
+    assert o1["d03_exception_id"] == "D-03-EX-01"
+    assert o1["d03_register_entry_present"] is True
+    assert o1["d03_registration_source"] == "register"
+    assert o1["d03_marker_present"] is False
+    o2 = by_number[2]["d03_overlay"]
+    assert o2["d03_exception_registered"] is False
+    assert o2["d03_exception_id"] is None
+    assert o2["d03_register_entry_present"] is False
+    assert o2["d03_registration_source"] == "register_no_match"
+    o3 = by_number[3]["d03_overlay"]
+    # A marker label alone never makes registration true.
+    assert o3["d03_marker_present"] is True
+    assert o3["d03_exception_registered"] is False
+    assert o3["d03_register_entry_present"] is False
+    assert o3["d03_registration_source"] == "register_no_match"
+    assert o3["d03_exception_id"] is None
     assert snapshot["d03"]["exception_register"]["status"] == "AVAILABLE"
     assert snapshot["d03"]["exception_register"]["entries"] == 1
+    assert snapshot["d03"]["d03_status_source"] == "UNKNOWN"
+    assert snapshot["d03"]["d03_revocation_status"] == "UNKNOWN"
     assert "d03_exception_register" not in snapshot["unknown_fields"]
+    assert "d03_status" in snapshot["unknown_fields"]
+
+    # Without a register: registered UNKNOWN (never true), source none /
+    # marker_only; a marker label is evidence only, not an authoritative match.
+    no_register = build(api)
+    nr = {pr["number"]: pr for pr in no_register["prs"]}
+    assert nr[1]["d03_overlay"]["d03_exception_registered"] == "UNKNOWN"
+    assert nr[1]["d03_overlay"]["d03_register_entry_present"] == "UNKNOWN"
+    assert nr[1]["d03_overlay"]["d03_registration_source"] == "none"
+    assert nr[1]["d03_overlay"]["d03_marker_present"] is False
+    assert nr[1]["d03_overlay"]["d03_exception_id"] is None
+    assert nr[3]["d03_overlay"]["d03_marker_present"] is True
+    assert nr[3]["d03_overlay"]["d03_exception_registered"] == "UNKNOWN"
+    assert nr[3]["d03_overlay"]["d03_register_entry_present"] == "UNKNOWN"
+    assert nr[3]["d03_overlay"]["d03_registration_source"] == "marker_only"
+    assert nr[3]["d03_overlay"]["d03_exception_id"] is None
+    assert "d03_exception_register" in no_register["unknown_fields"]
+    assert "d03_status" in no_register["unknown_fields"]
 
     # A register file is read; a head mismatch is not registered (False).
     register_path = tmp_path / "d03-ex.json"
@@ -453,8 +502,12 @@ def test_d03_exception_register_and_markers(api: FakeAPI, tmp_path: Path) -> Non
         encoding="utf-8",
     )
     file_snapshot = build(api, d03_register=register_path)
-    by_number = {pr["number"]: pr for pr in file_snapshot["prs"]}
-    assert by_number[2]["d03_overlay"]["d03_exception_registered"] is False
+    file_by = {pr["number"]: pr for pr in file_snapshot["prs"]}
+    o2f = file_by[2]["d03_overlay"]
+    assert o2f["d03_exception_registered"] is False
+    assert o2f["d03_register_entry_present"] is False
+    assert o2f["d03_registration_source"] == "register_no_match"
+    assert o2f["d03_exception_id"] is None
     assert file_snapshot["d03"]["exception_register"]["source"] == str(register_path)
     assert "d03_exception_register" not in file_snapshot["unknown_fields"]
 
@@ -462,11 +515,99 @@ def test_d03_exception_register_and_markers(api: FakeAPI, tmp_path: Path) -> Non
     bad_path = tmp_path / "bad-register.json"
     bad_path.write_text("not json", encoding="utf-8")
     bad_snapshot = build(api, d03_register=bad_path)
-    by_number = {pr["number"]: pr for pr in bad_snapshot["prs"]}
-    assert by_number[1]["d03_overlay"]["d03_exception_registered"] == "UNKNOWN"
+    bad_by = {pr["number"]: pr for pr in bad_snapshot["prs"]}
+    assert bad_by[1]["d03_overlay"]["d03_exception_registered"] == "UNKNOWN"
+    assert bad_by[1]["d03_overlay"]["d03_register_entry_present"] == "UNKNOWN"
+    assert bad_by[1]["d03_overlay"]["d03_registration_source"] == "UNKNOWN"
+    assert bad_by[3]["d03_overlay"]["d03_registration_source"] == "marker_only"
     assert bad_snapshot["d03"]["exception_register"]["status"] == "UNAVAILABLE"
     assert "d03_exception_register" in bad_snapshot["unknown_fields"]
     assert bad_snapshot["accepted"] is False
+
+
+def test_d03_status_fields_and_authoritative_source(api: FakeAPI, tmp_path: Path) -> None:
+    api.add_pr(1, labels=("module:infra", "priority:P0"), author="huajinyao")
+    # No authoritative source: status, revocation and early-return are UNKNOWN
+    # and are never inferred from wall clock.
+    default = build(api, generated_at="2026-12-24T00:00:00Z")
+    overlay = default["prs"][0]["d03_overlay"]
+    status_fields = (
+        "d03_status_source",
+        "d03_last_confirmed_at",
+        "d03_revocation_status",
+        "d03_early_return_status",
+    )
+    for field in status_fields:
+        assert overlay[field] == "UNKNOWN"
+        assert default["d03"][field] == "UNKNOWN"
+    assert default["d03"]["status_authority"] is None
+    assert default["d03"]["revocation_observable"] is False
+    assert default["d03"]["early_return_observable"] is False
+    assert overlay["d03_active"] is True
+    assert overlay["d03_critical_exception"] is True
+    assert "d03_status" in default["unknown_fields"]
+
+    # After the record expiry the window scope is False, but revocation/early
+    # return remain UNKNOWN (not inferred from wall clock).
+    after_expiry = build(api, generated_at="2027-01-01T00:00:00Z")
+    expired = after_expiry["prs"][0]["d03_overlay"]
+    for field in status_fields:
+        assert expired[field] == "UNKNOWN"
+    assert "d03_status" in after_expiry["unknown_fields"]
+    assert expired["d03_active"] is False
+    assert expired["d03_critical_exception"] is False
+
+    status = {
+        "source": "issue_459_status_comment",
+        "last_confirmed_at": "2026-12-24T00:00:00Z",
+        "revocation_status": "ACTIVE",
+        "early_return_status": "NOT_RETURNED",
+    }
+    register_path = tmp_path / "register-status.json"
+    register_path.write_text(
+        json.dumps(
+            {
+                "entries": [{"d03_ex_id": "D-03-EX-01", "pr": 1, "head_sha": HEAD}],
+                "d03_status": status,
+            }
+        ),
+        encoding="utf-8",
+    )
+    with_status = build(
+        api, d03_register=register_path, generated_at="2026-12-24T01:00:00Z"
+    )
+    ov = with_status["prs"][0]["d03_overlay"]
+    assert ov["d03_status_source"] == "issue_459_status_comment"
+    assert ov["d03_last_confirmed_at"] == "2026-12-24T00:00:00Z"
+    assert ov["d03_revocation_status"] == "ACTIVE"
+    assert ov["d03_early_return_status"] == "NOT_RETURNED"
+    assert ov["d03_active"] is True
+    assert ov["d03_critical_exception"] is True
+    assert with_status["d03"]["status_authority"] == str(register_path)
+    assert with_status["d03"]["revocation_observable"] is True
+    assert with_status["d03"]["early_return_observable"] is True
+    assert "d03_status" not in with_status["unknown_fields"]
+    assert with_status["d03"]["exception_register"]["d03_status"] == {
+        "source": "issue_459_status_comment",
+        "last_confirmed_at": "2026-12-24T00:00:00Z",
+        "revocation_status": "ACTIVE",
+        "early_return_status": "NOT_RETURNED",
+    }
+
+    # Authoritative revocation / early return ends the exception scope even
+    # inside the wall-clock window.
+    for key, value in (("revocation_status", "REVOKED"), ("early_return_status", "RETURNED")):
+        meta = dict(status)
+        meta[key] = value
+        register_path.write_text(
+            json.dumps({"entries": [], "d03_status": meta}), encoding="utf-8"
+        )
+        ended = build(api, d03_register=register_path, generated_at="2026-12-24T01:00:00Z")
+        eo = ended["prs"][0]["d03_overlay"]
+        assert eo["d03_active"] is False
+        assert eo["d03_critical_exception"] is False
+        assert eo["operational_review_requirement"] == "any_approval_pool_formal_approval"
+        assert ended["d03"]["d03_active_at_snapshot"] is False
 
 
 def test_d03_overlay_expires_after_expiry(api: FakeAPI) -> None:
@@ -478,6 +619,11 @@ def test_d03_overlay_expires_after_expiry(api: FakeAPI) -> None:
     assert overlay["d03_active"] is False
     assert overlay["d03_critical_exception"] is False
     assert overlay["operational_review_requirement"] == "any_approval_pool_formal_approval"
+    # Wall-clock expiry never infers revocation or early return.
+    assert overlay["d03_revocation_status"] == "UNKNOWN"
+    assert overlay["d03_early_return_status"] == "UNKNOWN"
+    assert overlay["d03_status_source"] == "UNKNOWN"
+    assert overlay["d03_last_confirmed_at"] == "UNKNOWN"
 
 
 def test_governance_ruleset_available_and_branch_protection_unknown(api: FakeAPI) -> None:
@@ -678,6 +824,9 @@ def test_freshness_overlay_old_to_new_diffs() -> None:
     )
     assert overlay["status"] == "STALE"
     assert overlay["generated_at"] == "2026-12-24T02:54:56Z"
+    assert overlay["collector_cutoff_at"] == "2026-12-24T02:54:56Z"
+    assert overlay["snapshot_is_point_in_time"] is True
+    assert overlay["post_snapshot_changes_unknown"] is True
     assert overlay["checked_at"] == "2026-12-24T10:40:00Z"
     assert overlay["snapshot_age"] == 7 * 3600 + 45 * 60 + 4
     assert overlay["snapshot_age_human"] == "7h 45m 04s"
@@ -813,6 +962,9 @@ def test_freshness_fresh_threshold_incomplete_and_unknown() -> None:
     assert unknown["stale_snapshot"] == "UNKNOWN"
     assert unknown["diffs"] == "UNKNOWN"
     assert unknown["snapshot_age"] == "UNKNOWN"
+    assert unknown["collector_cutoff_at"] == "2026-12-24T02:54:56Z"
+    assert unknown["snapshot_is_point_in_time"] is True
+    assert unknown["post_snapshot_changes_unknown"] is True
     assert unknown["reason"] == "api_error:500"
     assert unknown["unknown_fields"] == ["freshness"]
 
@@ -820,6 +972,82 @@ def test_freshness_fresh_threshold_incomplete_and_unknown() -> None:
         audit.build_freshness_overlay({}, {})
     with pytest.raises(ValueError):
         audit.build_freshness_overlay(baseline, {"schema": "wrong"})
+
+
+def test_collector_cutoff_and_point_in_time_fields(
+    api: FakeAPI, tmp_path: Path
+) -> None:
+    api.add_pr(1, title="fix: one (#1)")
+    snapshot = build(
+        api,
+        generated_at="2026-12-24T00:00:00Z",
+        cutoff_at="2026-12-24T00:00:07Z",
+    )
+    assert snapshot["generated_at"] == "2026-12-24T00:00:00Z"
+    assert snapshot["collector_cutoff_at"] == "2026-12-24T00:00:07Z"
+    assert snapshot["snapshot_is_point_in_time"] is True
+    assert snapshot["post_snapshot_changes_unknown"] is True
+
+    # Deterministic fixture default: cutoff == generated_at.
+    assert _freshness_baseline()["collector_cutoff_at"] == "2026-12-24T02:54:56Z"
+
+    # Default checked_at uses the newer snapshot's collector_cutoff_at.
+    baseline = _freshness_baseline()
+    current = _freshness_current()
+    current["generated_at"] = "2026-12-24T10:40:00Z"
+    current["collector_cutoff_at"] = "2026-12-24T10:45:00Z"
+    auto = audit.build_freshness_overlay(baseline, current, max_age_seconds=10**9)
+    assert auto["checked_at"] == "2026-12-24T10:45:00Z"
+    assert auto["collector_cutoff_at"] == "2026-12-24T02:54:56Z"
+    assert auto["snapshot_age"] == 7 * 3600 + 50 * 60 + 4
+
+    # Live CLI run: cutoff is recorded at completion; freshness checked_at uses it.
+    baseline_path = tmp_path / "base.json"
+    baseline_path.write_text(json.dumps(baseline), encoding="utf-8")
+    out = tmp_path / "live.json"
+    code = audit.main(
+        [
+            "--repo",
+            REPO,
+            "--no-files",
+            "--no-governance",
+            "--freshness-from",
+            str(baseline_path),
+            "--out",
+            str(out),
+        ]
+    )
+    assert code == 0
+    live = json.loads(out.read_text(encoding="utf-8"))
+    assert live["generated_at"] <= live["collector_cutoff_at"]
+    assert live["snapshot_is_point_in_time"] is True
+    assert live["post_snapshot_changes_unknown"] is True
+    assert live["freshness"]["checked_at"] == live["collector_cutoff_at"]
+    assert live["freshness"]["collector_cutoff_at"] == baseline["collector_cutoff_at"]
+    assert live["freshness"]["post_snapshot_changes_unknown"] is True
+    # The collector records the API head at cutoff and never chases local HEAD:
+    # a #465-style self PR with a different API head stays at the API value.
+    assert live["prs"][0]["head_sha"] == HEAD
+    assert live["prs"][0]["number"] == 1
+    paths = [urlsplit(request["url"]).path for request in api.requests]
+    assert not any("/git/ref/heads/feat/" in path for path in paths)
+    assert not any(path.endswith("/commits/" + HEAD) for path in paths)
+
+    # DAG and hygiene propagate cutoff/point-in-time fields.
+    dag = pr_dag.build_dag(live, source="live")
+    assert dag["collector_cutoff_at"] == live["collector_cutoff_at"]
+    assert dag["snapshot_is_point_in_time"] is True
+    assert dag["post_snapshot_changes_unknown"] is True
+    assert dag["freshness"]["collector_cutoff_at"] == baseline["collector_cutoff_at"]
+    assert dag["freshness"]["checked_at"] == live["collector_cutoff_at"]
+    report = hygiene.audit_hygiene(live)
+    assert report["snapshot"]["collector_cutoff_at"] == live["collector_cutoff_at"]
+    assert report["snapshot"]["snapshot_is_point_in_time"] is True
+    assert report["snapshot"]["post_snapshot_changes_unknown"] is True
+    markdown = pr_dag.render_markdown(dag)
+    assert "collector_cutoff_at" in markdown
+    assert "snapshot_is_point_in_time" in markdown
+    assert "post_snapshot_changes_unknown" in markdown
 
 
 def test_snapshot_is_complete_rules() -> None:
@@ -1015,6 +1243,7 @@ def test_hygiene_freshness_baseline_and_live_and_unknown() -> None:
     def live_later() -> dict[str, Any]:
         live = _freshness_current()
         live["generated_at"] = "2026-12-24T12:00:00Z"
+        live["collector_cutoff_at"] = "2026-12-24T12:00:00Z"
         return live
 
     live_same = hygiene.audit_hygiene(
@@ -1091,6 +1320,12 @@ def test_hygiene_d03_overlay_summary_and_cli_live(
     assert report["freshness"]["status"] == "FRESH"
     assert report["summary"]["freshness_status"] == "FRESH"
     assert report["summary"]["stale_snapshot"] is False
+    assert report["freshness"]["collector_cutoff_at"] == "2026-12-24T10:40:00Z"
+    assert report["freshness"]["snapshot_is_point_in_time"] is True
+    assert report["freshness"]["post_snapshot_changes_unknown"] is True
+    assert report["snapshot"]["collector_cutoff_at"] == "2026-12-24T10:40:00Z"
+    assert report["snapshot"]["snapshot_is_point_in_time"] is True
+    assert report["snapshot"]["post_snapshot_changes_unknown"] is True
     d03 = report["d03_overlay_summary"]
     assert d03["status"] == "AVAILABLE"
     assert d03["prs_with_overlay"] == 3
@@ -1098,9 +1333,18 @@ def test_hygiene_d03_overlay_summary_and_cli_live(
     assert d03["m1_exact_head_review"] == 1
     assert d03["d03_critical_exception"] == {"true": 0, "false": 3, "UNKNOWN": 0}
     assert d03["d03_exception_registered"] == {"true": 0, "false": 0, "UNKNOWN": 3}
+    assert d03["d03_marker_present_true"] == 0
+    assert d03["d03_register_entry_present"] == {"true": 0, "false": 0, "UNKNOWN": 3}
+    assert d03["d03_registration_source"] == {"none": 3}
+    assert d03["d03_exception_registered_true_requires_register"] is True
     assert d03["operational_review_requirement"] == {
         "any_approval_pool_formal_approval": 3,
     }
+    assert d03["d03_status_source"] == "UNKNOWN"
+    assert d03["d03_last_confirmed_at"] == "UNKNOWN"
+    assert d03["d03_revocation_status"] == "UNKNOWN"
+    assert d03["d03_early_return_status"] == "UNKNOWN"
+    assert d03["d03_status_authority"] is None
     assert d03["changes_codeowners"] is False
     assert d03["changes_rulesets"] is False
     assert d03["changes_approval_pool"] is False

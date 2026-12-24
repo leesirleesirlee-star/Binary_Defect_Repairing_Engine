@@ -2,8 +2,8 @@
 
 - Repository: `leesirleesirlee-star/Binary_Defect_Repairing_Engine`
 - Main SHA: `4263e242be7c7a8a7ded3658debcb56c81701d6f`
-- Generated at: `2026-12-24T03:00:40Z` (snapshot time)
-- Source: `snapshot` path=`docs/evidence/github-pr-state/2026-12-24-current/github-pr-state-audit.json` sha256=`d7a1b9d699c49261c743f8ce39f1cf8e6e83a68dd5ecb9c4d46bdb630047e858`
+- Generated at: `2026-12-24T04:04:55Z` (snapshot time); collector_cutoff_at: `2026-12-24T04:05:55Z`; snapshot_is_point_in_time=`True`; post_snapshot_changes_unknown=`True`
+- Source: `snapshot` path=`docs/evidence/github-pr-state/2026-12-24-current/github-pr-state-audit.json` sha256=`a43962db277938fcbf0f55cbfe0bec04564feefb8af6e3c3fdaf508dad31e09b`
 - Report-only: accepted=false; this document never approves, merges or labels a PR.
 
 ## Summary
@@ -17,7 +17,7 @@
 | Stack edges | 32 |
 | Main edges | 41 |
 | Approval eligible | 17 |
-| CI test success | 72 |
+| CI test success | 68 |
 | CI modules success | 49 |
 | CI incomplete (UNKNOWN) | 0 |
 | base_behind_main (BEHIND) | 28 |
@@ -31,6 +31,7 @@
 | D-03 formal_codeowner_approval / m1_exact_head_review | 17 / 0 |
 | D-03 d03_critical_exception | 34 |
 | D-03 exception_registered true/false/UNKNOWN | 0 / 0 / 73 |
+| D-03 marker_present / register_entry_present true/false/UNKNOWN | 0 / 0 / 0 / 73 |
 
 ## Nodes (sorted by PR number)
 
@@ -56,7 +57,7 @@
 | 339 | module:infra | 406343eece4c | main | BEHIND | - | open | success | failure | eligible: hxw64 | behind | base_behind_main |
 | 340 | module:evolve | c4b0ec1bce3b | main | BEHIND | - | open | success | failure | eligible: hxw64 | behind | base_behind_main |
 | 341 | module:infra | 48d580296789 | main | BEHIND | - | open | success | failure | no | behind | base_behind_main |
-| 342 | module:infra | 2317659d99bd | main | CURRENT | - | open | success | success | no | blocked | - |
+| 342 | module:infra | 326abff2073b | main | CURRENT | - | open | pending | success | no | blocked | - |
 | 343 | module:evolve | e58912a8029f | main | BEHIND | - | open | success | failure | eligible: hxw64 | behind | base_behind_main |
 | 344 | module:infra | d09e2a1ee932 | main | BEHIND | - | open | success | failure | no | behind | base_behind_main |
 | 345 | module:analysis | e879c851a4d7 | main | BEHIND | - | open | success | failure | eligible: hxw64 | behind | base_behind_main |
@@ -101,14 +102,14 @@
 | 451 | module:contract | 90a7431ca453 | feat/jobs-policy-contract-lifecycle | DIVERGED | OK -> #450 | open | success | success | no | clean | base_diverged_from_main |
 | 452 | module:jobs | fd191e0c6237 | fix/contract-policy-security | DIVERGED | OK -> #451 | open | success | success | no | clean | base_diverged_from_main |
 | 453 | module:contract | 2de789e75712 | fix/jobs-policy-lifecycle-security | DIVERGED | OK -> #452 | open | success | success | no | clean | base_diverged_from_main |
-| 454 | module:infra | f0cab9d66b49 | main | CURRENT | - | open | success | success | no | blocked | - |
+| 454 | module:infra | 3e3c4cacb3bb | main | CURRENT | - | open | pending | success | no | blocked | - |
 | 455 | module:jobs | a168c6f69706 | main | CURRENT | - | open | success | success | no | blocked | - |
-| 460 | module:infra | 98939f0a6360 | main | CURRENT | - | open | success | success | no | blocked | - |
+| 460 | module:infra | 8e765bff58ed | main | CURRENT | - | open | pending | success | no | blocked | - |
 | 461 | module:jobs | f9c4f7a7bea4 | main | CURRENT | - | open | success | success | no | blocked | - |
 | 462 | module:gui | be46f55295b7 | main | CURRENT | - | open | success | success | no | blocked | - |
-| 463 | module:infra | 718b83a717d1 | main | CURRENT | - | open | success | success | no | blocked | - |
+| 463 | module:infra | 21aa9fadb56b | main | CURRENT | - | open | pending | success | no | blocked | - |
 | 464 | module:infra | 931e1ddc00ea | main | CURRENT | - | open | success | success | no | blocked | - |
-| 465 | module:infra | d38c9f261db7 | main | CURRENT | - | open | success | success | no | blocked | - |
+| 465 | module:infra | e57cd0ab865f | main | CURRENT | - | open | success | success | no | blocked | - |
 
 ## Edges (sorted)
 
@@ -191,8 +192,9 @@
 ## Freshness overlay
 
 - Status: `STALE` (stale_snapshot=`True`)
-- Baseline generated_at: `2026-12-23T18:54:56Z`; checked_at: `2026-12-24T03:00:40Z`
-- Snapshot age: `29144` seconds (8h 05m 44s); max_age_seconds=`3600`; age_exceeded=`True`
+- Baseline generated_at: `2026-12-23T18:54:56Z`; collector_cutoff_at: `2026-12-23T18:54:56Z`; checked_at: `2026-12-24T04:05:55Z`
+- snapshot_is_point_in_time=`True`; post_snapshot_changes_unknown=`True`
+- Snapshot age: `33059` seconds (9h 10m 59s); max_age_seconds=`3600`; age_exceeded=`True`
 - main_sha: snapshot=`4263e242be7c7a8a7ded3658debcb56c81701d6f` current=`4263e242be7c7a8a7ded3658debcb56c81701d6f` changed=`False`
 - open_pr_count: snapshot=`70` current=`73` changed=`True`
 - snapshot_is_complete=`True`; current_is_complete=`True`
@@ -211,3 +213,4 @@
 
 - top-level: branch_protection
 - top-level: d03_exception_register
+- top-level: d03_status

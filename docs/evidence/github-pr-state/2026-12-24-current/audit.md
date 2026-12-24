@@ -6,9 +6,11 @@ This package is the refreshed snapshot/DAG/hygiene evidence for
 [../2026-12-24/audit.md](../2026-12-24/audit.md) while preserving that older
 package unchanged. Nothing in this package approves, merges, labels, closes,
 rebases or otherwise mutates any PR, issue, branch or GitHub state. The live
-collection used only HTTP GET requests to `https://api.github.com`; the
-operator token was read from `/Users/huageorge/.config/dsh-github/token` into
-`GH_TOKEN` for the command only and is never printed, stored or committed.
+collection used only HTTP GET requests to `https://api.github.com`. The
+operator token is supplied only through the `GH_TOKEN` (or `GITHUB_TOKEN`)
+environment variable for the command; it is never printed, stored in an
+artifact or committed, and no local credential path is recorded in this
+package or in the generators.
 
 ## 0. Snapshot facts and lead verification checklist
 
@@ -16,12 +18,13 @@ operator token was read from `/Users/huageorge/.config/dsh-github/token` into
 |---|---|
 | Repository | `leesirleesirlee-star/Binary_Defect_Repairing_Engine` |
 | Branch / base | `feat/infra-github-audit-foundation`, based on `main` `4263e242be7c7a8a7ded3658debcb56c81701d6f` |
-| Snapshot `generated_at` | `2026-12-24T03:00:40Z` (2026-12-24 11:00:40 SGT) |
+| Snapshot `generated_at` | `2026-12-24T04:04:55Z` (2026-12-24 12:04:55 SGT) |
+| Collector cutoff / point-in-time | `collector_cutoff_at=2026-12-24T04:05:55Z` (12:05:55 SGT, observation end); `snapshot_is_point_in_time=true`; `post_snapshot_changes_unknown=true` |
 | `main_sha` at snapshot | `4263e242be7c7a8a7ded3658debcb56c81701d6f` |
 | Open PRs (all pages) | **73** |
 | PRs audited in `prs[]` | 73 (full open set; requested summary below is a subset) |
 | API requests used | 486 GETs, all to `api.github.com`; `authenticated=true`, `read_only=true` |
-| Snapshot completeness | `snapshot_is_complete=true`; top-level `unknown_fields=["branch_protection","d03_exception_register"]`; no per-PR unknown fields |
+| Snapshot completeness | `snapshot_is_complete=true`; top-level `unknown_fields=["branch_protection","d03_exception_register","d03_status"]`; no per-PR unknown fields |
 | Token / body leakage check | no token, no PR body, no review body, no comment text in any artifact |
 
 Lead verification checklist (checked against the live snapshot):
@@ -30,13 +33,14 @@ Lead verification checklist (checked against the live snapshot):
 |---|---|---|
 | 73 open PRs | `open_pr_count=73`, `pr_count=73`; list 311..465 | PASS |
 | main `4263e242` | `main_sha=4263e242be7c7a8a7ded3658debcb56c81701d6f` | PASS |
-| #414 head `0c69af42` | `head_sha=0c69af42ed02...` (22 files, CURRENT, CI success/success) | PASS |
-| #463–#465 present | #463 head `718b83a717d1`, #464 `931e1ddc00ea`, #465 `d38c9f261db7`; all module:infra, P0, open, CI success/success | PASS |
+| #414 head `0c69af42` | `head_sha=0c69af42ed02...` (22 files, CURRENT, CI success/success `51415207955`, 0 reviews) | PASS |
+| Latest heads | #342 `326abff2073b`, #417 `175ec344049d`, #454 `3e3c4cacb3bb`, #460 `8e765bff58ed`, #463 `21aa9fadb56b`, #464 `931e1ddc00ea`, #465 `e57cd0ab865f` (pre-push/self-head) | PASS |
+| #463–#465 present | #463 head `21aa9fadb56b` (10 files, test pending/modules success `51505781381`), #464 `931e1ddc00ea` (7 files, success/success `51494706723`), #465 `e57cd0ab865f` (24 files, success/success `51497479048`); all module:infra, P0, open, blocked, 0 reviews | PASS |
 | broken #416/#437/#449 | DAG `broken_stack` = [416, 437, 449]; #416 base `fe4ec3cb76` != #414 head `0c69af42ed`; #437 base `176b891fcc` != #436 head `81999a2eff`; #449 base `36410187ef` != #448 head `1943914c20` | PASS |
 | #430 mergeable UNKNOWN | **Observed `dirty`** (API returned `mergeable=false, mergeable_state="dirty"`; the older snapshot's UNKNOWN resolved to dirty). No per-PR unknown fields. UNKNOWN handling is still covered by tests and by the branch-protection probe below. | DEVIATION — actual API value recorded |
 
 Note on #430: the audit records what `GET /pulls/430` returns and never guesses.
-At 2026-12-24T03:00:40Z (and on repeated probes) the API returned
+At 2026-12-24T04:04:55Z–04:05:55Z (and on repeated probes) the API returned
 `mergeable_state="dirty"`; the old package recorded `UNKNOWN` at
 2026-12-23T18:54:56Z when GitHub had not computed mergeability. #430 therefore
 appears in hygiene as `merge_conflict` (not `ci_not_success`), and its stack
@@ -94,11 +98,13 @@ Updated tools (all read-only; GET only; `accepted=false`):
   every issue carries `group`, `disposition` and `security_defect=false`;
   reports `finding_groups` and `d03_overlay_summary`; report-only, no
   auto-fix/approve/merge/label.
-- Tests: [tests/infra/](../../../../tests/infra/) — 86 offline tests (fake HTTP,
+- Tests: [tests/infra/](../../../../tests/infra/) — 92 offline tests (fake HTTP,
   no live network): ancestry five states across injectable/compare/local-git
-  providers (including shallow-clone rejection), stack checks, freshness
-  overlays, D-03 overlay/register/expiry, governance UNKNOWN, finding groups,
-  GET-only, token redaction.
+  providers (including shallow-clone rejection), stack checks, freshness/cutoff
+  overlays (collector_cutoff_at, point-in-time/post-snapshot fields), D-03
+  overlay/register/marker/status/expiry semantics, governance UNKNOWN, finding
+  groups, GET-only, token redaction, and artifact scans for local home/token
+  patterns in the current evidence package and generators.
 
 Live refresh commands (from repository root; token only via `GH_TOKEN`):
 
@@ -153,10 +159,31 @@ Each PR records `base_ancestry` (`CURRENT`/`BEHIND`/`AHEAD`/`DIVERGED`/
   ancestry; it has its own true base-vs-main classification (usually
   `DIVERGED` for a branch with commits, `AHEAD` when the base contains main).
 
-### 3.2 Freshness overlay
+### 3.2 Freshness, collector cutoff and self-head
+
+Every snapshot is **point-in-time**: `generated_at` is when collection started,
+`collector_cutoff_at` is when observation ended (the last state the collector
+saw; equal to `generated_at` for deterministic fixtures and later for live
+runs), `snapshot_is_point_in_time=true`, and
+`post_snapshot_changes_unknown=true` — anything that changed after
+`collector_cutoff_at` is **unknown** to this snapshot and must be re-collected,
+not inferred. The DAG propagates `collector_cutoff_at`,
+`snapshot_is_point_in_time` and `post_snapshot_changes_unknown`; the hygiene
+report records them in its `snapshot` block.
+
+**#465 self-head:** the snapshot records the PR head that the GitHub API
+returned at the cutoff (pre-push `e57cd0ab865f` for #465 at capture time). The
+collector does **not** chase its own PR's commit SHA and never fetches local
+HEAD: this refresh commit is local-only/pre-push, so #465's post-cutoff head
+change is unknown here and is not reconciled against the local branch. After
+the lead pushes, #465 will appear as a post-snapshot change on the next
+collection (or in a live freshness check).
 
 `freshness` fields: `status` (`FRESH`/`STALE`/`UNKNOWN`), `generated_at`
-(baseline snapshot time), `checked_at`, `snapshot_age` (seconds) and
+(baseline snapshot time), `collector_cutoff_at` (baseline cutoff),
+`snapshot_is_point_in_time`, `post_snapshot_changes_unknown`, `checked_at`
+(the newer snapshot's `collector_cutoff_at`/`generated_at` unless supplied),
+`snapshot_age` (seconds from baseline `generated_at` to `checked_at`) and
 `snapshot_age_human`, `max_age_seconds`, `age_exceeded`, `main_sha`
 (`snapshot`/`current`/`changed`), `open_pr_count`
 (`snapshot`/`current`/`changed`), `snapshot_is_complete`,
@@ -188,21 +215,38 @@ or ADR-0019 change is made (all `changes_*=false`; snapshot `governance` and
   eligible current-head approval — i.e. the temporary Critical second-reviewer
   gap applies. M1-authored PRs are outside D-03.
 - `d03_expiry`: `2026-12-31T23:59:59+08:00` (rule: earlier of M4 return or
-  2026-12-31 23:59:59 SGT; revocable). `d03_active` is derived from snapshot
-  `generated_at` within the D-03 window; revocation is not observable from
-  PR/API data. After expiry the overlay drops the M1-only requirement.
+  2026-12-31 23:59:59 SGT; revocable). `d03_active` is the **record-window
+  scope** (`effective <= generated_at <= expiry`) unless an authoritative
+  status source reports revocation/early return. Wall-clock expiry never
+  infers revocation or early return; after expiry the overlay drops the
+  M1-only requirement.
+- `d03_status_source`, `d03_last_confirmed_at`, `d03_revocation_status`,
+  `d03_early_return_status`: authoritative D-03 status metadata. They are
+  `UNKNOWN` unless an authoritative `d03_status` record is supplied (via the
+  D-03-EX register JSON under `d03_status`); they are **never inferred from
+  wall clock or PR/API data**. When an authoritative source reports
+  `revocation_status=REVOKED` or `early_return_status=RETURNED`, the exception
+  scope ends even inside the wall-clock window. Without a source these four
+  remain `UNKNOWN` and the snapshot top-level records `d03_status` in
+  `unknown_fields`.
 - `operational_review_requirement`: `m1_exact_head_formal_approval` for
   Critical P0 M2-authored PRs under active D-03; `non_author_approval_pool_
   formal_approval` for PRs authored by a pool member; `any_approval_pool_
   formal_approval` otherwise (or after expiry); `UNKNOWN` if author/D-03 data
   is missing.
-- `d03_exception_registered`: `true` only when a matching D-03-EX register
-  entry (PR + exact head SHA) or an explicit `d03-ex` marker label exists;
-  `false` when a register is supplied and has no matching entry; **`UNKNOWN`
-  when no register/marker is available** (never guessed false). This run did
-  not supply a register, so all 73 are `UNKNOWN` and the snapshot top-level
-  records `d03_exception_register` in `unknown_fields`. `d03.exception_register`
-  metadata shows `status=NOT_PROVIDED`.
+- `d03_exception_registered`: **`true` ONLY for an authoritative D-03-EX
+  register match on this PR number AND the exact current head SHA**. A register
+  that is available with no matching entry (PR or head mismatch) gives
+  `false`; no usable register gives **`UNKNOWN`** (never guessed false). A
+  marker label alone (`d03-ex`) is recorded in `d03_marker_present` and
+  `d03_registration_source=marker_only`, and **never makes the registration
+  true**. `d03_register_entry_present` is `true`/`false` when a register is
+  available and `UNKNOWN` otherwise; `d03_registration_source` is one of
+  `register`, `register_no_match`, `marker_only`, `none`, `UNKNOWN`.
+  `d03_exception_id` is set only from an authoritative register match. This
+  run did not supply a register, so all 73 are `UNKNOWN` and the snapshot
+  top-level records `d03_exception_register` in `unknown_fields`;
+  `d03.exception_register.status=NOT_PROVIDED`.
 
 ### 3.4 Governance probes
 
@@ -232,7 +276,7 @@ only; no close/action), `label_hygiene`, `evidence_integrity`,
 `security_defect_findings=0`: this audit does not security-assess PRs; CI
 failures are CI signals, not security defects.
 
-## 4. Live snapshot state (2026-12-24 11:00:40 SGT)
+## 4. Live snapshot state (2026-12-24 12:04:55–12:05:55 SGT; cutoff 12:05:55)
 
 ### 4.1 Requested PR summary
 
@@ -246,11 +290,11 @@ base-vs-main ancestry; CI is current-head `test/modules (run_id)`.
 | #448 | feat(contract): add CaseSetV3 and deterministic contract compiler  | `1943914c20ba` | `feat/contract-instantiation-freeze-v2` @ `1566840de9e5` | module:contract | DIVERGED | success/success (`51388319429`) | none | clean | base_diverged_from_main |
 | #461 | fix(jobs): extract Wave 6C Jobs successor from #438 | `f9c4f7a7bea4` | `main` @ `4263e242be7c` | module:jobs | CURRENT | success/success (`51389586775`) | none | blocked | - |
 | #429 | feat(jobs): add frozen-fixture hermetic replay core (Wave 6D-1) | `e882d284bb99` | `main` @ `4263e242be7c` | module:jobs | CURRENT | success/success (`51403271160`) | none | blocked | - |
-| #454 | feat(infra): add P0-8 clean-main acceptance aggregator and mapping | `f0cab9d66b49` | `main` @ `4263e242be7c` | module:infra | CURRENT | success/success (`51495211246`) | none | blocked | - |
-| #460 | test(infra): add legacy isolation regression matrix (#354) | `98939f0a6360` | `main` @ `4263e242be7c` | module:infra | CURRENT | success/success (`51495606788`) | none | blocked | - |
+| #454 | feat(infra): add P0-8 clean-main acceptance aggregator and mapping | `3e3c4cacb3bb` | `main` @ `4263e242be7c` | module:infra | CURRENT | pending/success (`51505881159`) | none | blocked | - |
+| #460 | test(infra): add legacy isolation regression matrix (#354) | `8e765bff58ed` | `main` @ `4263e242be7c` | module:infra | CURRENT | pending/success (`51505776390`) | none | blocked | - |
 | #462 | fix(gui): fail-closed routing successor for #418 | `be46f55295b7` | `main` @ `4263e242be7c` | module:gui | CURRENT | success/success (`51403024288`) | none | blocked | - |
 | #417 | docs(infra): archive P0-09-1 Wave 5A execution-safety evidence | `175ec344049d` | `main` @ `4263e242be7c` | module:infra | CURRENT | success/success (`51495459748`) | none | blocked | - |
-| #342 | docs(infra): refresh plan/37 closeout snapshot (2026-12-23b) (#287 | `2317659d99bd` | `main` @ `4263e242be7c` | module:infra | CURRENT | success/success (`51494688320`) | hxw64 DISMISSED (old head) | blocked | - |
+| #342 | docs(infra): refresh plan/37 closeout snapshot (2026-12-23b) (#287 | `326abff2073b` | `main` @ `4263e242be7c` | module:infra | CURRENT | pending/success (`51504970138`) | hxw64 DISMISSED (old head) | blocked | - |
 | #445 | docs(contract): add ADR-0020 and policy contract instantiation int | `775fcb03d331` | `main` @ `505f19150bdd` | module:contract | BEHIND | success/success (`51355327003`) | none | behind | base_behind_main |
 | #446 | feat(contract): add policy pack, approval record and repair intent | `ce1039150df9` | `docs/contract-policy-adr` @ `775fcb03d331` | module:contract | DIVERGED | success/success (`51355337023`) | none | clean | base_diverged_from_main |
 | #447 | feat(contract): add instantiation record and freeze v2 (CL2) | `1566840de9e5` | `feat/contract-policy-pack-v1` @ `ce1039150df9` | module:contract | DIVERGED | success/success (`51355342698`) | none | clean | base_diverged_from_main |
@@ -269,8 +313,8 @@ base-vs-main ancestry; CI is current-head `test/modules (run_id)`.
 | #437 | feat(infra): close network matrix evidence dimensions and trace pa | `641b70d73c03` | `feat/infra-hermetic-strict-acceptance` @ `176b891fcc56` | module:infra | DIVERGED | success/success (`51085446593`) | none | clean | base_diverged_from_main, broken_stack |
 
 Exact run ids for the requested rows: #414 `51415207955`, #448 `51388319429`,
-#461 `51389586775`, #429 `51403271160`, #454 `51495211246`, #460 `51495606788`,
-#462 `51403024288`, #417 `51495459748`, #342 `51494688320`, #445 `51355327003`,
+#461 `51389586775`, #429 `51403271160`, #454 `51505881159`, #460 `51505776390`,
+#462 `51403024288`, #417 `51495459748`, #342 `51504970138`, #445 `51355327003`,
 #446 `51355337023`, #447 `51355342698`, #449 `51355353751`,
 #450 `51355361272`, #451 `51355370679`, #452 `51355375954`,
 #453 `51355384844`, #430 `50804322102`, #431 `51085415137`,
@@ -298,12 +342,17 @@ Key requested-set observations:
   (#416 base ≠ #414 head; #437 base ≠ #436 head; #449 base ≠ #448 head),
   0 UNKNOWN. #446→#453 chain is OK except #449; #429→#437 chain is OK except
   #437 (#431 base = #430 head, #430 base = #429 head).
-- **CI on current heads:** 72/73 test success (only #438 test=failure);
-  49/73 modules success (24 modules=failure: #311, #320, #322, #327–#330,
-  #336–#341, #343–#345, #373, #376, #378, #380, #395, #396, #405, #438;
-  #438 also test=failure). All requested PRs have test+modules success on
-  their current head; no missing/UNKNOWN checks. #414/#417/#454/#460/#342
-  heads and CI run ids changed since the old snapshot.
+- **CI on current heads:** 68/73 test success, 4 test pending
+  (#342, #454, #460, #463 — freshly pushed heads where CI was still running at
+  the cutoff), 1 test failure (#438). 49/73 modules success (24 modules=failure:
+  #311, #320, #322, #327–#330, #336–#341, #343–#345, #373, #376, #378, #380,
+  #395, #396, #405, #438; #438 also test=failure). Requested-set CI:
+  #342/#454/#460 have test=pending + modules=success; all other requested PRs
+  have test+modules success. No missing/UNKNOWN checks
+  (`ci_incomplete_count=0`); pending is a CI signal, not failure/success, and
+  whether those runs finished after the cutoff is unknown
+  (`post_snapshot_changes_unknown=true`). Heads changed since the old snapshot:
+  #342, #414, #417, #454, #460 (and #463–#465 were added).
 - **Mergeability:** 28 behind, 28 clean, 13 blocked, 2 dirty (#416, #430),
   2 unstable. #430 mergeable_state is dirty (see §0 deviation); #445 behind.
 - **Superseded markers (suggestion only):** #418←#462 (`successor for #418`),
@@ -331,11 +380,24 @@ D-03 is ACTIVE at snapshot time (`d03_active_at_snapshot=true`, expiry
 - `operational_review_requirement`: `m1_exact_head_formal_approval` 38 PRs;
   `any_approval_pool_formal_approval` 30; `non_author_approval_pool_formal_
   approval` 5 (#418, #438, #442, #443, #444 — M1-authored, outside D-03).
-- `d03_exception_registered`: UNKNOWN for all 73 (no D-03-EX register or
-  `d03-ex` marker supplied; top-level unknown `d03_exception_register`).
-  This is deliberately UNKNOWN, not false: the audit does not claim no
-  D-03-EX registration exists.
-- `d03_expiry`: `2026-12-31T23:59:59+08:00` on all overlays.
+- `d03_exception_registered`: UNKNOWN for all 73 (no D-03-EX register was
+  supplied; top-level unknown `d03_exception_register`). This is deliberately
+  UNKNOWN, not false: the audit does not claim no D-03-EX registration exists.
+  `d03_marker_present=false` for all 73, `d03_register_entry_present=UNKNOWN`
+  for all 73, `d03_registration_source=none` for all 73, and
+  `d03_exception_id=null` for all 73. A `d03-ex` marker label alone never
+  makes registration true; only an authoritative register entry on PR number +
+  exact current head SHA yields true. Register available with no match yields
+  false (tested, not the case here).
+- `d03_status_source`, `d03_last_confirmed_at`, `d03_revocation_status`,
+  `d03_early_return_status`: all UNKNOWN for all 73 (no authoritative
+  `d03_status` source supplied; top-level unknown `d03_status`). They are not
+  inferred from wall clock: the snapshot is inside the D-03 window so scope is
+  active, while revocation/early-return stay UNKNOWN. Authoritative
+  `REVOKED`/`RETURNED` would end the scope even inside the window (tested).
+- `d03_expiry`: `2026-12-31T23:59:59+08:00` on all overlays; `d03_active`
+  is the record-window scope (no authoritative revocation/early return in this
+  snapshot).
 - No CODEOWNERS/ruleset/approval-pool/branch-protection change: `changes_*`
   are false in every overlay and in the snapshot `d03`/`governance` blocks;
   all requests were GET.
@@ -361,21 +423,32 @@ hygiene with `--freshness-baseline` (the overlay in [repo-hygiene-audit.json]
 |---|---|
 | `status` / `stale_snapshot` | `STALE` / `true` |
 | `generated_at` (baseline) | `2026-12-23T18:54:56Z` |
-| `checked_at` (current) | `2026-12-24T03:00:40Z` |
-| `snapshot_age` | `29144` seconds (`8h 05m 44s`); `age_exceeded=true` (max 3600s) |
+| `collector_cutoff_at` (baseline) | `2026-12-23T18:54:56Z` (fixture default = generated_at) |
+| `checked_at` (current) | `2026-12-24T04:05:55Z` (current snapshot `collector_cutoff_at`) |
+| `snapshot_is_point_in_time` / `post_snapshot_changes_unknown` | `true` / `true` |
+| `snapshot_age` | `33059` seconds (`9h 10m 59s`); `age_exceeded=true` (max 3600s) |
 | `main_sha` | snapshot `4263e242...` = current `4263e242...`, `changed=false` |
 | `open_pr_count` | snapshot 70 -> current 73, `changed=true` |
 | `snapshot_is_complete` / `current_is_complete` | `true` / `true` |
 | `stale_reasons` | `age_exceeded`, `open_pr_count_changed`, `pr_ci_changed`, `pr_head_changed`, `prs_added` |
 | PR diffs | added #463, #464, #465; removed none; changed 5: #342, #414, #417, #454, #460 (each `head` + `ci` changed) |
-| Other diff counts | `base_changed=0`, `review_changed=0`; head #342 `1995fc865bfb`->`2317659d99bd`, #414 `5db5ab710165`->`0c69af42ed02`, #417 `b821068edede`->`175ec344049d`, #454 `ff2980d3d87f`->`f0cab9d66b49`, #460 `9ea835d34941`->`98939f0a6360` |
+| Other diff counts | `base_changed=0`, `review_changed=0`; head #342 `1995fc865bfb`->`326abff2073b`, #414 `5db5ab710165`->`0c69af42ed02`, #417 `b821068edede`->`175ec344049d`, #454 `ff2980d3d87f`->`3e3c4cacb3bb`, #460 `9ea835d34941`->`8e765bff58ed` |
 
-So: the old snapshot is stale (8h old, 3 new PRs, 5 head+CI changes) while
+So: the old snapshot is stale (9h 11m old, 3 new PRs, 5 head+CI changes) while
 main SHA and reviews are unchanged; the refreshed snapshot is the replacement
-state as of 2026-12-24T03:00:40Z. #464/#463 heads are live teammate branches and
-may move again; #465's PR head on GitHub is `d38c9f261db7` (the pre-refresh
-commit; this refresh commit is local and not pushed, so it will appear as a
-head change after the lead pushes).
+state as of its `collector_cutoff_at` (`2026-12-24T04:05:55Z`). The
+latest-head verification passed for #342 `326abff2073b`, #417 `175ec344049d`,
+#454 `3e3c4cacb3bb`, #460 `8e765bff58ed`, #463 `21aa9fadb56b`,
+#464 `931e1ddc00ea` and #465 `e57cd0ab865f`.
+
+**#465 self-head:** the snapshot records the API head at the cutoff
+(`e57cd0ab865f`, pre-push — the lead pushed the previous refresh commit
+`e57cd0ab` before this regeneration) and the collector does not chase its own
+commit SHA. This Wave B-1 W2 refresh commit is local-only/pre-push, so #465's
+post-cutoff head/CI change is unknown here and will appear as a post-snapshot
+change on the next collection after the lead pushes. #463/#464 are live
+teammate branches and can move independently; anything after the cutoff is
+covered only by `post_snapshot_changes_unknown=true` / a new freshness check.
 
 ## 6. Hygiene report summary
 
@@ -383,14 +456,14 @@ Inputs: current snapshot, `SHA256SUMS` (5 entries), `evidence-manifest.json`
 (4 refs mapped to the 25 requested PRs), `--freshness-baseline` old snapshot,
 `--docs-root docs` (bounded 300 files / 200 links per file).
 
-**137 issues — 33 high, 62 medium, 39 low, 3 info; 2 unknowns**
-(`snapshot:branch_protection`, `snapshot:d03_exception_register`);
-`security_defect_findings=0`; `freshness_status=STALE` (baseline old stale;
-no live stale issue because this is a baseline-to-snapshot overlay).
-Evidence checks: 5/5 SHA256SUMS entries verified, 4/4 manifest refs verified,
-0 sha256 mismatches, 0 missing/duplicate/escape/unhashed refs, 0 broken PR
-mappings. Docs link scan: 200 Markdown files, 226 links checked, 0 broken
-relative links, no truncation.
+**141 issues — 33 high, 66 medium, 39 low, 3 info; 3 unknowns**
+(`snapshot:branch_protection`, `snapshot:d03_exception_register`,
+`snapshot:d03_status`); `security_defect_findings=0`; `freshness_status=STALE`
+(baseline old stale; no live stale issue because this is a baseline-to-snapshot
+overlay). Evidence checks: 5/5 SHA256SUMS entries verified, 4/4 manifest refs
+verified, 0 sha256 mismatches, 0 missing/duplicate/escape/unhashed refs, 0
+broken PR mappings. Docs link scan: 200 Markdown files, 226 links checked,
+0 broken relative links, no truncation.
 Policy: `report_only=true`, `auto_fix/auto_approve/auto_merge/auto_label=false`,
 `accepted=false`; report-only with no side effects on inputs.
 
@@ -398,7 +471,7 @@ Policy: `report_only=true`, `auto_fix/auto_approve/auto_merge/auto_label=false`,
 |---|---|---|
 | `actionable_stack` | 3 | `broken_stack` #416, #437, #449 — ACTIONABLE (rebase/update child base; not a security judgement) |
 | `actionable_base` | 58 | `base_behind_main` 28 + `behind_main` 28 + `merge_conflict` 2 (#416, #430) — ACTIONABLE base/merge hygiene |
-| `ci_signal_not_security_defect` | 24 | `ci_not_success` 24 — **NOT_A_SECURITY_DEFECT** (CI signal only; missing CI is never success) |
+| `ci_signal_not_security_defect` | 28 | `ci_not_success` 24 + `ci_pending` 4 (#342, #454, #460, #463) — **NOT_A_SECURITY_DEFECT** (CI signal only; pending/missing CI is never success; pending is not failure either) |
 | `stale_review` | 7 | `review_on_old_head` 7 (#312–#318) — not counted; request exact-head formal review |
 | `mapping_low` | 39 | `issue_mapping_missing` 39 (36 old + #463–#465) — LOW_INFORMATIONAL |
 | `superseded_suggestion` | 2 | `superseded_open` #418←#462, #438←#461 — SUGGESTION_ONLY, no close/merge/label |
@@ -407,45 +480,61 @@ Policy: `report_only=true`, `auto_fix/auto_approve/auto_merge/auto_label=false`,
 | `ci_evidence`, `evidence_integrity`, `docs_links`, `freshness`, `other` | 0 | none |
 
 By severity: high 33 = 24 `ci_not_success` + 7 `review_on_old_head` +
-2 `merge_conflict`; medium 62 = 28 `base_behind_main` + 28 `behind_main` +
-3 `broken_stack` + 2 `superseded_open` + 1 `module_label_multiple`; low 39 =
-`issue_mapping_missing`; info 3 = `pr_cross_reference`.
+2 `merge_conflict`; medium 66 = 28 `base_behind_main` + 28 `behind_main` +
+3 `broken_stack` + 2 `superseded_open` + 1 `module_label_multiple` +
+4 `ci_pending`; low 39 = `issue_mapping_missing`; info 3 =
+`pr_cross_reference`.
 `d03_overlay_summary` in the report mirrors §4.2 (formal approval 17, M1
-exact-head 0, critical exception true 34, registered UNKNOWN 73, requirements
-38/30/5; `changes_*=false`).
+exact-head 0, critical exception true 34, registered UNKNOWN 73, marker_present
+true 0, register_entry_present true/false/UNKNOWN = 0/0/73, registration source
+none 73, requirements 38/30/5, status/revocation/early-return UNKNOWN, expiry
+`2026-12-31T23:59:59+08:00`; `changes_*=false`).
 
 ## 7. Verification performed
 
-- `PYTHONPATH=/Users/huageorge/Desktop/二进制2/.venv/lib/python3.11/site-packages
-  /Users/huageorge/anaconda3/bin/python3 -m pytest tests/infra -o addopts='' -q`
-  — **86 passed** (offline; fake HTTP; no live network). Covers ancestry five
+- `PYTHONPATH=<venv-site-packages> python3 -m pytest tests/infra -o addopts='' -q`
+  — **92 passed** (offline; fake HTTP; no live network). Covers ancestry five
   states (injectable provider, GitHub compare with FakeAPI, read-only local git
   on a temp repo, shallow-clone rejection), stack OK/BROKEN/UNKNOWN/dangling,
-  freshness (fresh/stale/age/incomplete/unknown/added/removed/head/base/review/
-  CI diffs, embedded/--freshness-from/--live/--freshness-baseline), D-03 overlay
-  (formal approval, M1 exact-head, critical exception, expiry, register
-  true/false/UNKNOWN, author/labels, no governance changes), governance probes
-  (ruleset available, branch protection UNKNOWN/available, ruleset failure),
-  finding groups, GET-only across the new endpoints, token redaction.
+  freshness/cutoff (fresh/stale/age/incomplete/unknown/added/removed/head/base/
+  review/CI diffs, collector_cutoff_at, point-in-time/post-snapshot fields,
+  embedded/--freshness-from/--live/--freshness-baseline), D-03 overlay
+  (formal approval, M1 exact-head, critical exception, expiry, marker vs
+  register semantics, register true/false/UNKNOWN, register status metadata,
+  revocation/early-return UNKNOWN unless authoritative, no wall-clock
+  inference, author/labels, no governance changes), governance probes (ruleset
+  available, branch protection UNKNOWN/available, ruleset failure), finding
+  groups, GET-only across the new endpoints, token redaction, and artifact
+  scans for local home/token patterns (current evidence package + generators;
+  historical 2026-12-24 package preserved).
+- `python3 -m ruff check .` — all checks passed.
+- `pytest tests/infra/test_evidence_artifact_scan.py -o addopts='' -q`
+  — 4 passed (current evidence package and `scripts/audit/` contain no local
+  home paths, temp paths or token-like strings; `audit.md` documents cutoff,
+  self-head and generic env-only token; historical 2026-12-24 package present).
 - `python3 -m ruff check .` — all checks passed.
 - `python3 scripts/check_modules.py --base origin/main --labels module:infra`
   — OK, every changed file is module:infra.
 - `python3 scripts/check_import_boundaries.py --base origin/main --labels
-  module:infra` — OK (see commit report).
+  module:infra` — OK (no cross-module imports; see commit report).
 - Live refresh: 486 GETs; output has no token, no `body` fields, no comment
-  text; `accepted=false` throughout.
+  text; `accepted=false` throughout; token supplied only via `GH_TOKEN` env.
 - `shasum -a 256 -c SHA256SUMS` — 5/5 OK.
 
 ## 8. Limitations and residual unknowns
 
 1. **#430 mergeable_state is `dirty`, not UNKNOWN, in this refresh.** The
-   probe returned `dirty`; the audit records the API value. UNKNOWN is
-   recorded only when the API returns null/`unknown` or fails (tested).
+   2026-12-24T04:04:55Z–04:05:55Z probe returned `dirty`; the audit records
+   the API value. UNKNOWN is recorded only when the API returns null/`unknown`
+   or fails (tested).
 2. **Branch protection is UNKNOWN** (`api_error:404`); rulesets are readable
    and recorded, but not used to compute approval eligibility. D-03-EX
-   registration is UNKNOWN (no register/marker supplied); revocation of D-03 is
-   not observable from PR/API data; the overlay uses the D-03 window from
-   generated_at and the fixed expiry rule.
+   registration is UNKNOWN because no register was supplied; a marker label
+   alone never makes it true. D-03 status source, last-confirmed time,
+   revocation and early-return are UNKNOWN because no authoritative
+   `d03_status` source was supplied; they are never inferred from wall clock
+   or PR/API data. With such a source, authoritative REVOKED/RETURNED ends the
+   exception scope even inside the record window (tested).
 3. **Ancestry requires full history.** Local git is refused on shallow clones
    (`UNKNOWN` reason `shallow_repository`); `auto` then uses GitHub compare,
    which can be slow/large and is subject to API failures → `UNKNOWN` (never
@@ -454,22 +543,42 @@ exact-head 0, critical exception true 34, registered UNKNOWN 73, requirements
 4. **Stack checks use SHAs recorded at snapshot time** (child base vs parent
    head in the same snapshot). A head push after the snapshot changes the
    result; the freshness overlay detects such changes.
-5. **#465 PR head is pre-refresh** (`d38c9f261db7`); this refresh commit is
-   local-only, so #465 will show a head/CI change after the lead pushes.
-   #463/#464 are live teammate branches and can move independently.
-6. **Hygiene severities are advisory**; `security_defect_findings=0` means no
-   finding was classified as a security defect (CI failures are explicitly CI
-   signals), not that the PRs were security-reviewed. Issue mapping is
-   title-only and low.
-7. **Freshness in hygiene is baseline-to-snapshot** (old -> current), so
+5. **#465 self-head is pre-push/cutoff** (`e57cd0ab865f`, the previous
+   refresh commit pushed by the lead, recorded from the API at
+   `collector_cutoff_at`); the collector never chases its own commit SHA and
+   this Wave B-1 W2 refresh commit is local-only, so #465's post-cutoff
+   head/CI change is unknown here and will show on the next collection after
+   the lead pushes. #463/#464 are live teammate branches and can move
+   independently. Snapshots are point-in-time
+   (`snapshot_is_point_in_time=true`, `post_snapshot_changes_unknown=true`);
+   state after `collector_cutoff_at` is not observed.
+6. **CI at cutoff:** #342, #454, #460 and #463 had `test=pending` when the
+   snapshot ended; #342/#454/#460/#463 are newly pushed heads whose CI was
+   still running. Pending is recorded as pending (never success, not
+   `ci_not_success`), surfaced as `ci_pending` (CI signal, not a security
+   defect). Whether those runs completed after the cutoff is unknown until a
+   new collection. #438 has real test+modules failure; older PRs have
+   `modules=failure`. No check is UNKNOWN.
+7. **Hygiene severities are advisory**; `security_defect_findings=0` means no
+   finding was classified as a security defect (CI failures/pending are
+   explicitly CI signals), not that the PRs were security-reviewed. Issue
+   mapping is title-only and low.
+8. **Freshness in hygiene is baseline-to-snapshot** (old -> current), so
    `stale_snapshot=true` describes the baseline; with `--live` the same
    function flags the audited snapshot as stale and emits `stale_snapshot`,
    and live-provider failures become a freshness UNKNOWN overlay +
    `freshness_unknown` issue (tested). This run used the deterministic
    baseline overlay rather than a second live fetch.
-8. **Evidence checks cover listed refs only**; `repo-hygiene-audit.json` is
+9. **No local home/credential paths in current artifacts or generators.**
+   The current evidence package (`docs/evidence/github-pr-state/2026-12-24-current/`)
+   and `scripts/audit/` are scanned by `tests/infra/test_evidence_artifact_scan.py`
+   for local home paths, local token/credential files, temp paths and
+   token-like strings; the token is described only as supplied through the
+   `GH_TOKEN` or `GITHUB_TOKEN` environment variables. The historical
+   2026-12-24 package is preserved byte-identical and excluded from this scan.
+10. **Evidence checks cover listed refs only**; `repo-hygiene-audit.json` is
    derived and not in SHA256SUMS/manifest. Docs link scan is shallow/bounded
    (existence only; no anchors/reference links/HTML links; no truncation here).
-9. **Projection is not approval.** `accepted=false` everywhere; no PR is
+11. **Projection is not approval.** `accepted=false` everywhere; no PR is
    approved, merged, closed, relabeled or rebased by this package. Human
    approval-pool and governing decisions remain external.

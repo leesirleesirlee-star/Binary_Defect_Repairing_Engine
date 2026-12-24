@@ -12,13 +12,28 @@
       "true": 34
     },
     "d03_critical_exception_true": 34,
+    "d03_early_return_status": "UNKNOWN",
     "d03_exception_registered": {
       "UNKNOWN": 73,
       "false": 0,
       "true": 0
     },
+    "d03_exception_registered_true_requires_register": true,
     "d03_expiry": "2026-12-31T23:59:59+08:00",
     "d03_expiry_rule": "earlier of M4 return or 2026-12-31 23:59:59 SGT; revocable by project owner",
+    "d03_last_confirmed_at": "UNKNOWN",
+    "d03_marker_present_true": 0,
+    "d03_register_entry_present": {
+      "UNKNOWN": 73,
+      "false": 0,
+      "true": 0
+    },
+    "d03_registration_source": {
+      "none": 73
+    },
+    "d03_revocation_status": "UNKNOWN",
+    "d03_status_authority": null,
+    "d03_status_source": "UNKNOWN",
     "formal_codeowner_approval": 17,
     "m1_exact_head_review": 0,
     "note": "Derived read-only D-03 overlay summary; no CODEOWNERS/ruleset/approval-pool/branch-protection change.",
@@ -55,9 +70,10 @@
     },
     {
       "by_check": {
-        "ci_not_success": 24
+        "ci_not_success": 24,
+        "ci_pending": 4
       },
-      "count": 24,
+      "count": 28,
       "disposition": "NOT_A_SECURITY_DEFECT",
       "group": "ci_signal_not_security_defect",
       "note": "CI status is a CI signal, not a security defect. Failing/pending/missing CI must be fixed or rerun; missing CI is never treated as success.",
@@ -156,7 +172,8 @@
   ],
   "freshness": {
     "age_exceeded": true,
-    "checked_at": "2026-12-24T03:00:40Z",
+    "checked_at": "2026-12-24T04:05:55Z",
+    "collector_cutoff_at": "2026-12-23T18:54:56Z",
     "current_is_complete": true,
     "diffs": {
       "counts": {
@@ -192,13 +209,13 @@
           "ci": {
             "changed": true,
             "current": {
-              "conclusion": "success",
-              "head_sha": "2317659d99bdba13debee3baab65356bb3fa90c1",
+              "conclusion": "pending",
+              "head_sha": "326abff2073be6d1c4af3f23d53ba0221dc51e08",
               "modules": "success",
-              "run_id": 51494688320,
-              "status": "completed",
-              "test": "success",
-              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51494688320"
+              "run_id": 51504970138,
+              "status": "queued",
+              "test": "pending",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51504970138"
             },
             "snapshot": {
               "conclusion": "success",
@@ -212,7 +229,7 @@
           },
           "head": {
             "changed": true,
-            "current": "2317659d99bdba13debee3baab65356bb3fa90c1",
+            "current": "326abff2073be6d1c4af3f23d53ba0221dc51e08",
             "snapshot": "1995fc865bfb870a54ed30ea98a5d27cf8982f33"
           },
           "number": 342,
@@ -367,13 +384,13 @@
           "ci": {
             "changed": true,
             "current": {
-              "conclusion": "success",
-              "head_sha": "f0cab9d66b490c88583ee7f2de363309adaff703",
+              "conclusion": "pending",
+              "head_sha": "3e3c4cacb3bb83b395206ed909da54b1a6aacefc",
               "modules": "success",
-              "run_id": 51495211246,
-              "status": "completed",
-              "test": "success",
-              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51495211246"
+              "run_id": 51505881159,
+              "status": "in_progress",
+              "test": "pending",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51505881159"
             },
             "snapshot": {
               "conclusion": "success",
@@ -387,7 +404,7 @@
           },
           "head": {
             "changed": true,
-            "current": "f0cab9d66b490c88583ee7f2de363309adaff703",
+            "current": "3e3c4cacb3bb83b395206ed909da54b1a6aacefc",
             "snapshot": "ff2980d3d87f11c7fee143b79e01e962947ed472"
           },
           "number": 454,
@@ -424,13 +441,13 @@
           "ci": {
             "changed": true,
             "current": {
-              "conclusion": "success",
-              "head_sha": "98939f0a6360dc6f73f6ae3b4dbb012a49e1c960",
+              "conclusion": "pending",
+              "head_sha": "8e765bff58edc41c91108b45adafcc1bcf7cfb19",
               "modules": "success",
-              "run_id": 51495606788,
-              "status": "completed",
-              "test": "success",
-              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51495606788"
+              "run_id": 51505776390,
+              "status": "in_progress",
+              "test": "pending",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51505776390"
             },
             "snapshot": {
               "conclusion": "success",
@@ -444,7 +461,7 @@
           },
           "head": {
             "changed": true,
-            "current": "98939f0a6360dc6f73f6ae3b4dbb012a49e1c960",
+            "current": "8e765bff58edc41c91108b45adafcc1bcf7cfb19",
             "snapshot": "9ea835d34941fec59b5ff58e4d6d4e63ad2ece94"
           },
           "number": 460,
@@ -478,19 +495,19 @@
           "ci": {
             "changed": true,
             "current": {
-              "conclusion": "success",
-              "head_sha": "718b83a717d129618363ba69eba554bbd84008d8",
+              "conclusion": "pending",
+              "head_sha": "21aa9fadb56b253380442d066c755b3083f898af",
               "modules": "success",
-              "run_id": 51495579151,
-              "status": "completed",
-              "test": "success",
-              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51495579151"
+              "run_id": 51505781381,
+              "status": "in_progress",
+              "test": "pending",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51505781381"
             },
             "snapshot": null
           },
           "head": {
             "changed": true,
-            "current": "718b83a717d129618363ba69eba554bbd84008d8",
+            "current": "21aa9fadb56b253380442d066c755b3083f898af",
             "snapshot": null
           },
           "number": 463,
@@ -561,18 +578,18 @@
             "changed": true,
             "current": {
               "conclusion": "success",
-              "head_sha": "d38c9f261db77f32bfcc4558e5ec55f0f7706377",
+              "head_sha": "e57cd0ab865f2bff012755712decd8b24f566aa9",
               "modules": "success",
-              "run_id": 51415361597,
+              "run_id": 51497479048,
               "status": "completed",
               "test": "success",
-              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51415361597"
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51497479048"
             },
             "snapshot": null
           },
           "head": {
             "changed": true,
-            "current": "d38c9f261db77f32bfcc4558e5ec55f0f7706377",
+            "current": "e57cd0ab865f2bff012755712decd8b24f566aa9",
             "snapshot": null
           },
           "number": 465,
@@ -601,10 +618,12 @@
       "current": 73,
       "snapshot": 70
     },
-    "snapshot_age": 29144,
-    "snapshot_age_human": "8h 05m 44s",
-    "snapshot_age_seconds": 29144,
+    "post_snapshot_changes_unknown": true,
+    "snapshot_age": 33059,
+    "snapshot_age_human": "9h 10m 59s",
+    "snapshot_age_seconds": 33059,
     "snapshot_is_complete": true,
+    "snapshot_is_point_in_time": true,
     "source": {
       "baseline": "docs/evidence/github-pr-state/2026-12-24/github-pr-state-audit.json",
       "current": "docs/evidence/github-pr-state/2026-12-24-current/github-pr-state-audit.json"
@@ -621,7 +640,7 @@
     "unknown_fields": []
   },
   "freshness_mode": "baseline_to_snapshot",
-  "generated_at": "2026-12-24T03:03:14Z",
+  "generated_at": "2026-12-24T04:07:29Z",
   "inputs": {
     "docs": {
       "files_scanned": 200,
@@ -638,7 +657,7 @@
         "entries": 4,
         "kind": "manifest",
         "path": "docs/evidence/github-pr-state/2026-12-24-current/evidence-manifest.json",
-        "sha256": "95a1d2c2b21422a04dd0ab89f4403344cfd302a3f93f324aaa90bd48d2b676ea"
+        "sha256": "0d11f6dc6c80e9fbd43ae1c38d6b3fc7819abac17d9ca7202f301ca689d6516b"
       }
     ],
     "sha256sums": [
@@ -646,7 +665,7 @@
         "entries": 5,
         "kind": "sha256sums",
         "path": "docs/evidence/github-pr-state/2026-12-24-current/SHA256SUMS",
-        "sha256": "5cc453c8058bfa6148ecfd28604471ad604e66178c9372a91a098ef879344fe2"
+        "sha256": "43e5d00f45a4e5865b71134a168192fdb1b46e45f081513716f3322d3dc8f2d3"
       }
     ]
   },
@@ -1434,6 +1453,22 @@
       "severity": "high"
     },
     {
+      "check": "ci_pending",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "modules": "success",
+        "status": "queued",
+        "test": "pending"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0047",
+      "message": "CI checks still pending: test",
+      "pr": 342,
+      "ref": "test",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
       "check": "base_behind_main",
       "disposition": "ACTIONABLE",
       "evidence": {
@@ -1447,7 +1482,7 @@
         "reason": null
       },
       "group": "actionable_base",
-      "id": "HYG-0047",
+      "id": "HYG-0048",
       "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c (ancestry=BEHIND, ahead_by=22, behind_by=0, provider=github_compare)",
       "pr": 343,
       "ref": "main",
@@ -1461,7 +1496,7 @@
         "mergeable_state": "behind"
       },
       "group": "actionable_base",
-      "id": "HYG-0048",
+      "id": "HYG-0049",
       "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
       "pr": 343,
       "ref": "mergeable_state",
@@ -1477,7 +1512,7 @@
         "test": "success"
       },
       "group": "ci_signal_not_security_defect",
-      "id": "HYG-0049",
+      "id": "HYG-0050",
       "message": "CI checks not successful: modules=failure",
       "pr": 343,
       "ref": "modules",
@@ -1498,7 +1533,7 @@
         "reason": null
       },
       "group": "actionable_base",
-      "id": "HYG-0050",
+      "id": "HYG-0051",
       "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c (ancestry=BEHIND, ahead_by=22, behind_by=0, provider=github_compare)",
       "pr": 344,
       "ref": "main",
@@ -1512,7 +1547,7 @@
         "mergeable_state": "behind"
       },
       "group": "actionable_base",
-      "id": "HYG-0051",
+      "id": "HYG-0052",
       "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
       "pr": 344,
       "ref": "mergeable_state",
@@ -1528,7 +1563,7 @@
         "test": "success"
       },
       "group": "ci_signal_not_security_defect",
-      "id": "HYG-0052",
+      "id": "HYG-0053",
       "message": "CI checks not successful: modules=failure",
       "pr": 344,
       "ref": "modules",
@@ -1549,7 +1584,7 @@
         "reason": null
       },
       "group": "actionable_base",
-      "id": "HYG-0053",
+      "id": "HYG-0054",
       "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c (ancestry=BEHIND, ahead_by=22, behind_by=0, provider=github_compare)",
       "pr": 345,
       "ref": "main",
@@ -1563,7 +1598,7 @@
         "mergeable_state": "behind"
       },
       "group": "actionable_base",
-      "id": "HYG-0054",
+      "id": "HYG-0055",
       "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
       "pr": 345,
       "ref": "mergeable_state",
@@ -1579,7 +1614,7 @@
         "test": "success"
       },
       "group": "ci_signal_not_security_defect",
-      "id": "HYG-0055",
+      "id": "HYG-0056",
       "message": "CI checks not successful: modules=failure",
       "pr": 345,
       "ref": "modules",
@@ -1600,7 +1635,7 @@
         "reason": null
       },
       "group": "actionable_base",
-      "id": "HYG-0056",
+      "id": "HYG-0057",
       "message": "base main is behind current main: base_sha=db8c259dc290 main_sha=4263e242be7c (ancestry=BEHIND, ahead_by=33, behind_by=0, provider=github_compare)",
       "pr": 373,
       "ref": "main",
@@ -1614,7 +1649,7 @@
         "mergeable_state": "behind"
       },
       "group": "actionable_base",
-      "id": "HYG-0057",
+      "id": "HYG-0058",
       "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
       "pr": 373,
       "ref": "mergeable_state",
@@ -1630,7 +1665,7 @@
         "test": "success"
       },
       "group": "ci_signal_not_security_defect",
-      "id": "HYG-0058",
+      "id": "HYG-0059",
       "message": "CI checks not successful: modules=failure",
       "pr": 373,
       "ref": "modules",
@@ -1651,7 +1686,7 @@
         "reason": null
       },
       "group": "actionable_base",
-      "id": "HYG-0059",
+      "id": "HYG-0060",
       "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c (ancestry=BEHIND, ahead_by=22, behind_by=0, provider=github_compare)",
       "pr": 376,
       "ref": "main",
@@ -1665,7 +1700,7 @@
         "mergeable_state": "behind"
       },
       "group": "actionable_base",
-      "id": "HYG-0060",
+      "id": "HYG-0061",
       "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
       "pr": 376,
       "ref": "mergeable_state",
@@ -1681,7 +1716,7 @@
         "test": "success"
       },
       "group": "ci_signal_not_security_defect",
-      "id": "HYG-0061",
+      "id": "HYG-0062",
       "message": "CI checks not successful: modules=failure",
       "pr": 376,
       "ref": "modules",
@@ -1702,7 +1737,7 @@
         "reason": null
       },
       "group": "actionable_base",
-      "id": "HYG-0062",
+      "id": "HYG-0063",
       "message": "base main is behind current main: base_sha=db8c259dc290 main_sha=4263e242be7c (ancestry=BEHIND, ahead_by=33, behind_by=0, provider=github_compare)",
       "pr": 378,
       "ref": "main",
@@ -1716,7 +1751,7 @@
         "mergeable_state": "behind"
       },
       "group": "actionable_base",
-      "id": "HYG-0063",
+      "id": "HYG-0064",
       "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
       "pr": 378,
       "ref": "mergeable_state",
@@ -1732,7 +1767,7 @@
         "test": "success"
       },
       "group": "ci_signal_not_security_defect",
-      "id": "HYG-0064",
+      "id": "HYG-0065",
       "message": "CI checks not successful: modules=failure",
       "pr": 378,
       "ref": "modules",
@@ -1753,7 +1788,7 @@
         "reason": null
       },
       "group": "actionable_base",
-      "id": "HYG-0065",
+      "id": "HYG-0066",
       "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c (ancestry=BEHIND, ahead_by=22, behind_by=0, provider=github_compare)",
       "pr": 380,
       "ref": "main",
@@ -1767,7 +1802,7 @@
         "mergeable_state": "behind"
       },
       "group": "actionable_base",
-      "id": "HYG-0066",
+      "id": "HYG-0067",
       "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
       "pr": 380,
       "ref": "mergeable_state",
@@ -1783,7 +1818,7 @@
         "test": "success"
       },
       "group": "ci_signal_not_security_defect",
-      "id": "HYG-0067",
+      "id": "HYG-0068",
       "message": "CI checks not successful: modules=failure",
       "pr": 380,
       "ref": "modules",
@@ -1804,7 +1839,7 @@
         "reason": null
       },
       "group": "actionable_base",
-      "id": "HYG-0068",
+      "id": "HYG-0069",
       "message": "base main is behind current main: base_sha=536f67364162 main_sha=4263e242be7c (ancestry=BEHIND, ahead_by=19, behind_by=0, provider=github_compare)",
       "pr": 395,
       "ref": "main",
@@ -1818,7 +1853,7 @@
         "mergeable_state": "behind"
       },
       "group": "actionable_base",
-      "id": "HYG-0069",
+      "id": "HYG-0070",
       "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
       "pr": 395,
       "ref": "mergeable_state",
@@ -1834,7 +1869,7 @@
         "test": "success"
       },
       "group": "ci_signal_not_security_defect",
-      "id": "HYG-0070",
+      "id": "HYG-0071",
       "message": "CI checks not successful: modules=failure",
       "pr": 395,
       "ref": "modules",
@@ -1848,7 +1883,7 @@
         "title": "docs(infra): add R1 linearizable authorization design and D4 decision input"
       },
       "group": "mapping_low",
-      "id": "HYG-0071",
+      "id": "HYG-0072",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 395,
       "ref": "title",
@@ -1869,7 +1904,7 @@
         "reason": null
       },
       "group": "actionable_base",
-      "id": "HYG-0072",
+      "id": "HYG-0073",
       "message": "base main is behind current main: base_sha=536f67364162 main_sha=4263e242be7c (ancestry=BEHIND, ahead_by=19, behind_by=0, provider=github_compare)",
       "pr": 396,
       "ref": "main",
@@ -1883,7 +1918,7 @@
         "mergeable_state": "behind"
       },
       "group": "actionable_base",
-      "id": "HYG-0073",
+      "id": "HYG-0074",
       "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
       "pr": 396,
       "ref": "mergeable_state",
@@ -1899,7 +1934,7 @@
         "test": "success"
       },
       "group": "ci_signal_not_security_defect",
-      "id": "HYG-0074",
+      "id": "HYG-0075",
       "message": "CI checks not successful: modules=failure",
       "pr": 396,
       "ref": "modules",
@@ -1913,7 +1948,7 @@
         "title": "docs(plan): integrate Plan 44 P0/P1/P2 execution supplement with M2 status map"
       },
       "group": "mapping_low",
-      "id": "HYG-0075",
+      "id": "HYG-0076",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 396,
       "ref": "title",
@@ -1934,7 +1969,7 @@
         "reason": null
       },
       "group": "actionable_base",
-      "id": "HYG-0076",
+      "id": "HYG-0077",
       "message": "base main is behind current main: base_sha=d38101c3eda1 main_sha=4263e242be7c (ancestry=BEHIND, ahead_by=15, behind_by=0, provider=github_compare)",
       "pr": 405,
       "ref": "main",
@@ -1948,7 +1983,7 @@
         "mergeable_state": "behind"
       },
       "group": "actionable_base",
-      "id": "HYG-0077",
+      "id": "HYG-0078",
       "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
       "pr": 405,
       "ref": "mergeable_state",
@@ -1964,7 +1999,7 @@
         "test": "success"
       },
       "group": "ci_signal_not_security_defect",
-      "id": "HYG-0078",
+      "id": "HYG-0079",
       "message": "CI checks not successful: modules=failure",
       "pr": 405,
       "ref": "modules",
@@ -1978,7 +2013,7 @@
         "title": "docs(contract): add ADR-0019 temporary two-person P0 execution delegation"
       },
       "group": "mapping_low",
-      "id": "HYG-0079",
+      "id": "HYG-0080",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 405,
       "ref": "title",
@@ -1992,7 +2027,7 @@
         "title": "fix(jobs): enforce persisted approval at execute-s1 boundary (P0-09-1)"
       },
       "group": "mapping_low",
-      "id": "HYG-0080",
+      "id": "HYG-0081",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 414,
       "ref": "title",
@@ -2011,7 +2046,7 @@
         "stack_status": "BROKEN"
       },
       "group": "actionable_stack",
-      "id": "HYG-0081",
+      "id": "HYG-0082",
       "message": "stack base_sha fe4ec3cb766d does not match parent PR #414 head_sha 0c69af42ed02",
       "pr": 416,
       "ref": "pr#414",
@@ -2025,7 +2060,7 @@
         "title": "docs(jobs): document execute-s1 approval boundary and API contract"
       },
       "group": "mapping_low",
-      "id": "HYG-0082",
+      "id": "HYG-0083",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 416,
       "ref": "title",
@@ -2039,7 +2074,7 @@
         "mergeable_state": "dirty"
       },
       "group": "actionable_base",
-      "id": "HYG-0083",
+      "id": "HYG-0084",
       "message": "GitHub mergeable_state is 'dirty' (merge conflict)",
       "pr": 416,
       "ref": "mergeable_state",
@@ -2053,7 +2088,7 @@
         "title": "docs(infra): archive P0-09-1 Wave 5A execution-safety evidence"
       },
       "group": "mapping_low",
-      "id": "HYG-0084",
+      "id": "HYG-0085",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 417,
       "ref": "title",
@@ -2074,7 +2109,7 @@
         "reason": null
       },
       "group": "actionable_base",
-      "id": "HYG-0085",
+      "id": "HYG-0086",
       "message": "base main is behind current main: base_sha=cd8c2cdcf984 main_sha=4263e242be7c (ancestry=BEHIND, ahead_by=8, behind_by=0, provider=github_compare)",
       "pr": 418,
       "ref": "main",
@@ -2088,7 +2123,7 @@
         "mergeable_state": "behind"
       },
       "group": "actionable_base",
-      "id": "HYG-0086",
+      "id": "HYG-0087",
       "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
       "pr": 418,
       "ref": "mergeable_state",
@@ -2102,7 +2137,7 @@
         "title": "feat(gui): redesign general chat and execution details"
       },
       "group": "mapping_low",
-      "id": "HYG-0087",
+      "id": "HYG-0088",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 418,
       "ref": "title",
@@ -2119,7 +2154,7 @@
         "superseded_markers": []
       },
       "group": "superseded_suggestion",
-      "id": "HYG-0088",
+      "id": "HYG-0089",
       "message": "open PR is marked superseded (superseded by open PR(s) #462); report-only, no close/merge/label action is taken",
       "pr": 418,
       "ref": "#462",
@@ -2138,7 +2173,7 @@
         ]
       },
       "group": "cross_reference_info",
-      "id": "HYG-0089",
+      "id": "HYG-0090",
       "message": "PR title references open PR(s): #414",
       "pr": 420,
       "ref": "#414",
@@ -2152,7 +2187,7 @@
         "title": "feat(gui): restore full shared Settings in General Chat (Wave 6C-5)"
       },
       "group": "mapping_low",
-      "id": "HYG-0090",
+      "id": "HYG-0091",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 424,
       "ref": "title",
@@ -2166,7 +2201,7 @@
         "title": "perf(gui): keep rail and details motion on transform layers (Wave 6C-6)"
       },
       "group": "mapping_low",
-      "id": "HYG-0091",
+      "id": "HYG-0092",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 425,
       "ref": "title",
@@ -2180,7 +2215,7 @@
         "title": "fix(gui): add responsive drawer and accessibility contract (Wave 6C-7)"
       },
       "group": "mapping_low",
-      "id": "HYG-0092",
+      "id": "HYG-0093",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 426,
       "ref": "title",
@@ -2194,7 +2229,7 @@
         "title": "perf(gui): guard stale views and reuse transcript rows (Wave 6C-8)"
       },
       "group": "mapping_low",
-      "id": "HYG-0093",
+      "id": "HYG-0094",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 427,
       "ref": "title",
@@ -2208,7 +2243,7 @@
         "title": "test(gui): add browser acceptance probe and keep Settings singleton (Wave 6C-9)"
       },
       "group": "mapping_low",
-      "id": "HYG-0094",
+      "id": "HYG-0095",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 428,
       "ref": "title",
@@ -2222,7 +2257,7 @@
         "title": "feat(jobs): add frozen-fixture hermetic replay core (Wave 6D-1)"
       },
       "group": "mapping_low",
-      "id": "HYG-0095",
+      "id": "HYG-0096",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 429,
       "ref": "title",
@@ -2236,7 +2271,7 @@
         "title": "feat(infra): add hermetic replay runner with OS isolation and guard (Wave 6D-2)"
       },
       "group": "mapping_low",
-      "id": "HYG-0096",
+      "id": "HYG-0097",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 430,
       "ref": "title",
@@ -2250,7 +2285,7 @@
         "mergeable_state": "dirty"
       },
       "group": "actionable_base",
-      "id": "HYG-0097",
+      "id": "HYG-0098",
       "message": "GitHub mergeable_state is 'dirty' (merge conflict)",
       "pr": 430,
       "ref": "mergeable_state",
@@ -2264,7 +2299,7 @@
         "title": "feat(infra): add hermetic credential and filesystem boundary (Wave 6D-3A)"
       },
       "group": "mapping_low",
-      "id": "HYG-0098",
+      "id": "HYG-0099",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 431,
       "ref": "title",
@@ -2278,7 +2313,7 @@
         "title": "feat(infra): add hermetic resource and process-tree containment (Wave 6D-3B)"
       },
       "group": "mapping_low",
-      "id": "HYG-0099",
+      "id": "HYG-0100",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 432,
       "ref": "title",
@@ -2292,7 +2327,7 @@
         "title": "feat(infra): add hermetic network coverage matrix and trace parser (Wave 6D-3C)"
       },
       "group": "mapping_low",
-      "id": "HYG-0100",
+      "id": "HYG-0101",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 433,
       "ref": "title",
@@ -2306,7 +2341,7 @@
         "title": "feat(jobs): add hermetic replay observation and manifest V2 provenance (Wave 6D-3D)"
       },
       "group": "mapping_low",
-      "id": "HYG-0101",
+      "id": "HYG-0102",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 434,
       "ref": "title",
@@ -2320,7 +2355,7 @@
         "title": "feat(infra): emit hermetic replay manifest V2 provenance (Wave 6D-3D)"
       },
       "group": "mapping_low",
-      "id": "HYG-0102",
+      "id": "HYG-0103",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 435,
       "ref": "title",
@@ -2334,7 +2369,7 @@
         "title": "feat(infra): Linux strict filesystem/resource acceptance (Wave 6D-3E)"
       },
       "group": "mapping_low",
-      "id": "HYG-0103",
+      "id": "HYG-0104",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 436,
       "ref": "title",
@@ -2353,7 +2388,7 @@
         "stack_status": "BROKEN"
       },
       "group": "actionable_stack",
-      "id": "HYG-0104",
+      "id": "HYG-0105",
       "message": "stack base_sha 176b891fcc56 does not match parent PR #436 head_sha 81999a2effbc",
       "pr": 437,
       "ref": "pr#436",
@@ -2367,7 +2402,7 @@
         "title": "feat(infra): close network matrix evidence dimensions and trace parsing (Wave 6D-3F)"
       },
       "group": "mapping_low",
-      "id": "HYG-0105",
+      "id": "HYG-0106",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 437,
       "ref": "title",
@@ -2383,7 +2418,7 @@
         "test": "failure"
       },
       "group": "ci_signal_not_security_defect",
-      "id": "HYG-0106",
+      "id": "HYG-0107",
       "message": "CI checks not successful: test=failure, modules=failure",
       "pr": 438,
       "ref": "test,modules",
@@ -2397,7 +2432,7 @@
         "title": "fix(gui): Wave 6C review follow-ups for settings, details slide and composer"
       },
       "group": "mapping_low",
-      "id": "HYG-0107",
+      "id": "HYG-0108",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 438,
       "ref": "title",
@@ -2414,7 +2449,7 @@
         ]
       },
       "group": "label_hygiene",
-      "id": "HYG-0108",
+      "id": "HYG-0109",
       "message": "PR has multiple module labels: module:gui, module:jobs",
       "pr": 438,
       "ref": "module:gui,module:jobs",
@@ -2431,7 +2466,7 @@
         "superseded_markers": []
       },
       "group": "superseded_suggestion",
-      "id": "HYG-0109",
+      "id": "HYG-0110",
       "message": "open PR is marked superseded (superseded by open PR(s) #461); report-only, no close/merge/label action is taken",
       "pr": 438,
       "ref": "#461",
@@ -2452,7 +2487,7 @@
         "reason": null
       },
       "group": "actionable_base",
-      "id": "HYG-0110",
+      "id": "HYG-0111",
       "message": "base main is behind current main: base_sha=cd8c2cdcf984 main_sha=4263e242be7c (ancestry=BEHIND, ahead_by=8, behind_by=0, provider=github_compare)",
       "pr": 442,
       "ref": "main",
@@ -2466,7 +2501,7 @@
         "mergeable_state": "behind"
       },
       "group": "actionable_base",
-      "id": "HYG-0111",
+      "id": "HYG-0112",
       "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
       "pr": 442,
       "ref": "mergeable_state",
@@ -2480,7 +2515,7 @@
         "title": "docs(fixture): update current-owner wording after D-01A"
       },
       "group": "mapping_low",
-      "id": "HYG-0112",
+      "id": "HYG-0113",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 442,
       "ref": "title",
@@ -2501,7 +2536,7 @@
         "reason": null
       },
       "group": "actionable_base",
-      "id": "HYG-0113",
+      "id": "HYG-0114",
       "message": "base main is behind current main: base_sha=cd8c2cdcf984 main_sha=4263e242be7c (ancestry=BEHIND, ahead_by=8, behind_by=0, provider=github_compare)",
       "pr": 443,
       "ref": "main",
@@ -2515,7 +2550,7 @@
         "mergeable_state": "behind"
       },
       "group": "actionable_base",
-      "id": "HYG-0114",
+      "id": "HYG-0115",
       "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
       "pr": 443,
       "ref": "mergeable_state",
@@ -2529,7 +2564,7 @@
         "title": "docs(guest): update current-owner wording after D-01A"
       },
       "group": "mapping_low",
-      "id": "HYG-0115",
+      "id": "HYG-0116",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 443,
       "ref": "title",
@@ -2550,7 +2585,7 @@
         "reason": null
       },
       "group": "actionable_base",
-      "id": "HYG-0116",
+      "id": "HYG-0117",
       "message": "base main is behind current main: base_sha=cd8c2cdcf984 main_sha=4263e242be7c (ancestry=BEHIND, ahead_by=8, behind_by=0, provider=github_compare)",
       "pr": 444,
       "ref": "main",
@@ -2564,7 +2599,7 @@
         "mergeable_state": "behind"
       },
       "group": "actionable_base",
-      "id": "HYG-0117",
+      "id": "HYG-0118",
       "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
       "pr": 444,
       "ref": "mergeable_state",
@@ -2578,7 +2613,7 @@
         "title": "docs(verify): update current-owner wording after D-01A"
       },
       "group": "mapping_low",
-      "id": "HYG-0118",
+      "id": "HYG-0119",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 444,
       "ref": "title",
@@ -2599,7 +2634,7 @@
         "reason": null
       },
       "group": "actionable_base",
-      "id": "HYG-0119",
+      "id": "HYG-0120",
       "message": "base main is behind current main: base_sha=505f19150bdd main_sha=4263e242be7c (ancestry=BEHIND, ahead_by=3, behind_by=0, provider=github_compare)",
       "pr": 445,
       "ref": "main",
@@ -2613,7 +2648,7 @@
         "mergeable_state": "behind"
       },
       "group": "actionable_base",
-      "id": "HYG-0120",
+      "id": "HYG-0121",
       "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
       "pr": 445,
       "ref": "mergeable_state",
@@ -2627,7 +2662,7 @@
         "title": "docs(contract): add ADR-0020 and policy contract instantiation interface"
       },
       "group": "mapping_low",
-      "id": "HYG-0121",
+      "id": "HYG-0122",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 445,
       "ref": "title",
@@ -2641,7 +2676,7 @@
         "title": "feat(contract): add policy pack, approval record and repair intent v1 (CL1)"
       },
       "group": "mapping_low",
-      "id": "HYG-0122",
+      "id": "HYG-0123",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 446,
       "ref": "title",
@@ -2655,7 +2690,7 @@
         "title": "feat(contract): add instantiation record and freeze v2 (CL2)"
       },
       "group": "mapping_low",
-      "id": "HYG-0123",
+      "id": "HYG-0124",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 447,
       "ref": "title",
@@ -2669,7 +2704,7 @@
         "title": "feat(contract): add CaseSetV3 and deterministic contract compiler (CL3)"
       },
       "group": "mapping_low",
-      "id": "HYG-0124",
+      "id": "HYG-0125",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 448,
       "ref": "title",
@@ -2688,7 +2723,7 @@
         "stack_status": "BROKEN"
       },
       "group": "actionable_stack",
-      "id": "HYG-0125",
+      "id": "HYG-0126",
       "message": "stack base_sha 36410187ef72 does not match parent PR #448 head_sha 1943914c20ba",
       "pr": 449,
       "ref": "pr#448",
@@ -2702,7 +2737,7 @@
         "title": "feat(contract): add optional RepairJobV1 lifecycle fields (CL4)"
       },
       "group": "mapping_low",
-      "id": "HYG-0126",
+      "id": "HYG-0127",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 449,
       "ref": "title",
@@ -2716,7 +2751,7 @@
         "title": "feat(jobs): add policy contract lifecycle resolution and S1 gate (J1)"
       },
       "group": "mapping_low",
-      "id": "HYG-0127",
+      "id": "HYG-0128",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 450,
       "ref": "title",
@@ -2730,7 +2765,7 @@
         "title": "fix(contract): close CLJ1 policy and compiler security gaps (S1)"
       },
       "group": "mapping_low",
-      "id": "HYG-0128",
+      "id": "HYG-0129",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 451,
       "ref": "title",
@@ -2744,7 +2779,7 @@
         "title": "fix(jobs): close CLJ1 lifecycle gate and CAS security gaps (S2)"
       },
       "group": "mapping_low",
-      "id": "HYG-0129",
+      "id": "HYG-0130",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 452,
       "ref": "title",
@@ -2758,12 +2793,28 @@
         "title": "fix(contract): enforce strict lifecycle schemas and oracle bundle (S3)"
       },
       "group": "mapping_low",
-      "id": "HYG-0130",
+      "id": "HYG-0131",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 453,
       "ref": "title",
       "security_defect": false,
       "severity": "low"
+    },
+    {
+      "check": "ci_pending",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "modules": "success",
+        "status": "in_progress",
+        "test": "pending"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0132",
+      "message": "CI checks still pending: test",
+      "pr": 454,
+      "ref": "test",
+      "security_defect": false,
+      "severity": "medium"
     },
     {
       "check": "issue_mapping_missing",
@@ -2772,7 +2823,7 @@
         "title": "feat(infra): add P0-8 clean-main acceptance aggregator and mapping"
       },
       "group": "mapping_low",
-      "id": "HYG-0131",
+      "id": "HYG-0133",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 454,
       "ref": "title",
@@ -2786,12 +2837,28 @@
         "title": "design(jobs): define R-W2 durable claim/apply boundary and reference model"
       },
       "group": "mapping_low",
-      "id": "HYG-0132",
+      "id": "HYG-0134",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 455,
       "ref": "title",
       "security_defect": false,
       "severity": "low"
+    },
+    {
+      "check": "ci_pending",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "modules": "success",
+        "status": "in_progress",
+        "test": "pending"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0135",
+      "message": "CI checks still pending: test",
+      "pr": 460,
+      "ref": "test",
+      "security_defect": false,
+      "severity": "medium"
     },
     {
       "check": "pr_cross_reference",
@@ -2805,7 +2872,7 @@
         ]
       },
       "group": "cross_reference_info",
-      "id": "HYG-0133",
+      "id": "HYG-0136",
       "message": "PR title references open PR(s): #438",
       "pr": 461,
       "ref": "#438",
@@ -2824,12 +2891,28 @@
         ]
       },
       "group": "cross_reference_info",
-      "id": "HYG-0134",
+      "id": "HYG-0137",
       "message": "PR title references open PR(s): #418",
       "pr": 462,
       "ref": "#418",
       "security_defect": false,
       "severity": "info"
+    },
+    {
+      "check": "ci_pending",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "modules": "success",
+        "status": "in_progress",
+        "test": "pending"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0138",
+      "message": "CI checks still pending: test",
+      "pr": 463,
+      "ref": "test",
+      "security_defect": false,
+      "severity": "medium"
     },
     {
       "check": "issue_mapping_missing",
@@ -2838,7 +2921,7 @@
         "title": "feat(infra): add P0 attack matrix, Gate A-E map and residual risk tooling"
       },
       "group": "mapping_low",
-      "id": "HYG-0135",
+      "id": "HYG-0139",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 463,
       "ref": "title",
@@ -2852,7 +2935,7 @@
         "title": "feat(infra): add read-only OutcomeV2 and live-AI evidence audits"
       },
       "group": "mapping_low",
-      "id": "HYG-0136",
+      "id": "HYG-0140",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 464,
       "ref": "title",
@@ -2866,7 +2949,7 @@
         "title": "feat(infra): add read-only GitHub PR audit foundation (A01/A02/A03/A32)"
       },
       "group": "mapping_low",
-      "id": "HYG-0137",
+      "id": "HYG-0141",
       "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
       "pr": 465,
       "ref": "title",
@@ -2885,14 +2968,17 @@
   "schema": "repo-hygiene-audit-v1",
   "snapshot": {
     "accepted": false,
-    "generated_at": "2026-12-24T03:00:40Z",
+    "collector_cutoff_at": "2026-12-24T04:05:55Z",
+    "generated_at": "2026-12-24T04:04:55Z",
     "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
     "open_pr_count": 73,
     "path": "docs/evidence/github-pr-state/2026-12-24-current/github-pr-state-audit.json",
+    "post_snapshot_changes_unknown": true,
     "pr_count": 73,
     "repo": "leesirleesirlee-star/Binary_Defect_Repairing_Engine",
     "schema": "github-pr-state-audit-v1",
-    "sha256": "d7a1b9d699c49261c743f8ce39f1cf8e6e83a68dd5ecb9c4d46bdb630047e858"
+    "sha256": "a43962db277938fcbf0f55cbfe0bec04564feefb8af6e3c3fdaf508dad31e09b",
+    "snapshot_is_point_in_time": true
   },
   "summary": {
     "by_check": {
@@ -2900,6 +2986,7 @@
       "behind_main": 28,
       "broken_stack": 3,
       "ci_not_success": 24,
+      "ci_pending": 4,
       "issue_mapping_missing": 39,
       "merge_conflict": 2,
       "module_label_multiple": 1,
@@ -2911,7 +2998,7 @@
       "high": 33,
       "info": 3,
       "low": 39,
-      "medium": 62
+      "medium": 66
     },
     "docs_files_scanned": 200,
     "docs_links_checked": 226,
@@ -2921,7 +3008,7 @@
       "actionable_base": 58,
       "actionable_stack": 3,
       "ci_evidence": 0,
-      "ci_signal_not_security_defect": 24,
+      "ci_signal_not_security_defect": 28,
       "cross_reference_info": 3,
       "docs_links": 0,
       "evidence_integrity": 0,
@@ -2932,16 +3019,17 @@
       "stale_review": 7,
       "superseded_suggestion": 2
     },
-    "issues_total": 137,
+    "issues_total": 141,
     "prs_audited": 73,
     "security_defect_findings": 0,
     "sha256_entries_checked": 9,
     "sha256_mismatches": 0,
     "stale_snapshot": true,
-    "unknown_count": 2
+    "unknown_count": 3
   },
   "unknowns": [
     "snapshot:branch_protection",
-    "snapshot:d03_exception_register"
+    "snapshot:d03_exception_register",
+    "snapshot:d03_status"
   ]
 }

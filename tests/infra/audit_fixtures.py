@@ -388,6 +388,7 @@ def snapshot_pr(
     d03_overlay: dict[str, Any] | None = None,
     d03_register_entries: list[dict[str, Any]] | None = None,
     d03_register_status: str = "NOT_PROVIDED",
+    d03_status_meta: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build one snapshot PR entry (mirrors github-pr-state-audit-v1)."""
     resolved_labels = sorted(labels)
@@ -472,6 +473,7 @@ def snapshot_pr(
             generated_at=generated_at,
             register_entries=list(d03_register_entries or []),
             register_status=d03_register_status,
+            status_meta=d03_status_meta,
         )
     pr: dict[str, Any] = {
         "number": number,
@@ -533,7 +535,11 @@ def make_snapshot(
     open_pr_count: int | None = None,
     unknown_fields: list[str] | None = None,
     generated_at: str = "2026-12-23T00:00:00Z",
+    collector_cutoff_at: str | None = None,
     snapshot_is_complete: bool | None = None,
+    snapshot_is_point_in_time: bool = True,
+    post_snapshot_changes_unknown: bool = True,
+    d03_status: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     open_count = len(prs) if open_pr_count is None else open_pr_count
     unknown = sorted(unknown_fields or [])
@@ -547,9 +553,30 @@ def make_snapshot(
     for pr in prs:
         classification = pr.get("base_ancestry")
         ancestry_counts[classification if classification in ancestry_counts else "UNKNOWN"] += 1
+    d03_block: dict[str, Any] = {
+        "source": audit_module.D03_SOURCE,
+        "effective": audit_module.D03_EFFECTIVE,
+        "expiry": audit_module.D03_EXPIRY,
+        "expiry_rule": audit_module.D03_EXPIRY_RULE,
+        "exception_register": {
+            "status": "NOT_PROVIDED",
+            "source": None,
+            "entries": 0,
+            "reason": None,
+        },
+        "changes_codeowners": False,
+        "changes_rulesets": False,
+        "changes_approval_pool": False,
+        "changes_branch_protection": False,
+    }
+    if d03_status:
+        d03_block.update(d03_status)
     return {
         "schema": "github-pr-state-audit-v1",
         "generated_at": generated_at,
+        "collector_cutoff_at": collector_cutoff_at or generated_at,
+        "snapshot_is_point_in_time": snapshot_is_point_in_time,
+        "post_snapshot_changes_unknown": post_snapshot_changes_unknown,
         "repo": repo,
         "default_branch": "main",
         "main_sha": main_sha,
@@ -560,22 +587,7 @@ def make_snapshot(
         "approval_pool": [POOL, "chenfanaichifan", "hxw64", "lyz200807"],
         "snapshot_is_complete": snapshot_is_complete,
         "ancestry": {"provider": "injected", "counts": ancestry_counts},
-        "d03": {
-            "source": audit_module.D03_SOURCE,
-            "effective": audit_module.D03_EFFECTIVE,
-            "expiry": audit_module.D03_EXPIRY,
-            "expiry_rule": audit_module.D03_EXPIRY_RULE,
-            "exception_register": {
-                "status": "NOT_PROVIDED",
-                "source": None,
-                "entries": 0,
-                "reason": None,
-            },
-            "changes_codeowners": False,
-            "changes_rulesets": False,
-            "changes_approval_pool": False,
-            "changes_branch_protection": False,
-        },
+        "d03": d03_block,
         "governance": None,
         "source": {"api": API_ROOT, "read_only": True, "authenticated": False, "requests": 0},
         "prs": prs,

@@ -29,16 +29,30 @@ Key semantics (also documented in docs/evidence/github-pr-state/2026-12-24/audit
 * stack: checked separately from ancestry: child.base_sha == parent.head_sha
   (OK/BROKEN/UNKNOWN/NOT_STACKED); dangling bases are BROKEN.
 * D-03 overlay: formal_codeowner_approval, operational_review_requirement,
-  d03_critical_exception, d03_expiry, m1_exact_head_review and
-  d03_exception_registered are derived read-only from formal current-head
-  reviews and the D-03 (#459) record; no CODEOWNERS/ruleset/approval-pool
-  change. d03_exception_registered is UNKNOWN unless a D-03-EX register or
-  marker is supplied.
+  d03_critical_exception (scope), d03_expiry, m1_exact_head_review,
+  d03_exception_registered, d03_marker_present, d03_register_entry_present,
+  d03_registration_source, d03_status_source, d03_last_confirmed_at,
+  d03_revocation_status, d03_early_return_status are derived read-only from
+  formal current-head reviews, the D-03 (#459) record and an optional D-03-EX
+  register; no CODEOWNERS/ruleset/approval-pool change.
+  d03_exception_registered is true ONLY for an authoritative register match on
+  PR number AND exact current head SHA. A register with no match gives false;
+  no usable register gives UNKNOWN; a marker label alone (d03_marker_present)
+  never makes it true. Revocation, early return, status source and
+  last-confirmed time are UNKNOWN unless an authoritative d03_status source is
+  supplied; they are never inferred from wall clock (wall clock only bounds the
+  record window).
 * governance: read-only probes of branch protection and rulesets; failures
   are UNKNOWN (never guessed) and never mutate CODEOWNERS/rulesets/pool.
-* freshness: --freshness-from BASELINE embeds an overlay (generated_at,
-  snapshot_age, main_sha, open_pr_count, snapshot_is_complete, stale_snapshot,
-  PR/head/review/CI diffs) comparing BASELINE to this snapshot.
+* freshness/cutoff: snapshots are point-in-time. generated_at is when
+  collection started; collector_cutoff_at is when observation ended;
+  snapshot_is_point_in_time=true and post_snapshot_changes_unknown=true (state
+  after the cutoff is not observed). The collector records the PR head the API
+  returned at the cutoff and never chases its own PR's commit SHA.
+  --freshness-from BASELINE embeds an overlay (generated_at,
+  collector_cutoff_at, snapshot_age, main_sha, open_pr_count,
+  snapshot_is_complete, stale_snapshot, PR/head/review/CI diffs) comparing
+  BASELINE to this snapshot.
 * accepted: always false. This is a read-only snapshot, not an acceptance.
 
 Usage:
@@ -108,6 +122,15 @@ D03_EXPIRY = "2026-12-31T23:59:59+08:00"
 D03_EXPIRY_RULE = "earlier of M4 return or 2026-12-31 23:59:59 SGT; revocable by project owner"
 D03_SOURCE = "D-03 temporary exception (#459, ACTIVE from 2026-12-23; revocable)"
 D03_EX_LABELS = ("d03-ex", "d03-ex-registered", "d03:ex")
+D03_REGISTRATION_SOURCES = ("register", "register_no_match", "marker_only", "none", UNKNOWN)
+D03_REVOCATION_VALUES = ("ACTIVE", "REVOKED")
+D03_EARLY_RETURN_VALUES = ("RETURNED", "NOT_RETURNED")
+D03_STATUS_FIELDS = (
+    "d03_status_source",
+    "d03_last_confirmed_at",
+    "d03_revocation_status",
+    "d03_early_return_status",
+)
 ANCESTRY_STATES = ("CURRENT", "BEHIND", "AHEAD", "DIVERGED", "UNKNOWN")
 COMPARE_STATUS_MAP = {
     "identical": "CURRENT",
@@ -629,6 +652,7 @@ def resolve_ancestry(
 
 
 def _d03_active(generated_at: object) -> bool | str:
+    """Record-window scope: effective <= generated_at <= expiry (wall clock window only)."""
     start = parse_iso_datetime(D03_EFFECTIVE)
     end = parse_iso_datetime(D03_EXPIRY)
     moment = parse_iso_datetime(generated_at)
@@ -637,19 +661,76 @@ def _d03_active(generated_at: object) -> bool | str:
     return start <= moment <= end
 
 
+def _normalize_d03_status(raw: object = None) -> dict[str, str]:
+    """Normalize optional authoritative D-03 status metadata; absent values are UNKNOWN."""
+    meta: dict[str, str] = {
+        "source": UNKNOWN,
+        "last_confirmed_at": UNKNOWN,
+        "revocation_status": UNKNOWN,
+        "early_return_status": UNKNOWN,
+    }
+    if not isinstance(raw, Mapping):
+        return meta
+    source = raw.get("source")
+    if isinstance(source, str) and source.strip():
+        meta["source"] = source.strip()
+    confirmed = raw.get("last_confirmed_at")
+    if isinstance(confirmed, str) and parse_iso_datetime(confirmed) is not None:
+        meta["last_confirmed_at"] = confirmed.strip()
+    revocation = raw.get("revocation_status")
+    if isinstance(revocation, str) and revocation.upper() in D03_REVOCATION_VALUES:
+        meta["revocation_status"] = revocation.upper()
+    early = raw.get("early_return_status")
+    if isinstance(early, str) and early.upper() in D03_EARLY_RETURN_VALUES:
+        meta["early_return_status"] = early.upper()
+    return meta
+
+
+def _d03_status(
+    generated_at: object, status_meta: Mapping[str, Any] | None = None
+) -> dict[str, Any]:
+    """D-03 status/revocation/early-return facts.
+
+    Revocation and early return are never inferred from wall clock: without an
+    authoritative status source they stay UNKNOWN. d03_active is the record
+    window scope unless an authoritative source reports REVOKED or RETURNED.
+    Expiry still ends the scope at the record expiry timestamp.
+    """
+    meta = _normalize_d03_status(status_meta)
+    window = _d03_active(generated_at)
+    if meta["revocation_status"] == "REVOKED" or meta["early_return_status"] == "RETURNED":
+        active: bool | str = False
+    else:
+        active = window
+    return {
+        "active": active,
+        "status_source": meta["source"],
+        "last_confirmed_at": meta["last_confirmed_at"],
+        "revocation_status": meta["revocation_status"],
+        "early_return_status": meta["early_return_status"],
+    }
+
+
 def load_d03_register(
     source: object = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Load an optional D-03-EX register. Missing/unreadable data is UNKNOWN, not false."""
+    """Load an optional D-03-EX register. Missing/unreadable data is UNKNOWN, not false.
+
+    A register JSON object may also carry authoritative status metadata under
+    "d03_status": {"source", "last_confirmed_at", "revocation_status",
+    "early_return_status"}; without it those fields stay UNKNOWN.
+    """
     info: dict[str, Any] = {
         "status": "NOT_PROVIDED",
         "source": None,
         "entries": 0,
         "reason": None,
+        "d03_status": _normalize_d03_status(None),
     }
     if source is None:
         return [], info
     entries: list[dict[str, Any]] = []
+    raw_status: object = None
     if isinstance(source, (list, tuple)):
         raw_entries: object = list(source)
         info["status"] = "AVAILABLE"
@@ -664,6 +745,7 @@ def load_d03_register(
             return [], info
         if isinstance(data, Mapping):
             raw_entries = data.get("entries", data.get("exceptions"))
+            raw_status = data.get("d03_status")
         else:
             raw_entries = data
         if not isinstance(raw_entries, list):
@@ -671,6 +753,7 @@ def load_d03_register(
             info["reason"] = "unsupported_register_shape"
             return [], info
         info["status"] = "AVAILABLE"
+        info["d03_status"] = _normalize_d03_status(raw_status)
     if not isinstance(raw_entries, list):
         info["status"] = "UNAVAILABLE"
         info["reason"] = "unsupported_register_shape"
@@ -703,9 +786,20 @@ def build_d03_overlay(
     generated_at: str,
     register_entries: list[dict[str, Any]],
     register_status: str,
+    status_meta: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Derived D-03 overlay for one PR. Never changes governance state."""
-    active = _d03_active(generated_at)
+    """Derived D-03 overlay for one PR. Never changes governance state.
+
+    d03_exception_registered is true ONLY for an authoritative D-03-EX register
+    match on this PR number AND exact current head SHA. A marker label alone is
+    recorded in d03_marker_present but never makes registration true. With a
+    register available and no match the answer is false; with no (usable)
+    register it is UNKNOWN. Revocation/early-return are UNKNOWN unless an
+    authoritative status source says otherwise; wall clock expiry only bounds
+    the record window and never infers early return or revocation.
+    """
+    status = _d03_status(generated_at, status_meta)
+    active = status["active"]
     label_lookup = {label.lower() for label in labels}
     critical = any(label.lower() in label_lookup for label in CRITICAL_PRIORITY_LABELS)
     author_known = isinstance(author, str) and bool(author) and author != UNKNOWN
@@ -723,25 +817,32 @@ def build_d03_overlay(
     )
 
     marker_labels = sorted(label for label in labels if label.lower() in D03_EX_LABELS)
-    registered: bool | str = UNKNOWN
+    marker_present = bool(marker_labels)
+    register_available = register_status == "AVAILABLE"
+    matches = [
+        entry
+        for entry in register_entries
+        if entry.get("pr") == pr_number and entry.get("head_sha") == head_sha
+    ]
+    registered: bool | str
+    register_entry_present: bool | str
+    registration_source: str
     exception_id: str | None = None
-    if register_status == "AVAILABLE":
-        matches = [
-            entry
-            for entry in register_entries
-            if entry.get("pr") == pr_number and entry.get("head_sha") == head_sha
-        ]
+    if register_available:
+        register_entry_present = bool(matches)
+        registered = bool(matches)
+        registration_source = "register" if matches else "register_no_match"
         if matches:
-            registered = True
             exception_id = str(matches[0].get("d03_ex_id"))
-        elif marker_labels:
-            registered = True
-            exception_id = marker_labels[0]
+    else:
+        # No usable register: registration stays UNKNOWN. A marker label is
+        # recorded as marker_only evidence but is never authoritative.
+        register_entry_present = UNKNOWN
+        registered = UNKNOWN
+        if register_status == "UNAVAILABLE":
+            registration_source = "marker_only" if marker_present else UNKNOWN
         else:
-            registered = False
-    elif marker_labels:
-        registered = True
-        exception_id = marker_labels[0]
+            registration_source = "marker_only" if marker_present else "none"
 
     critical_exception: bool | str
     if active is not True:
@@ -771,6 +872,13 @@ def build_d03_overlay(
         "m1_exact_head_review": m1_review,
         "d03_exception_registered": registered,
         "d03_exception_id": exception_id,
+        "d03_marker_present": marker_present,
+        "d03_register_entry_present": register_entry_present,
+        "d03_registration_source": registration_source,
+        "d03_status_source": status["status_source"],
+        "d03_last_confirmed_at": status["last_confirmed_at"],
+        "d03_revocation_status": status["revocation_status"],
+        "d03_early_return_status": status["early_return_status"],
         "d03_active": active,
         "d03_expiry_rule": D03_EXPIRY_RULE,
         "author": author if author_known else UNKNOWN,
@@ -783,7 +891,12 @@ def build_d03_overlay(
     }
 
 
-def build_d03_metadata(register_info: Mapping[str, Any], generated_at: str) -> dict[str, Any]:
+def build_d03_metadata(
+    register_info: Mapping[str, Any],
+    generated_at: str,
+    status_meta: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    status = _d03_status(generated_at, status_meta)
     return {
         "source": D03_SOURCE,
         "effective": D03_EFFECTIVE,
@@ -794,18 +907,27 @@ def build_d03_metadata(register_info: Mapping[str, Any], generated_at: str) -> d
         "second_reviewer_logins": list(SECOND_REVIEWER_LOGINS),
         "approval_pool": list(APPROVAL_POOL),
         "critical_priority_labels": list(CRITICAL_PRIORITY_LABELS),
-        "d03_active_at_snapshot": _d03_active(generated_at),
+        "d03_active_at_snapshot": status["active"],
+        "d03_status_source": status["status_source"],
+        "d03_last_confirmed_at": status["last_confirmed_at"],
+        "d03_revocation_status": status["revocation_status"],
+        "d03_early_return_status": status["early_return_status"],
+        "status_authority": register_info.get("source")
+        if status["status_source"] != UNKNOWN
+        else None,
         "exception_register": dict(register_info),
         "changes_codeowners": False,
         "changes_rulesets": False,
         "changes_approval_pool": False,
         "changes_branch_protection": False,
-        "revocation_observable": False,
+        "revocation_observable": status["revocation_status"] != UNKNOWN,
+        "early_return_observable": status["early_return_status"] != UNKNOWN,
         "note": (
             "Derived read-only overlay only; does not change CODEOWNERS, rulesets, "
             "approval pool, branch protection or ADR-0019. D-03 expiry is the earlier "
-            "of M4 return or 2026-12-31 23:59:59 SGT; revocation is not observable from "
-            "PR/API data."
+            "of M4 return or 2026-12-31 23:59:59 SGT. Revocation, early return and "
+            "status confirmation are UNKNOWN unless an authoritative status source "
+            "is supplied; they are never inferred from wall clock."
         ),
     }
 
@@ -1169,15 +1291,27 @@ def build_freshness_overlay(
 ) -> dict[str, Any]:
     """Compare a baseline snapshot with a newer snapshot (or live snapshot).
 
-    generated_at is the baseline snapshot time; snapshot_age is its age at
-    checked_at (the newer snapshot's generated_at unless supplied). Diffs list
-    added/removed PRs and per-PR head/base/review/CI changes.
+    generated_at is the baseline snapshot time; collector_cutoff_at is the
+    baseline observation cutoff; snapshot_age is its age at checked_at (the
+    newer snapshot's collector_cutoff_at/generated_at unless supplied). Diffs
+    list added/removed PRs and per-PR head/base/review/CI changes. A snapshot is
+    point-in-time and changes after its cutoff are unknown.
     """
     if not isinstance(baseline, Mapping) or baseline.get("schema") != SCHEMA:
         raise ValueError("freshness baseline must be a " + SCHEMA + " snapshot")
     if not isinstance(current, Mapping) or current.get("schema") != SCHEMA:
         raise ValueError("freshness current must be a " + SCHEMA + " snapshot")
-    checked = checked_at or current.get("generated_at") or utc_now()
+    checked = (
+        checked_at
+        or current.get("collector_cutoff_at")
+        or current.get("generated_at")
+        or utc_now()
+    )
+    base_cutoff = (
+        baseline.get("collector_cutoff_at")
+        or baseline.get("generated_at")
+        or UNKNOWN
+    )
     base_dt = parse_iso_datetime(baseline.get("generated_at"))
     check_dt = parse_iso_datetime(checked)
     unknown_fields: list[str] = []
@@ -1315,6 +1449,11 @@ def build_freshness_overlay(
     return {
         "status": "STALE" if stale else "FRESH",
         "generated_at": baseline.get("generated_at"),
+        "collector_cutoff_at": base_cutoff,
+        "snapshot_is_point_in_time": baseline.get("snapshot_is_point_in_time", True)
+        if isinstance(baseline.get("snapshot_is_point_in_time"), bool)
+        else True,
+        "post_snapshot_changes_unknown": True,
         "checked_at": checked,
         "snapshot_age": age if age is not None else UNKNOWN,
         "snapshot_age_seconds": age,
@@ -1359,9 +1498,22 @@ def unknown_freshness(
 ) -> dict[str, Any]:
     """Freshness overlay when comparison inputs could not be obtained."""
     base = baseline if isinstance(baseline, Mapping) else {}
+    base_cutoff = (
+        base.get("collector_cutoff_at") or base.get("generated_at") or UNKNOWN
+        if base
+        else UNKNOWN
+    )
+    point_in_time: object = (
+        base.get("snapshot_is_point_in_time", True) if base else UNKNOWN
+    )
     return {
         "status": UNKNOWN,
         "generated_at": base.get("generated_at"),
+        "collector_cutoff_at": base_cutoff,
+        "snapshot_is_point_in_time": point_in_time
+        if isinstance(point_in_time, bool)
+        else UNKNOWN,
+        "post_snapshot_changes_unknown": True,
         "checked_at": checked_at or utc_now(),
         "snapshot_age": UNKNOWN,
         "snapshot_age_seconds": None,
@@ -1885,6 +2037,9 @@ def _audit_pr(
         generated_at=str(context.get("generated_at") or ""),
         register_entries=list(context.get("register_entries") or []),
         register_status=str(context.get("register_status") or "NOT_PROVIDED"),
+        status_meta=context.get("status_meta")
+        if isinstance(context.get("status_meta"), Mapping)
+        else None,
     )
 
     return {
@@ -1942,6 +2097,7 @@ def build_snapshot(
     token: str | None = None,
     fetch_files: bool = True,
     generated_at: str | None = None,
+    cutoff_at: str | None = None,
     default_branch: str = DEFAULT_BRANCH,
     workers: int = 1,
     ancestry_provider: Any = None,
@@ -1954,6 +2110,12 @@ def build_snapshot(
     workers>1 fetches selected PRs concurrently (bounded); results are still
     assembled and sorted deterministically by PR number. ancestry_provider is
     injectable (object with classify(), callable, or github|local-git|auto).
+
+    The snapshot is point-in-time: generated_at is when collection started and
+    collector_cutoff_at is when observation ended (defaults to generated_at for
+    deterministic fixtures, or the completion time in live runs). Changes after
+    the cutoff are unknown (post_snapshot_changes_unknown=true). The collector
+    never fetches local HEAD or chases its own PR's commit SHA.
     """
     if client is None:
         client = GitHubClient(repo, token=token if token is not None else token_from_env())
@@ -1968,10 +2130,16 @@ def build_snapshot(
         provider = ancestry_provider
     provider_label = str(getattr(provider, "name", "injected" if callable(provider) else "unknown"))
     register_entries, register_info = load_d03_register(d03_register)
+    status_meta = (
+        register_info.get("d03_status")
+        if isinstance(register_info.get("d03_status"), Mapping)
+        else _normalize_d03_status(None)
+    )
     d03_context = {
         "generated_at": generated_value,
         "register_entries": register_entries,
         "register_status": register_info["status"],
+        "status_meta": status_meta,
     }
 
     open_prs, open_truncated = client.get_list(
@@ -2007,6 +2175,11 @@ def build_snapshot(
         top_unknown.append("missing_prs")
     if register_info["status"] != "AVAILABLE":
         top_unknown.append("d03_exception_register")
+    if any(
+        not isinstance(status_meta.get(key), str) or status_meta.get(key) == UNKNOWN
+        for key in ("source", "last_confirmed_at", "revocation_status", "early_return_status")
+    ):
+        top_unknown.append("d03_status")
 
     main_sha = UNKNOWN
     try:
@@ -2075,9 +2248,17 @@ def build_snapshot(
         len(audited) == len(open_numbers) and not open_truncated and not missing_prs
     )
 
+    cutoff_value = (
+        cutoff_at
+        if cutoff_at is not None
+        else (generated_at if generated_at is not None else utc_now())
+    )
     return {
         "schema": SCHEMA,
         "generated_at": generated_value,
+        "collector_cutoff_at": cutoff_value,
+        "snapshot_is_point_in_time": True,
+        "post_snapshot_changes_unknown": True,
         "repo": repo,
         "default_branch": default_branch,
         "main_sha": main_sha,
@@ -2088,7 +2269,7 @@ def build_snapshot(
         "approval_pool": list(APPROVAL_POOL),
         "snapshot_is_complete": complete,
         "ancestry": {"provider": provider_label, "counts": ancestry_counts},
-        "d03": build_d03_metadata(register_info, generated_value),
+        "d03": build_d03_metadata(register_info, generated_value, status_meta),
         "governance": governance,
         "source": {
             "api": client.api_url,
@@ -2108,6 +2289,7 @@ def audit_repo(
     prs: Iterable[int] | None = None,
     fetch_files: bool = True,
     generated_at: str | None = None,
+    cutoff_at: str | None = None,
     timeout: float = 20.0,
     workers: int = 1,
     ancestry_provider: Any = None,
@@ -2123,6 +2305,7 @@ def audit_repo(
         client=client,
         fetch_files=fetch_files,
         generated_at=generated_at,
+        cutoff_at=cutoff_at,
         workers=workers,
         ancestry_provider=ancestry_provider,
         local_git_root=local_git_root,
@@ -2225,7 +2408,8 @@ def main(argv: list[str] | None = None) -> int:
             snapshot["freshness"] = build_freshness_overlay(
                 baseline,
                 snapshot,
-                checked_at=snapshot.get("generated_at"),
+                checked_at=snapshot.get("collector_cutoff_at")
+                or snapshot.get("generated_at"),
                 max_age_seconds=args.freshness_max_age,
                 source={"baseline": baseline_path, "current": args.out},
             )

@@ -1106,6 +1106,15 @@ def summarize_d03_overlay(
         else ("true" if item.get("d03_critical_exception") else "false")
         for item in overlays
     )
+    register_entry_present = Counter(
+        "UNKNOWN"
+        if item.get("d03_register_entry_present") not in (True, False)
+        else ("true" if item.get("d03_register_entry_present") else "false")
+        for item in overlays
+    )
+    registration_source = Counter(
+        str(item.get("d03_registration_source")) for item in overlays
+    )
     d03_meta = snapshot.get("d03") if isinstance(snapshot.get("d03"), Mapping) else {}
     return {
         "status": "AVAILABLE",
@@ -1127,10 +1136,33 @@ def summarize_d03_overlay(
             "UNKNOWN": registered["UNKNOWN"],
         },
         "d03_critical_exception_true": critical_exception["true"],
+        "d03_marker_present_true": sum(
+            1 for item in overlays if item.get("d03_marker_present") is True
+        ),
+        "d03_register_entry_present": {
+            "true": register_entry_present["true"],
+            "false": register_entry_present["false"],
+            "UNKNOWN": register_entry_present["UNKNOWN"],
+        },
+        "d03_registration_source": dict(sorted(registration_source.items())),
+        "d03_exception_registered_true_requires_register": True,
         "operational_review_requirement": dict(sorted(requirements.items())),
         "d03_active_at_snapshot": d03_meta.get(
             "d03_active_at_snapshot", overlays[0].get("d03_active")
         ),
+        "d03_status_source": d03_meta.get(
+            "d03_status_source", overlays[0].get("d03_status_source")
+        ),
+        "d03_last_confirmed_at": d03_meta.get(
+            "d03_last_confirmed_at", overlays[0].get("d03_last_confirmed_at")
+        ),
+        "d03_revocation_status": d03_meta.get(
+            "d03_revocation_status", overlays[0].get("d03_revocation_status")
+        ),
+        "d03_early_return_status": d03_meta.get(
+            "d03_early_return_status", overlays[0].get("d03_early_return_status")
+        ),
+        "d03_status_authority": d03_meta.get("status_authority"),
         "d03_expiry": d03_meta.get("expiry", overlays[0].get("d03_expiry")),
         "d03_expiry_rule": d03_meta.get("expiry_rule", overlays[0].get("d03_expiry_rule")),
         "changes_codeowners": False,
@@ -1221,7 +1253,8 @@ def audit_hygiene(
             freshness = build_freshness_overlay(
                 freshness_baseline,
                 snapshot_dict,
-                checked_at=snapshot_dict.get("generated_at"),
+                checked_at=snapshot_dict.get("collector_cutoff_at")
+                or snapshot_dict.get("generated_at"),
                 max_age_seconds=freshness_max_age_seconds,
                 source={"baseline": freshness_baseline_path, "current": snapshot_path},
             )
@@ -1229,7 +1262,8 @@ def audit_hygiene(
             freshness = unknown_freshness(
                 str(exc),
                 baseline=freshness_baseline,
-                checked_at=snapshot_dict.get("generated_at"),
+                checked_at=snapshot_dict.get("collector_cutoff_at")
+                or snapshot_dict.get("generated_at"),
                 max_age_seconds=freshness_max_age_seconds,
                 source={"baseline": freshness_baseline_path, "current": snapshot_path},
             )
@@ -1251,7 +1285,9 @@ def audit_hygiene(
             freshness = build_freshness_overlay(
                 snapshot_dict,
                 live_snapshot,
-                checked_at=live_snapshot.get("generated_at") or utc_now(),
+                checked_at=live_snapshot.get("collector_cutoff_at")
+                or live_snapshot.get("generated_at")
+                or utc_now(),
                 max_age_seconds=freshness_max_age_seconds,
                 source={"baseline": snapshot_path, "current": "live"},
             )
@@ -1399,6 +1435,14 @@ def audit_hygiene(
             "repo": snapshot_dict.get("repo"),
             "main_sha": snapshot_dict.get("main_sha"),
             "generated_at": snapshot_dict.get("generated_at"),
+            "collector_cutoff_at": snapshot_dict.get("collector_cutoff_at")
+            or snapshot_dict.get("generated_at"),
+            "snapshot_is_point_in_time": snapshot_dict.get(
+                "snapshot_is_point_in_time", True
+            ),
+            "post_snapshot_changes_unknown": snapshot_dict.get(
+                "post_snapshot_changes_unknown", True
+            ),
             "open_pr_count": open_pr_count,
             "pr_count": len(prs),
             "accepted": snapshot_dict.get("accepted"),

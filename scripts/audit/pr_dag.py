@@ -21,7 +21,12 @@ field are UNKNOWN and are never guessed. Flags per node:
   * merged: state is merged or merged_at/merged is set (open snapshots: false).
 Undecidable cases stay false and are listed in unknown_fields.
 
-Freshness overlay: when the snapshot embeds a freshness block it is propagated;
+Freshness/cutoff: snapshots are point-in-time (generated_at =
+collector_cutoff_at in deterministic fixtures; collector_cutoff_at is the
+observation cutoff in live runs). snapshot_is_point_in_time=true and
+post_snapshot_changes_unknown=true are propagated from the snapshot. The
+collector records the API head at the cutoff and never chases its own PR's
+commit SHA. When the snapshot embeds a freshness block it is propagated;
 --freshness-from PATH compares a baseline snapshot to the audited snapshot;
 --live --snapshot BASELINE compares that baseline to the live snapshot; --live
 alone has no baseline overlay.
@@ -500,6 +505,10 @@ def build_dag(
         "d03_exception_registered_true": 0,
         "d03_exception_registered_false": 0,
         "d03_exception_registered_unknown": 0,
+        "d03_marker_present_true": 0,
+        "d03_register_entry_present_true": 0,
+        "d03_register_entry_present_false": 0,
+        "d03_register_entry_present_unknown": 0,
         "d03_overlay_missing": 0,
     }
     for node in nodes:
@@ -520,6 +529,15 @@ def build_dag(
             d03_counts["d03_exception_registered_false"] += 1
         else:
             d03_counts["d03_exception_registered_unknown"] += 1
+        if overlay.get("d03_marker_present") is True:
+            d03_counts["d03_marker_present_true"] += 1
+        entry_present = overlay.get("d03_register_entry_present")
+        if entry_present is True:
+            d03_counts["d03_register_entry_present_true"] += 1
+        elif entry_present is False:
+            d03_counts["d03_register_entry_present_false"] += 1
+        else:
+            d03_counts["d03_register_entry_present_unknown"] += 1
     summary = {
         "pr_count": len(nodes),
         "open_count": sum(1 for node in nodes if node["state"].lower() == "open"),
@@ -571,6 +589,18 @@ def build_dag(
         "generated_at": generated_at
         or (snapshot.get("generated_at") if isinstance(snapshot.get("generated_at"), str) else None)
         or utc_now(),
+        "collector_cutoff_at": snapshot.get("collector_cutoff_at")
+        or (
+            snapshot.get("generated_at")
+            if isinstance(snapshot.get("generated_at"), str)
+            else None
+        ),
+        "snapshot_is_point_in_time": snapshot.get("snapshot_is_point_in_time", True)
+        if isinstance(snapshot.get("snapshot_is_point_in_time"), bool)
+        else True,
+        "post_snapshot_changes_unknown": snapshot.get("post_snapshot_changes_unknown", True)
+        if isinstance(snapshot.get("post_snapshot_changes_unknown"), bool)
+        else True,
         "repo": repo,
         "main_sha": main_sha,
         "default_branch": default_branch,
@@ -614,8 +644,11 @@ def _freshness_lines(freshness: Mapping[str, Any]) -> list[str]:
         "",
         f"- Status: `{freshness.get('status')}` "
         f"(stale_snapshot=`{freshness.get('stale_snapshot')}`)",
-        f"- Baseline generated_at: `{freshness.get('generated_at')}`; checked_at: "
+        f"- Baseline generated_at: `{freshness.get('generated_at')}`; collector_cutoff_at: "
+        f"`{freshness.get('collector_cutoff_at')}`; checked_at: "
         f"`{freshness.get('checked_at')}`",
+        f"- snapshot_is_point_in_time=`{freshness.get('snapshot_is_point_in_time')}`; "
+        f"post_snapshot_changes_unknown=`{freshness.get('post_snapshot_changes_unknown')}`",
         f"- Snapshot age: `{freshness.get('snapshot_age')}` seconds "
         f"({freshness.get('snapshot_age_human')}); max_age_seconds="
         f"`{freshness.get('max_age_seconds')}`; age_exceeded=`{freshness.get('age_exceeded')}`",
@@ -694,7 +727,10 @@ def render_markdown(dag: dict[str, Any]) -> str:
         "",
         f"- Repository: `{dag['repo']}`",
         f"- Main SHA: `{dag['main_sha']}`",
-        f"- Generated at: `{dag['generated_at']}` (snapshot time)",
+        f"- Generated at: `{dag['generated_at']}` (snapshot time); collector_cutoff_at: "
+        f"`{dag.get('collector_cutoff_at')}`; snapshot_is_point_in_time="
+        f"`{dag.get('snapshot_is_point_in_time')}`; post_snapshot_changes_unknown="
+        f"`{dag.get('post_snapshot_changes_unknown')}`",
         f"- Source: `{source.get('kind')}` path=`{source.get('path')}` "
         f"sha256=`{source.get('sha256')}`",
         "- Report-only: accepted=false; this document never approves, merges or labels a PR.",
@@ -733,6 +769,11 @@ def render_markdown(dag: dict[str, Any]) -> str:
         f"{d03_counts['d03_exception_registered_true']} / "
         f"{d03_counts['d03_exception_registered_false']} / "
         f"{d03_counts['d03_exception_registered_unknown']} |",
+        f"| D-03 marker_present / register_entry_present true/false/UNKNOWN | "
+        f"{d03_counts['d03_marker_present_true']} / "
+        f"{d03_counts['d03_register_entry_present_true']} / "
+        f"{d03_counts['d03_register_entry_present_false']} / "
+        f"{d03_counts['d03_register_entry_present_unknown']} |",
         "",
         "## Nodes (sorted by PR number)",
         "",
@@ -920,7 +961,9 @@ def main(argv: list[str] | None = None) -> int:
                 freshness = build_freshness_overlay(
                     baseline,
                     live_snapshot,
-                    checked_at=live_snapshot.get("generated_at") or utc_now(),
+                    checked_at=live_snapshot.get("collector_cutoff_at")
+                    or live_snapshot.get("generated_at")
+                    or utc_now(),
                     max_age_seconds=args.freshness_max_age,
                     source={"baseline": baseline_path, "current": "live"},
                 )
@@ -935,7 +978,8 @@ def main(argv: list[str] | None = None) -> int:
                 freshness = build_freshness_overlay(
                     baseline,
                     snapshot,
-                    checked_at=snapshot.get("generated_at"),
+                    checked_at=snapshot.get("collector_cutoff_at")
+                    or snapshot.get("generated_at"),
                     max_age_seconds=args.freshness_max_age,
                     source={"baseline": baseline_path, "current": source_path},
                 )
