@@ -10,11 +10,24 @@ main-capture contract:
   expected main SHA;
 * the required `p0-8-evidence` workflow (`.github/workflows/p0-8-evidence.yml`);
 * exactly one successful `test` job and one successful `modules` job;
-* the `p0-8-evidence-test` artifact containing a valid JUnit XML file and the
-  `p0-8-evidence-modules` artifact containing a valid `module-scope.json`;
+* the `p0-8-evidence-test` artifact containing a strict JUnit XML file (localname
+  matching supports namespaces; every testsuite must declare non-negative int
+  tests/failures/errors/skipped with exact testcase/failure/error/skipped counts
+  and zero failures/errors/skipped; root testsuites totals, if present, must equal
+  the suite sums) and the `p0-8-evidence-modules` artifact containing a
+  `module-scope.json` validated against scripts/module_registry.py and the
+  repository modules.json (safe unique files, registry module/owner equality,
+  touched_modules equality, exactly one touched module, declared_module match);
 * artifact digest/size binding to the raw artifact zip, artifact expiry, run ID
   / attempt / workflow bindings, and unique run mapping;
 * no PR run impersonating a main run, no duplicate run mapping.
+
+Mode: --mode acceptance (default) fixes the required p0-8-evidence workflow
+name/path and rejects any explicit --expected-workflow / --expected-workflow-path
+override; --mode synthetic is test-only and allows overrides for synthetic
+fixtures. Output includes validation_mode, strict_acceptance and
+workflow_expected_source; structural_only remains true and no real capture is
+claimed in either mode.
 
 This tool is strictly read-only and offline: it never imports a network client,
 never calls GitHub, never runs tests/git/subprocesses and never writes files or
@@ -32,6 +45,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import re
 import stat
 import sys
 import xml.etree.ElementTree as ET
@@ -44,6 +58,13 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from scripts.module_registry import (  # noqa: E402
+    Registry,
+    load_registry,
+    match_path,
+    normalize_path,
+    validate_registry,
+)
 from scripts.p0_8_capture_models import (  # noqa: E402
     EXPECTED_API_BASE,
     EXPECTED_REPOSITORY,
@@ -64,6 +85,26 @@ MODULE_SCOPE_ARTIFACT_NAME = "p0-8-evidence-modules"
 JUNIT_FILE_NAME = "junit.xml"
 MODULE_SCOPE_FILE_NAME = "module-scope.json"
 REQUIRED_CONTEXTS = ("test", "modules")
+VALIDATION_MODES = ("acceptance", "synthetic")
+WORKFLOW_SOURCE_ACCEPTANCE = "acceptance_fixed"
+WORKFLOW_SOURCE_SYNTHETIC_DEFAULT = "synthetic_default"
+WORKFLOW_SOURCE_SYNTHETIC_OVERRIDE = "synthetic_override"
+JUNIT_ALLOWED_TAGS = frozenset(
+    {
+        "testsuites",
+        "testsuite",
+        "testcase",
+        "failure",
+        "error",
+        "skipped",
+        "system-out",
+        "system-err",
+        "properties",
+        "property",
+    }
+)
+JUNIT_SUITE_ATTRS = ("tests", "failures", "errors", "skipped")
+_NONNEG_INT = re.compile(r"^[0-9]+$")
 MAX_ZIP_FILE_BYTES = 64 * 1024 * 1024
 MAX_ZIP_TOTAL_BYTES = 256 * 1024 * 1024
 MAX_ZIP_RATIO = 100.0
@@ -147,65 +188,264 @@ def _zip_entries(data: bytes) -> dict[str, bytes]:
     return entries
 
 
-def _validate_junit(data: bytes) -> tuple[bool, str]:
+def _localname(tag: Any) -> str:
+    if not isinstance(tag, str):
+        return ""
+    return tag.rsplit("}", 1)[-1] if "}" in tag else tag
+
+
+def _element_children(node: ET.Element) -> list[ET.Element]:
+    return [child for child in list(node) if isinstance(child.tag, str)]
+
+
+def _validate_junit(data: bytes) -> list[str]:
+    """Validate JUnit XML strictly; return a list of reason codes."""
+    reasons: list[str] = []
     try:
         text = data.decode("utf-8")
     except UnicodeDecodeError:
-        return False, "encoding_invalid"
+        return ["encoding_invalid"]
     upper = text.upper()
     if "<!DOCTYPE" in upper or "<!ENTITY" in upper:
-        return False, "dtd_or_entity_rejected"
+        return ["dtd_or_entity_rejected"]
     try:
         root = ET.fromstring(text)
     except ET.ParseError:
-        return False, "xml_invalid"
-    tag = root.tag.split("}")[-1]
-    if tag not in {"testsuites", "testsuite"}:
-        return False, "root_not_junit"
-    cases = [node for node in root.iter() if node.tag.split("}")[-1] == "testcase"]
-    if not cases:
-        return False, "no_testcases"
-    return True, ""
+        return ["xml_invalid"]
+    root_name = _localname(root.tag)
+    if root_name not in {"testsuites", "testsuite"}:
+        return ["root_not_junit"]
+    for element in root.iter():
+        if not isinstance(element.tag, str):
+            continue
+        name = _localname(element.tag)
+        if name not in JUNIT_ALLOWED_TAGS:
+            reasons.append("unknown_tag:" + name)
+    suites: list[ET.Element] = []
+    root_totals: dict[str, int | None] = {}
+    if root_name == "testsuites":
+        for child in _element_children(root):
+            name = _localname(child.tag)
+            if name == "testsuite":
+                suites.append(child)
+            else:
+                reasons.append("unexpected_element:" + name)
+        for attr in JUNIT_SUITE_ATTRS:
+            raw = root.attrib.get(attr)
+            if raw is None:
+                root_totals[attr] = None
+            elif not _NONNEG_INT.fullmatch(raw):
+                reasons.append("testsuites_" + attr + "_invalid")
+                root_totals[attr] = None
+            else:
+                root_totals[attr] = int(raw)
+    else:
+        suites = [root]
+    total_testcases = 0
+    sums = {attr: 0 for attr in JUNIT_SUITE_ATTRS}
+    for suite in suites:
+        declared: dict[str, int | None] = {}
+        for attr in JUNIT_SUITE_ATTRS:
+            raw = suite.attrib.get(attr)
+            if raw is None:
+                reasons.append("suite_attr_missing:" + attr)
+                declared[attr] = None
+            elif not _NONNEG_INT.fullmatch(raw):
+                reasons.append("suite_attr_invalid:" + attr)
+                declared[attr] = None
+            else:
+                declared[attr] = int(raw)
+        testcases: list[ET.Element] = []
+        for child in _element_children(suite):
+            name = _localname(child.tag)
+            if name == "testcase":
+                testcases.append(child)
+            elif name == "properties":
+                for prop in _element_children(child):
+                    if _localname(prop.tag) != "property":
+                        reasons.append("unexpected_element:" + _localname(prop.tag))
+                    for nested in _element_children(prop):
+                        reasons.append("unexpected_element:" + _localname(nested.tag))
+            elif name in {"system-out", "system-err"}:
+                for nested in _element_children(child):
+                    reasons.append("unexpected_element:" + _localname(nested.tag))
+            else:
+                reasons.append("unexpected_element:" + name)
+        failure_nodes = 0
+        error_nodes = 0
+        skipped_nodes = 0
+        for testcase in testcases:
+            for child in _element_children(testcase):
+                name = _localname(child.tag)
+                if name == "failure":
+                    failure_nodes += 1
+                elif name == "error":
+                    error_nodes += 1
+                elif name == "skipped":
+                    skipped_nodes += 1
+                elif name in {"system-out", "system-err"}:
+                    pass
+                else:
+                    reasons.append("unexpected_element:" + name)
+                for nested in _element_children(child):
+                    reasons.append("unexpected_element:" + _localname(nested.tag))
+        total_testcases += len(testcases)
+        declared_tests = declared["tests"]
+        if declared_tests is not None and declared_tests != len(testcases):
+            reasons.append("testcase_count_mismatch")
+        for attr, actual in (
+            ("failures", failure_nodes),
+            ("errors", error_nodes),
+            ("skipped", skipped_nodes),
+        ):
+            value = declared[attr]
+            if value is not None:
+                if value != actual:
+                    reasons.append(attr + "_count_mismatch")
+                if value != 0 or actual != 0:
+                    reasons.append(attr + "_present")
+            elif actual != 0:
+                reasons.append(attr + "_present")
+        sums["tests"] += declared_tests if declared_tests is not None else len(testcases)
+        sums["failures"] += (
+            declared["failures"] if declared["failures"] is not None else failure_nodes
+        )
+        sums["errors"] += declared["errors"] if declared["errors"] is not None else error_nodes
+        sums["skipped"] += (
+            declared["skipped"] if declared["skipped"] is not None else skipped_nodes
+        )
+    if total_testcases == 0:
+        reasons.append("no_testcases")
+    if root_name == "testsuites":
+        for attr in JUNIT_SUITE_ATTRS:
+            total = root_totals.get(attr)
+            if total is not None and total != sums[attr]:
+                reasons.append("testsuites_" + attr + "_mismatch")
+    return list(dict.fromkeys(reasons))
 
 
-def _validate_module_scope(data: bytes) -> tuple[bool, str]:
+def _validated_registry() -> tuple[Registry | None, str | None]:
+    try:
+        registry = load_registry()
+    except Exception:
+        return None, "registry_load_failed"
+    try:
+        errors = validate_registry(registry)
+    except Exception:
+        return None, "registry_invalid"
+    if errors:
+        return None, "registry_invalid"
+    return registry, None
+
+
+def _validate_module_scope(
+    data: bytes, *, registry: Registry | None = None
+) -> list[str]:
+    """Validate module-scope.json against the repository module registry."""
+    reasons: list[str] = []
     try:
         document = json.loads(data.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError):
-        return False, "json_invalid"
+        return ["json_invalid"]
     if not isinstance(document, dict):
-        return False, "not_object"
+        return ["not_object"]
     scope_errors = document.get("errors")
     if not isinstance(scope_errors, list):
-        return False, "errors_field_invalid"
-    if scope_errors:
-        return False, "scope_errors_present"
+        reasons.append("errors_field_invalid")
+    elif scope_errors:
+        reasons.append("scope_errors_present")
+    if registry is None:
+        registry, registry_reason = _validated_registry()
+    else:
+        try:
+            registry_errors = validate_registry(registry)
+        except Exception:
+            registry_errors = ["invalid"]
+        registry_reason = "registry_invalid" if registry_errors else None
+    if registry_reason is not None:
+        reasons.append(registry_reason)
+    module_ids = {module.id for module in registry.modules} if registry is not None else set()
+    rows = document.get("files")
+    row_modules: list[str] = []
+    row_paths: set[str] = set()
+    if not isinstance(rows, list):
+        reasons.append("files_invalid")
+    elif not rows:
+        reasons.append("files_empty")
+    else:
+        for row in rows:
+            if not isinstance(row, dict):
+                reasons.append("file_row_invalid")
+                continue
+            path = row.get("path")
+            module = row.get("module")
+            owner = row.get("owner")
+            if not all(isinstance(value, str) and value for value in (path, module, owner)):
+                reasons.append("file_row_invalid")
+                continue
+            if (
+                "\\" in path
+                or path.startswith("/")
+                or path != normalize_path(path)
+                or any(part in ("", ".", "..") for part in path.split("/"))
+            ):
+                reasons.append("unsafe_path")
+                continue
+            if path in row_paths:
+                reasons.append("duplicate_path")
+                continue
+            row_paths.add(path)
+            row_modules.append(module)
+            if registry is None:
+                continue
+            if module not in module_ids:
+                reasons.append("unknown_module")
+            try:
+                matched = match_path(path, registry)
+            except ValueError:
+                reasons.append("registry_ambiguous")
+                matched = None
+            if matched is None:
+                reasons.append("unowned_path")
+            else:
+                if matched.id != module:
+                    reasons.append("module_mismatch")
+                if matched.owner != owner:
+                    reasons.append("owner_mismatch")
+    distinct_modules = set(row_modules)
     touched = document.get("touched_modules")
+    touched_modules: list[str] = []
     if (
         not isinstance(touched, list)
         or not touched
         or not all(isinstance(item, str) and item for item in touched)
     ):
-        return False, "touched_modules_invalid"
-    rows = document.get("files")
-    if not isinstance(rows, list):
-        return False, "files_invalid"
-    for row in rows:
-        if not isinstance(row, dict):
-            return False, "file_row_invalid"
-        if not isinstance(row.get("path"), str) or not row["path"]:
-            return False, "file_row_invalid"
-        if not isinstance(row.get("module"), str) or not row["module"]:
-            return False, "file_row_invalid"
-        if not isinstance(row.get("owner"), str) or not row["owner"]:
-            return False, "file_row_invalid"
-    declared = document.get("declared_module")
-    if declared is not None and not isinstance(declared, str):
-        return False, "declared_module_invalid"
+        reasons.append("touched_modules_invalid")
+    else:
+        touched_modules = touched
+        if len(set(touched_modules)) != len(touched_modules):
+            reasons.append("touched_modules_duplicate")
+        if set(touched_modules) != distinct_modules:
+            reasons.append("touched_modules_mismatch")
+        if registry is not None and any(item not in module_ids for item in touched_modules):
+            reasons.append("touched_modules_unknown")
+    if len(distinct_modules) != 1:
+        reasons.append("touched_modules_not_single")
+    unique_module = next(iter(distinct_modules)) if len(distinct_modules) == 1 else None
+    if "declared_module" in document:
+        declared = document.get("declared_module")
+        if declared is not None:
+            if not isinstance(declared, str) or not declared:
+                reasons.append("declared_module_invalid")
+            else:
+                if registry is not None and declared not in module_ids:
+                    reasons.append("declared_module_unknown")
+                if unique_module is None or declared != unique_module:
+                    reasons.append("declared_module_mismatch")
     base = document.get("base")
     if base is not None and not isinstance(base, str):
-        return False, "base_invalid"
-    return True, ""
+        reasons.append("base_invalid")
+    return list(dict.fromkeys(reasons))
 
 
 def _has_error(errors: list[str], needle: str) -> bool:
@@ -313,6 +553,9 @@ def _build_report(
     expected_run_id: int | None,
     expected_workflow: str,
     expected_workflow_path: str,
+    validation_mode: str,
+    strict_acceptance: bool,
+    workflow_expected_source: str,
     manifest_sha256: str | None,
     manifest_present: bool,
     baseline_ok: bool,
@@ -336,6 +579,9 @@ def _build_report(
         "errors": sorted_errors,
         "baseline_errors": sorted(set(baseline_errors)),
         "checks": checks,
+        "validation_mode": validation_mode,
+        "strict_acceptance": strict_acceptance,
+        "workflow_expected_source": workflow_expected_source,
         "expected": {
             "main_sha": expected_main_sha,
             "run_id": expected_run_id,
@@ -411,8 +657,9 @@ def verify_main_capture(
     *,
     expected_main_sha: str,
     expected_run_id: int | None = None,
-    expected_workflow: str = REQUIRED_WORKFLOW_NAME,
-    expected_workflow_path: str = REQUIRED_WORKFLOW_PATH,
+    expected_workflow: str | None = None,
+    expected_workflow_path: str | None = None,
+    mode: str = "acceptance",
     now: str | None = None,
     manifest_path: str | Path | None = None,
     capture_root: str | Path | None = None,
@@ -424,10 +671,37 @@ def verify_main_capture(
         type(expected_run_id) is not int or expected_run_id <= 0
     ):
         raise InputError("expected_run_id_invalid")
-    if not isinstance(expected_workflow, str) or not expected_workflow:
-        raise InputError("expected_workflow_invalid")
-    if not isinstance(expected_workflow_path, str) or not expected_workflow_path:
-        raise InputError("expected_workflow_path_invalid")
+    if mode not in VALIDATION_MODES:
+        raise InputError("mode_invalid")
+    explicit_workflow_override = (
+        expected_workflow is not None or expected_workflow_path is not None
+    )
+    if mode == "acceptance":
+        if explicit_workflow_override:
+            raise InputError("workflow_override_not_allowed_in_acceptance")
+        workflow_name = REQUIRED_WORKFLOW_NAME
+        workflow_path = REQUIRED_WORKFLOW_PATH
+        workflow_expected_source = WORKFLOW_SOURCE_ACCEPTANCE
+    else:
+        workflow_name = (
+            REQUIRED_WORKFLOW_NAME if expected_workflow is None else expected_workflow
+        )
+        workflow_path = (
+            REQUIRED_WORKFLOW_PATH
+            if expected_workflow_path is None
+            else expected_workflow_path
+        )
+        if not isinstance(workflow_name, str) or not workflow_name:
+            raise InputError("expected_workflow_invalid")
+        if not isinstance(workflow_path, str) or not workflow_path:
+            raise InputError("expected_workflow_path_invalid")
+        workflow_expected_source = (
+            WORKFLOW_SOURCE_SYNTHETIC_OVERRIDE
+            if explicit_workflow_override
+            else WORKFLOW_SOURCE_SYNTHETIC_DEFAULT
+        )
+    validation_mode = mode
+    strict_acceptance = mode == "acceptance"
     try:
         now_dt = _parse_iso_utc(now) if now is not None else datetime.now(UTC)
     except ValueError as exc:
@@ -453,8 +727,11 @@ def verify_main_capture(
         return _build_report(
             expected_main_sha=expected_main_sha,
             expected_run_id=expected_run_id,
-            expected_workflow=expected_workflow,
-            expected_workflow_path=expected_workflow_path,
+            expected_workflow=workflow_name,
+            expected_workflow_path=workflow_path,
+            validation_mode=validation_mode,
+            strict_acceptance=strict_acceptance,
+            workflow_expected_source=workflow_expected_source,
             manifest_sha256=None,
             manifest_present=False,
             baseline_ok=False,
@@ -476,8 +753,11 @@ def verify_main_capture(
         return _build_report(
             expected_main_sha=expected_main_sha,
             expected_run_id=expected_run_id,
-            expected_workflow=expected_workflow,
-            expected_workflow_path=expected_workflow_path,
+            expected_workflow=workflow_name,
+            expected_workflow_path=workflow_path,
+            validation_mode=validation_mode,
+            strict_acceptance=strict_acceptance,
+            workflow_expected_source=workflow_expected_source,
             manifest_sha256=manifest_sha256,
             manifest_present=True,
             baseline_ok=baseline_ok,
@@ -547,7 +827,7 @@ def verify_main_capture(
         errors.append("workflow_head_branch_not_main")
     if raw_run.get("status") != "completed" or raw_run.get("conclusion") != "success":
         errors.append("workflow_not_successful")
-    if raw_run.get("name") != expected_workflow or raw_run.get("path") != expected_workflow_path:
+    if raw_run.get("name") != workflow_name or raw_run.get("path") != workflow_path:
         errors.append("required_workflow_mismatch")
     if raw_run.get("id") != m_run_id:
         errors.append("run_id_mismatch")
@@ -608,7 +888,7 @@ def verify_main_capture(
                 errors.append("job_run_attempt_mismatch:" + context)
             if job.get("head_sha") != expected_main_sha:
                 errors.append("job_head_sha_mismatch:" + context)
-            if job.get("workflow_name") != expected_workflow:
+            if job.get("workflow_name") != workflow_name:
                 errors.append("job_workflow_name_mismatch:" + context)
 
     # Run mapping consistency across manifest, raw run, raw jobs and raw artifacts.
@@ -776,8 +1056,7 @@ def verify_main_capture(
             if not junit_entries:
                 errors.append("junit_artifact_invalid:missing_" + JUNIT_FILE_NAME)
             else:
-                valid, reason = _validate_junit(zip_entries[junit_entries[0]])
-                if not valid:
+                for reason in _validate_junit(zip_entries[junit_entries[0]]):
                     errors.append("junit_artifact_invalid:" + reason)
         else:
             scope_entries = [
@@ -788,8 +1067,7 @@ def verify_main_capture(
                     "module_scope_artifact_invalid:missing_" + MODULE_SCOPE_FILE_NAME
                 )
             else:
-                valid, reason = _validate_module_scope(zip_entries[scope_entries[0]])
-                if not valid:
+                for reason in _validate_module_scope(zip_entries[scope_entries[0]]):
                     errors.append("module_scope_artifact_invalid:" + reason)
 
     for artifact in raw_artifacts:
@@ -812,8 +1090,11 @@ def verify_main_capture(
     return _build_report(
         expected_main_sha=expected_main_sha,
         expected_run_id=expected_run_id,
-        expected_workflow=expected_workflow,
-        expected_workflow_path=expected_workflow_path,
+        expected_workflow=workflow_name,
+        expected_workflow_path=workflow_path,
+        validation_mode=validation_mode,
+        strict_acceptance=strict_acceptance,
+        workflow_expected_source=workflow_expected_source,
         manifest_sha256=manifest_sha256,
         manifest_present=True,
         baseline_ok=baseline_ok,
@@ -853,8 +1134,16 @@ def main(argv: list[str] | None = None) -> int:
         type=int,
         help="expected workflow run ID (optional; consistency is always checked)",
     )
-    parser.add_argument("--expected-workflow", default=REQUIRED_WORKFLOW_NAME)
-    parser.add_argument("--expected-workflow-path", default=REQUIRED_WORKFLOW_PATH)
+    parser.add_argument(
+        "--mode",
+        default="acceptance",
+        help=(
+            "acceptance (default; fixes the required p0-8-evidence workflow and rejects "
+            "explicit workflow overrides) or synthetic (tests; allows overrides)"
+        ),
+    )
+    parser.add_argument("--expected-workflow", default=None)
+    parser.add_argument("--expected-workflow-path", default=None)
     parser.add_argument("--now", help="ISO-8601 UTC timestamp for expiry checks (tests)")
     args = parser.parse_args(argv)
     try:
@@ -869,6 +1158,7 @@ def main(argv: list[str] | None = None) -> int:
             expected_run_id=args.expected_run_id,
             expected_workflow=args.expected_workflow,
             expected_workflow_path=args.expected_workflow_path,
+            mode=args.mode,
             now=args.now,
             manifest_path=args.manifest,
             capture_root=args.capture_root,

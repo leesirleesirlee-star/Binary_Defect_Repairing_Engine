@@ -11,11 +11,14 @@ import io
 import json
 import socket
 import zipfile
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from scripts import verify_p0_8_main_capture as validator_module
+from scripts.module_registry import load_registry
 from scripts.p0_8_capture_models import (
     CAPTURE_SCHEMA,
     CAPTURE_TOOL_VERSION,
@@ -33,6 +36,10 @@ from scripts.verify_p0_8_main_capture import (
     OUTPUT_SCHEMA,
     REQUIRED_WORKFLOW_NAME,
     REQUIRED_WORKFLOW_PATH,
+    WORKFLOW_SOURCE_ACCEPTANCE,
+    WORKFLOW_SOURCE_SYNTHETIC_DEFAULT,
+    WORKFLOW_SOURCE_SYNTHETIC_OVERRIDE,
+    InputError,
     main,
     verify_main_capture,
 )
@@ -48,7 +55,8 @@ MODULE_SCOPE_ARTIFACT_ID = 202
 
 JUNIT_XML = (
     b'<?xml version="1.0" encoding="utf-8"?>'
-    b'<testsuites><testsuite name="pytest" tests="1">'
+    b'<testsuites name="pytest tests" tests="1" failures="0" errors="0" skipped="0">'
+    b'<testsuite name="pytest" tests="1" failures="0" errors="0" skipped="0">'
     b'<testcase classname="tests.sample.test_example" name="test_one"/>'
     b"</testsuite></testsuites>\n"
 )
@@ -663,7 +671,12 @@ def test_rejects_tampered_extracted_artifact_content(tmp_path: Path) -> None:
         ),
         (
             "junit-without-testcase",
-            {JUNIT_FILE_NAME: b'<testsuite name="empty"></testsuite>'},
+            {
+                JUNIT_FILE_NAME: (
+                    b'<testsuite name="empty" tests="0" failures="0" errors="0" '
+                    b'skipped="0"></testsuite>'
+                )
+            },
             "junit_artifact_invalid:no_testcases",
         ),
         (
@@ -846,3 +859,903 @@ def test_cli_exit_codes_and_stdout_report(
     captured = capsys.readouterr()
     assert code == 1
     assert json.loads(captured.out)["errors"] == ["manifest_missing"]
+
+
+# ---------------------------------------------------------------------------
+# PA6-F01: strict JUnit validation (namespaces, declared attrs/counts, zero failures)
+# ---------------------------------------------------------------------------
+NAMESPACED_PREFIX_XML = (
+    '<?xml version="1.0" encoding="utf-8"?>'
+    '<j:testsuites xmlns:j="urn:example:junit" tests="2" failures="0" errors="0" skipped="0">'
+    '<j:testsuite name="ns" tests="2" failures="0" errors="0" skipped="0">'
+    '<j:testcase classname="tests.sample" name="test_one"/>'
+    '<j:testcase classname="tests.sample" name="test_two"/>'
+    "</j:testsuite></j:testsuites>"
+)
+NAMESPACED_DEFAULT_XML = (
+    '<?xml version="1.0" encoding="utf-8"?>'
+    '<testsuites xmlns="urn:example:junit" tests="1" failures="0" errors="0" skipped="0">'
+    '<testsuite name="ns" tests="1" failures="0" errors="0" skipped="0">'
+    '<testcase classname="tests.sample" name="test_one"/>'
+    "</testsuite></testsuites>"
+)
+
+
+def _testcase_xml(name: str = "test_one", children: str = "") -> str:
+    return f'<testcase classname="tests.sample" name="{name}">{children}</testcase>'
+
+
+def _suite_xml(attrs: dict[str, str], body: str) -> str:
+    attr_text = "".join(f' {key}="{value}"' for key, value in attrs.items())
+    return f'<testsuite name="suite"{attr_text}>{body}</testsuite>'
+
+
+def _testsuites_xml(root_attrs: dict[str, str] | None, suites: list[str]) -> bytes:
+    attr_text = "".join(f' {key}="{value}"' for key, value in (root_attrs or {}).items())
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>'
+        f'<testsuites name="pytest tests"{attr_text}>' + "".join(suites) + "</testsuites>"
+    ).encode("utf-8")
+
+
+def _testsuite_root_xml(attrs: dict[str, str], body: str) -> bytes:
+    attr_text = "".join(f' {key}="{value}"' for key, value in attrs.items())
+    return (
+        '<?xml version="1.0" encoding="utf-8"?>'
+        f'<testsuite name="root"{attr_text}>{body}</testsuite>'
+    ).encode()
+
+
+def _suite_attrs(**overrides: str) -> dict[str, str]:
+    attrs = {"tests": "1", "failures": "0", "errors": "0", "skipped": "0"}
+    attrs.update(overrides)
+    return attrs
+
+
+def _root_attrs(tests: str = "1", **overrides: str) -> dict[str, str]:
+    attrs = {"tests": tests, "failures": "0", "errors": "0", "skipped": "0"}
+    attrs.update(overrides)
+    return attrs
+
+
+def _build_with_junit(tmp_path: Path, xml: bytes | str) -> Path:
+    fixture = SyntheticMainCapture(tmp_path)
+    data = xml.encode("utf-8") if isinstance(xml, str) else xml
+    fixture.replace_artifact_content(JUNIT_ARTIFACT_ID, {JUNIT_FILE_NAME: data})
+    return fixture.build()
+
+
+def _assert_junit_error(root: Path, expected: str) -> None:
+    report = _verify(root)
+    assert report["ok"] is False, report["errors"]
+    assert "junit_artifact_invalid:" + expected in report["errors"], report["errors"]
+    assert report["checks"]["junit_artifact"] is False
+
+
+@pytest.mark.parametrize(
+    "xml",
+    [NAMESPACED_PREFIX_XML, NAMESPACED_DEFAULT_XML],
+    ids=["prefixed-namespace", "default-namespace"],
+)
+def test_junit_namespaced_tags_are_supported(tmp_path: Path, xml: str) -> None:
+    root = _build_with_junit(tmp_path, xml)
+    report = _verify(root)
+    assert report["ok"] is True, report["errors"]
+    assert report["checks"]["junit_artifact"] is True
+
+
+def test_junit_namespaced_failure_is_rejected(tmp_path: Path) -> None:
+    xml = (
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<j:testsuites xmlns:j="urn:example:junit" tests="1" failures="1" errors="0" '
+        'skipped="0">'
+        '<j:testsuite name="ns" tests="1" failures="1" errors="0" skipped="0">'
+        '<j:testcase classname="tests.sample" name="test_one">'
+        '<j:failure message="bad"/></j:testcase>'
+        "</j:testsuite></j:testsuites>"
+    )
+    root = _build_with_junit(tmp_path, xml)
+    _assert_junit_error(root, "failures_present")
+
+
+@pytest.mark.parametrize("attr", ["tests", "failures", "errors", "skipped"])
+def test_junit_missing_suite_attr_is_rejected_never_defaulted_to_zero(
+    tmp_path: Path, attr: str
+) -> None:
+    attrs = _suite_attrs()
+    attrs.pop(attr)
+    xml = _testsuites_xml(None, [_suite_xml(attrs, _testcase_xml())])
+    root = _build_with_junit(tmp_path, xml)
+    _assert_junit_error(root, "suite_attr_missing:" + attr)
+
+
+@pytest.mark.parametrize(
+    ("attr", "value"),
+    [
+        ("tests", "-1"),
+        ("tests", "1.5"),
+        ("tests", "abc"),
+        ("tests", "+1"),
+        ("tests", ""),
+        ("tests", " 1"),
+        ("failures", "-1"),
+        ("errors", "x"),
+        ("skipped", "1e0"),
+    ],
+)
+def test_junit_nonnegative_integer_suite_attrs_required(
+    tmp_path: Path, attr: str, value: str
+) -> None:
+    attrs = _suite_attrs()
+    attrs[attr] = value
+    xml = _testsuites_xml(None, [_suite_xml(attrs, _testcase_xml())])
+    root = _build_with_junit(tmp_path, xml)
+    _assert_junit_error(root, "suite_attr_invalid:" + attr)
+
+
+@pytest.mark.parametrize(
+    ("declared", "cases"),
+    [("2", 1), ("0", 1), ("1", 2)],
+)
+def test_junit_testcase_count_must_match_declared_tests(
+    tmp_path: Path, declared: str, cases: int
+) -> None:
+    body = "".join(_testcase_xml(f"test_{index}") for index in range(cases))
+    xml = _testsuites_xml(
+        _root_attrs(tests=declared),
+        [_suite_xml(_suite_attrs(tests=declared), body)],
+    )
+    root = _build_with_junit(tmp_path, xml)
+    _assert_junit_error(root, "testcase_count_mismatch")
+
+
+@pytest.mark.parametrize(
+    ("kind", "attr"),
+    [("failure", "failures"), ("error", "errors"), ("skipped", "skipped")],
+)
+@pytest.mark.parametrize(
+    ("declared", "nodes"),
+    [("0", 1), ("1", 1), ("1", 0)],
+)
+def test_junit_failure_error_skipped_nodes_are_rejected(
+    tmp_path: Path, kind: str, attr: str, declared: str, nodes: int
+) -> None:
+    body = _testcase_xml(children=f"<{kind}/>" * nodes)
+    suite_attrs = _suite_attrs(**{attr: declared})
+    root_attrs = _root_attrs(**{attr: declared})
+    xml = _testsuites_xml(root_attrs, [_suite_xml(suite_attrs, body)])
+    root = _build_with_junit(tmp_path, xml)
+    _assert_junit_error(root, attr + "_present")
+    if declared != str(nodes):
+        _assert_junit_error(root, attr + "_count_mismatch")
+
+
+def test_junit_multiple_suites_aggregate_and_root_totals(tmp_path: Path) -> None:
+    suite_a = _suite_xml(_suite_attrs(tests="1"), _testcase_xml("a"))
+    suite_b = _suite_xml(
+        _suite_attrs(tests="2"), _testcase_xml("b") + _testcase_xml("c")
+    )
+    with_totals = _testsuites_xml(_root_attrs(tests="3"), [suite_a, suite_b])
+    report = _verify(_build_with_junit(tmp_path / "totals", with_totals))
+    assert report["ok"] is True, report["errors"]
+    without_totals = _testsuites_xml(None, [suite_a, suite_b])
+    report = _verify(_build_with_junit(tmp_path / "no-totals", without_totals))
+    assert report["ok"] is True, report["errors"]
+    partial_totals = _testsuites_xml({"tests": "3"}, [suite_a, suite_b])
+    report = _verify(_build_with_junit(tmp_path / "partial-totals", partial_totals))
+    assert report["ok"] is True, report["errors"]
+
+
+@pytest.mark.parametrize(
+    ("root_attr", "root_value", "suite_attr", "suite_value", "reason"),
+    [
+        ("tests", "2", "tests", "1", "testsuites_tests_mismatch"),
+        ("failures", "1", "failures", "0", "testsuites_failures_mismatch"),
+        ("errors", "1", "errors", "0", "testsuites_errors_mismatch"),
+        ("skipped", "1", "skipped", "0", "testsuites_skipped_mismatch"),
+    ],
+)
+def test_junit_root_totals_must_equal_suite_sums(
+    tmp_path: Path,
+    root_attr: str,
+    root_value: str,
+    suite_attr: str,
+    suite_value: str,
+    reason: str,
+) -> None:
+    suite_attrs = _suite_attrs(**{suite_attr: suite_value})
+    if root_attr == "tests":
+        root_attrs = _root_attrs(tests=root_value)
+    else:
+        root_attrs = _root_attrs(tests=suite_attrs["tests"], **{root_attr: root_value})
+    xml = _testsuites_xml(root_attrs, [_suite_xml(suite_attrs, _testcase_xml())])
+    root = _build_with_junit(tmp_path, xml)
+    _assert_junit_error(root, reason)
+
+
+@pytest.mark.parametrize("attr", ["tests", "failures", "errors", "skipped"])
+def test_junit_root_total_attrs_must_be_nonnegative_int(tmp_path: Path, attr: str) -> None:
+    xml = _testsuites_xml(
+        {attr: "-1"}, [_suite_xml(_suite_attrs(), _testcase_xml())]
+    )
+    root = _build_with_junit(tmp_path, xml)
+    _assert_junit_error(root, "testsuites_" + attr + "_invalid")
+
+
+def test_junit_testsuite_root_supported_and_failures_rejected(tmp_path: Path) -> None:
+    valid = _testsuite_root_xml(_suite_attrs(), _testcase_xml())
+    report = _verify(_build_with_junit(tmp_path / "valid", valid))
+    assert report["ok"] is True, report["errors"]
+    failed = _testsuite_root_xml(
+        _suite_attrs(failures="1"), _testcase_xml(children="<failure/>")
+    )
+    root = _build_with_junit(tmp_path / "failed-build", failed)
+    _assert_junit_error(root, "failures_present")
+
+
+def test_junit_empty_testsuites_rejected(tmp_path: Path) -> None:
+    xml = _testsuites_xml(_root_attrs(tests="0"), [])
+    root = _build_with_junit(tmp_path, xml)
+    _assert_junit_error(root, "no_testcases")
+
+
+def test_junit_entity_declaration_rejected(tmp_path: Path) -> None:
+    xml = (
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<!DOCTYPE testsuite [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>'
+        '<testsuite name="x" tests="1" failures="0" errors="0" skipped="0">'
+        '<testcase classname="tests.sample" name="test_one">&xxe;</testcase>'
+        "</testsuite>"
+    )
+    root = _build_with_junit(tmp_path, xml)
+    _assert_junit_error(root, "dtd_or_entity_rejected")
+
+
+@pytest.mark.parametrize(
+    ("case", "xml", "expected"),
+    [
+        (
+            "non-junit-root",
+            b'<report><testsuite tests="1" failures="0" errors="0" skipped="0">'
+            b'<testcase name="t"/></testsuite></report>',
+            "root_not_junit",
+        ),
+        (
+            "unknown-tag",
+            _testsuites_xml(
+                _root_attrs(),
+                [_suite_xml(_suite_attrs(), _testcase_xml() + "<bogus/>")],
+            ),
+            "unknown_tag:bogus",
+        ),
+        (
+            "direct-testcase-under-testsuites",
+            _testsuites_xml(_root_attrs(), [_testcase_xml()]),
+            "unexpected_element:testcase",
+        ),
+        (
+            "direct-failure-under-suite",
+            _testsuites_xml(
+                _root_attrs(),
+                [_suite_xml(_suite_attrs(), _testcase_xml() + "<failure/>")],
+            ),
+            "unexpected_element:failure",
+        ),
+        (
+            "nested-testsuite",
+            _testsuites_xml(
+                _root_attrs(),
+                [
+                    _suite_xml(
+                        _suite_attrs(),
+                        _suite_xml(_suite_attrs(), _testcase_xml()),
+                    )
+                ],
+            ),
+            "unexpected_element:testsuite",
+        ),
+        (
+            "unknown-testcase-child",
+            _testsuites_xml(
+                _root_attrs(),
+                [_suite_xml(_suite_attrs(), _testcase_xml(children="<weird/>"))],
+            ),
+            "unknown_tag:weird",
+        ),
+        (
+            "nested-failure-child",
+            _testsuites_xml(
+                _root_attrs(),
+                [
+                    _suite_xml(
+                        _suite_attrs(),
+                        _testcase_xml(children="<failure><error/></failure>"),
+                    )
+                ],
+            ),
+            "unexpected_element:error",
+        ),
+    ],
+)
+def test_junit_structure_and_unknown_tags_fail_closed(
+    tmp_path: Path, case: str, xml: bytes, expected: str
+) -> None:
+    root = _build_with_junit(tmp_path / case, xml)
+    _assert_junit_error(root, expected)
+
+
+# ---------------------------------------------------------------------------
+# PA6-F02: module-scope.json validated against scripts/module_registry.py truth
+# ---------------------------------------------------------------------------
+_OMIT = object()
+
+
+def _module_row(
+    path: str = "scripts/verify_p0_8_main_capture.py",
+    module: str = "infra",
+    owner: str = "@huajinyao",
+) -> dict[str, str]:
+    return {"path": path, "module": module, "owner": owner}
+
+
+def _module_scope_doc(
+    *,
+    files: Any = None,
+    touched: Any = None,
+    declared: Any = _OMIT,
+    errors: Any = None,
+    base: Any = "0" * 40,
+) -> dict[str, Any]:
+    document: dict[str, Any] = {
+        "base": base,
+        "touched_modules": ["infra"] if touched is None else touched,
+        "files": [_module_row()] if files is None else files,
+        "errors": [] if errors is None else errors,
+    }
+    if declared is not _OMIT:
+        document["declared_module"] = declared
+    return document
+
+
+def _build_with_scope(tmp_path: Path, document: dict[str, Any] | None = None) -> Path:
+    fixture = SyntheticMainCapture(tmp_path)
+    payload = (
+        _module_scope_doc(declared=None) if document is None else document
+    )
+    data = json.dumps(payload, sort_keys=True).encode("utf-8")
+    fixture.replace_artifact_content(MODULE_SCOPE_ARTIFACT_ID, {MODULE_SCOPE_FILE_NAME: data})
+    return fixture.build()
+
+
+def _assert_scope_error(root: Path, expected: str) -> None:
+    report = _verify(root)
+    assert report["ok"] is False, report["errors"]
+    assert "module_scope_artifact_invalid:" + expected in report["errors"], report["errors"]
+    assert report["checks"]["module_scope_artifact"] is False
+
+
+MODULE_SCOPE_INVALID_CASES = [
+    (
+        "files-empty",
+        _module_scope_doc(files=[], touched=["infra"], declared=None),
+        "files_empty",
+    ),
+    (
+        "files-not-list",
+        {**_module_scope_doc(declared=None), "files": "x"},
+        "files_invalid",
+    ),
+    (
+        "row-not-dict",
+        {**_module_scope_doc(declared=None), "files": ["x"]},
+        "file_row_invalid",
+    ),
+    (
+        "row-missing-owner",
+        {
+            **_module_scope_doc(declared=None),
+            "files": [{"path": "scripts/verify_p0_8_main_capture.py", "module": "infra"}],
+        },
+        "file_row_invalid",
+    ),
+    (
+        "row-empty-owner",
+        _module_scope_doc(files=[_module_row(owner="")], declared=None),
+        "file_row_invalid",
+    ),
+    (
+        "row-empty-path",
+        _module_scope_doc(files=[_module_row(path="")], declared=None),
+        "file_row_invalid",
+    ),
+    (
+        "unsafe-absolute",
+        _module_scope_doc(
+            files=[_module_row(path="/scripts/verify_p0_8_main_capture.py")],
+            declared=None,
+        ),
+        "unsafe_path",
+    ),
+    (
+        "unsafe-traversal",
+        _module_scope_doc(
+            files=[_module_row(path="scripts/../scripts/verify_p0_8_main_capture.py")],
+            declared=None,
+        ),
+        "unsafe_path",
+    ),
+    (
+        "unsafe-backslash",
+        _module_scope_doc(
+            files=[_module_row(path="scripts\\verify_p0_8_main_capture.py")],
+            declared=None,
+        ),
+        "unsafe_path",
+    ),
+    (
+        "unsafe-dot-prefix",
+        _module_scope_doc(
+            files=[_module_row(path="./scripts/verify_p0_8_main_capture.py")],
+            declared=None,
+        ),
+        "unsafe_path",
+    ),
+    (
+        "unsafe-double-slash",
+        _module_scope_doc(
+            files=[_module_row(path="scripts//verify_p0_8_main_capture.py")],
+            declared=None,
+        ),
+        "unsafe_path",
+    ),
+    (
+        "duplicate-path",
+        _module_scope_doc(
+            files=[_module_row(), _module_row()], declared=None
+        ),
+        "duplicate_path",
+    ),
+    (
+        "unowned-path",
+        _module_scope_doc(
+            files=[_module_row(path="unowned/file.py")], declared=None
+        ),
+        "unowned_path",
+    ),
+    (
+        "module-mismatch",
+        _module_scope_doc(
+            files=[_module_row(module="jobs")],
+            touched=["jobs"],
+            declared=None,
+        ),
+        "module_mismatch",
+    ),
+    (
+        "owner-mismatch",
+        _module_scope_doc(
+            files=[_module_row(owner="@someone-else")], declared=None
+        ),
+        "owner_mismatch",
+    ),
+    (
+        "unknown-module",
+        _module_scope_doc(
+            files=[_module_row(module="bogus")],
+            touched=["bogus"],
+            declared=None,
+        ),
+        "unknown_module",
+    ),
+    (
+        "touched-mismatch",
+        _module_scope_doc(touched=["jobs"], declared=None),
+        "touched_modules_mismatch",
+    ),
+    (
+        "touched-duplicate",
+        _module_scope_doc(touched=["infra", "infra"], declared=None),
+        "touched_modules_duplicate",
+    ),
+    (
+        "touched-unknown",
+        _module_scope_doc(touched=["infra", "bogus"], declared=None),
+        "touched_modules_unknown",
+    ),
+    (
+        "touched-empty",
+        _module_scope_doc(touched=[], declared=None),
+        "touched_modules_invalid",
+    ),
+    (
+        "touched-not-list",
+        {**_module_scope_doc(declared=None), "touched_modules": "infra"},
+        "touched_modules_invalid",
+    ),
+    (
+        "declared-mismatch",
+        _module_scope_doc(declared="jobs"),
+        "declared_module_mismatch",
+    ),
+    (
+        "declared-unknown",
+        _module_scope_doc(declared="bogus"),
+        "declared_module_unknown",
+    ),
+    (
+        "declared-invalid",
+        _module_scope_doc(declared=123),
+        "declared_module_invalid",
+    ),
+    (
+        "scope-errors",
+        _module_scope_doc(errors=["unowned file"], declared=None),
+        "scope_errors_present",
+    ),
+    (
+        "errors-not-list",
+        {**_module_scope_doc(declared=None), "errors": "x"},
+        "errors_field_invalid",
+    ),
+    (
+        "errors-missing",
+        {
+            key: value
+            for key, value in _module_scope_doc(declared=None).items()
+            if key != "errors"
+        },
+        "errors_field_invalid",
+    ),
+    (
+        "files-missing",
+        {
+            key: value
+            for key, value in _module_scope_doc(declared=None).items()
+            if key != "files"
+        },
+        "files_invalid",
+    ),
+    (
+        "base-invalid",
+        _module_scope_doc(base=123, declared=None),
+        "base_invalid",
+    ),
+    (
+        "multi-module",
+        _module_scope_doc(
+            files=[
+                _module_row(),
+                _module_row(
+                    path="pipeline/jobs/s1_service.py",
+                    module="jobs",
+                    owner="@huajinyao",
+                ),
+            ],
+            touched=["infra", "jobs"],
+            declared=None,
+        ),
+        "touched_modules_not_single",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("case", "document", "expected"),
+    MODULE_SCOPE_INVALID_CASES,
+    ids=[item[0] for item in MODULE_SCOPE_INVALID_CASES],
+)
+def test_module_scope_rejects_invalid_documents(
+    tmp_path: Path, case: str, document: dict[str, Any], expected: str
+) -> None:
+    root = _build_with_scope(tmp_path / case, document)
+    _assert_scope_error(root, expected)
+
+
+def test_module_scope_accepts_declared_match_null_or_absent(tmp_path: Path) -> None:
+    for name, declared in (("matching", "infra"), ("null", None)):
+        document = _module_scope_doc(declared=declared)
+        report = _verify(_build_with_scope(tmp_path / name, document))
+        assert report["ok"] is True, report["errors"]
+        assert report["checks"]["module_scope_artifact"] is True
+    absent = _module_scope_doc()
+    assert "declared_module" not in absent
+    report = _verify(_build_with_scope(tmp_path / "absent", absent))
+    assert report["ok"] is True, report["errors"]
+
+
+def test_module_scope_uses_registry_truth_and_rejects_invalid_registry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real = load_registry()
+    synthetic = replace(
+        real,
+        seats={**real.seats, "M2": "@synthetic-owner"},
+        modules=tuple(
+            replace(module, owner="@synthetic-owner")
+            if module.seat == "M2"
+            else module
+            for module in real.modules
+        ),
+    )
+    monkeypatch.setattr(validator_module, "load_registry", lambda: synthetic)
+    ok_doc = _module_scope_doc(
+        files=[_module_row(owner="@synthetic-owner")], declared=None
+    )
+    report = _verify(_build_with_scope(tmp_path / "synthetic-ok", ok_doc))
+    assert report["ok"] is True, report["errors"]
+    bad_doc = _module_scope_doc(
+        files=[_module_row(owner="@huajinyao")], declared=None
+    )
+    report_bad = _verify(_build_with_scope(tmp_path / "synthetic-bad", bad_doc))
+    assert report_bad["ok"] is False
+    assert "module_scope_artifact_invalid:owner_mismatch" in report_bad["errors"]
+
+    invalid = replace(
+        real,
+        modules=(replace(real.modules[0], gate="G9"), *real.modules[1:]),
+    )
+    monkeypatch.setattr(validator_module, "load_registry", lambda: invalid)
+    report_invalid = _verify(
+        _build_with_scope(
+            tmp_path / "invalid-registry", _module_scope_doc(declared=None)
+        )
+    )
+    assert report_invalid["ok"] is False
+    assert (
+        "module_scope_artifact_invalid:registry_invalid" in report_invalid["errors"]
+    ), report_invalid["errors"]
+
+    def broken_registry() -> Any:
+        raise OSError("modules.json unreadable")
+
+    monkeypatch.setattr(validator_module, "load_registry", broken_registry)
+    report_failed = _verify(
+        _build_with_scope(tmp_path / "load-failure", _module_scope_doc(declared=None))
+    )
+    assert report_failed["ok"] is False
+    assert (
+        "module_scope_artifact_invalid:registry_load_failed" in report_failed["errors"]
+    ), report_failed["errors"]
+
+
+# ---------------------------------------------------------------------------
+# PA6-F03: --mode acceptance (default) vs synthetic overrides
+# ---------------------------------------------------------------------------
+def test_default_mode_is_acceptance_and_reports_mode_fields(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _fixture, root = _build(tmp_path / "acceptance")
+    code = main(
+        [
+            "--capture-dir",
+            str(root),
+            "--expected-main-sha",
+            MAIN_SHA,
+            "--expected-run-id",
+            str(RUN_ID),
+        ]
+    )
+    captured = capsys.readouterr()
+    assert code == 0
+    report = json.loads(captured.out)
+    assert report["validation_mode"] == "acceptance"
+    assert report["strict_acceptance"] is True
+    assert report["workflow_expected_source"] == WORKFLOW_SOURCE_ACCEPTANCE
+    assert report["structural_only"] is True
+    assert report["real_capture_claimed"] is False
+    assert report["official_capture_claimed"] is False
+    assert report["p0_8_acceptance_claimed"] is False
+    assert report["workflow_scope_blocked"] is True
+    assert report["acceptance_decision"] == "NOT_ACCEPTED_M1_PENDING"
+    direct = _verify(root)
+    assert (
+        direct["validation_mode"],
+        direct["strict_acceptance"],
+        direct["workflow_expected_source"],
+    ) == ("acceptance", True, WORKFLOW_SOURCE_ACCEPTANCE)
+
+
+@pytest.mark.parametrize(
+    ("flag", "value"),
+    [
+        ("--expected-workflow", REQUIRED_WORKFLOW_NAME),
+        ("--expected-workflow", "other-workflow"),
+        ("--expected-workflow-path", REQUIRED_WORKFLOW_PATH),
+        ("--expected-workflow-path", ".github/workflows/other.yml"),
+    ],
+)
+def test_acceptance_cli_rejects_explicit_workflow_overrides(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    flag: str,
+    value: str,
+) -> None:
+    _fixture, root = _build(tmp_path / "override")
+    code = main(
+        [
+            "--capture-dir",
+            str(root),
+            "--expected-main-sha",
+            MAIN_SHA,
+            flag,
+            value,
+        ]
+    )
+    captured = capsys.readouterr()
+    assert code == 2
+    assert captured.out == ""
+    payload = json.loads(captured.err)
+    assert payload["error"] == "main_capture_input_error"
+    assert payload["detail"] == "workflow_override_not_allowed_in_acceptance"
+
+
+def test_acceptance_library_rejects_explicit_workflow_override(tmp_path: Path) -> None:
+    _fixture, root = _build(tmp_path / "override-lib")
+    with pytest.raises(InputError) as workflow_exc:
+        verify_main_capture(
+            root,
+            expected_main_sha=MAIN_SHA,
+            expected_workflow=REQUIRED_WORKFLOW_NAME,
+        )
+    assert str(workflow_exc.value) == "workflow_override_not_allowed_in_acceptance"
+    with pytest.raises(InputError) as path_exc:
+        verify_main_capture(
+            root,
+            expected_main_sha=MAIN_SHA,
+            expected_workflow_path=REQUIRED_WORKFLOW_PATH,
+        )
+    assert str(path_exc.value) == "workflow_override_not_allowed_in_acceptance"
+
+
+def test_synthetic_mode_allows_workflow_override_for_tests(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fixture = SyntheticMainCapture(tmp_path / "synthetic-override")
+    fixture.run["name"] = "p0-8-synthetic-demo"
+    fixture.run["path"] = ".github/workflows/p0-8-synthetic-demo.yml"
+    for job in fixture.jobs:
+        job["workflow_name"] = "p0-8-synthetic-demo"
+    root = fixture.build()
+    acceptance = _verify(root)
+    assert acceptance["ok"] is False
+    assert "required_workflow_mismatch" in acceptance["errors"]
+
+    code = main(
+        [
+            "--capture-dir",
+            str(root),
+            "--expected-main-sha",
+            MAIN_SHA,
+            "--expected-run-id",
+            str(RUN_ID),
+            "--mode",
+            "synthetic",
+            "--expected-workflow",
+            "p0-8-synthetic-demo",
+            "--expected-workflow-path",
+            ".github/workflows/p0-8-synthetic-demo.yml",
+        ]
+    )
+    captured = capsys.readouterr()
+    assert code == 0, captured.err
+    report = json.loads(captured.out)
+    assert report["ok"] is True
+    assert report["validation_mode"] == "synthetic"
+    assert report["strict_acceptance"] is False
+    assert report["workflow_expected_source"] == WORKFLOW_SOURCE_SYNTHETIC_OVERRIDE
+    assert report["expected"]["workflow_name"] == "p0-8-synthetic-demo"
+    assert report["expected"]["workflow_path"] == ".github/workflows/p0-8-synthetic-demo.yml"
+    assert report["structural_only"] is True
+    assert report["real_capture_claimed"] is False
+    assert report["official_capture_claimed"] is False
+    assert report["workflow_scope_blocked"] is True
+
+
+def test_synthetic_mode_without_overrides_uses_required_defaults(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _fixture, root = _build(tmp_path / "synthetic-default")
+    code = main(
+        [
+            "--capture-dir",
+            str(root),
+            "--expected-main-sha",
+            MAIN_SHA,
+            "--mode",
+            "synthetic",
+        ]
+    )
+    captured = capsys.readouterr()
+    assert code == 0, captured.err
+    report = json.loads(captured.out)
+    assert report["ok"] is True
+    assert report["validation_mode"] == "synthetic"
+    assert report["strict_acceptance"] is False
+    assert report["workflow_expected_source"] == WORKFLOW_SOURCE_SYNTHETIC_DEFAULT
+    assert report["expected"]["workflow_name"] == REQUIRED_WORKFLOW_NAME
+    assert report["expected"]["workflow_path"] == REQUIRED_WORKFLOW_PATH
+
+
+def test_invalid_mode_is_rejected(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _fixture, root = _build(tmp_path / "bad-mode")
+    with pytest.raises(InputError) as exc:
+        verify_main_capture(root, expected_main_sha=MAIN_SHA, mode="bogus")
+    assert str(exc.value) == "mode_invalid"
+    code = main(
+        [
+            "--capture-dir",
+            str(root),
+            "--expected-main-sha",
+            MAIN_SHA,
+            "--mode",
+            "bogus",
+        ]
+    )
+    captured = capsys.readouterr()
+    assert code == 2
+    assert captured.out == ""
+    assert json.loads(captured.err)["detail"] == "mode_invalid"
+
+
+def test_junit_multiple_suites_failure_in_one_rejects(tmp_path: Path) -> None:
+    suite_a = _suite_xml(_suite_attrs(tests="1"), _testcase_xml("a"))
+    suite_b = _suite_xml(
+        _suite_attrs(tests="1", failures="1"),
+        _testcase_xml("b", children="<failure/>"),
+    )
+    xml = _testsuites_xml(_root_attrs(tests="2", failures="1"), [suite_a, suite_b])
+    root = _build_with_junit(tmp_path, xml)
+    _assert_junit_error(root, "failures_present")
+
+
+def test_junit_namespaced_testsuite_root_supported(tmp_path: Path) -> None:
+    xml = (
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<j:testsuite xmlns:j="urn:example:junit" name="root" tests="1" failures="0" '
+        'errors="0" skipped="0">'
+        '<j:testcase classname="tests.sample" name="test_one"/>'
+        "</j:testsuite>"
+    )
+    report = _verify(_build_with_junit(tmp_path, xml))
+    assert report["ok"] is True, report["errors"]
+
+
+def test_module_scope_accepts_multiple_files_in_one_module(tmp_path: Path) -> None:
+    document = _module_scope_doc(
+        files=[_module_row(), _module_row(path="README.md")],
+        touched=["infra"],
+        declared=None,
+    )
+    report = _verify(_build_with_scope(tmp_path, document))
+    assert report["ok"] is True, report["errors"]
+
+
+def test_missing_manifest_report_carries_mode_fields_and_non_claims(
+    tmp_path: Path,
+) -> None:
+    fixture = SyntheticMainCapture(tmp_path / "no-manifest-modes")
+    fixture.include_manifest = False
+    root = fixture.build()
+    acceptance = verify_main_capture(root, expected_main_sha=MAIN_SHA)
+    assert acceptance["ok"] is False
+    assert acceptance["errors"] == ["manifest_missing"]
+    assert acceptance["validation_mode"] == "acceptance"
+    assert acceptance["strict_acceptance"] is True
+    assert acceptance["workflow_expected_source"] == WORKFLOW_SOURCE_ACCEPTANCE
+    assert acceptance["structural_only"] is True
+    assert acceptance["real_capture_claimed"] is False
+    assert acceptance["official_capture_claimed"] is False
+    assert acceptance["workflow_scope_blocked"] is True
+    assert acceptance["acceptance_decision"] == "NOT_ACCEPTED_M1_PENDING"
+    synthetic = verify_main_capture(
+        root, expected_main_sha=MAIN_SHA, mode="synthetic"
+    )
+    assert synthetic["ok"] is False
+    assert synthetic["validation_mode"] == "synthetic"
+    assert synthetic["strict_acceptance"] is False
+    assert synthetic["workflow_expected_source"] == WORKFLOW_SOURCE_SYNTHETIC_DEFAULT
+    assert synthetic["real_capture_claimed"] is False
+    assert synthetic["official_capture_claimed"] is False
+    assert synthetic["workflow_scope_blocked"] is True
