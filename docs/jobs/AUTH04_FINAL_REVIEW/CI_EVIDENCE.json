@@ -1,0 +1,54 @@
+{
+  "schema_version": "AUTH04FinalReviewCiEvidenceV1",
+  "repository": "leesirleesirlee-star/Binary_Defect_Repairing_Engine",
+  "pull_request": 414,
+  "branch": "p0/jobs-optiona-post-d01a",
+  "base_main": "3e85fa1cfa2fe66bc23f20d4cb55596f084f5bb7",
+  "implementation_commit": "1106b39bb675995da9b9f66b4d350394d2a105c5",
+  "implementation_commit_subject": "fix(jobs): make SQLite approval state authoritative for AUTH-04",
+  "exact_head_ci": {
+    "run_id": 51582843848,
+    "workflow": "ci",
+    "head_sha": "1106b39bb675995da9b9f66b4d350394d2a105c5",
+    "head_branch": "p0/jobs-optiona-post-d01a",
+    "event": "pull_request",
+    "status": "completed",
+    "conclusion": "success",
+    "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51582843848",
+    "jobs": [
+      {
+        "name": "test",
+        "job_id": 159428927308,
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "1106b39bb675995da9b9f66b4d350394d2a105c5"
+      },
+      {
+        "name": "modules",
+        "job_id": 159428927774,
+        "status": "completed",
+        "conclusion": "success",
+        "head_sha": "1106b39bb675995da9b9f66b4d350394d2a105c5"
+      }
+    ]
+  },
+  "final_review_package": {
+    "status": "PENDING_M1_RE_REVIEW",
+    "self_reference_policy": "The final review-package commit is after implementation commit 1106b39bb675995da9b9f66b4d350394d2a105c5; its exact-head CI run is recorded in the PR #414 comment after push. This file records the implementation-commit exact-head CI and does not self-reference the final review-package commit SHA or its future CI run.",
+    "local_final_review_validation": {
+      "command": "PYTHONPATH=/Users/huageorge/Desktop/二进制2/.venv/lib/python3.11/site-packages /Users/huageorge/anaconda3/bin/python3 -m pytest tests/jobs -q -o addopts=''",
+      "result": "252 passed",
+      "duration_approx": "29.04s",
+      "auth04_tests": 25,
+      "audit_tests": 109,
+      "note": "Local working-tree run after adding the two final-review tests to tests/jobs/test_service_guard_auth04_atomic.py; not attributed to the earlier 1106b39b CI run."
+    }
+  },
+  "non_claims": [
+    "No P0-09 closure",
+    "No exactly-once claim",
+    "No production Trust Root, signing/key custody, production approval or issuer authentication",
+    "No production Verified/Release claim",
+    "No M1 acceptance or merge authorization"
+  ]
+}
