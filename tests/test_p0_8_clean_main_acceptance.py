@@ -7,6 +7,7 @@ import hashlib
 import json
 import shutil
 import subprocess
+from collections import Counter
 from pathlib import Path
 
 from scripts.p0_8_clean_main_acceptance import main
@@ -437,3 +438,116 @@ def test_matrix_records_hashes_and_main_ref(tmp_path: Path, capsys) -> None:
     assert code == 1
     assert report["candidate"]["main_ref"] == "main"
     assert report["candidate"]["main_ref_commit"] == head
+
+
+EXPECTED_CASE_IDS = (
+    "ADM-01",
+    "ADM-02",
+    "ADM-03",
+    "ART-01",
+    "ART-02",
+    "ART-03",
+    "ART-04",
+    "ART-05",
+    "ART-06",
+    "APR-01",
+    "APR-02",
+    "APR-03",
+    "APR-04",
+    "CON-01",
+    "CON-02",
+    "CON-03",
+    "CON-04",
+    "STR-01",
+    "STR-02",
+    "ENG-01",
+    "EVI-01",
+    "EVI-02",
+    "EVI-03",
+    "EVI-04",
+    "EVI-05",
+    "EVI-06",
+    "EVI-07",
+    "GUI-01",
+    "GUI-02",
+    "GUI-03",
+    "GUI-04",
+    "GUI-05",
+    "GUI-06",
+    "GUI-07",
+    "REL-01",
+    "REL-02",
+)
+EXPECTED_CASE_CATEGORY = {
+    "ADM": "Admission",
+    "ART": "Artifact",
+    "APR": "Approval",
+    "CON": "Concurrency",
+    "STR": "Strategy",
+    "ENG": "Engine",
+    "EVI": "Evidence",
+    "GUI": "GUI_API_CLI",
+    "REL": "Release_boundary",
+}
+EXPECTED_CASE_COUNTS = {"PASS": 18, "PARTIAL": 9, "REPRODUCED": 4, "NOT_RUN": 5}
+
+
+def test_committed_36_case_manifest_is_complete_and_mapping_covers_all_ids() -> None:
+    """The frozen #419 register and clean-main mapping must cover all 36 IDs.
+
+    Completeness only: frozen counts and categories are existing schema values
+    and are not changed here or by this PR.
+    """
+    root = Path(__file__).resolve().parents[1]
+    register = json.loads(
+        (root / "docs" / "acceptance" / "p0-8-residual-register.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    mapping = json.loads(
+        (root / "docs" / "acceptance" / "p0-8-clean-main-mapping.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert register["frozen_denominator"] == 36
+    assert mapping["frozen_denominator"] == 36
+    assert register["counts"] == EXPECTED_CASE_COUNTS
+    assert mapping["frozen_counts"] == EXPECTED_CASE_COUNTS
+    assert mapping["base_main_sha"] == register["base_main_sha"]
+
+    register_cases = register["cases"]
+    mapping_cases = mapping["cases"]
+    assert len(register_cases) == len(mapping_cases) == 36
+    assert [case["case_id"] for case in register_cases] == list(EXPECTED_CASE_IDS)
+    assert [case["case_id"] for case in mapping_cases] == list(EXPECTED_CASE_IDS)
+
+    for case in register_cases:
+        prefix = case["case_id"].split("-")[0]
+        assert case["category"] == EXPECTED_CASE_CATEGORY[prefix], case["case_id"]
+    assert Counter(case["category"] for case in register_cases) == Counter(
+        {
+            "Admission": 3,
+            "Artifact": 6,
+            "Approval": 4,
+            "Concurrency": 4,
+            "Strategy": 2,
+            "Engine": 1,
+            "Evidence": 7,
+            "GUI_API_CLI": 7,
+            "Release_boundary": 2,
+        }
+    )
+    assert Counter(case["result_status"] for case in register_cases) == Counter(
+        EXPECTED_CASE_COUNTS
+    )
+
+    register_by_id = {case["case_id"]: case for case in register_cases}
+    mapping_by_id = {case["case_id"]: case for case in mapping_cases}
+    assert set(register_by_id) == set(mapping_by_id) == set(EXPECTED_CASE_IDS)
+    for case_id in EXPECTED_CASE_IDS:
+        assert mapping_by_id[case_id]["frozen_status"] == register_by_id[case_id][
+            "result_status"
+        ], case_id
+        assert mapping_by_id[case_id]["category"] == register_by_id[case_id][
+            "category"
+        ], case_id

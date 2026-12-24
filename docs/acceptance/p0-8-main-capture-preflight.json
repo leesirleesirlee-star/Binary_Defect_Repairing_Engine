@@ -5,9 +5,9 @@
   "accepted": false,
   "m1_acceptance": "PENDING",
   "acceptance_decision": "NOT_ACCEPTED_M1_PENDING",
-  "main_sha_expected": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
-  "main_sha_expected_prefix": "4263e242",
-  "base_main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+  "main_sha_expected": "3e85fa1cfa2fe66bc23f20d4cb55596f084f5bb7",
+  "main_sha_expected_prefix": "3e85fa1c",
+  "base_main_sha": "3e85fa1cfa2fe66bc23f20d4cb55596f084f5bb7",
   "workflow_name_expected": "p0-8-evidence",
   "workflow_path_expected": ".github/workflows/p0-8-evidence.yml",
   "workflow_triggers_expected": [
@@ -87,7 +87,7 @@
   },
   "blocker": {
     "code": "workflow_not_on_main",
-    "detail": "Proposed .github/workflows/p0-8-evidence.yml is not on main; M2 token lacks GitHub workflow scope; no real main push run with the required unique test+modules success and p0-8-evidence-test/p0-8-evidence-modules artifacts exists at this snapshot."
+    "detail": "Proposed .github/workflows/p0-8-evidence.yml is not on main (3e85fa1c); M2 token lacks GitHub workflow scope; no real main push run with the required unique test+modules success and p0-8-evidence-test/p0-8-evidence-modules artifacts exists at this snapshot."
   },
   "references": {
     "trust_boundary_matrix": "docs/acceptance/p0-8-capture-trust-boundary-matrix.md",
