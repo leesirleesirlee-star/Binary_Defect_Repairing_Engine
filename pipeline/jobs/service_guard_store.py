@@ -17,12 +17,14 @@ import stat
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from pipeline.jobs.canonical import canonical_json, sha256_hex
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+APPROVAL_STATUSES = ("APPROVED", "REVOKED", "SUPERSEDED")
 STATES = (
     "PREPARED",
     "CLAIMED",
@@ -81,6 +83,63 @@ def _now_int() -> int:
     return int(time.time())
 
 
+def _parse_expiry(value: Any) -> int | None:
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value.strip():
+        raise ServiceGuardStoreError("approval_invalid", "invalid approval expiry")
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError as exc:
+        raise ServiceGuardStoreError("approval_invalid", "invalid approval expiry") from exc
+    if parsed.tzinfo is None:
+        raise ServiceGuardStoreError("approval_invalid", "approval expiry must include timezone")
+    return int(parsed.timestamp())
+
+
+def _approval_record(row: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
+    data = dict(row)
+    if not _JOB_ID.fullmatch(str(data.get("job_id") or "")):
+        raise ServiceGuardStoreError("store_corrupt", "invalid approval job_id")
+    for key in (
+        "binding_sha256",
+        "approval_binding_sha256",
+        "approval_record_sha256",
+    ):
+        if not _is_sha(data.get(key)):
+            raise ServiceGuardStoreError("store_corrupt", f"invalid approval {key}")
+    if data.get("status") not in APPROVAL_STATUSES:
+        raise ServiceGuardStoreError("store_corrupt", "invalid approval status")
+    for key in ("revision", "issued_at", "updated_at", "revocation_epoch"):
+        if not isinstance(data.get(key), int) or data[key] < 0:
+            raise ServiceGuardStoreError("store_corrupt", f"invalid approval {key}")
+    if data.get("expires_at") is not None and (
+        not isinstance(data["expires_at"], int) or data["expires_at"] < 0
+    ):
+        raise ServiceGuardStoreError("store_corrupt", "invalid approval expires_at")
+    if data.get("revoked_at") is not None and (
+        not isinstance(data["revoked_at"], int) or data["revoked_at"] < 0
+    ):
+        raise ServiceGuardStoreError("store_corrupt", "invalid approval revoked_at")
+    if not isinstance(data.get("approval_json"), str) or not isinstance(
+        data.get("approval_version"), str
+    ):
+        raise ServiceGuardStoreError("store_corrupt", "invalid approval payload")
+    try:
+        parsed = json.loads(data["approval_json"])
+    except json.JSONDecodeError as exc:
+        raise ServiceGuardStoreError("store_corrupt", "invalid approval JSON") from exc
+    parsed_json = canonical_json(parsed) if isinstance(parsed, dict) else None
+    if parsed_json is None or sha256_hex(parsed_json) != data["approval_record_sha256"]:
+        raise ServiceGuardStoreError("store_corrupt", "approval record digest mismatch")
+    if parsed_json != data["approval_json"]:
+        raise ServiceGuardStoreError("store_corrupt", "approval JSON is not canonical")
+    return data
+
+
 def _record(row: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
     data = dict(row)
     try:
@@ -95,7 +154,7 @@ def _record(row: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
         raise ServiceGuardStoreError("store_corrupt", "invalid job_id")
     if not _CLAIM_ID.fullmatch(str(data.get("claim_id") or "")):
         raise ServiceGuardStoreError("store_corrupt", "invalid claim_id")
-    for key in ("version", "fencing_token", "revocation_epoch"):
+    for key in ("version", "fencing_token", "revocation_epoch", "approval_revision"):
         if not isinstance(data.get(key), int) or data[key] < 0:
             raise ServiceGuardStoreError("store_corrupt", f"invalid {key}")
     for key in ("binding_sha256", "approval_record_sha256", "approval_binding_sha256"):
@@ -186,10 +245,37 @@ class SQLiteClaimStore:
 
     def _schema_objects(self, conn: sqlite3.Connection) -> set[str]:
         rows = conn.execute(
-            "SELECT name FROM sqlite_master WHERE type IN ('table','trigger') "
+            "SELECT name FROM sqlite_master WHERE type IN ('table','trigger','index') "
             "AND name NOT LIKE 'sqlite_%'"
         ).fetchall()
         return {str(row["name"]) for row in rows}
+
+    @staticmethod
+    def _v1_objects() -> set[str]:
+        return {
+            "schema_migrations",
+            "claims",
+            "fencing_counters",
+            "approval_epochs",
+            "revoked_approvals",
+            "audit_events",
+            "audit_events_job_idx",
+            "audit_events_no_update",
+            "audit_events_no_delete",
+            "claims_terminal_no_update",
+            "claims_no_delete",
+        }
+
+    @classmethod
+    def _v2_objects(cls) -> set[str]:
+        return cls._v1_objects() | {
+            "approvals",
+            "approvals_no_delete",
+            "approvals_immutable_fields",
+            "approvals_status_transition",
+            "one_active_approval_per_job",
+            "approvals_job_revision_idx",
+        }
 
     def _create_schema(self, conn: sqlite3.Connection, now: int) -> None:
         statements = (
@@ -222,6 +308,22 @@ class SQLiteClaimStore:
                 evidence_digest TEXT NOT NULL,
                 PRIMARY KEY (job_id, approval_binding_sha256, approval_record_sha256)
             )""",
+            """CREATE TABLE approvals (
+                job_id TEXT NOT NULL,
+                approval_binding_sha256 TEXT NOT NULL,
+                approval_record_sha256 TEXT NOT NULL,
+                binding_sha256 TEXT NOT NULL,
+                approval_json TEXT NOT NULL,
+                approval_version TEXT NOT NULL,
+                revision INTEGER NOT NULL,
+                status TEXT NOT NULL CHECK(status IN ('APPROVED','REVOKED','SUPERSEDED')),
+                issued_at INTEGER NOT NULL,
+                expires_at INTEGER,
+                updated_at INTEGER NOT NULL,
+                revoked_at INTEGER,
+                revocation_epoch INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (job_id, approval_binding_sha256, approval_record_sha256)
+            )""",
             """CREATE TABLE claims (
                 job_id TEXT PRIMARY KEY,
                 claim_id TEXT NOT NULL UNIQUE,
@@ -235,6 +337,7 @@ class SQLiteClaimStore:
                 approval_record_sha256 TEXT NOT NULL,
                 approval_binding_sha256 TEXT NOT NULL,
                 approval_version TEXT NOT NULL,
+                approval_revision INTEGER NOT NULL DEFAULT 0,
                 revocation_epoch INTEGER NOT NULL,
                 intent_sha256 TEXT,
                 operation_id TEXT,
@@ -266,6 +369,28 @@ class SQLiteClaimStore:
                 created_at INTEGER NOT NULL
             )""",
             "CREATE INDEX audit_events_job_idx ON audit_events(job_id, id)",
+            "CREATE UNIQUE INDEX one_active_approval_per_job ON approvals(job_id) "
+            "WHERE status = 'APPROVED'",
+            "CREATE INDEX approvals_job_revision_idx ON approvals(job_id, revision)",
+            """CREATE TRIGGER approvals_no_delete BEFORE DELETE ON approvals
+            BEGIN SELECT RAISE(ABORT, 'approvals are durable; delete is forbidden'); END""",
+            """CREATE TRIGGER approvals_immutable_fields BEFORE UPDATE ON approvals
+            WHEN NEW.job_id IS NOT OLD.job_id
+              OR NEW.approval_binding_sha256 IS NOT OLD.approval_binding_sha256
+              OR NEW.approval_record_sha256 IS NOT OLD.approval_record_sha256
+              OR NEW.binding_sha256 IS NOT OLD.binding_sha256
+              OR NEW.approval_json IS NOT OLD.approval_json
+              OR NEW.approval_version IS NOT OLD.approval_version
+              OR NEW.revision IS NOT OLD.revision
+              OR NEW.issued_at IS NOT OLD.issued_at
+              OR NEW.expires_at IS NOT OLD.expires_at
+            BEGIN SELECT RAISE(ABORT, 'approval immutable fields cannot change'); END""",
+            """CREATE TRIGGER approvals_status_transition BEFORE UPDATE OF status ON approvals
+            WHEN NOT (
+                (OLD.status = 'APPROVED' AND NEW.status IN ('REVOKED','SUPERSEDED'))
+                OR OLD.status = NEW.status
+            )
+            BEGIN SELECT RAISE(ABORT, 'invalid approval status transition'); END""",
             """CREATE TRIGGER audit_events_no_update BEFORE UPDATE ON audit_events
             BEGIN SELECT RAISE(ABORT, 'audit_events is append-only'); END""",
             """CREATE TRIGGER audit_events_no_delete BEFORE DELETE ON audit_events
@@ -298,6 +423,7 @@ class SQLiteClaimStore:
                 "approval_record_sha256",
                 "approval_binding_sha256",
                 "approval_version",
+                "approval_revision",
                 "revocation_epoch",
                 "intent_sha256",
                 "operation_id",
@@ -348,6 +474,21 @@ class SQLiteClaimStore:
                 "reason",
                 "evidence_digest",
             },
+            "approvals": {
+                "job_id",
+                "approval_binding_sha256",
+                "approval_record_sha256",
+                "binding_sha256",
+                "approval_json",
+                "approval_version",
+                "revision",
+                "status",
+                "issued_at",
+                "expires_at",
+                "updated_at",
+                "revoked_at",
+                "revocation_epoch",
+            },
         }
         for table, columns in required_columns.items():
             existing = {
@@ -361,85 +502,152 @@ class SQLiteClaimStore:
                     f"guard table {table} is missing required columns: {sorted(missing)}",
                 )
 
+    def _versions(self, conn: sqlite3.Connection) -> list[int]:
+        try:
+            rows = conn.execute(
+                "SELECT version FROM schema_migrations ORDER BY version"
+            ).fetchall()
+        except sqlite3.Error as exc:
+            raise ServiceGuardStoreError(
+                "migration_failed", f"schema_migrations unreadable: {exc}"
+            ) from exc
+        return [int(row["version"]) for row in rows]
+
+    def _migrate_v1_to_v2(self, conn: sqlite3.Connection, now: int) -> None:
+        # Each statement is executed directly under the caller's explicit
+        # BEGIN IMMEDIATE transaction; executescript() is deliberately not used
+        # because it may implicitly commit.
+        statements = (
+            """CREATE TABLE approvals (
+                job_id TEXT NOT NULL,
+                approval_binding_sha256 TEXT NOT NULL,
+                approval_record_sha256 TEXT NOT NULL,
+                binding_sha256 TEXT NOT NULL,
+                approval_json TEXT NOT NULL,
+                approval_version TEXT NOT NULL,
+                revision INTEGER NOT NULL,
+                status TEXT NOT NULL CHECK(status IN ('APPROVED','REVOKED','SUPERSEDED')),
+                issued_at INTEGER NOT NULL,
+                expires_at INTEGER,
+                updated_at INTEGER NOT NULL,
+                revoked_at INTEGER,
+                revocation_epoch INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (job_id, approval_binding_sha256, approval_record_sha256)
+            )""",
+            "CREATE UNIQUE INDEX one_active_approval_per_job ON approvals(job_id) "
+            "WHERE status = 'APPROVED'",
+            "CREATE INDEX approvals_job_revision_idx ON approvals(job_id, revision)",
+            """CREATE TRIGGER approvals_no_delete BEFORE DELETE ON approvals
+            BEGIN SELECT RAISE(ABORT, 'approvals are durable; delete is forbidden'); END""",
+            """CREATE TRIGGER approvals_immutable_fields BEFORE UPDATE ON approvals
+            WHEN NEW.job_id IS NOT OLD.job_id
+              OR NEW.approval_binding_sha256 IS NOT OLD.approval_binding_sha256
+              OR NEW.approval_record_sha256 IS NOT OLD.approval_record_sha256
+              OR NEW.binding_sha256 IS NOT OLD.binding_sha256
+              OR NEW.approval_json IS NOT OLD.approval_json
+              OR NEW.approval_version IS NOT OLD.approval_version
+              OR NEW.revision IS NOT OLD.revision
+              OR NEW.issued_at IS NOT OLD.issued_at
+              OR NEW.expires_at IS NOT OLD.expires_at
+            BEGIN SELECT RAISE(ABORT, 'approval immutable fields cannot change'); END""",
+            """CREATE TRIGGER approvals_status_transition BEFORE UPDATE OF status ON approvals
+            WHEN NOT (
+                (OLD.status = 'APPROVED' AND NEW.status IN ('REVOKED','SUPERSEDED'))
+                OR OLD.status = NEW.status
+            )
+            BEGIN SELECT RAISE(ABORT, 'invalid approval status transition'); END""",
+        )
+        for statement in statements:
+            conn.execute(statement)
+        conn.execute(
+            "ALTER TABLE claims ADD COLUMN approval_revision INTEGER NOT NULL DEFAULT 0"
+        )
+        conn.execute(
+            "INSERT INTO schema_migrations(version, applied_at) VALUES (?, ?)",
+            (SCHEMA_VERSION, now),
+        )
+
+    def _verify_current_schema(self, conn: sqlite3.Connection, objects: set[str]) -> None:
+        if not self._v2_objects().issubset(objects):
+            raise ServiceGuardStoreError(
+                "migration_failed", "guard v2 schema is incomplete or unknown"
+            )
+        self._verify_columns(conn)
+
     def _ensure_schema(self, conn: sqlite3.Connection) -> None:
         objects = self._schema_objects(conn)
         if not objects:
             try:
                 conn.execute("BEGIN IMMEDIATE")
-                self._create_schema(conn, _now_int())
-                conn.execute("COMMIT")
+                if not self._schema_objects(conn):
+                    self._create_schema(conn, _now_int())
+                    conn.execute("COMMIT")
+                    self._initialized = True
+                    return
+                conn.execute("ROLLBACK")
             except sqlite3.Error as exc:
                 try:
                     conn.execute("ROLLBACK")
                 except sqlite3.Error:
                     pass
-                # Another process may have completed the atomic initial
-                # migration between our empty-schema read and BEGIN IMMEDIATE.
-                # Re-check; only accept a complete current v1 schema.
-                code, detail = _sqlite_code(exc)
-                try:
-                    objects_after = self._schema_objects(conn)
-                    rows_after = (
-                        conn.execute(
-                            "SELECT version FROM schema_migrations ORDER BY version"
-                        ).fetchall()
-                        if "schema_migrations" in objects_after
-                        else []
-                    )
-                    versions_after = [int(row["version"]) for row in rows_after]
-                except sqlite3.Error:
-                    versions_after = []
-                    objects_after = set()
-                if versions_after == [SCHEMA_VERSION] and {
-                    "claims",
-                    "fencing_counters",
-                    "approval_epochs",
-                    "revoked_approvals",
-                    "audit_events",
-                    "audit_events_no_update",
-                    "audit_events_no_delete",
-                    "claims_terminal_no_update",
-                    "claims_no_delete",
-                }.issubset(objects_after):
-                    try:
-                        self._verify_columns(conn)
-                    except ServiceGuardStoreError:
-                        raise ServiceGuardStoreError(
-                            "migration_failed", f"{code}: {detail}"
-                        ) from exc
-                    self._initialized = True
-                    return
-                raise ServiceGuardStoreError("migration_failed", f"{code}: {detail}") from exc
-            self._initialized = True
-            return
-        required = {
-            "schema_migrations",
-            "claims",
-            "fencing_counters",
-            "approval_epochs",
-            "revoked_approvals",
-            "audit_events",
-            "audit_events_no_update",
-            "audit_events_no_delete",
-            "claims_terminal_no_update",
-            "claims_no_delete",
-        }
-        if not required.issubset(objects):
+                # Another process may have created or migrated the schema while
+                # we waited. Re-read below; only a complete v2 schema is accepted.
+                objects = self._schema_objects(conn)
+                if not objects:
+                    code, detail = _sqlite_code(exc)
+                    raise ServiceGuardStoreError(
+                        "migration_failed", f"{code}: {detail}"
+                    ) from exc
+            objects = self._schema_objects(conn)
+        if not self._v1_objects().issubset(objects):
             raise ServiceGuardStoreError(
                 "migration_failed", "guard schema is incomplete or unknown"
             )
-        try:
-            rows = conn.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall()
-        except sqlite3.Error as exc:
-            code, detail = _sqlite_code(exc)
-            raise ServiceGuardStoreError(code, detail) from exc
-        versions = [int(row["version"]) for row in rows]
-        if versions != [SCHEMA_VERSION]:
+        versions = self._versions(conn)
+        if versions in ([SCHEMA_VERSION], [1, SCHEMA_VERSION]):
+            self._verify_current_schema(conn, objects)
+            self._initialized = True
+            return
+        if versions != [1]:
             raise ServiceGuardStoreError(
                 "migration_failed", f"unsupported guard schema versions: {versions}"
             )
-        self._verify_columns(conn)
-        self._initialized = True
+        # Explicit v1 -> v2 migration under one BEGIN IMMEDIATE transaction.
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            objects = self._schema_objects(conn)
+            versions = self._versions(conn)
+            if versions == [1]:
+                if not self._v1_objects().issubset(objects):
+                    raise ServiceGuardStoreError(
+                        "migration_failed", "guard v1 schema is incomplete or unknown"
+                    )
+                self._migrate_v1_to_v2(conn, _now_int())
+                objects = self._schema_objects(conn)
+                versions = self._versions(conn)
+            if versions in ([SCHEMA_VERSION], [1, SCHEMA_VERSION]):
+                self._verify_current_schema(conn, objects)
+                conn.execute("COMMIT")
+                self._initialized = True
+                return
+            raise ServiceGuardStoreError(
+                "migration_failed", f"unsupported guard schema versions: {versions}"
+            )
+        except ServiceGuardStoreError:
+            try:
+                conn.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            raise
+        except sqlite3.Error as exc:
+            try:
+                conn.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            code, detail = _sqlite_code(exc)
+            raise ServiceGuardStoreError(
+                "migration_failed", f"{code}: {detail}"
+            ) from exc
 
     def initialize(self) -> dict[str, Any]:
         conn = self._open()
@@ -621,6 +829,7 @@ class SQLiteClaimStore:
         owner_id: str,
         token: int,
         lease_ttl_s: int,
+        approval_revision: int,
         now: int,
     ) -> dict[str, Any]:
         claim_id = "clm_" + os.urandom(12).hex()
@@ -631,9 +840,9 @@ class SQLiteClaimStore:
                 job_id, claim_id, state, version, fencing_token, owner_id,
                 lease_ttl_s, lease_expires_at, binding_sha256,
                 approval_record_sha256, approval_binding_sha256,
-                approval_version, revocation_epoch, reason_codes,
+                approval_version, approval_revision, revocation_epoch, reason_codes,
                 created_at, updated_at
-            ) VALUES (?, ?, 'CLAIMED', 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?)
+            ) VALUES (?, ?, 'CLAIMED', 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?)
             """,
             (
                 binding["job_id"],
@@ -646,6 +855,7 @@ class SQLiteClaimStore:
                 binding["approval_record_sha256"],
                 binding["approval_binding_sha256"],
                 binding["approval_version"],
+                approval_revision,
                 binding["revocation_epoch"],
                 now,
                 now,
@@ -714,6 +924,334 @@ class SQLiteClaimStore:
         with self._read() as conn:
             return self._epoch_in_tx(conn, job_id)
 
+    # -- approval authority -------------------------------------------------
+    def _validate_approval_binding(
+        self, binding: dict[str, Any], approval: Any
+    ) -> tuple[dict[str, Any], str, str, int | None]:
+        if not isinstance(binding, dict):
+            raise ServiceGuardStoreError("invalid_request", "binding must be an object")
+        if not isinstance(approval, dict):
+            raise ServiceGuardStoreError("approval_invalid", "approval must be an object")
+        job_id = binding.get("job_id")
+        if not _JOB_ID.fullmatch(str(job_id or "")):
+            raise ServiceGuardStoreError("invalid_request", "invalid binding job_id")
+        if binding.get("purpose", "execute_s1") != "execute_s1":
+            raise ServiceGuardStoreError("approval_invalid", "binding purpose mismatch")
+        for key in ("binding_sha256", "approval_record_sha256", "approval_binding_sha256"):
+            if not _is_sha(binding.get(key)):
+                raise ServiceGuardStoreError("invalid_request", f"invalid binding {key}")
+        approval_version = binding.get("approval_version")
+        if not isinstance(approval_version, str) or not approval_version:
+            raise ServiceGuardStoreError("invalid_request", "invalid approval_version")
+        if not isinstance(binding.get("revocation_epoch"), int) or binding["revocation_epoch"] < 0:
+            raise ServiceGuardStoreError("invalid_request", "invalid revocation_epoch")
+        try:
+            approval_json = canonical_json(approval)
+        except (TypeError, ValueError) as exc:
+            raise ServiceGuardStoreError(
+                "approval_invalid", "approval not canonicalizable"
+            ) from exc
+        if sha256_hex(approval_json) != binding["approval_record_sha256"]:
+            raise ServiceGuardStoreError("approval_invalid", "approval record digest mismatch")
+        if approval.get("approved") is not True:
+            raise ServiceGuardStoreError("approval_invalid", "approval is not approved")
+        if approval.get("job_id") != job_id:
+            raise ServiceGuardStoreError("approval_invalid", "approval job mismatch")
+        if "purpose" in approval and approval.get("purpose") != "execute_s1":
+            raise ServiceGuardStoreError("approval_invalid", "approval purpose mismatch")
+        if (
+            "binding_digest" in approval
+            and approval.get("binding_digest") != binding["approval_binding_sha256"]
+        ):
+            raise ServiceGuardStoreError("approval_invalid", "approval binding mismatch")
+        for approval_key, binding_key in (
+            ("strategy_sha256", "strategy_sha256"),
+            ("request_fingerprint", "request_fingerprint"),
+        ):
+            if (
+                approval_key in approval
+                and binding_key in binding
+                and approval.get(approval_key) != binding.get(binding_key)
+            ):
+                raise ServiceGuardStoreError(
+                    "approval_invalid", f"approval {approval_key} mismatch"
+                )
+        raw_expiry = approval.get("expires_at_utc", approval.get("expires_at"))
+        approval_expiry = _parse_expiry(raw_expiry)
+        binding_expiry = _parse_expiry(binding.get("approval_expires_at"))
+        if approval_expiry is not None and binding_expiry is not None:
+            if approval_expiry != binding_expiry:
+                raise ServiceGuardStoreError("approval_invalid", "approval expiry mismatch")
+        expires_at = approval_expiry if approval_expiry is not None else binding_expiry
+        return approval, approval_json, approval_version, expires_at
+
+    def register_approval(
+        self,
+        binding: dict[str, Any],
+        approval: dict[str, Any],
+        *,
+        now: int | None = None,
+    ) -> dict[str, Any]:
+        """Register one canonical approved record in the authoritative store.
+
+        Only the trusted provider validation path should call this in production.
+        The store independently re-checks digests, job/purpose/binding identity,
+        expiry, no-resurrection history, unique active approval, and monotonic
+        revision inside BEGIN IMMEDIATE.
+        """
+        now = _now_int() if now is None else now
+        approval, approval_json, approval_version, expires_at = (
+            self._validate_approval_binding(binding, approval)
+        )
+        if expires_at is not None and now >= expires_at:
+            raise ServiceGuardStoreError("approval_expired", "approval is expired")
+        job_id = binding["job_id"]
+        with self._tx() as conn:
+            existing = conn.execute(
+                "SELECT * FROM approvals WHERE job_id = ? "
+                "AND approval_binding_sha256 = ? AND approval_record_sha256 = ?",
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                ),
+            ).fetchone()
+            if existing is not None:
+                row = _approval_record(existing)
+                if row["status"] == "APPROVED":
+                    if (
+                        row["binding_sha256"] != binding["binding_sha256"]
+                        or row["approval_version"] != approval_version
+                    ):
+                        raise ServiceGuardStoreError(
+                            "approval_invalid", "approval record already registered differently"
+                        )
+                    return row
+                if row["status"] == "REVOKED":
+                    raise ServiceGuardStoreError("approval_revoked", "approval was revoked")
+                raise ServiceGuardStoreError(
+                    "approval_superseded", "approval record was superseded"
+                )
+            revoked = conn.execute(
+                "SELECT 1 FROM revoked_approvals WHERE job_id = ? "
+                "AND approval_binding_sha256 = ? AND approval_record_sha256 = ?",
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                ),
+            ).fetchone()
+            if revoked is not None:
+                raise ServiceGuardStoreError(
+                    "approval_revoked", "revoked approval record cannot be resurrected"
+                )
+            active_rows = conn.execute(
+                "SELECT * FROM approvals WHERE job_id = ? AND status = 'APPROVED'",
+                (job_id,),
+            ).fetchall()
+            for old_row in active_rows:
+                old = _approval_record(old_row)
+                conn.execute(
+                    "UPDATE approvals SET status = 'SUPERSEDED', updated_at = ? "
+                    "WHERE job_id = ? AND approval_binding_sha256 = ? "
+                    "AND approval_record_sha256 = ? AND status = 'APPROVED'",
+                    (
+                        now,
+                        job_id,
+                        old["approval_binding_sha256"],
+                        old["approval_record_sha256"],
+                    ),
+                )
+                self._audit(
+                    conn,
+                    job_id=job_id,
+                    claim_id=None,
+                    event_type="approval_superseded",
+                    from_state=None,
+                    to_state=None,
+                    version=None,
+                    fencing_token=None,
+                    actor=None,
+                    owner_id=None,
+                    operation_id=None,
+                    payload={
+                        "approval_record_sha256": old["approval_record_sha256"],
+                        "approval_binding_sha256": old["approval_binding_sha256"],
+                        "revision": old["revision"],
+                        "superseded_by_record_sha256": binding["approval_record_sha256"],
+                        "superseded_by_binding_sha256": binding["approval_binding_sha256"],
+                    },
+                    now=now,
+                )
+            revision = int(
+                conn.execute(
+                    "SELECT COALESCE(MAX(revision), 0) AS r FROM approvals WHERE job_id = ?",
+                    (job_id,),
+                ).fetchone()["r"]
+            ) + 1
+            conn.execute(
+                """
+                INSERT INTO approvals(
+                    job_id, approval_binding_sha256, approval_record_sha256,
+                    binding_sha256, approval_json, approval_version, revision,
+                    status, issued_at, expires_at, updated_at, revoked_at,
+                    revocation_epoch
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 'APPROVED', ?, ?, ?, NULL, 0)
+                """,
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                    binding["binding_sha256"],
+                    approval_json,
+                    approval_version,
+                    revision,
+                    now,
+                    expires_at,
+                    now,
+                ),
+            )
+            row = conn.execute(
+                "SELECT * FROM approvals WHERE job_id = ? "
+                "AND approval_binding_sha256 = ? AND approval_record_sha256 = ?",
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                ),
+            ).fetchone()
+            if row is None:
+                raise ServiceGuardStoreError("store_unavailable", "approval registration failed")
+            registered = _approval_record(row)
+            self._audit(
+                conn,
+                job_id=job_id,
+                claim_id=None,
+                event_type="approval_registered",
+                from_state=None,
+                to_state=None,
+                version=None,
+                fencing_token=None,
+                actor=None,
+                owner_id=None,
+                operation_id=None,
+                payload={
+                    "approval_record_sha256": registered["approval_record_sha256"],
+                    "approval_binding_sha256": registered["approval_binding_sha256"],
+                    "binding_sha256": registered["binding_sha256"],
+                    "approval_version": registered["approval_version"],
+                    "revision": registered["revision"],
+                    "expires_at": registered["expires_at"],
+                },
+                now=now,
+            )
+            return registered
+
+    def _active_approval_tx(
+        self, conn: sqlite3.Connection, job_id: str, *, required: bool = False
+    ) -> dict[str, Any] | None:
+        rows = conn.execute(
+            "SELECT * FROM approvals WHERE job_id = ? AND status = 'APPROVED'",
+            (job_id,),
+        ).fetchall()
+        if len(rows) > 1:
+            raise ServiceGuardStoreError("store_corrupt", "multiple active approvals")
+        if not rows:
+            if required:
+                revoked = conn.execute(
+                    "SELECT 1 FROM revoked_approvals WHERE job_id = ? LIMIT 1", (job_id,)
+                ).fetchone()
+                if revoked is not None:
+                    raise ServiceGuardStoreError("authorization_revoked", "approval was revoked")
+                statuses = [
+                    str(row["status"])
+                    for row in conn.execute(
+                        "SELECT status FROM approvals WHERE job_id = ?", (job_id,)
+                    ).fetchall()
+                ]
+                if "REVOKED" in statuses:
+                    raise ServiceGuardStoreError("authorization_revoked", "approval was revoked")
+                if "SUPERSEDED" in statuses:
+                    raise ServiceGuardStoreError("approval_superseded", "approval was superseded")
+                raise ServiceGuardStoreError(
+                    "approval_not_registered", "no active approval is registered"
+                )
+            return None
+        return _approval_record(rows[0])
+
+    def active_approval(self, job_id: str) -> dict[str, Any] | None:
+        if not _JOB_ID.fullmatch(str(job_id or "")):
+            raise ServiceGuardStoreError("invalid_request", "invalid job_id")
+        with self._read() as conn:
+            return self._active_approval_tx(conn, job_id)
+
+    def has_any_approval(self, job_id: str) -> bool:
+        if not _JOB_ID.fullmatch(str(job_id or "")):
+            raise ServiceGuardStoreError("invalid_request", "invalid job_id")
+        with self._read() as conn:
+            row = conn.execute(
+                "SELECT 1 FROM approvals WHERE job_id = ? LIMIT 1", (job_id,)
+            ).fetchone()
+            return row is not None
+
+    def approvals_for_job(self, job_id: str) -> list[dict[str, Any]]:
+        if not _JOB_ID.fullmatch(str(job_id or "")):
+            raise ServiceGuardStoreError("invalid_request", "invalid job_id")
+        with self._read() as conn:
+            rows = conn.execute(
+                "SELECT * FROM approvals WHERE job_id = ? ORDER BY revision", (job_id,)
+            ).fetchall()
+            return [_approval_record(row) for row in rows]
+
+    def _require_active_approval(
+        self,
+        conn: sqlite3.Connection,
+        binding: dict[str, Any],
+        *,
+        now: int,
+        claim: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        job_id = binding.get("job_id")
+        if not _JOB_ID.fullmatch(str(job_id or "")):
+            raise ServiceGuardStoreError("invalid_request", "invalid binding job_id")
+        for key in ("binding_sha256", "approval_record_sha256", "approval_binding_sha256"):
+            if not _is_sha(binding.get(key)):
+                raise ServiceGuardStoreError("invalid_request", f"invalid binding {key}")
+        active = self._active_approval_tx(conn, str(job_id), required=True)
+        assert active is not None
+        revoked = conn.execute(
+            "SELECT 1 FROM revoked_approvals WHERE job_id = ? "
+            "AND approval_record_sha256 = ?",
+            (job_id, binding["approval_record_sha256"]),
+        ).fetchone()
+        if revoked is not None:
+            raise ServiceGuardStoreError("authorization_revoked", "approval record was revoked")
+        if (
+            active["binding_sha256"] != binding["binding_sha256"]
+            or active["approval_record_sha256"] != binding["approval_record_sha256"]
+            or active["approval_binding_sha256"] != binding["approval_binding_sha256"]
+            or active["approval_version"] != binding.get("approval_version")
+        ):
+            old = conn.execute(
+                "SELECT status FROM approvals WHERE job_id = ? AND approval_record_sha256 = ?",
+                (job_id, binding["approval_record_sha256"]),
+            ).fetchone()
+            if old is not None and old["status"] == "REVOKED":
+                raise ServiceGuardStoreError("authorization_revoked", "approval was revoked")
+            if old is not None and old["status"] == "SUPERSEDED":
+                raise ServiceGuardStoreError("approval_superseded", "approval was superseded")
+            raise ServiceGuardStoreError(
+                "approval_binding_mismatch", "binding does not match active approval"
+            )
+        if active["expires_at"] is not None and now >= active["expires_at"]:
+            raise ServiceGuardStoreError("approval_expired", "approval is expired")
+        if claim is not None and claim.get("approval_revision") != active["revision"]:
+            raise ServiceGuardStoreError(
+                "approval_revision_mismatch",
+                "claim approval revision does not match active approval",
+            )
+        return active
+
     def revoke(
         self,
         job_id: str,
@@ -741,6 +1279,47 @@ class SQLiteClaimStore:
         now = _now_int() if now is None else now
         with self._tx() as conn:
             row = self._get_row(conn, job_id)
+            active = self._active_approval_tx(conn, job_id)
+            any_approval = (
+                conn.execute(
+                    "SELECT 1 FROM approvals WHERE job_id = ? LIMIT 1", (job_id,)
+                ).fetchone()
+                is not None
+            )
+            if revoked_approval_binding_sha256 is None:
+                if active is None:
+                    if any_approval:
+                        raise ServiceGuardStoreError(
+                            "approval_not_active", "no active approval record to revoke"
+                        )
+                    raise ServiceGuardStoreError(
+                        "approval_not_registered", "no registered approval record to revoke"
+                    )
+                target_binding = active["approval_binding_sha256"]
+                target_record = active["approval_record_sha256"]
+            else:
+                target_binding = str(revoked_approval_binding_sha256)
+                target_record = str(revoked_approval_record_sha256)
+                if any_approval:
+                    target_row = conn.execute(
+                        "SELECT * FROM approvals WHERE job_id = ? "
+                        "AND approval_binding_sha256 = ? AND approval_record_sha256 = ?",
+                        (job_id, target_binding, target_record),
+                    ).fetchone()
+                    if target_row is None:
+                        raise ServiceGuardStoreError(
+                            "approval_not_registered",
+                            "revocation target is not the registered approval",
+                        )
+                    target = _approval_record(target_row)
+                    if target["status"] == "REVOKED":
+                        raise ServiceGuardStoreError(
+                            "authorization_revoked", "approval is already revoked"
+                        )
+                    if target["status"] == "SUPERSEDED":
+                        raise ServiceGuardStoreError(
+                            "approval_superseded", "approval was superseded"
+                        )
             previous = self._epoch_in_tx(conn, job_id)
             epoch = previous + 1
             conn.execute(
@@ -767,39 +1346,57 @@ class SQLiteClaimStore:
                     actor.strip(),
                     reason.strip(),
                     evidence_digest,
-                    revoked_approval_binding_sha256,
-                    revoked_approval_record_sha256,
+                    target_binding,
+                    target_record,
                 ),
             )
-            if (
-                revoked_approval_binding_sha256 is not None
-                and revoked_approval_record_sha256 is not None
+            if active is not None and (
+                active["approval_binding_sha256"] == target_binding
+                and active["approval_record_sha256"] == target_record
             ):
-                conn.execute(
-                    """
-                    INSERT INTO revoked_approvals(
-                        job_id, approval_binding_sha256, approval_record_sha256,
-                        revocation_epoch, revoked_at, actor, reason, evidence_digest
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT(job_id, approval_binding_sha256, approval_record_sha256)
-                    DO UPDATE SET
-                        revocation_epoch = excluded.revocation_epoch,
-                        revoked_at = excluded.revoked_at,
-                        actor = excluded.actor,
-                        reason = excluded.reason,
-                        evidence_digest = excluded.evidence_digest
-                    """,
+                cursor = conn.execute(
+                    "UPDATE approvals SET status = 'REVOKED', "
+                    "revoked_at = ?, updated_at = ?, revocation_epoch = ? "
+                    "WHERE job_id = ? AND approval_binding_sha256 = ? "
+                    "AND approval_record_sha256 = ? AND status = 'APPROVED'",
                     (
-                        job_id,
-                        revoked_approval_binding_sha256,
-                        revoked_approval_record_sha256,
-                        epoch,
                         now,
-                        actor.strip(),
-                        reason.strip(),
-                        evidence_digest,
+                        now,
+                        epoch,
+                        job_id,
+                        target_binding,
+                        target_record,
                     ),
                 )
+                if cursor.rowcount != 1:
+                    raise ServiceGuardStoreError(
+                        "approval_not_active", "approval revoke CAS failed"
+                    )
+            conn.execute(
+                """
+                INSERT INTO revoked_approvals(
+                    job_id, approval_binding_sha256, approval_record_sha256,
+                    revocation_epoch, revoked_at, actor, reason, evidence_digest
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(job_id, approval_binding_sha256, approval_record_sha256)
+                DO UPDATE SET
+                    revocation_epoch = excluded.revocation_epoch,
+                    revoked_at = excluded.revoked_at,
+                    actor = excluded.actor,
+                    reason = excluded.reason,
+                    evidence_digest = excluded.evidence_digest
+                """,
+                (
+                    job_id,
+                    target_binding,
+                    target_record,
+                    epoch,
+                    now,
+                    actor.strip(),
+                    reason.strip(),
+                    evidence_digest,
+                ),
+            )
             self._audit(
                 conn,
                 job_id=job_id,
@@ -817,8 +1414,9 @@ class SQLiteClaimStore:
                     "previous_epoch": previous,
                     "reason": reason.strip(),
                     "evidence_digest": evidence_digest,
-                    "revoked_approval_binding_sha256": revoked_approval_binding_sha256,
-                    "revoked_approval_record_sha256": revoked_approval_record_sha256,
+                    "revoked_approval_binding_sha256": target_binding,
+                    "revoked_approval_record_sha256": target_record,
+                    "target_source": "sqlite" if active is not None else "legacy_unregistered",
                 },
                 now=now,
             )
@@ -880,6 +1478,7 @@ class SQLiteClaimStore:
         if not isinstance(binding.get("revocation_epoch"), int) or binding["revocation_epoch"] < 0:
             raise ServiceGuardStoreError("invalid_request", "invalid revocation_epoch")
         with self._tx() as conn:
+            active = self._require_active_approval(conn, binding, now=now)
             epoch = self._epoch_in_tx(conn, binding["job_id"])
             if binding["revocation_epoch"] != epoch:
                 raise ServiceGuardStoreError("authorization_revoked", "revocation epoch is stale")
@@ -891,6 +1490,7 @@ class SQLiteClaimStore:
                     owner_id=owner_id,
                     token=1,
                     lease_ttl_s=lease_ttl_s,
+                    approval_revision=active["revision"],
                     now=now,
                 )
             rebind = {
@@ -898,6 +1498,7 @@ class SQLiteClaimStore:
                 "approval_record_sha256": binding["approval_record_sha256"],
                 "approval_binding_sha256": binding["approval_binding_sha256"],
                 "approval_version": binding["approval_version"],
+                "approval_revision": active["revision"],
                 "revocation_epoch": binding["revocation_epoch"],
             }
             binding_changed = current["binding_sha256"] != binding["binding_sha256"]
@@ -1168,10 +1769,10 @@ class SQLiteClaimStore:
     ) -> dict[str, Any]:
         """Durably linearize one Apply intent (D4/D5).
 
-        The transaction verifies owner/token/version, approval record/binding,
-        current revocation epoch, and no existing intent before setting
-        APPLY_INTENT_DURABLE. Once committed, the intent is never auto-rolled
-        back or auto-retried.
+        The transaction verifies owner/token/version, the SQLite-authoritative
+        active approval record/binding/revision/expiry, current revocation
+        epoch, and no existing intent before setting APPLY_INTENT_DURABLE.
+        Once committed, the intent is never auto-rolled back or auto-retried.
         """
         now = _now_int() if now is None else now
         if not isinstance(intent, dict):
@@ -1221,6 +1822,14 @@ class SQLiteClaimStore:
             ):
                 if intent[key] != current[key]:
                     raise ClaimConflict("binding_mismatch", current)
+            if intent.get("approval_revision") != current["approval_revision"]:
+                raise ClaimConflict("approval_revision_mismatch", current)
+            active = self._require_active_approval(conn, current, now=now, claim=current)
+            if intent.get("approval_revision") != active["revision"]:
+                raise ClaimConflict("approval_revision_mismatch", current)
+            intent_expiry = _parse_expiry(intent.get("approval_expires_at"))
+            if intent_expiry is not None and active["expires_at"] != intent_expiry:
+                raise ClaimConflict("binding_mismatch", current)
             intent_sha = sha256_hex("Rw2ApplyIntentV1\n" + canonical_json(intent))
             new = self._update_state(
                 conn,

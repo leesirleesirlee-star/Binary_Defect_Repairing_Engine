@@ -698,6 +698,33 @@ class ServiceGuard:
             )
         self._deny_if_approval_revoked(job_id, binding)
 
+        # Register the provider-validated approval in the SQLite authority before
+        # any claim exists. A revoked/superseded/expired record fails Apply=0.
+        try:
+            self.store.register_approval(binding, decision.get("approval"), now=now)
+        except ServiceGuardStoreError as exc:
+            if exc.code in {
+                "authorization_revoked",
+                "approval_revoked",
+                "approval_expired",
+                "approval_superseded",
+                "approval_not_registered",
+                "approval_invalid",
+            }:
+                code = {
+                    "approval_expired": "approval_expired",
+                    "approval_not_registered": "authorization_required",
+                }.get(exc.code)
+                if code is None:
+                    code = (
+                        "authorization_revoked"
+                        if exc.code
+                        in {"authorization_revoked", "approval_revoked", "approval_superseded"}
+                        else "authorization_denied"
+                    )
+                raise GuardAuthorizationError(code, reason_codes=[exc.code]) from exc
+            raise self._store_error(exc) from exc
+
         # Recovery runs only after successful authorization and binding
         # validation, so an unauthorized/duplicate caller cannot mutate or
         # quarantine another worker's active claim. recover itself only
@@ -839,6 +866,7 @@ class ServiceGuard:
             "approval_record_sha256": binding["approval_record_sha256"],
             "approval_binding_sha256": binding["approval_binding_sha256"],
             "approval_version": binding["approval_version"],
+            "approval_revision": record["approval_revision"],
             "approval_expires_at": binding.get("approval_expires_at"),
             "revocation_epoch": binding["revocation_epoch"],
             "strategy_sha256": strategy["sha256"],
@@ -867,11 +895,38 @@ class ServiceGuard:
                 now=self._now(),
             )
         except ServiceGuardStoreError as exc:
-            if exc.code in {"authorization_revoked", "binding_mismatch"}:
+            if exc.code in {
+                "authorization_revoked",
+                "approval_revoked",
+                "approval_superseded",
+                "approval_binding_mismatch",
+                "approval_revision_mismatch",
+                "binding_mismatch",
+            }:
                 self._release_quietly(record, reason=exc.code)
                 raise GuardAuthorizationError(
                     "authorization_revoked"
-                    if exc.code == "authorization_revoked"
+                    if exc.code in {
+                        "authorization_revoked",
+                        "approval_revoked",
+                        "approval_superseded",
+                        "approval_binding_mismatch",
+                        "approval_revision_mismatch",
+                    }
+                    else "authorization_denied",
+                    reason_codes=[exc.code],
+                    claim=record,
+                ) from exc
+            if exc.code == "approval_expired":
+                self._release_quietly(record, reason="approval_expired")
+                raise GuardAuthorizationError(
+                    "approval_expired", reason_codes=[exc.code], claim=record
+                ) from exc
+            if exc.code in {"approval_not_registered", "approval_invalid"}:
+                self._release_quietly(record, reason=exc.code)
+                raise GuardAuthorizationError(
+                    "authorization_required"
+                    if exc.code == "approval_not_registered"
                     else "authorization_denied",
                     reason_codes=[exc.code],
                     claim=record,
@@ -1150,18 +1205,37 @@ def revoke_approval(
         job_id=job_id,
         now=now,
     )
-    record_sha256, binding_sha256 = _approval_revocation_targets(root, job_id)
     store = SQLiteClaimStore(root)
     try:
-        epoch = store.revoke(
-            job_id,
-            actor=actor,
-            reason=reason,
-            evidence_digest=evidence_digest,
-            now=now,
-            revoked_approval_binding_sha256=binding_sha256,
-            revoked_approval_record_sha256=record_sha256,
-        )
+        active = store.active_approval(job_id)
+        if active is not None:
+            # Registered approvals are revoked solely from the SQLite authority;
+            # Task JSON is never consulted once a row exists.
+            epoch = store.revoke(
+                job_id,
+                actor=actor,
+                reason=reason,
+                evidence_digest=evidence_digest,
+                now=now,
+            )
+        else:
+            if store.has_any_approval(job_id):
+                raise ServiceGuardStoreError(
+                    "approval_not_active", "no active registered approval to revoke"
+                )
+            # Legacy unregistered bootstrap: canonical validation of the old
+            # Task yields an exact revocation tombstone. This path is never
+            # used after any approvals row exists.
+            record_sha256, binding_sha256 = _approval_revocation_targets(root, job_id)
+            epoch = store.revoke(
+                job_id,
+                actor=actor,
+                reason=reason,
+                evidence_digest=evidence_digest,
+                now=now,
+                revoked_approval_binding_sha256=binding_sha256,
+                revoked_approval_record_sha256=record_sha256,
+            )
     except ServiceGuardStoreError as exc:
         raise ServiceGuardError(exc.code, reason_codes=[exc.code], detail=exc.detail) from exc
     return {

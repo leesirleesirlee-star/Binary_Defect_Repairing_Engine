@@ -45,9 +45,11 @@ from tests.jobs.service_guard_adversarial_support import (
 )
 from tests.jobs.service_guard_test_support import (
     FakeAuthorizationProvider,
+    acquire_test,
     completed_result,
     make_world,
     operator_entry,
+    synthetic_binding,
     write_operator_file,
     write_persisted_task,
 )
@@ -56,14 +58,7 @@ JOB_ID = "tsk_0123456789abcdef"
 
 
 def _store_binding(job_id: str = JOB_ID, tag: str = "a") -> dict[str, Any]:
-    return {
-        "job_id": job_id,
-        "binding_sha256": tag * 64,
-        "approval_record_sha256": "b" * 64,
-        "approval_binding_sha256": "c" * 64,
-        "approval_version": "c" * 64,
-        "revocation_epoch": 0,
-    }
+    return synthetic_binding(job_id, tag=tag)
 
 
 def _fork_context() -> Any:
@@ -460,7 +455,7 @@ def _g02_race_worker(
 ) -> None:
     try:
         start.wait(30)
-        record = SQLiteClaimStore(root_text).acquire(
+        record = acquire_test(SQLiteClaimStore(root_text),
             binding, owner_id=f"proc-{index}", lease_ttl_s=60, now=100
         )
         results.put(
@@ -488,7 +483,7 @@ def _g02_old_owner_worker(
 ) -> None:
     try:
         store = SQLiteClaimStore(root_text)
-        record = store.acquire(binding, owner_id="proc-old", lease_ttl_s=10, now=100)
+        record = acquire_test(store, binding, owner_id="proc-old", lease_ttl_s=10, now=100)
         results.put(("acquired", record["claim_id"], record["fencing_token"], record["version"]))
         acquired.set()
         if not proceed.wait(30):
@@ -561,7 +556,7 @@ def _g02_new_owner_worker(
     try:
         go.wait(30)
         store = SQLiteClaimStore(root_text)
-        record = store.acquire(binding, owner_id="proc-new", lease_ttl_s=60, now=111)
+        record = acquire_test(store, binding, owner_id="proc-new", lease_ttl_s=60, now=111)
         record = store.record_intent(
             record["job_id"],
             record["claim_id"],
@@ -650,6 +645,7 @@ def test_g02_two_process_claim_race_exactly_one_owner(tmp_path: Path) -> None:
     assert record["owner_id"] == winners[0][4]
     assert record["fencing_token"] == 1
     assert [event["event_type"] for event in store.audit_events(binding["job_id"])] == [
+        "approval_registered",
         "claim_acquired"
     ]
 
@@ -708,6 +704,7 @@ def test_g02_two_process_reclaim_then_stale_owner_cas_rejected(tmp_path: Path) -
     assert record["fencing_token"] == 2
     assert record["version"] == 6
     assert [event["event_type"] for event in store.audit_events(binding["job_id"])] == [
+        "approval_registered",
         "claim_acquired",
         "claim_reclaimed",
         "apply_intent_durable",
@@ -725,10 +722,10 @@ def test_g03_expired_no_intent_claim_release_reclaim_and_clock_rollback(
 ) -> None:
     store = SQLiteClaimStore(tmp_path)
     binding = _store_binding()
-    first = store.acquire(binding, owner_id="worker-old", lease_ttl_s=10, now=100)
+    first = acquire_test(store, binding, owner_id="worker-old", lease_ttl_s=10, now=100)
     assert store.recover(JOB_ID, now=105)["state"] == "CLAIMED"
     with pytest.raises(ClaimConflict) as early:
-        store.acquire(binding, owner_id="worker-early", lease_ttl_s=60, now=105)
+        acquire_test(store, binding, owner_id="worker-early", lease_ttl_s=60, now=105)
     assert early.value.code == "claim_conflict"
     assert store.recover(JOB_ID, now=109)["state"] == "CLAIMED"
     released = store.recover(JOB_ID, now=110)
@@ -739,7 +736,7 @@ def test_g03_expired_no_intent_claim_release_reclaim_and_clock_rollback(
     assert released["fencing_token"] == 1
     # Clock rollback must not make the old claim acquirable nor reset fencing.
     assert store.recover(JOB_ID, now=50)["state"] == "PREPARED"
-    second = store.acquire(binding, owner_id="worker-new", lease_ttl_s=60, now=50)
+    second = acquire_test(store, binding, owner_id="worker-new", lease_ttl_s=60, now=50)
     assert second["state"] == "CLAIMED"
     assert second["owner_id"] == "worker-new"
     assert second["fencing_token"] == first["fencing_token"] + 1 == 2
@@ -756,7 +753,7 @@ def test_g03_expired_no_intent_claim_release_reclaim_and_clock_rollback(
         )
     assert stale.value.code in {"stale_owner", "stale_version", "stale_fencing"}
     events = [event["event_type"] for event in store.audit_events(JOB_ID)]
-    assert events == ["claim_acquired", "lease_expired", "claim_acquired"]
+    assert events == ["approval_registered", "claim_acquired", "lease_expired", "claim_acquired"]
 
 
 def test_g03_guard_reclaims_expired_no_intent_claim_and_applies_once(
@@ -765,7 +762,9 @@ def test_g03_guard_reclaims_expired_no_intent_claim_and_applies_once(
     job, descriptor, root = make_world(tmp_path)
     provider = FakeAuthorizationProvider(job, descriptor)
     store = SQLiteClaimStore(root)
-    seeded = store.acquire(provider.binding, owner_id="crashed-owner", lease_ttl_s=10, now=100)
+    seeded = acquire_test(
+        store, provider.binding, owner_id="crashed-owner", lease_ttl_s=10, now=100
+    )
     calls = install_guard_spies(monkeypatch)
     guard = service_guard.ServiceGuard(
         root, provider=provider, owner_id="owner-new", clock=lambda: 200
@@ -781,6 +780,7 @@ def test_g03_guard_reclaims_expired_no_intent_claim_and_applies_once(
     assert record["version"] == 7
     events = [event["event_type"] for event in store.audit_events(job["job_id"])]
     assert events == [
+        "approval_registered",
         "claim_acquired",
         "lease_expired",
         "claim_acquired",
@@ -811,11 +811,12 @@ def test_g03_expired_post_intent_claim_is_quarantined_not_reclaimed(tmp_path: Pa
     assert recovered["owner_id"] == "worker-seed"
     assert recovered["intent_sha256"] == seeded["intent_sha256"]
     with pytest.raises(ClaimConflict) as exc:
-        store.acquire(binding, owner_id="worker-new", lease_ttl_s=60, now=1001)
+        acquire_test(store, binding, owner_id="worker-new", lease_ttl_s=60, now=1001)
     assert exc.value.code == "claim_not_acquirable"
     events = [event["event_type"] for event in store.audit_events(JOB_ID)]
     assert "claim_reclaimed" not in events
     assert events == [
+        "approval_registered",
         "claim_acquired",
         "apply_intent_durable",
         "apply_started",
@@ -832,8 +833,8 @@ def test_g04_stale_owner_token_and_wrong_cas_fields_rejected_pre_intent(
 ) -> None:
     store = SQLiteClaimStore(tmp_path)
     binding = _store_binding()
-    old = store.acquire(binding, owner_id="owner-old", lease_ttl_s=10, now=100)
-    current = store.acquire(binding, owner_id="owner-new", lease_ttl_s=60, now=111)
+    old = acquire_test(store, binding, owner_id="owner-old", lease_ttl_s=10, now=100)
+    current = acquire_test(store, binding, owner_id="owner-new", lease_ttl_s=60, now=111)
     assert current["fencing_token"] == 2 and current["version"] == 2
 
     def snapshot() -> tuple[Any, ...]:
@@ -1093,8 +1094,8 @@ def test_g04_stale_owner_token_rejected_at_commit_terminal_and_quarantine(
 ) -> None:
     store = SQLiteClaimStore(tmp_path / "committed")
     binding = _store_binding(tag="d")
-    old = store.acquire(binding, owner_id="owner-old", lease_ttl_s=10, now=100)
-    current = store.acquire(binding, owner_id="owner-new", lease_ttl_s=60, now=111)
+    old = acquire_test(store, binding, owner_id="owner-old", lease_ttl_s=10, now=100)
+    current = acquire_test(store, binding, owner_id="owner-new", lease_ttl_s=60, now=111)
     current = store.record_intent(
         JOB_ID,
         current["claim_id"],
@@ -1319,12 +1320,12 @@ def test_g04_stale_owner_token_rejected_at_commit_terminal_and_quarantine(
         assert store.get(JOB_ID)["version"] == terminal["version"], label
         assert len(store.audit_events(JOB_ID)) == audit_before, label
     with pytest.raises(ClaimConflict) as same_binding:
-        store.acquire(binding, owner_id="owner-third", lease_ttl_s=60, now=121)
+        acquire_test(store, binding, owner_id="owner-third", lease_ttl_s=60, now=121)
     assert same_binding.value.code == "claim_not_acquirable"
     other = dict(binding, binding_sha256="9" * 64)
-    with pytest.raises(ClaimConflict) as changed:
+    with pytest.raises(ServiceGuardStoreError) as changed:
         store.acquire(other, owner_id="owner-third", lease_ttl_s=60, now=121)
-    assert changed.value.code == "binding_mismatch"
+    assert changed.value.code == "approval_binding_mismatch"
     assert len(store.audit_events(JOB_ID)) == audit_before
 
 
@@ -1394,7 +1395,7 @@ def test_g05_revoked_during_prepare_before_intent_releases_claim_zero_apply(
     assert record["revocation_epoch"] == 0
     assert store.current_epoch(job["job_id"]) == 1
     events = [event["event_type"] for event in store.audit_events(job["job_id"])]
-    assert events == ["claim_acquired", "approval_revoked", "claim_released"]
+    assert events == ["approval_registered", "claim_acquired", "approval_revoked", "claim_released"]
     assert "apply_intent_durable" not in events
     assert "apply_started" not in events
 
@@ -1566,6 +1567,7 @@ def test_g06_revoked_after_intent_does_not_rollback_or_auto_retry(
     assert store.current_epoch(job["job_id"]) == 1
     events = [event["event_type"] for event in store.audit_events(job["job_id"])]
     assert events == [
+        "approval_registered",
         "claim_acquired",
         "apply_intent_durable",
         "apply_started",
@@ -1617,6 +1619,7 @@ def test_g06_revoked_after_intent_executor_failure_quarantines_no_retry(
     assert store.current_epoch(job["job_id"]) == 1
     events = [event["event_type"] for event in store.audit_events(job["job_id"])]
     assert events == [
+        "approval_registered",
         "claim_acquired",
         "apply_intent_durable",
         "apply_started",
@@ -1680,6 +1683,7 @@ def test_g06_revoked_between_intent_and_applying_still_completes_once(
     assert record is not None and record["state"] == "TERMINAL"
     events = [event["event_type"] for event in store.audit_events(job["job_id"])]
     assert events == [
+        "approval_registered",
         "claim_acquired",
         "apply_intent_durable",
         "approval_revoked",
@@ -1719,7 +1723,7 @@ def test_g07_claims_trigger_intent_write_failure_zero_apply_then_retry(
     assert record["version"] == 1
     assert record["intent_sha256"] is None
     events = [event["event_type"] for event in store.audit_events(job["job_id"])]
-    assert events == ["claim_acquired"]
+    assert events == ["approval_registered", "claim_acquired"]
     drop_trigger(root, "fail_intent_update")
     retry = service_guard.ServiceGuard(
         root, provider=provider, owner_id="owner-b", clock=lambda: 111, lease_ttl_s=10
@@ -1760,7 +1764,7 @@ def test_g07_audit_trigger_intent_failure_rolls_back_intent_zero_apply(
     assert record["version"] == 1
     assert record["intent_sha256"] is None
     events = [event["event_type"] for event in store.audit_events(job["job_id"])]
-    assert events == ["claim_acquired"]
+    assert events == ["approval_registered", "claim_acquired"]
     drop_trigger(root, "fail_intent_audit")
     retry = service_guard.ServiceGuard(
         root, provider=provider, owner_id="owner-b", clock=lambda: 111, lease_ttl_s=10
@@ -1789,7 +1793,7 @@ def test_g08_store_connection_pragmas_and_wal(tmp_path: Path) -> None:
         conn.close()
     # WAL mode and committed rows survive reopening a fresh connection.
     binding = _store_binding(job_id="tsk_00000000000000aa", tag="a")
-    SQLiteClaimStore(tmp_path).acquire(binding, owner_id="seed", lease_ttl_s=60, now=100)
+    acquire_test(SQLiteClaimStore(tmp_path), binding, owner_id="seed", lease_ttl_s=60, now=100)
     reopened = SQLiteClaimStore(tmp_path)
     record = reopened.get(binding["job_id"])
     assert record is not None and record["state"] == "CLAIMED"
@@ -1805,7 +1809,7 @@ def _g08_distinct_worker(index: int, root_text: str, start: Any, results: Any) -
     try:
         start.wait(30)
         binding = _store_binding(job_id=f"tsk_{index:016x}", tag="a")
-        record = SQLiteClaimStore(root_text).acquire(
+        record = acquire_test(SQLiteClaimStore(root_text),
             binding, owner_id=f"owner-{index}", lease_ttl_s=60, now=1000 + index
         )
         results.put(("ok", index, record["fencing_token"], record["state"]))
@@ -1849,14 +1853,16 @@ def test_g08_multiprocess_distinct_jobs_contention(tmp_path: Path) -> None:
         record = store.get(job_id)
         assert record is not None
         assert record["owner_id"] == f"owner-{index}"
-        assert [event["event_type"] for event in store.audit_events(job_id)] == ["claim_acquired"]
+        assert [
+            event["event_type"] for event in store.audit_events(job_id)
+        ] == ["approval_registered", "claim_acquired"]
 
 
 def test_g08_wal_reader_snapshot_and_busy_timeout_under_write_lock(tmp_path: Path) -> None:
     store = SQLiteClaimStore(tmp_path)
     store.initialize()
     binding = _store_binding(job_id="tsk_0000000000000001", tag="a")
-    seeded = store.acquire(binding, owner_id="seed", lease_ttl_s=60, now=100)
+    seeded = acquire_test(store, binding, owner_id="seed", lease_ttl_s=60, now=100)
     assert seeded["updated_at"] == 100
 
     class ShortBusyStore(SQLiteClaimStore):
@@ -1908,7 +1914,7 @@ def test_g08_journal_mode_switch_under_contention_fails_closed_store_busy(
     started = time.monotonic()
     try:
         with pytest.raises(ServiceGuardStoreError) as exc:
-            SQLiteClaimStore(tmp_path).acquire(
+            acquire_test(SQLiteClaimStore(tmp_path),
                 binding, owner_id="contender", lease_ttl_s=60, now=100
             )
         elapsed = time.monotonic() - started
@@ -1918,13 +1924,13 @@ def test_g08_journal_mode_switch_under_contention_fails_closed_store_busy(
         holder.close()
     assert exc.value.code == "store_busy"
     assert elapsed < 2.0, elapsed
-    record = SQLiteClaimStore(tmp_path).acquire(
+    record = acquire_test(SQLiteClaimStore(tmp_path),
         binding, owner_id="contender", lease_ttl_s=60, now=100
     )
     assert record["state"] == "CLAIMED"
     assert [
         event["event_type"] for event in SQLiteClaimStore(tmp_path).audit_events(binding["job_id"])
-    ] == ["claim_acquired"]
+    ] == ["approval_registered", "claim_acquired"]
 
 
 class _ReadOnlyStore(SQLiteClaimStore):
@@ -1954,7 +1960,7 @@ def test_g08_read_only_connection_reads_but_writes_fail_closed_zero_apply(
     # Existing rows remain readable through the read-only connection; a write
     # attempt through the store fails closed and leaves the row unchanged.
     binding = _store_binding(job_id="tsk_0000000000000003", tag="a")
-    SQLiteClaimStore(root).acquire(binding, owner_id="seed", lease_ttl_s=60, now=100)
+    acquire_test(SQLiteClaimStore(root), binding, owner_id="seed", lease_ttl_s=60, now=100)
     assert read_only.get(binding["job_id"])["state"] == "CLAIMED"
     with pytest.raises(ServiceGuardStoreError) as write_exc:
         read_only.acquire(
@@ -1988,7 +1994,7 @@ def test_g08_corrupt_database_row_and_schema_fail_closed_zero_apply(
     job2, descriptor2, root2 = make_world(tmp_path / "row")
     store2 = SQLiteClaimStore(root2)
     binding2 = _store_binding(job_id=job2["job_id"], tag="b")
-    store2.acquire(binding2, owner_id="seed", lease_ttl_s=60, now=100)
+    acquire_test(store2, binding2, owner_id="seed", lease_ttl_s=60, now=100)
     conn = sqlite3.connect(store2.path)
     try:
         conn.execute("UPDATE claims SET state = 'BOGUS' WHERE job_id = ?", (job2["job_id"],))
@@ -2012,7 +2018,7 @@ def test_g08_corrupt_database_row_and_schema_fail_closed_zero_apply(
     job3, descriptor3, root3 = make_world(tmp_path / "json")
     store3 = SQLiteClaimStore(root3)
     binding3 = _store_binding(job_id=job3["job_id"], tag="c")
-    store3.acquire(binding3, owner_id="seed", lease_ttl_s=60, now=100)
+    acquire_test(store3, binding3, owner_id="seed", lease_ttl_s=60, now=100)
     conn = sqlite3.connect(store3.path)
     try:
         conn.execute(
@@ -2030,7 +2036,7 @@ def test_g08_corrupt_database_row_and_schema_fail_closed_zero_apply(
     SQLiteClaimStore(root4).initialize()
     conn = sqlite3.connect(SQLiteClaimStore(root4).path)
     try:
-        conn.execute("UPDATE schema_migrations SET version = 2")
+        conn.execute("UPDATE schema_migrations SET version = 3")
         conn.commit()
     finally:
         conn.close()
@@ -2182,9 +2188,9 @@ def test_g09_store_record_intent_rejects_wrong_job_claim_owner_version_token_bin
 ) -> None:
     store = SQLiteClaimStore(tmp_path)
     binding = _store_binding()
-    record = store.acquire(binding, owner_id="worker-a", lease_ttl_s=60, now=100)
+    record = acquire_test(store, binding, owner_id="worker-a", lease_ttl_s=60, now=100)
     other_binding = _store_binding(job_id="tsk_ffffffffffffffff", tag="e")
-    other = store.acquire(other_binding, owner_id="worker-other", lease_ttl_s=60, now=100)
+    other = acquire_test(store, other_binding, owner_id="worker-other", lease_ttl_s=60, now=100)
 
     def snapshot() -> tuple[Any, ...]:
         row = store.get(JOB_ID)
@@ -2280,11 +2286,12 @@ def test_g09_store_record_intent_rejects_wrong_job_claim_owner_version_token_bin
         "claim_mismatch",
     )
     # Nothing was consumed on this job or the other job.
-    assert snapshot() == ("CLAIMED", 1, None, 1)
+    assert snapshot() == ("CLAIMED", 1, None, 2)
     other_row = store.get(other["job_id"])
     assert other_row is not None
     assert other_row["state"] == "CLAIMED" and other_row["intent_sha256"] is None
     assert [event["event_type"] for event in store.audit_events(other["job_id"])] == [
+        "approval_registered",
         "claim_acquired"
     ]
 
@@ -2342,7 +2349,7 @@ def test_g09_record_intent_must_reject_mismatched_embedded_intent_identity(
 ) -> None:
     store = SQLiteClaimStore(tmp_path)
     binding = _store_binding()
-    record = store.acquire(binding, owner_id="worker-a", lease_ttl_s=60, now=100)
+    record = acquire_test(store, binding, owner_id="worker-a", lease_ttl_s=60, now=100)
     bad = intent_for(
         record,
         job_id="tsk_ffffffffffffffff",
@@ -2400,11 +2407,11 @@ def test_g10_terminal_duplicate_same_binding_returns_outcome_changed_binding_rej
 
     changed = FakeAuthorizationProvider(job, descriptor)
     changed.binding = dict(changed.binding, binding_sha256="9" * 64)
-    with pytest.raises(service_guard.GuardConflictError) as exc:
+    with pytest.raises(service_guard.GuardAuthorizationError) as exc:
         service_guard.ServiceGuard(root, provider=changed, owner_id="owner-c").execute(
             job, descriptor
         )
-    assert exc.value.code == "binding_mismatch"
+    assert exc.value.code == "authorization_denied"
     assert calls["apply"] == 1
     assert store.get(job["job_id"]) == record
     assert len(store.audit_events(job["job_id"])) == audit_before
@@ -2467,15 +2474,10 @@ def test_g10_terminal_and_audit_are_immutable_through_store_api_and_triggers(
             authorization_ref="op_test",
             now=200,
         ),
-        "acquire_same_binding": lambda: store.acquire(
+        "acquire_same_binding": lambda: acquire_test(store,
             binding, owner_id="owner-b", lease_ttl_s=60, now=200
         ),
-        "acquire_changed_binding": lambda: store.acquire(
-            dict(binding, binding_sha256="9" * 64),
-            owner_id="owner-b",
-            lease_ttl_s=60,
-            now=200,
-        ),
+
     }
     for label, attempt in attempts.items():
         with pytest.raises(ClaimConflict) as exc:
@@ -2498,6 +2500,16 @@ def test_g10_terminal_and_audit_are_immutable_through_store_api_and_triggers(
             expected_token=terminal["fencing_token"],
         )
     assert public_reconcile.value.code == "invalid_transition"
+    assert store.get(JOB_ID) == terminal
+    assert store.audit_events(JOB_ID) == audit_before
+    with pytest.raises(ServiceGuardStoreError) as changed_binding:
+        store.acquire(
+            dict(binding, binding_sha256="9" * 64),
+            owner_id="owner-b",
+            lease_ttl_s=60,
+            now=200,
+        )
+    assert changed_binding.value.code == "approval_binding_mismatch"
     assert store.get(JOB_ID) == terminal
     assert store.audit_events(JOB_ID) == audit_before
 
@@ -2861,58 +2873,13 @@ def test_g12_replaced_approval_after_claim_blocks_before_intent(
     assert record["intent_sha256"] is None
     assert record["revocation_epoch"] == 0
     events = [event["event_type"] for event in store.audit_events(job["job_id"])]
-    assert events == ["claim_acquired", "claim_released"]
+    assert events == ["approval_registered", "claim_acquired", "claim_released"]
 
 
-def test_g12_residual_approval_file_replaced_after_preintent_check_not_reread_before_intent(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Documented residual (Approval file vs SQLite non-atomicity).
-
-    The provider is re-read immediately before intent, but the intent
-    transaction does not observe later mutations of the persisted Task file.
-    An operator SQLite revocation in the same window does block (G05), because
-    record_intent checks the revocation epoch.
-    """
-    job, descriptor, root = make_world(tmp_path)
-    write_persisted_task(root, job, descriptor)
-    calls = install_guard_spies(monkeypatch)
-
-    class ReplaceApprovalAtIntentStore(SQLiteClaimStore):
-        def record_intent(
-            self,
-            job_id,
-            claim_id,
-            owner_id,
-            expected_version,
-            fencing_token,
-            intent,
-            now=None,
-        ):
-            write_task_record(self.root, job, descriptor, approval_overrides={"approved": False})
-            return super().record_intent(
-                job_id, claim_id, owner_id, expected_version, fencing_token, intent, now=now
-            )
-
-    guard = service_guard.ServiceGuard(
-        root, store=ReplaceApprovalAtIntentStore(root), owner_id="owner-a"
-    )
-    result = guard.execute(job, descriptor)
-    assert result == completed_result(job["job_id"])
-    assert calls["apply"] == 1
-    task_path = root / "var" / "tasks" / (job["job_id"] + ".json")
-    assert json.loads(task_path.read_text(encoding="utf-8"))["approval"]["approved"] is False
-    store = SQLiteClaimStore(root)
-    record = store.get(job["job_id"])
-    assert record is not None and record["state"] == "TERMINAL"
-    events = [event["event_type"] for event in store.audit_events(job["job_id"])]
-    assert events == [
-        "claim_acquired",
-        "apply_intent_durable",
-        "apply_started",
-        "outcome_committed",
-        "terminal",
-    ]
+# Historical AUTH-04 raw-Task-JSON replacement reproduction (old Apply=1 evidence)
+# is archived in tests/jobs/historical_service_guard_auth04_file_replacement.py and
+# is intentionally not collected. Active AUTH-04 formal-revocation assertions live
+# in tests/jobs/test_service_guard_auth04_atomic.py.
 
 
 # ---------------------------------------------------------------------------
@@ -2945,15 +2912,10 @@ def test_g13_different_strategy_than_persisted_approval_rejected_zero_apply(
 def test_g13_store_binding_change_rules(tmp_path: Path) -> None:
     store = SQLiteClaimStore(tmp_path)
     binding = _store_binding(tag="a")
-    other = dict(
-        binding,
-        binding_sha256="9" * 64,
-        approval_record_sha256="8" * 64,
-        approval_binding_sha256="7" * 64,
-    )
-    record = store.acquire(binding, owner_id="owner-a", lease_ttl_s=60, now=100)
+    other = synthetic_binding(JOB_ID, tag="9", approval_binding_tag="7")
+    record = acquire_test(store, binding, owner_id="owner-a", lease_ttl_s=60, now=100)
     with pytest.raises(ClaimConflict) as active:
-        store.acquire(other, owner_id="owner-b", lease_ttl_s=60, now=101)
+        acquire_test(store, other, owner_id="owner-b", lease_ttl_s=60, now=101)
     assert active.value.code == "binding_mismatch"
     assert store.get(JOB_ID)["owner_id"] == "owner-a"
 
@@ -2966,17 +2928,24 @@ def test_g13_store_binding_change_rules(tmp_path: Path) -> None:
         now=102,
     )
     assert released["state"] == "PREPARED"
-    rebound = store.acquire(other, owner_id="owner-b", lease_ttl_s=60, now=103)
+    rebound = acquire_test(store, other, owner_id="owner-b", lease_ttl_s=60, now=103)
     assert rebound["state"] == "CLAIMED"
     assert rebound["binding_sha256"] == "9" * 64
     assert rebound["fencing_token"] == 2
     assert rebound["version"] == 3
     events = [event["event_type"] for event in store.audit_events(JOB_ID)]
-    assert events == ["claim_acquired", "claim_released", "claim_rebound"]
+    assert events == [
+        "approval_registered",
+        "claim_acquired",
+        "approval_superseded",
+        "approval_registered",
+        "claim_released",
+        "claim_rebound",
+    ]
 
-    with pytest.raises(ClaimConflict) as old_binding:
-        store.acquire(binding, owner_id="owner-c", lease_ttl_s=60, now=104)
-    assert old_binding.value.code == "binding_mismatch"
+    with pytest.raises(ServiceGuardStoreError) as old_binding:
+        acquire_test(store, binding, owner_id="owner-c", lease_ttl_s=60, now=104)
+    assert old_binding.value.code == "approval_superseded"
 
     durable = store.record_intent(
         JOB_ID,
@@ -2987,14 +2956,9 @@ def test_g13_store_binding_change_rules(tmp_path: Path) -> None:
         intent_for(rebound),
         now=105,
     )
-    third = dict(
-        binding,
-        binding_sha256="6" * 64,
-        approval_record_sha256="5" * 64,
-        approval_binding_sha256="4" * 64,
-    )
+    third = synthetic_binding(JOB_ID, tag="6", approval_binding_tag="4")
     with pytest.raises(ClaimConflict) as post_intent:
-        store.acquire(third, owner_id="owner-d", lease_ttl_s=60, now=106)
+        acquire_test(store, third, owner_id="owner-d", lease_ttl_s=60, now=106)
     assert post_intent.value.code == "binding_mismatch"
     applying = store.mark_applying(
         JOB_ID,
@@ -3024,22 +2988,25 @@ def test_g13_store_binding_change_rules(tmp_path: Path) -> None:
     )
     assert terminal["state"] == "TERMINAL"
     with pytest.raises(ClaimConflict) as terminal_changed:
-        store.acquire(third, owner_id="owner-e", lease_ttl_s=60, now=110)
+        acquire_test(store, third, owner_id="owner-e", lease_ttl_s=60, now=110)
     assert terminal_changed.value.code == "binding_mismatch"
-    with pytest.raises(ClaimConflict) as terminal_same:
-        store.acquire(other, owner_id="owner-e", lease_ttl_s=60, now=110)
-    assert terminal_same.value.code == "claim_not_acquirable"
+    with pytest.raises(ServiceGuardStoreError) as terminal_same:
+        acquire_test(store, other, owner_id="owner-e", lease_ttl_s=60, now=110)
+    assert terminal_same.value.code == "approval_superseded"
 
     # Expired no-intent CLAIMED can be reclaimed with a changed binding.
     expired_root = tmp_path / "expired"
     expired_store = SQLiteClaimStore(expired_root)
-    first = expired_store.acquire(binding, owner_id="owner-old", lease_ttl_s=10, now=100)
-    reclaimed = expired_store.acquire(other, owner_id="owner-new", lease_ttl_s=60, now=111)
+    first = acquire_test(expired_store, binding, owner_id="owner-old", lease_ttl_s=10, now=100)
+    reclaimed = acquire_test(expired_store, other, owner_id="owner-new", lease_ttl_s=60, now=111)
     assert reclaimed["state"] == "CLAIMED"
     assert reclaimed["binding_sha256"] == "9" * 64
     assert reclaimed["fencing_token"] == first["fencing_token"] + 1
     assert [event["event_type"] for event in expired_store.audit_events(JOB_ID)] == [
+        "approval_registered",
         "claim_acquired",
+        "approval_superseded",
+        "approval_registered",
         "claim_reclaimed",
     ]
 
@@ -3084,6 +3051,7 @@ def test_g13_guard_rejects_provider_binding_mismatch_and_change(
             assert record is not None and record["state"] == "PREPARED"
             assert record["intent_sha256"] is None
             assert [event["event_type"] for event in store.audit_events(job["job_id"])] == [
+                "approval_registered",
                 "claim_acquired",
                 "claim_released",
             ]

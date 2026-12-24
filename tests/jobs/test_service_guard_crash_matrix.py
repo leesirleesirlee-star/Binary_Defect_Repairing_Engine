@@ -53,6 +53,7 @@ from tests.jobs.service_guard_test_support import (
     completed_result,
     make_world,
     operator_entry,
+    synthetic_binding,
     write_operator_file,
     write_persisted_task,
 )
@@ -67,14 +68,7 @@ def _fork_context() -> Any:
 
 
 def _binding(tag: str = "a") -> dict[str, Any]:
-    return {
-        "job_id": JOB_ID,
-        "binding_sha256": tag * 64,
-        "approval_record_sha256": "b" * 64,
-        "approval_binding_sha256": "c" * 64,
-        "approval_version": "c" * 64,
-        "revocation_epoch": 0,
-    }
+    return synthetic_binding(JOB_ID, tag=tag)
 
 
 class _CrashStore(SQLiteClaimStore):
@@ -238,6 +232,7 @@ def test_crash_before_claim_state_level_then_single_apply(
     record = store.get(job["job_id"])
     assert record is not None and record["state"] == "TERMINAL"
     assert [event["event_type"] for event in store.audit_events(job["job_id"])] == [
+        "approval_registered",
         "claim_acquired",
         "apply_intent_durable",
         "apply_started",
@@ -261,6 +256,7 @@ def test_crash_after_claim_during_prepare_real_process_exit(
     assert record["intent_sha256"] is None
     assert record["lease_expires_at"] == 1010
     assert [event["event_type"] for event in store.audit_events(job["job_id"])] == [
+        "approval_registered",
         "claim_acquired"
     ]
     calls = install_guard_spies(monkeypatch)
@@ -287,6 +283,7 @@ def test_crash_after_claim_during_prepare_real_process_exit(
     assert final["owner_id"] == "retry-owner"
     events = [event["event_type"] for event in store.audit_events(job["job_id"])]
     assert events == [
+        "approval_registered",
         "claim_acquired",
         "lease_expired",
         "claim_acquired",
@@ -310,6 +307,7 @@ def test_crash_after_prepare_before_intent_real_process_exit(
     assert record["state"] == "CLAIMED"
     assert record["intent_sha256"] is None
     assert [event["event_type"] for event in store.audit_events(job["job_id"])] == [
+        "approval_registered",
         "claim_acquired"
     ]
     calls = install_guard_spies(monkeypatch)
@@ -349,6 +347,7 @@ def test_crash_intent_write_failure_sqlite_trigger_zero_apply(
     assert record["intent_sha256"] is None
     assert record["version"] == 1
     assert [event["event_type"] for event in store.audit_events(job["job_id"])] == [
+        "approval_registered",
         "claim_acquired"
     ]
     drop_trigger(root, "crash_fail_intent")
@@ -376,6 +375,7 @@ def test_crash_after_intent_before_applying_real_process_exit_quarantines(
     assert record["state"] == "APPLY_INTENT_DURABLE"
     assert record["intent_sha256"] is not None
     assert [event["event_type"] for event in store.audit_events(job["job_id"])] == [
+        "approval_registered",
         "claim_acquired",
         "apply_intent_durable",
     ]
@@ -396,6 +396,7 @@ def test_crash_after_intent_before_applying_real_process_exit_quarantines(
     assert final["intent_sha256"] == record["intent_sha256"]
     events = [event["event_type"] for event in store.audit_events(job["job_id"])]
     assert events == [
+        "approval_registered",
         "claim_acquired",
         "apply_intent_durable",
         "outcome_unknown",
@@ -418,6 +419,7 @@ def test_crash_after_applying_before_executor_real_process_exit(
     record = store.get(job["job_id"])
     assert record is not None and record["state"] == "APPLYING"
     assert [event["event_type"] for event in store.audit_events(job["job_id"])] == [
+        "approval_registered",
         "claim_acquired",
         "apply_intent_durable",
         "apply_started",
@@ -447,6 +449,7 @@ def test_crash_during_executor_real_process_exit_quarantines_no_retry(
     record = store.get(job["job_id"])
     assert record is not None and record["state"] == "APPLYING"
     assert [event["event_type"] for event in store.audit_events(job["job_id"])] == [
+        "approval_registered",
         "claim_acquired",
         "apply_intent_durable",
         "apply_started",
@@ -519,6 +522,7 @@ def test_crash_executor_exception_inprocess_quarantines_no_retry(
     assert record is not None and record["state"] == "QUARANTINED"
     events = [event["event_type"] for event in store.audit_events(job["job_id"])]
     assert events == [
+        "approval_registered",
         "claim_acquired",
         "apply_intent_durable",
         "apply_started",
@@ -611,6 +615,7 @@ def test_crash_commit_failure_sqlite_trigger_quarantines_no_retry(
     assert record["intent_sha256"] is not None
     events = [event["event_type"] for event in store.audit_events(job["job_id"])]
     assert events == [
+        "approval_registered",
         "claim_acquired",
         "apply_intent_durable",
         "apply_started",
@@ -639,6 +644,7 @@ def test_crash_after_commit_before_terminal_real_process_exit_recovers_terminal_
     assert committed["outcome_sha256"] is not None
     events_before = store.audit_events(job["job_id"])
     assert [event["event_type"] for event in events_before] == [
+        "approval_registered",
         "claim_acquired",
         "apply_intent_durable",
         "apply_started",
@@ -703,6 +709,7 @@ def test_crash_committed_state_recovers_terminal_without_apply_state_level(
     assert final is not None and final["state"] == "TERMINAL"
     events = [event["event_type"] for event in store.audit_events(job["job_id"])]
     assert events == [
+        "approval_registered",
         "claim_acquired",
         "apply_intent_durable",
         "apply_started",
@@ -778,7 +785,7 @@ def test_crash_revoked_before_intent_with_process_exit_and_recovery(
     assert final["owner_id"] is None
     assert store.current_epoch(job["job_id"]) == 1
     events = [event["event_type"] for event in store.audit_events(job["job_id"])]
-    assert events == ["claim_acquired", "approval_revoked", "lease_expired"]
+    assert events == ["approval_registered", "claim_acquired", "approval_revoked", "lease_expired"]
     assert "apply_intent_durable" not in events and "apply_started" not in events
 
 
@@ -819,6 +826,7 @@ def test_crash_revoked_after_intent_with_process_exit_quarantines_no_rollback(
     ]
     events = [event["event_type"] for event in store.audit_events(job["job_id"])]
     assert events == [
+        "approval_registered",
         "claim_acquired",
         "apply_intent_durable",
         "apply_started",

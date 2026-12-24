@@ -13,12 +13,75 @@ from typing import Any
 
 from pipeline.ai.strategy_authoring import APPROVAL_SCHEMA_VERSION, approval_digest
 from pipeline.jobs import s1_service, service_guard
+from pipeline.jobs.canonical import canonical_json, sha256_hex
 from tests.jobs.test_s1_service import _make_job
 
 
 def make_world(tmp_path: Path) -> tuple[dict[str, Any], dict[str, Any], Path]:
     job, descriptor, root = _make_job(tmp_path / "e2e")
     return job, descriptor, root
+
+
+def test_approval(
+    job_id: str = "tsk_0123456789abcdef", binding_digest: str = "c" * 64
+) -> dict[str, Any]:
+    return {
+        "approved": True,
+        "binding_digest": binding_digest,
+        "job_id": job_id,
+        "purpose": "execute_s1",
+    }
+
+
+def synthetic_binding(
+    job_id: str = "tsk_0123456789abcdef",
+    *,
+    tag: str = "a",
+    epoch: int = 0,
+    approval_binding_tag: str = "c",
+    binding_sha256: str | None = None,
+) -> dict[str, Any]:
+    approval = test_approval(job_id, approval_binding_tag * 64)
+    return {
+        "job_id": job_id,
+        "binding_sha256": (binding_sha256 or tag * 64),
+        "approval_record_sha256": sha256_hex(canonical_json(approval)),
+        "approval_binding_sha256": approval_binding_tag * 64,
+        "approval_version": approval_binding_tag * 64,
+        "revocation_epoch": epoch,
+    }
+
+
+def register_test_approval(
+    store: Any,
+    binding: dict[str, Any],
+    *,
+    approval: dict[str, Any] | None = None,
+    now: int = 100,
+) -> dict[str, Any]:
+    """Explicitly register a test approval through the public Store API."""
+    if approval is None:
+        candidate = test_approval(binding["job_id"], binding["approval_binding_sha256"])
+        if binding.get("approval_record_sha256") == sha256_hex(canonical_json(candidate)):
+            approval = candidate
+        else:
+            path = store.root / "var" / "tasks" / (binding["job_id"] + ".json")
+            task = json.loads(path.read_text(encoding="utf-8"))
+            approval = task["approval"]
+    return store.register_approval(binding, approval, now=now)
+
+
+def acquire_test(
+    store: Any,
+    binding: dict[str, Any],
+    *,
+    owner_id: str,
+    lease_ttl_s: int,
+    now: int = 100,
+    approval: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    register_test_approval(store, binding, approval=approval, now=now)
+    return store.acquire(binding, owner_id=owner_id, lease_ttl_s=lease_ttl_s, now=now)
 
 
 def write_persisted_task(
@@ -101,12 +164,8 @@ class FakeAuthorizationProvider:
         fail_on_call: int | None = None,
         failure_code: str = "authorization_denied",
     ) -> None:
-        approval = {
-            "approved": True,
-            "binding_digest": "a" * 64,
-            "job_id": job["job_id"],
-            "purpose": "execute_s1",
-        }
+        approval = test_approval(job["job_id"], "a" * 64)
+        self.approval = approval
         self.binding = service_guard.build_execution_binding(
             job, strategy, approval, "a" * 64, revocation_epoch=epoch
         )
@@ -139,7 +198,7 @@ class FakeAuthorizationProvider:
             )
         return {
             "binding": binding,
-            "approval": {"approved": True},
+            "approval": dict(self.approval),
             "approval_record_sha256": binding["approval_record_sha256"],
             "approval_binding_sha256": binding["approval_binding_sha256"],
             "approval_version": binding["approval_version"],

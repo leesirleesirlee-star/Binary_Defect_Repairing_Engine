@@ -21,10 +21,12 @@ from pipeline.jobs.service_guard_store import (
 )
 from tests.jobs.service_guard_test_support import (
     FakeAuthorizationProvider,
+    acquire_test,
     completed_result,
     make_world,
     operator_entry,
     patch_prepare_and_execute,
+    synthetic_binding,
     write_operator_file,
     write_persisted_task,
 )
@@ -33,14 +35,7 @@ JOB_ID = "tsk_0123456789abcdef"
 
 
 def _binding(tag: str = "a") -> dict[str, Any]:
-    return {
-        "job_id": JOB_ID,
-        "binding_sha256": tag * 64,
-        "approval_record_sha256": "b" * 64,
-        "approval_binding_sha256": "c" * 64,
-        "approval_version": "c" * 64,
-        "revocation_epoch": 0,
-    }
+    return synthetic_binding(JOB_ID, tag=tag)
 
 
 def _intent(record: dict[str, Any]) -> dict[str, Any]:
@@ -55,6 +50,7 @@ def _intent(record: dict[str, Any]) -> dict[str, Any]:
         "approval_record_sha256": record["approval_record_sha256"],
         "approval_binding_sha256": record["approval_binding_sha256"],
         "approval_version": record["approval_version"],
+        "approval_revision": record["approval_revision"],
         "approval_expires_at": None,
         "revocation_epoch": record["revocation_epoch"],
         "strategy_sha256": "d" * 64,
@@ -76,7 +72,7 @@ def _intent(record: dict[str, Any]) -> dict[str, Any]:
 
 def _record_at(store: SQLiteClaimStore, state: str, now: int = 100) -> dict[str, Any]:
     binding = _binding()
-    record = store.acquire(binding, owner_id="worker-a", lease_ttl_s=60, now=now)
+    record = acquire_test(store, binding, owner_id="worker-a", lease_ttl_s=60, now=now)
     if state == "CLAIMED":
         return record
     record = store.record_intent(
@@ -124,7 +120,7 @@ def test_recovery_post_intent_quarantines_without_apply(tmp_path: Path, state: s
     events = [item["event_type"] for item in store.audit_events(JOB_ID)]
     assert "outcome_unknown" in events and "quarantined" in events
     with pytest.raises(ClaimConflict):
-        store.acquire(_binding(), owner_id="worker-b", lease_ttl_s=60, now=300)
+        acquire_test(store, _binding(), owner_id="worker-b", lease_ttl_s=60, now=300)
     with pytest.raises(ClaimConflict):
         store.record_commit(
             JOB_ID,
@@ -152,10 +148,10 @@ def test_recovery_committed_outcome_finalizes_terminal_without_apply(tmp_path: P
 
 def test_recovery_expired_pre_intent_claim_releases_and_reclaims_monotonic(tmp_path: Path) -> None:
     store = SQLiteClaimStore(tmp_path)
-    first = store.acquire(_binding(), owner_id="worker-a", lease_ttl_s=10, now=100)
+    first = acquire_test(store, _binding(), owner_id="worker-a", lease_ttl_s=10, now=100)
     recovered = store.recover(JOB_ID, now=111)
     assert recovered is not None and recovered["state"] == "PREPARED"
-    second = store.acquire(_binding(), owner_id="worker-b", lease_ttl_s=60, now=112)
+    second = acquire_test(store, _binding(), owner_id="worker-b", lease_ttl_s=60, now=112)
     assert second["fencing_token"] == first["fencing_token"] + 1
     assert second["version"] > first["version"]
     with pytest.raises(ClaimConflict):
@@ -183,7 +179,7 @@ def test_audit_write_failure_rolls_back_claim_creation(tmp_path: Path) -> None:
     finally:
         conn.close()
     with pytest.raises(ServiceGuardStoreError):
-        store.acquire(_binding(), owner_id="worker-a", lease_ttl_s=60, now=100)
+        acquire_test(store, _binding(), owner_id="worker-a", lease_ttl_s=60, now=100)
     assert store.get(JOB_ID) is None
     conn = sqlite3.connect(store.path)
     try:
@@ -191,7 +187,7 @@ def test_audit_write_failure_rolls_back_claim_creation(tmp_path: Path) -> None:
         conn.commit()
     finally:
         conn.close()
-    record = store.acquire(_binding(), owner_id="worker-a", lease_ttl_s=60, now=101)
+    record = acquire_test(store, _binding(), owner_id="worker-a", lease_ttl_s=60, now=101)
     assert record["state"] == "CLAIMED"
 
 
@@ -335,7 +331,7 @@ def test_revoke_approval_requires_current_persisted_approval(
 def test_changed_authorization_rebinds_only_prepared_or_expired_no_intent(tmp_path: Path) -> None:
     store = SQLiteClaimStore(tmp_path)
     first_binding = _binding("a")
-    first = store.acquire(first_binding, owner_id="worker-old", lease_ttl_s=10, now=100)
+    first = acquire_test(store, first_binding, owner_id="worker-old", lease_ttl_s=10, now=100)
     released = store.release(
         first["job_id"],
         first["claim_id"],
@@ -350,20 +346,11 @@ def test_changed_authorization_rebinds_only_prepared_or_expired_no_intent(tmp_pa
         actor="m1",
         reason="new approval",
         evidence_digest="d" * 64,
-        revoked_approval_binding_sha256="c" * 64,
-        revoked_approval_record_sha256="b" * 64,
         now=102,
     )
     assert epoch == 1
-    new_binding = {
-        "job_id": JOB_ID,
-        "binding_sha256": "e" * 64,
-        "approval_record_sha256": "d" * 64,
-        "approval_binding_sha256": "f" * 64,
-        "approval_version": "f" * 64,
-        "revocation_epoch": 1,
-    }
-    rebound = store.acquire(new_binding, owner_id="worker-new", lease_ttl_s=60, now=103)
+    new_binding = synthetic_binding(JOB_ID, tag="e", approval_binding_tag="f", epoch=1)
+    rebound = acquire_test(store, new_binding, owner_id="worker-new", lease_ttl_s=60, now=103)
     assert rebound["state"] == "CLAIMED"
     assert rebound["binding_sha256"] == "e" * 64
     assert rebound["approval_binding_sha256"] == "f" * 64
@@ -371,9 +358,9 @@ def test_changed_authorization_rebinds_only_prepared_or_expired_no_intent(tmp_pa
     assert rebound["owner_id"] == "worker-new"
     assert rebound["fencing_token"] == first["fencing_token"] + 1
     # Active claim with a different binding cannot be superseded.
-    other = dict(new_binding, binding_sha256="1" * 64, approval_binding_sha256="2" * 64)
+    other = synthetic_binding(JOB_ID, tag="1", approval_binding_tag="2", epoch=1)
     with pytest.raises(ClaimConflict) as conflict:
-        store.acquire(other, owner_id="worker-third", lease_ttl_s=60, now=104)
+        acquire_test(store, other, owner_id="worker-third", lease_ttl_s=60, now=104)
     assert conflict.value.code == "binding_mismatch"
     # Old owner remains stale.
     with pytest.raises(ClaimConflict):

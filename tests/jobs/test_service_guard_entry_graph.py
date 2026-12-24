@@ -571,6 +571,7 @@ def test_runtime_cli_authorized_path_walks_cli_guard_executor_chain(
     assert record is not None and record["state"] == "TERMINAL"
     events = [event["event_type"] for event in SQLiteClaimStore(root).audit_events(job["job_id"])]
     assert events == [
+        "approval_registered",
         "claim_acquired",
         "apply_intent_durable",
         "apply_started",

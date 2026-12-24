@@ -21,10 +21,12 @@ from pipeline.jobs.service_guard_store import (
 )
 from tests.jobs.service_guard_test_support import (
     FakeAuthorizationProvider,
+    acquire_test,
     completed_result,
     make_world,
     operator_entry,
     patch_prepare_and_execute,
+    synthetic_binding,
     write_operator_file,
     write_persisted_task,
 )
@@ -33,14 +35,8 @@ from tests.jobs.service_guard_test_support import (
 def _binding(
     *, epoch: int = 0, tag: str = "a", job_id: str = "tsk_0123456789abcdef"
 ) -> dict[str, Any]:
-    return {
-        "job_id": job_id,
-        "binding_sha256": tag * 64,
-        "approval_record_sha256": "b" * 64,
-        "approval_binding_sha256": "c" * 64,
-        "approval_version": "c" * 64,
-        "revocation_epoch": epoch,
-    }
+    binding = synthetic_binding(job_id, tag=tag, epoch=epoch)
+    return binding
 
 
 def _intent(record: dict[str, Any], *, epoch: int | None = None) -> dict[str, Any]:
@@ -55,6 +51,7 @@ def _intent(record: dict[str, Any], *, epoch: int | None = None) -> dict[str, An
         "approval_record_sha256": record["approval_record_sha256"],
         "approval_binding_sha256": record["approval_binding_sha256"],
         "approval_version": record["approval_version"],
+        "approval_revision": record["approval_revision"],
         "approval_expires_at": None,
         "revocation_epoch": record["revocation_epoch"] if epoch is None else epoch,
         "strategy_sha256": "d" * 64,
@@ -140,6 +137,7 @@ def test_guard_authorized_execution_exactly_once_and_terminal_audit(
     assert record["candidate_sha256"] == "c" * 64
     events = [item["event_type"] for item in store.audit_events(job["job_id"])]
     assert events == [
+        "approval_registered",
         "claim_acquired",
         "apply_intent_durable",
         "apply_started",
@@ -277,12 +275,12 @@ def test_post_intent_exception_quarantines_and_manual_reconcile_requires_operato
 def test_stale_worker_cannot_intent_or_commit_after_reclaim(tmp_path: Path) -> None:
     store = SQLiteClaimStore(tmp_path)
     binding = _binding()
-    first = store.acquire(binding, owner_id="worker-old", lease_ttl_s=10, now=100)
+    first = acquire_test(store, binding, owner_id="worker-old", lease_ttl_s=10, now=100)
     with pytest.raises(ClaimConflict) as conflict:
-        store.acquire(binding, owner_id="worker-b", lease_ttl_s=10, now=105)
+        acquire_test(store, binding, owner_id="worker-b", lease_ttl_s=10, now=105)
     assert conflict.value.code == "claim_conflict"
 
-    second = store.acquire(binding, owner_id="worker-new", lease_ttl_s=60, now=111)
+    second = acquire_test(store, binding, owner_id="worker-new", lease_ttl_s=60, now=111)
     assert second["owner_id"] == "worker-new"
     assert second["fencing_token"] == 2
     assert second["version"] == 2
@@ -314,7 +312,7 @@ def test_stale_worker_cannot_intent_or_commit_after_reclaim(tmp_path: Path) -> N
     assert applied["state"] == "APPLY_INTENT_DURABLE"
     # Post-intent lease cannot be reclaimed or auto rolled back.
     with pytest.raises(ClaimConflict):
-        store.acquire(binding, owner_id="worker-third", lease_ttl_s=60, now=1000)
+        acquire_test(store, binding, owner_id="worker-third", lease_ttl_s=60, now=1000)
     # Stale old worker cannot mark applying either.
     with pytest.raises(ClaimConflict) as stale_apply:
         store.mark_applying(
@@ -331,7 +329,7 @@ def test_stale_worker_cannot_intent_or_commit_after_reclaim(tmp_path: Path) -> N
 def test_revocation_race_before_intent_blocks_and_rolls_back(tmp_path: Path) -> None:
     store = SQLiteClaimStore(tmp_path)
     binding = _binding()
-    record = store.acquire(binding, owner_id="worker-a", lease_ttl_s=60, now=100)
+    record = acquire_test(store, binding, owner_id="worker-a", lease_ttl_s=60, now=100)
     epoch = store.revoke(
         record["job_id"],
         actor="m1",
@@ -391,7 +389,7 @@ def test_operator_authorization_resolution_rejects_expired_and_missing(tmp_path:
 def test_terminal_and_audit_are_immutable_and_store_tamper_fails_closed(tmp_path: Path) -> None:
     store = SQLiteClaimStore(tmp_path)
     binding = _binding()
-    record = store.acquire(binding, owner_id="worker-a", lease_ttl_s=60, now=100)
+    record = acquire_test(store, binding, owner_id="worker-a", lease_ttl_s=60, now=100)
     record = store.record_intent(
         record["job_id"],
         record["claim_id"],
@@ -444,7 +442,7 @@ def test_terminal_and_audit_are_immutable_and_store_tamper_fails_closed(tmp_path
     # Unknown schema version and corrupt database fail closed.
     conn = sqlite3.connect(store.path)
     try:
-        conn.execute("UPDATE schema_migrations SET version = 2")
+        conn.execute("UPDATE schema_migrations SET version = 3")
         conn.commit()
     finally:
         conn.close()
@@ -515,7 +513,7 @@ def test_provider_rejects_expired_and_missing_approval(tmp_path: Path) -> None:
 
 def _acquire_worker(root_text: str, binding: dict[str, Any], index: int, queue: Any) -> None:
     try:
-        record = SQLiteClaimStore(root_text).acquire(
+        record = acquire_test(SQLiteClaimStore(root_text),
             binding,
             owner_id=f"worker-{index}",
             lease_ttl_s=60,
@@ -553,4 +551,4 @@ def test_multiprocess_acquire_single_owner_and_unique_row(tmp_path: Path) -> Non
     assert record is not None
     assert record["fencing_token"] == 1
     events = store.audit_events(binding["job_id"])
-    assert [item["event_type"] for item in events] == ["claim_acquired"]
+    assert [item["event_type"] for item in events] == ["approval_registered", "claim_acquired"]

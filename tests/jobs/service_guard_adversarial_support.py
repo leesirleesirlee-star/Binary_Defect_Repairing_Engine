@@ -19,7 +19,7 @@ from pipeline.ai.strategy_authoring import APPROVAL_SCHEMA_VERSION, approval_dig
 from pipeline.jobs import s1_service, service_guard
 from pipeline.jobs.canonical import sha256_hex
 from pipeline.jobs.service_guard_store import SQLiteClaimStore
-from tests.jobs.service_guard_test_support import completed_result
+from tests.jobs.service_guard_test_support import completed_result, register_test_approval
 
 
 def intent_for(record: dict[str, Any], **overrides: Any) -> dict[str, Any]:
@@ -35,6 +35,7 @@ def intent_for(record: dict[str, Any], **overrides: Any) -> dict[str, Any]:
         "approval_record_sha256": record["approval_record_sha256"],
         "approval_binding_sha256": record["approval_binding_sha256"],
         "approval_version": record["approval_version"],
+        "approval_revision": record["approval_revision"],
         "approval_expires_at": None,
         "revocation_epoch": record["revocation_epoch"],
         "strategy_sha256": "d" * 64,
@@ -134,6 +135,7 @@ def seed_record(
 ) -> dict[str, Any]:
     """Seed one claim row at a state using real store transitions (no executor)."""
     job_id = binding["job_id"]
+    register_test_approval(store, binding, now=now)
     record = store.acquire(
         binding, owner_id=owner_id, lease_ttl_s=lease_ttl_s, now=now
     )
