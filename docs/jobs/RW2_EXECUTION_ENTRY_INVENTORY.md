@@ -37,3 +37,22 @@ Status: **WAIT_M1_DECISION / non-production planning only.** This inventory maps
 | Replay (`pipeline/jobs/replay.py`) | Absent on main/#414 branch; inventory references are stale; read-only `app/pipeline_replay.py` has no production execution import. | Same (fixture/replay only; no production path). | Reference not wired. | E09 inventory drift R-13; no production bypass. |
 | Tests/research/benchmark | Test/mock/fixture only; test-only APIs. | Same; entry graph tests assert no production import/bypass flags. | Reference tests use mock/no-op executor; no real Apply. | Non-production; no production import. |
 | Retry / duplicate request | No durable claim/duplicate Apply protection on main; R-W2-01 open. | SQLite single claim + intent/fencing + at-most-once/quarantine; terminal duplicate exact binding returns stored outcome only; G01/G02/G03/G04/AUTH-04-A/B/G/crash tests. | Reference CAS/state machine/restart/storage conformance tests. | **R-W2-01 implemented on #414 branch pending M1/merge; open on main.** |
+
+
+## Wave 2A post-merge entry inventory (2026-12-24): current main 1cc21396 contains #414 guard
+
+**Current truth supersedes pre-merge tables above; historical tables retained.** #414 was APPROVED exact Head 3ff821bf (review 6497344569, D-03-EX-04 under #459) and MERGED as main 1cc21396 at 2026-12-24T14:17:47Z. Current main matches the #414 branch production graph:
+
+| Entry | Current main 1cc21396 (guard merged) | Reference / non-production | Note / gate |
+|---|---|---|---|
+| Jobs CLI execute-s1 | pipeline/jobs/__main__.py:_execute_s1 (172) -> s1_service.execute_s1_job; caller authority fields rejected; CLI also hosts operator revoke-approval/manual-reconcile using service_guard (not an execute bypass). | Reference ClaimCoordinator.submit not wired. | R-W2-02 merged/implemented on main; entry graph 12 tests. |
+| Jobs service execute_s1_job | pipeline/jobs/s1_service.py (1053) no caller authority params; delegates execute_guarded_s1_job (1071-1073) -> ServiceGuard.execute (648). | Not production reference. | R-W2-01/R-W2-02 merged/implemented on main. |
+| Private/test S1 core | _execute_s1_core (1020) private/test-only; no production caller; entry graph tests enforce. | Test-only. | E03/private core internal residual accepted A414-04; T3 conditional. |
+| S1 engine direct apply_strategy / module CLI | Unchanged primitive, no guard/permit; guarded production call is _execute_prepared; internal residual accepted A414-04. | Reference model never imports engine. | T3 conditional if product exposure. |
+| Legacy S1 engine/CLI | Separate legacy compatibility path; not default. | Not modeled. | Outside S1 service. |
+| API retired live route | Retired (410); unchanged. | Not modeled. | Verify remains retired. |
+| GUI/API Task JSON writers (app/tasks.py, app/workspaces.py, app/api.py) | Unchanged by #414; direct Task JSON writes only; no Jobs SQLite registration/revocation API calls; approve (310)/_revoke_approval (743)/invalidate_for_integrity (800)/approve (3043)/api.approve_task (603)/start_task (671). | No reference GUI writer. | M1: module:gui PR MANDATORY before P0-09 acceptance/closure; R-W2-03 label candidate, scope M1-required residual; Option B temporary only; operators use Jobs revoke-approval until then. |
+| Runner scripts / replay / tests | run_task.py calls guarded Jobs CLI; replay absent/fixture-only; tests not production. | Reference tests mock-only. | No production bypass; T4 revalidation continues after future main changes. |
+| Retry / duplicate request | SQLite claim/intent/fencing + quarantine; terminal duplicate exact binding returns stored outcome only; no exactly-once. | Reference CAS/state machine. | R-W2-01 merged/implemented on main; no auto retry. |
+
+Pre-merge Wave 2A table above (main 3e85fa1c unguarded vs #414 branch guarded) is retained as historical audit context. GUI writers remain JSON-only on main; T1 (Option A explicit registration/migration) required before P0-09 acceptance/production; T2 mandatory before P0-09 acceptance/closure; #414 merge does not close P0-09; #461 must rebase.

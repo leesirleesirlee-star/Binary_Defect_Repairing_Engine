@@ -273,7 +273,8 @@ def test_static_authority_audit_apps_and_entry_points() -> None:
     ]
     assert "execute_s1_job" in calls, calls
     assert "execute_guarded_s1_job" not in calls
-    assert "service_guard" not in cli_source
+    exec_source = ast.get_source_segment(cli_source, exec_fn) or ""
+    assert "service_guard" not in exec_source
 
     s1_source = (ROOT / "pipeline/jobs/s1_service.py").read_text(encoding="utf-8")
     guard_present = (ROOT / "pipeline/jobs/service_guard.py").exists()
@@ -293,13 +294,51 @@ def test_static_authority_audit_apps_and_entry_points() -> None:
         assert "_execute_s1_core" in trace
         assert "private/test-only" in trace.lower()
 
-    if guard_present or guarded_delegation:
-        assert "execute_guarded_s1_job" in trace
-        assert "does not contain #414" not in trace
-    else:
-        assert "does not contain #414" in trace.lower()
-        assert "line 755" in trace
-        assert "line 144" in trace or "line 172" in trace
-        assert "execute_guarded_s1_job" in trace
-        assert HEAD_414 in trace and BASE_MAIN in trace
-        assert "R-W2-01" in trace
+    assert guard_present and guarded_delegation, "current main should contain merged #414 guard"
+    assert "execute_guarded_s1_job" in trace
+    assert "1053" in trace and "1071" in trace and "1020" in trace and "172" in trace
+    assert "1cc21396" in trace and "merged" in trace.lower()
+    assert "R-W2-01/R-W2-02 are merged/implemented on main" in trace
+    assert HEAD_414 in trace and BASE_MAIN in trace
+    assert "pre-merge" in trace.lower()
+
+
+def test_rw2_post_merge_m1_decision_facts() -> None:
+    text = "\n".join(_doc(name) for name in NEW_DOCS + EXISTING_RW2_DOCS)
+    low = text.lower()
+    for token in (
+        "6497344569",
+        "D-03-EX-04",
+        "#459",
+        "1cc213962aca476d564005610f1220860f630579",
+        "2026-12-24T14:17:47Z",
+        "3ff821bf",
+        "51601152266",
+        "8035812683",
+        "open issues 27",
+    ):
+        assert token in text, token
+    for token in (
+        "Option A strict",
+        "temporary current non-production compatibility mode",
+        "source=legacy_bootstrap",
+        "explicit audited registration",
+        "module:gui",
+        "mandatory before P0-09 acceptance/closure",
+        "M1-required residual",
+        "audit-proposed candidate",
+        "does not close P0-09",
+        "#461 must rebase",
+        "AUTH-04-B",
+        "R-W2-01/R-W2-02 are merged/implemented on main",
+    ):
+        assert token.lower() in low, token
+    trace = _doc("RW2_REQUIREMENTS_TRACEABILITY.md")
+    assert "R-W2-03" in trace
+    assert "audit-proposed candidate" in trace.lower()
+    assert "M1-required residual" in trace
+    book = _doc("RW2_IMPLEMENTATION_TASK_BOOK.md")
+    assert "T1 is REQUIRED before P0-09 acceptance/production" in book
+    assert "T2 is MANDATORY before P0-09 acceptance/closure" in book
+    assert "T4 post-merge revalidation is executed" in book
+    assert "T3/T5 remain conditional" in book
