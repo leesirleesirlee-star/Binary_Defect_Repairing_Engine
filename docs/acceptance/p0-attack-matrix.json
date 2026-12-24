@@ -2,7 +2,7 @@
   "schema_version": "p0-attack-matrix-v1",
   "generated_at_utc": "2026-12-24T02:45:00Z",
   "base_main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
-  "description": "Declarative P0 attack matrix for base main 4263e242. Cases are main-host tests unless marked NOT_RUN; #414 audit-fix/residual cases are observed only on PR head 0c69af42 (PR_HEAD_OBSERVED), remain NOT_RUN on main and PENDING for acceptance. This matrix is evidence tooling input, not M1 acceptance or a Gate PASS.",
+  "description": "Declarative P0 attack matrix for base main 4263e242. Cases are main-host tests unless marked NOT_RUN; #414 audit-fix/residual cases are observed only on PR head 0c69af42 (PR_HEAD_OBSERVED), remain NOT_RUN on main and PENDING for acceptance. result_class distinguishes expected safe rejections, positive controls, NOT_RUN placeholders and AUTH-04 expected residual reproduction (A414-01 OPEN). This matrix is evidence tooling input, not M1 acceptance or a Gate PASS.",
   "rules": [
     "Every case must include case_id, category, test_node, initial_state, injected_failure, expected_state, apply_count_required, evidence_ref, pr_head_status, main_status and acceptance_status.",
     "Categories are fixed: Admission, Authorization, Replay, Concurrency, CAS, Verifier, Guest, Oracle, GUI, Release, Recovery, Supply Chain; all twelve must be represented.",
@@ -14,7 +14,9 @@
     "A test node that is absent on main (including all PR_HEAD_OBSERVED #414 nodes) is never executed and is reported NOT_RUN with main_status NOT_RUN; a case declaring main_status NOT_RUN is likewise never executed on main. Neither can become PASS on main.",
     "NOT_RUN is used when test_node is NOT_RUN, the node is absent on main, main_status is declared NOT_RUN, pytest collects/runs no tests (deselected guest node, all skipped); UNKNOWN is used for runner timeout/error, malformed JUnit output, mixed skipped/passed nodes or missing/unreadable evidence_ref. NOT_RUN and UNKNOWN are never PASS.",
     "persistent_records and recovery_result are supplied only by a runner observation; the stock pytest-node adapter reports not_measured_by_pytest_node instead of inventing observations.",
-    "The runner is read-only and writes no acceptance state. PASS in its output is local main test evidence only: not PR-head observation, not M1 acceptance, not Gate A-E PASS, not an approval, merge or release claim. PR_HEAD_OBSERVED is not acceptance and not main evidence."
+    "The runner is read-only and writes no acceptance state. PASS in its output is local main test evidence only: not PR-head observation, not M1 acceptance, not Gate A-E PASS, not an approval, merge or release claim. PR_HEAD_OBSERVED is not acceptance and not main evidence.",
+    "Every case records result_class (EXPECTED_SAFE_REJECTION, EXPECTED_RESIDUAL_REPRODUCTION, POSITIVE_CONTROL, NOT_RUN or UNKNOWN), residual_ref, residual_status and security_interpretation. AUTH-04 is EXPECTED_RESIDUAL_REPRODUCTION with residual_ref=A414-01, residual_status=OPEN, apply_count_required=1 and security_interpretation=RESIDUAL_REPRODUCED: a passing test reproduces the OPEN residual and is NOT a safe rejection, NOT remediation and NOT a fix.",
+    "EXPECTED_RESIDUAL_REPRODUCTION requires residual_ref, residual_status=OPEN, security_interpretation=RESIDUAL_REPRODUCED and apply_count_required>=1. The validator rejects a residual-reproduction case marked as safe rejection, remediation closed/fixed or non-PENDING acceptance; non-residual classes must carry null residual_ref/residual_status and the matching security_interpretation (SAFE_REJECTION_CONFIRMED, POSITIVE_CONTROL_CONFIRMED, NOT_RUN or UNKNOWN). A NOT_RUN test_node requires result_class NOT_RUN and vice versa."
   ],
   "categories": [
     "Admission",
@@ -42,7 +44,11 @@
       "evidence_ref": "tests/jobs/test_ws2a_admission.py",
       "pr_head_status": "NOT_RUN",
       "main_status": "PASS",
-      "acceptance_status": "PENDING"
+      "acceptance_status": "PENDING",
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "EXPECTED_SAFE_REJECTION",
+      "security_interpretation": "SAFE_REJECTION_CONFIRMED"
     },
     {
       "case_id": "AUTH-01",
@@ -55,7 +61,11 @@
       "evidence_ref": "docs/gui/p0-four-surface-audit.md",
       "pr_head_status": "NOT_RUN",
       "main_status": "PASS",
-      "acceptance_status": "PENDING"
+      "acceptance_status": "PENDING",
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "EXPECTED_SAFE_REJECTION",
+      "security_interpretation": "SAFE_REJECTION_CONFIRMED"
     },
     {
       "case_id": "RPL-01",
@@ -68,7 +78,11 @@
       "evidence_ref": "tests/app/test_pipeline_replay_transport_isolation.py",
       "pr_head_status": "NOT_RUN",
       "main_status": "PASS",
-      "acceptance_status": "PENDING"
+      "acceptance_status": "PENDING",
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "POSITIVE_CONTROL",
+      "security_interpretation": "POSITIVE_CONTROL_CONFIRMED"
     },
     {
       "case_id": "CON-01",
@@ -81,7 +95,11 @@
       "evidence_ref": "tests/app/test_unified_workspaces.py",
       "pr_head_status": "NOT_RUN",
       "main_status": "PASS",
-      "acceptance_status": "PENDING"
+      "acceptance_status": "PENDING",
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "POSITIVE_CONTROL",
+      "security_interpretation": "POSITIVE_CONTROL_CONFIRMED"
     },
     {
       "case_id": "CAS-01",
@@ -94,7 +112,11 @@
       "evidence_ref": "docs/jobs/outcome-integrity.md",
       "pr_head_status": "NOT_RUN",
       "main_status": "PASS",
-      "acceptance_status": "PENDING"
+      "acceptance_status": "PENDING",
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "EXPECTED_SAFE_REJECTION",
+      "security_interpretation": "SAFE_REJECTION_CONFIRMED"
     },
     {
       "case_id": "VER-01",
@@ -107,7 +129,11 @@
       "evidence_ref": "tests/verify/test_multiclass.py",
       "pr_head_status": "NOT_RUN",
       "main_status": "PASS",
-      "acceptance_status": "PENDING"
+      "acceptance_status": "PENDING",
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "EXPECTED_SAFE_REJECTION",
+      "security_interpretation": "SAFE_REJECTION_CONFIRMED"
     },
     {
       "case_id": "GST-01",
@@ -120,7 +146,11 @@
       "evidence_ref": "docs/security/verifier-attestation-threat-model.md",
       "pr_head_status": "NOT_RUN",
       "main_status": "PASS",
-      "acceptance_status": "PENDING"
+      "acceptance_status": "PENDING",
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "EXPECTED_SAFE_REJECTION",
+      "security_interpretation": "SAFE_REJECTION_CONFIRMED"
     },
     {
       "case_id": "ORA-01",
@@ -133,7 +163,11 @@
       "evidence_ref": "schemas/OracleProfileV1.schema.json",
       "pr_head_status": "NOT_RUN",
       "main_status": "PASS",
-      "acceptance_status": "PENDING"
+      "acceptance_status": "PENDING",
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "EXPECTED_SAFE_REJECTION",
+      "security_interpretation": "SAFE_REJECTION_CONFIRMED"
     },
     {
       "case_id": "GUI-01",
@@ -146,7 +180,11 @@
       "evidence_ref": "docs/gui/p0-four-surface-audit.md",
       "pr_head_status": "NOT_RUN",
       "main_status": "PASS",
-      "acceptance_status": "PENDING"
+      "acceptance_status": "PENDING",
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "EXPECTED_SAFE_REJECTION",
+      "security_interpretation": "SAFE_REJECTION_CONFIRMED"
     },
     {
       "case_id": "REL-01",
@@ -159,7 +197,11 @@
       "evidence_ref": "docs/release/README.md",
       "pr_head_status": "NOT_RUN",
       "main_status": "PASS",
-      "acceptance_status": "PENDING"
+      "acceptance_status": "PENDING",
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "EXPECTED_SAFE_REJECTION",
+      "security_interpretation": "SAFE_REJECTION_CONFIRMED"
     },
     {
       "case_id": "REC-01",
@@ -172,7 +214,11 @@
       "evidence_ref": "tests/app/test_live_audit.py",
       "pr_head_status": "NOT_RUN",
       "main_status": "PASS",
-      "acceptance_status": "PENDING"
+      "acceptance_status": "PENDING",
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "POSITIVE_CONTROL",
+      "security_interpretation": "POSITIVE_CONTROL_CONFIRMED"
     },
     {
       "case_id": "SUP-01",
@@ -185,7 +231,11 @@
       "evidence_ref": "modules.json",
       "pr_head_status": "NOT_RUN",
       "main_status": "PASS",
-      "acceptance_status": "PENDING"
+      "acceptance_status": "PENDING",
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "EXPECTED_SAFE_REJECTION",
+      "security_interpretation": "SAFE_REJECTION_CONFIRMED"
     },
     {
       "case_id": "GST-02",
@@ -198,7 +248,11 @@
       "evidence_ref": "docs/acceptance/p0-8-residual-register.md",
       "pr_head_status": "NOT_RUN",
       "main_status": "NOT_RUN",
-      "acceptance_status": "PENDING"
+      "acceptance_status": "PENDING",
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "NOT_RUN",
+      "security_interpretation": "NOT_RUN"
     },
     {
       "case_id": "REC-02",
@@ -211,7 +265,11 @@
       "evidence_ref": "docs/acceptance/cross-stage-residual-risk-register.md",
       "pr_head_status": "NOT_RUN",
       "main_status": "NOT_RUN",
-      "acceptance_status": "PENDING"
+      "acceptance_status": "PENDING",
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "NOT_RUN",
+      "security_interpretation": "NOT_RUN"
     },
     {
       "case_id": "REL-02",
@@ -224,7 +282,11 @@
       "evidence_ref": "docs/acceptance/cross-stage-residual-risk-register.md",
       "pr_head_status": "NOT_RUN",
       "main_status": "NOT_RUN",
-      "acceptance_status": "PENDING"
+      "acceptance_status": "PENDING",
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "NOT_RUN",
+      "security_interpretation": "NOT_RUN"
     },
     {
       "pr_head_status": "PR_HEAD_OBSERVED",
@@ -238,7 +300,11 @@
       "initial_state": "Concurrent duplicate execute arrives while the winner holds a live post-intent APPLYING claim (#414 head 0c69af42).",
       "injected_failure": "Duplicate request calls recovery/execute while an in-flight claim is live; DEFECT-1 previously quarantined the in-flight winner and lost its outcome.",
       "expected_state": "SINGLE_EXECUTOR_SURVIVES_DUPLICATE_TERMINAL_NO_SPURIOUS_QUARANTINE",
-      "apply_count_required": 1
+      "apply_count_required": 1,
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "POSITIVE_CONTROL",
+      "security_interpretation": "POSITIVE_CONTROL_CONFIRMED"
     },
     {
       "pr_head_status": "PR_HEAD_OBSERVED",
@@ -252,7 +318,11 @@
       "initial_state": "Winner holds a live APPLYING claim while an unauthenticated direct execute_s1_job call arrives without persisted approval (#414 head 0c69af42).",
       "injected_failure": "Unauthorized request triggers recover() before authorization and could quarantine the healthy in-flight claim (DEFECT-1).",
       "expected_state": "AUTHORIZATION_REQUIRED_NO_MUTATION_WINNER_TERMINAL_SINGLE_APPLY",
-      "apply_count_required": 1
+      "apply_count_required": 1,
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "EXPECTED_SAFE_REJECTION",
+      "security_interpretation": "SAFE_REJECTION_CONFIRMED"
     },
     {
       "pr_head_status": "PR_HEAD_OBSERVED",
@@ -266,7 +336,11 @@
       "initial_state": "Approval A revoked at epoch 1; a different approval binding B revoked at epoch 2; exact revoked approval A record restored (#414 head 0c69af42).",
       "injected_failure": "Previously revoked approval A is restored after a later revocation overwrote the single latest revocation target (DEFECT-2).",
       "expected_state": "REVOKED_APPROVAL_NOT_RESURRECTED_APPROVAL_REVOKED_APPLY_ZERO",
-      "apply_count_required": 0
+      "apply_count_required": 0,
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "EXPECTED_SAFE_REJECTION",
+      "security_interpretation": "SAFE_REJECTION_CONFIRMED"
     },
     {
       "pr_head_status": "PR_HEAD_OBSERVED",
@@ -280,7 +354,11 @@
       "initial_state": "Approval A revoked; a fresh human approval record with the same job/strategy binding digest is persisted (#414 head 0c69af42).",
       "injected_failure": "A fresh same-binding approval record must be a new authorization while the old revoked record remains revoked across later revocation history (OBS-4/DEFECT-2).",
       "expected_state": "FRESH_SAME_BINDING_RECORD_AUTHORIZED_OLD_REVOKED_RECORD_STAYS_REVOKED",
-      "apply_count_required": 1
+      "apply_count_required": 1,
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "POSITIVE_CONTROL",
+      "security_interpretation": "POSITIVE_CONTROL_CONFIRMED"
     },
     {
       "pr_head_status": "PR_HEAD_OBSERVED",
@@ -294,7 +372,11 @@
       "initial_state": "SQLite claim store initialized on #414 head; required immutability/append-only triggers dropped before reopen.",
       "injected_failure": "Schema reopen with missing immutability/append-only triggers (DEFECT-3); dropped triggers could allow raw terminal UPDATE.",
       "expected_state": "MISSING_TRIGGERS_DETECTED_OR_RAW_UPDATE_BLOCKED_FAIL_CLOSED",
-      "apply_count_required": 0
+      "apply_count_required": 0,
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "EXPECTED_SAFE_REJECTION",
+      "security_interpretation": "SAFE_REJECTION_CONFIRMED"
     },
     {
       "pr_head_status": "PR_HEAD_OBSERVED",
@@ -308,7 +390,11 @@
       "initial_state": "Durable Apply intent exists; executor spy returns malformed shape with non-dict execution/bindings (#414 head 0c69af42).",
       "injected_failure": "Malformed executor result shape after intent raises AttributeError and previously left the claim APPLYING (DEFECT-4).",
       "expected_state": "QUARANTINED_APPLY_UNKNOWN_SINGLE_APPLY_NO_RETRY",
-      "apply_count_required": 1
+      "apply_count_required": 1,
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "EXPECTED_SAFE_REJECTION",
+      "security_interpretation": "SAFE_REJECTION_CONFIRMED"
     },
     {
       "pr_head_status": "PR_HEAD_OBSERVED",
@@ -322,7 +408,11 @@
       "initial_state": "Approval revalidated before intent; the persisted Task approval file is replaced with approved=false inside the record_intent window (#414 head 0c69af42).",
       "injected_failure": "Approval file replacement in the window after the pre-intent check and before the intent write (A414-01 / R-1 non-atomic Approval file vs SQLite race).",
       "expected_state": "DOCUMENTED_NON_ATOMIC_RESIDUAL_APPLY_ONE_TERMINAL_A414_01_OPEN",
-      "apply_count_required": 1
+      "apply_count_required": 1,
+      "residual_ref": "A414-01",
+      "residual_status": "OPEN",
+      "result_class": "EXPECTED_RESIDUAL_REPRODUCTION",
+      "security_interpretation": "RESIDUAL_REPRODUCED"
     },
     {
       "pr_head_status": "PR_HEAD_OBSERVED",
@@ -336,7 +426,11 @@
       "initial_state": "Claim acquired in the SQLite store; embedded intent payload identity fields disagree with the claim row (#414 head 0c69af42).",
       "injected_failure": "record_intent called with mismatched embedded job_id/claim_id/owner_id/fencing_token (OBS-1).",
       "expected_state": "INTENT_IDENTITY_MISMATCH_REJECTED_CLAIM_CONFLICT",
-      "apply_count_required": 0
+      "apply_count_required": 0,
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "EXPECTED_SAFE_REJECTION",
+      "security_interpretation": "SAFE_REJECTION_CONFIRMED"
     },
     {
       "pr_head_status": "PR_HEAD_OBSERVED",
@@ -350,7 +444,11 @@
       "initial_state": "Authorization provider returns a binding for wrong job/purpose/epoch, invalid sha, missing binding, or changes the binding on second authorize (#414 head 0c69af42).",
       "injected_failure": "Provider binding mismatch or binding change between authorization checks (G13 / OBS-2).",
       "expected_state": "PROVIDER_BINDING_MISMATCH_REJECTED_APPLY_ZERO_OR_CLAIM_RELEASED",
-      "apply_count_required": 0
+      "apply_count_required": 0,
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "EXPECTED_SAFE_REJECTION",
+      "security_interpretation": "SAFE_REJECTION_CONFIRMED"
     },
     {
       "pr_head_status": "PR_HEAD_OBSERVED",
@@ -364,7 +462,11 @@
       "initial_state": "A compromised/defective provider returns a binding for strategy A while the guard is asked to execute strategy B (#414 head 0c69af42).",
       "injected_failure": "Provider binding strategy/request cross-check missing so guard would execute a different strategy than the binding (OBS-2).",
       "expected_state": "PROVIDER_BINDING_DIFFERENT_STRATEGY_REJECTED_APPLY_ZERO",
-      "apply_count_required": 0
+      "apply_count_required": 0,
+      "residual_ref": null,
+      "residual_status": null,
+      "result_class": "EXPECTED_SAFE_REJECTION",
+      "security_interpretation": "SAFE_REJECTION_CONFIRMED"
     }
   ]
 }

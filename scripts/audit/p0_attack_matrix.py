@@ -14,7 +14,13 @@ fail-closed expected state. This runner:
   observed_state, apply_count, persistent_records, recovery_result,
   evidence_sha256 and status (PASS/FAIL/NOT_RUN/UNKNOWN), plus per-case
   pr_head_status (PR_HEAD_OBSERVED/NOT_RUN/UNKNOWN), main_status
-  (PASS/FAIL/NOT_RUN/UNKNOWN) and acceptance_status (always PENDING);
+  (PASS/FAIL/NOT_RUN/UNKNOWN), acceptance_status (always PENDING),
+  result_class (EXPECTED_SAFE_REJECTION/EXPECTED_RESIDUAL_REPRODUCTION/
+  POSITIVE_CONTROL/NOT_RUN/UNKNOWN), residual_ref, residual_status and
+  security_interpretation. EXPECTED_RESIDUAL_REPRODUCTION means a passing
+  test reproduces an OPEN residual (for example AUTH-04 / A414-01) and is not
+  a safe rejection or remediation; such cases require residual_status OPEN,
+  security_interpretation RESIDUAL_REPRODUCED and apply_count_required >= 1;
 * never executes a test node that is absent on main: PR-head-only nodes are
   reported NOT_RUN (never PASS) with main_status NOT_RUN; case JSON declaring
   main_status NOT_RUN is likewise never executed on main;
@@ -74,10 +80,35 @@ REQUIRED_CASE_FIELDS = (
     "pr_head_status",
     "main_status",
     "acceptance_status",
+    "result_class",
+    "residual_ref",
+    "residual_status",
+    "security_interpretation",
 )
 PR_HEAD_STATUSES = ("PR_HEAD_OBSERVED", "NOT_RUN", "UNKNOWN")
 MAIN_STATUSES = ("PASS", "FAIL", "NOT_RUN", "UNKNOWN")
 ACCEPTANCE_STATUSES = ("PENDING",)
+RESULT_CLASSES = (
+    "EXPECTED_SAFE_REJECTION",
+    "EXPECTED_RESIDUAL_REPRODUCTION",
+    "POSITIVE_CONTROL",
+    "NOT_RUN",
+    "UNKNOWN",
+)
+SECURITY_INTERPRETATIONS = (
+    "SAFE_REJECTION_CONFIRMED",
+    "RESIDUAL_REPRODUCED",
+    "POSITIVE_CONTROL_CONFIRMED",
+    "NOT_RUN",
+    "UNKNOWN",
+)
+RESULT_CLASS_SECURITY = {
+    "EXPECTED_SAFE_REJECTION": "SAFE_REJECTION_CONFIRMED",
+    "EXPECTED_RESIDUAL_REPRODUCTION": "RESIDUAL_REPRODUCED",
+    "POSITIVE_CONTROL": "POSITIVE_CONTROL_CONFIRMED",
+    "NOT_RUN": "NOT_RUN",
+    "UNKNOWN": "UNKNOWN",
+}
 CASE_ID_RE = re.compile(r"^[A-Z][A-Z0-9]*-[0-9]{2}$")
 NODE_ID_RE = re.compile(
     r"^tests/[A-Za-z0-9_./-]+\.py::(?:[A-Za-z0-9_]+::)?[A-Za-z0-9_]+$"
@@ -218,6 +249,57 @@ def validate_attack_matrix(data: object) -> list[str]:
                 not isinstance(pr_head_sha, str) or not HEX40_RE.fullmatch(pr_head_sha)
             ):
                 problems.append(label + ":bad_pr_head_sha:" + str(pr_head_sha))
+        result_class = case.get("result_class")
+        if result_class not in RESULT_CLASSES:
+            problems.append(label + ":bad_result_class:" + str(result_class))
+        security = case.get("security_interpretation")
+        if security not in SECURITY_INTERPRETATIONS:
+            problems.append(label + ":bad_security_interpretation:" + str(security))
+        residual_ref = case.get("residual_ref")
+        residual_status = case.get("residual_status")
+        if result_class == "EXPECTED_RESIDUAL_REPRODUCTION":
+            if not isinstance(residual_ref, str) or not residual_ref.strip():
+                problems.append(
+                    label + ":residual_ref_required_for_residual_reproduction"
+                )
+            if residual_status != "OPEN":
+                problems.append(
+                    label
+                    + ":residual_status_must_be_open_for_residual_reproduction:"
+                    + str(residual_status)
+                )
+            if security != "RESIDUAL_REPRODUCED":
+                problems.append(
+                    label
+                    + ":residual_reproduction_must_not_be_marked_safe_rejection"
+                    + "_or_remediation_closed:"
+                    + str(security)
+                )
+            if (
+                isinstance(required, int)
+                and not isinstance(required, bool)
+                and required < 1
+            ):
+                problems.append(
+                    label + ":residual_reproduction_requires_apply_count_at_least_one"
+                )
+        elif result_class in RESULT_CLASSES:
+            if residual_ref not in (None, ""):
+                problems.append(
+                    label + ":residual_ref_only_allowed_for_residual_reproduction"
+                )
+            if residual_status not in (None, ""):
+                problems.append(
+                    label + ":residual_status_only_allowed_for_residual_reproduction"
+                )
+            if security != RESULT_CLASS_SECURITY.get(result_class):
+                problems.append(
+                    label + ":security_interpretation_must_match_result_class:" + str(security)
+                )
+        if node == "NOT_RUN" and result_class != "NOT_RUN":
+            problems.append(label + ":not_run_node_requires_not_run_result_class")
+        if result_class == "NOT_RUN" and node != "NOT_RUN":
+            problems.append(label + ":not_run_result_class_requires_not_run_node")
     return problems
 
 
@@ -500,6 +582,10 @@ def _run_case(
         "pr_head_sha": case.get("pr_head_sha"),
         "main_status": main_status_out,
         "acceptance_status": "PENDING",
+        "result_class": case["result_class"],
+        "residual_ref": case.get("residual_ref"),
+        "residual_status": case.get("residual_status"),
+        "security_interpretation": case["security_interpretation"],
         "reason": ";".join(reason for reason in reasons if reason) or None,
     }
 
@@ -554,6 +640,8 @@ def run_attack_matrix(
         "pr_head_status_vocabulary": list(PR_HEAD_STATUSES),
         "main_status_vocabulary": list(MAIN_STATUSES),
         "acceptance_status_vocabulary": list(ACCEPTANCE_STATUSES),
+        "result_class_vocabulary": list(RESULT_CLASSES),
+        "security_interpretation_vocabulary": list(SECURITY_INTERPRETATIONS),
         "categories": list(CATEGORIES),
         "counts": counts,
         "aggregate_status": aggregate,
@@ -589,10 +677,12 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"- aggregate_status: {report['aggregate_status']}",
         f"- acceptance_claims: {str(report['acceptance_claims']).lower()}",
         "",
-        "| case_id | category | status | pr_head_status | main_status | acceptance_status "
+        "| case_id | category | status | result_class | residual_ref | residual_status "
+        "| security_interpretation | pr_head_status | main_status | acceptance_status "
         "| initial_state | injected_failure | expected_state | observed_state | apply_count "
         "| persistent_records | recovery_result | evidence_sha256 |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | "
+        "| --- | --- | --- | --- |",
     ]
     for row in report["cases"]:
         lines.append(
@@ -603,6 +693,10 @@ def render_markdown(report: dict[str, Any]) -> str:
                     "case_id",
                     "category",
                     "status",
+                    "result_class",
+                    "residual_ref",
+                    "residual_status",
+                    "security_interpretation",
                     "pr_head_status",
                     "main_status",
                     "acceptance_status",
@@ -624,6 +718,10 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines.append("")
         lines.append(f"- test_node: `{row['test_node']}`")
         for key in (
+            "result_class",
+            "residual_ref",
+            "residual_status",
+            "security_interpretation",
             "pr_head_status",
             "pr_head_sha",
             "main_status",

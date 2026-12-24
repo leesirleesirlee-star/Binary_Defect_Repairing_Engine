@@ -156,6 +156,36 @@ def test_cross_stage_register_a414_defects_fixed_vs_residuals_open() -> None:
     assert "| A414-01 " in text and "| A414-04 " in text
 
 
+def test_cross_stage_register_auth04_residual_classification() -> None:
+    text = REGISTER_DOC.read_text(encoding="utf-8")
+    for token in (
+        "AUTH-04",
+        "EXPECTED_RESIDUAL_REPRODUCTION",
+        "EXPECTED_SAFE_REJECTION",
+        "POSITIVE_CONTROL",
+        "NOT_RUN",
+        "RESIDUAL_REPRODUCED",
+        "residual_ref=A414-01",
+        "residual_status=OPEN",
+        "apply_count_required=1",
+        "NOT a safe rejection",
+        "NOT remediation",
+        "NOT a fix",
+    ):
+        assert token in text, token
+    for forbidden in ("AUTH-04 is fixed", "AUTH-04 fixed", "A414-01 resolved", "A414-01 FIXED"):
+        assert forbidden not in text, forbidden
+    # A414-01 row carries the residual classification and remains OPEN.
+    row = next(line for line in text.splitlines() if line.startswith("| A414-01 "))
+    cells = [cell.strip() for cell in row.strip("|").split("|")]
+    assert "EXPECTED_RESIDUAL_REPRODUCTION" in cells[1]
+    assert "RESIDUAL_REPRODUCED" in cells[1]
+    assert "residual_ref=A414-01" in cells[1]
+    assert "residual_status=OPEN" in cells[1]
+    assert "apply_count_required=1" in cells[1]
+    assert cells[7] == "OPEN"
+
+
 def test_legacy_retirement_checklist_references_prs_and_keeps_354_open() -> None:
     text = LEGACY_DOC.read_text(encoding="utf-8")
     for token in ("#460", "#462", "#354", "#355", "OPEN", "not acceptance"):
@@ -164,10 +194,21 @@ def test_legacy_retirement_checklist_references_prs_and_keeps_354_open() -> None
     assert "#355 is CLOSED" in text
     assert "not completion" in text
     assert "preview=1" in text
-    assert "9ea835d34941fec59b5ff58e4d6d4e63ad2ece94" in text
+    assert "98939f0a6360dc6f73f6ae3b4dbb012a49e1c960" in text
+    assert "9ea835d3" in text
     assert "be46f55295b7e288bf63456c71adbaf8795eebce" in text
     assert "8003483761" in text
     assert "#460 extension pending" in text
+    assert "17 tests" in text
+    assert "evidence-only" in text
+    assert "docs/acceptance/legacy-retirement-current-main-audit.md" in text
+    assert "legacy-retirement-current-main-audit.md" in text
+    assert (
+        "[legacy-retirement-current-main-audit.md]"
+        "(legacy-retirement-current-main-audit.md)"
+    ) in text
+    assert "future #460 acceptance package" in text.lower()
+    assert "not present in this base" in text
     assert "no acceptance change" in text
     assert "**OPEN**" in text
     assert "Explicit non-claims" in text
