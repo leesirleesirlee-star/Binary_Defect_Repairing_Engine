@@ -23,6 +23,22 @@ Key semantics (also documented in docs/evidence/github-pr-state/2026-12-24/audit
   UNKNOWN. Missing checks are UNKNOWN, never "success".
 * mergeability: read from GET /pulls/{n}; a null/"unknown" mergeable_state is
   recorded as UNKNOWN.
+* ancestry: base_sha vs main_sha is classified CURRENT/BEHIND/AHEAD/DIVERGED/
+  UNKNOWN with true ancestry (GitHub compare API, read-only local git, or an
+  injectable provider); compare/API failures become UNKNOWN, never guessed.
+* stack: checked separately from ancestry: child.base_sha == parent.head_sha
+  (OK/BROKEN/UNKNOWN/NOT_STACKED); dangling bases are BROKEN.
+* D-03 overlay: formal_codeowner_approval, operational_review_requirement,
+  d03_critical_exception, d03_expiry, m1_exact_head_review and
+  d03_exception_registered are derived read-only from formal current-head
+  reviews and the D-03 (#459) record; no CODEOWNERS/ruleset/approval-pool
+  change. d03_exception_registered is UNKNOWN unless a D-03-EX register or
+  marker is supplied.
+* governance: read-only probes of branch protection and rulesets; failures
+  are UNKNOWN (never guessed) and never mutate CODEOWNERS/rulesets/pool.
+* freshness: --freshness-from BASELINE embeds an overlay (generated_at,
+  snapshot_age, main_sha, open_pr_count, snapshot_is_complete, stale_snapshot,
+  PR/head/review/CI diffs) comparing BASELINE to this snapshot.
 * accepted: always false. This is a read-only snapshot, not an acceptance.
 
 Usage:
@@ -37,6 +53,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 import threading
 from collections.abc import Iterable, Mapping
@@ -78,6 +95,26 @@ SUCCESSOR_REF_RE = re.compile(
 )
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 RUN_ID_RE = re.compile(r"/actions/runs/(\d+)")
+GIT_SHA_RE = re.compile(r"^[0-9a-fA-F]{7,64}$")
+
+# D-03 temporary exception (#459): read-only overlay constants. Nothing here
+# changes CODEOWNERS, rulesets, the approval pool or branch protection.
+M1_LOGIN = "leesirleesirlee-star"
+M2_LOGIN = "huajinyao"
+SECOND_REVIEWER_LOGINS = ("chenfanaichifan", "hxw64", "lyz200807")
+CRITICAL_PRIORITY_LABELS = ("priority:P0", "priority:critical", "critical")
+D03_EFFECTIVE = "2026-12-23T00:00:00+08:00"
+D03_EXPIRY = "2026-12-31T23:59:59+08:00"
+D03_EXPIRY_RULE = "earlier of M4 return or 2026-12-31 23:59:59 SGT; revocable by project owner"
+D03_SOURCE = "D-03 temporary exception (#459, ACTIVE from 2026-12-23; revocable)"
+D03_EX_LABELS = ("d03-ex", "d03-ex-registered", "d03:ex")
+ANCESTRY_STATES = ("CURRENT", "BEHIND", "AHEAD", "DIVERGED", "UNKNOWN")
+COMPARE_STATUS_MAP = {
+    "identical": "CURRENT",
+    "ahead": "BEHIND",
+    "behind": "AHEAD",
+    "diverged": "DIVERGED",
+}
 
 # Honor standard *_proxy environment variables only. Python's default urllib
 # opening also reads OS-level proxy settings (on macOS the system proxy), which
@@ -248,6 +285,1107 @@ class GitHubClient:
             if len(runs) < 100 or (isinstance(total, int) and len(items) >= total):
                 return items
         return items
+
+
+def is_valid_sha(value: object) -> bool:
+    return isinstance(value, str) and bool(value) and value != UNKNOWN
+
+
+def parse_iso_datetime(value: object) -> datetime | None:
+    """Parse an ISO-8601 timestamp (Z or offset) to an aware UTC datetime."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed.astimezone(UTC)
+
+
+def format_age(seconds: int | None) -> str:
+    if seconds is None:
+        return UNKNOWN
+    remaining = max(0, int(seconds))
+    days, remaining = divmod(remaining, 86400)
+    hours, remaining = divmod(remaining, 3600)
+    minutes, secs = divmod(remaining, 60)
+    parts: list[str] = []
+    if days:
+        parts.append(f"{days}d")
+    if days or hours:
+        parts.append(f"{hours:02d}h" if days else f"{hours}h")
+    parts.append(f"{minutes:02d}m")
+    parts.append(f"{secs:02d}s")
+    return " ".join(parts)
+
+
+def _int_or_none(value: object) -> int | None:
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    return None
+
+
+def _bool_or_none(value: object) -> bool | None:
+    return value if isinstance(value, bool) else None
+
+
+# ---------------------------------------------------------------------------
+# Ancestry classification (CURRENT/BEHIND/AHEAD/DIVERGED/UNKNOWN)
+# ---------------------------------------------------------------------------
+
+
+def _ancestry_unknown(reason: object, provider: str = "unknown") -> dict[str, Any]:
+    return {
+        "classification": "UNKNOWN",
+        "provider": provider,
+        "ahead_by": None,
+        "behind_by": None,
+        "reason": str(reason)[:200],
+    }
+
+
+def normalize_ancestry_result(raw: object, provider_name: str = "injected") -> dict[str, Any]:
+    """Normalize an injected provider result to the ancestry record shape."""
+    if isinstance(raw, str):
+        classification = raw.upper()
+        if classification not in ANCESTRY_STATES:
+            return _ancestry_unknown("invalid_classification:" + raw[:60], provider_name)
+        return {
+            "classification": classification,
+            "provider": provider_name,
+            "ahead_by": None,
+            "behind_by": None,
+            "reason": None,
+        }
+    if isinstance(raw, Mapping):
+        classification = str(raw.get("classification") or raw.get("status") or "").upper()
+        if classification not in ANCESTRY_STATES:
+            return _ancestry_unknown(
+                str(raw.get("reason") or "invalid_classification"),
+                str(raw.get("provider") or provider_name),
+            )
+        return {
+            "classification": classification,
+            "provider": str(raw.get("provider") or provider_name),
+            "ahead_by": _int_or_none(raw.get("ahead_by")),
+            "behind_by": _int_or_none(raw.get("behind_by")),
+            "reason": raw.get("reason") if isinstance(raw.get("reason"), str) else None,
+        }
+    return _ancestry_unknown("provider_returned_none", provider_name)
+
+
+class GitHubCompareAncestryProvider:
+    """True ancestry via GET /repos/{repo}/compare/{base}...{main} (cached).
+
+    Compare orientation is base...main: status "ahead" means main is ahead of
+    base (base is BEHIND main), "behind" means main is behind base (base is
+    AHEAD of main), "diverged" means both sides have unique commits. The
+    compare API's ahead_by is the number of commits in main not in base;
+    behind_by is the number of commits in base not in main.
+    """
+
+    name = "github_compare"
+
+    def __init__(self, client: GitHubClient) -> None:
+        self.client = client
+        self._cache: dict[tuple[str, str], dict[str, Any]] = {}
+        self._lock = threading.Lock()
+
+    def classify(self, base_sha: str, main_sha: str) -> dict[str, Any]:
+        if not is_valid_sha(base_sha) or not is_valid_sha(main_sha):
+            return _ancestry_unknown("missing_base_or_main_sha", self.name)
+        if base_sha == main_sha:
+            return {
+                "classification": "CURRENT",
+                "provider": self.name,
+                "ahead_by": 0,
+                "behind_by": 0,
+                "reason": None,
+            }
+        key = (base_sha, main_sha)
+        with self._lock:
+            cached = self._cache.get(key)
+        if cached is not None:
+            return dict(cached)
+        try:
+            data = self.client.get(f"/repos/{self.client.repo}/compare/{base_sha}...{main_sha}")
+        except GitHubAuditError as exc:
+            result = _ancestry_unknown(
+                f"{exc.kind}:{getattr(exc, 'status', None) or 'no_status'}", self.name
+            )
+        else:
+            status = ""
+            ahead_by: int | None = None
+            behind_by: int | None = None
+            if isinstance(data, Mapping):
+                status = str(data.get("status") or "").lower()
+                ahead_by = _int_or_none(data.get("ahead_by"))
+                behind_by = _int_or_none(data.get("behind_by"))
+            classification = COMPARE_STATUS_MAP.get(status, "UNKNOWN")
+            result = {
+                "classification": classification,
+                "provider": self.name,
+                "ahead_by": ahead_by,
+                "behind_by": behind_by,
+                "reason": None
+                if classification != "UNKNOWN"
+                else "unexpected_compare_status:" + (status or "missing"),
+            }
+        with self._lock:
+            self._cache[key] = result
+        return dict(result)
+
+
+class LocalGitAncestryProvider:
+    """True ancestry via read-only local git (rev-list --left-right --count).
+
+    No fetch, checkout or write is performed. Missing local objects or git
+    errors yield UNKNOWN (use AutoAncestryProvider to fall back to compare).
+    """
+
+    name = "local_git"
+
+    def __init__(
+        self,
+        repo_root: str | Path | None = None,
+        *,
+        git_bin: str = "git",
+        timeout: float = 10.0,
+    ) -> None:
+        self.repo_root = (
+            Path(repo_root) if repo_root is not None else Path(__file__).resolve().parents[2]
+        )
+        self.git_bin = git_bin
+        self.timeout = timeout
+        self._shallow: bool | None = None
+
+    def _is_shallow(self) -> bool | None:
+        """A shallow clone truncates history, so rev-list counts are not true ancestry."""
+        if self._shallow is not None:
+            return self._shallow
+        try:
+            completed = subprocess.run(
+                [
+                    self.git_bin,
+                    "-C",
+                    str(self.repo_root),
+                    "rev-parse",
+                    "--is-shallow-repository",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=self.timeout,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return None
+        if completed.returncode != 0:
+            return None
+        self._shallow = completed.stdout.strip().lower() == "true"
+        return self._shallow
+
+    def classify(self, base_sha: str, main_sha: str) -> dict[str, Any]:
+        if not is_valid_sha(base_sha) or not is_valid_sha(main_sha):
+            return _ancestry_unknown("missing_base_or_main_sha", self.name)
+        if not GIT_SHA_RE.fullmatch(base_sha) or not GIT_SHA_RE.fullmatch(main_sha):
+            return _ancestry_unknown("invalid_sha_format", self.name)
+        if base_sha == main_sha:
+            return {
+                "classification": "CURRENT",
+                "provider": self.name,
+                "ahead_by": 0,
+                "behind_by": 0,
+                "reason": None,
+            }
+        shallow = self._is_shallow()
+        if shallow is True:
+            return _ancestry_unknown("shallow_repository", self.name)
+        if shallow is None:
+            return _ancestry_unknown("shallow_check_failed", self.name)
+        command = [
+            self.git_bin,
+            "-C",
+            str(self.repo_root),
+            "rev-list",
+            "--left-right",
+            "--count",
+            f"{base_sha}...{main_sha}",
+        ]
+        try:
+            completed = subprocess.run(
+                command,
+                capture_output=True,
+                text=True,
+                timeout=self.timeout,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            return _ancestry_unknown("git_error:" + type(exc).__name__, self.name)
+        if completed.returncode != 0:
+            return _ancestry_unknown("git_missing_object_or_error", self.name)
+        parts = completed.stdout.split()
+        try:
+            left, right = int(parts[0]), int(parts[1])
+        except (IndexError, ValueError):
+            return _ancestry_unknown("git_unexpected_output", self.name)
+        # left = commits reachable from base only (behind_by); right = main only.
+        if left == 0 and right == 0:
+            classification = "CURRENT"
+        elif left == 0:
+            classification = "BEHIND"
+        elif right == 0:
+            classification = "AHEAD"
+        else:
+            classification = "DIVERGED"
+        return {
+            "classification": classification,
+            "provider": self.name,
+            "ahead_by": right,
+            "behind_by": left,
+            "reason": None,
+        }
+
+
+class AutoAncestryProvider:
+    """Try local git first, then fall back to GitHub compare on UNKNOWN."""
+
+    name = "auto"
+
+    def __init__(
+        self, local: LocalGitAncestryProvider, remote: GitHubCompareAncestryProvider
+    ) -> None:
+        self.local = local
+        self.remote = remote
+
+    def classify(self, base_sha: str, main_sha: str) -> dict[str, Any]:
+        local_result = self.local.classify(base_sha, main_sha)
+        if local_result["classification"] != "UNKNOWN":
+            return local_result
+        remote_result = self.remote.classify(base_sha, main_sha)
+        if remote_result["classification"] != "UNKNOWN":
+            return remote_result
+        return _ancestry_unknown(
+            "local_and_github_unknown:"
+            + str(local_result.get("reason"))
+            + ";"
+            + str(remote_result.get("reason")),
+            self.name,
+        )
+
+
+def make_ancestry_provider(
+    name: str | None,
+    client: GitHubClient,
+    local_git_root: str | Path | None = None,
+) -> Any:
+    """Build the configured ancestry provider (github | local-git | auto)."""
+    selected = (name or "github").strip().lower()
+    if selected == "github":
+        return GitHubCompareAncestryProvider(client)
+    if selected == "local-git":
+        return LocalGitAncestryProvider(local_git_root)
+    if selected == "auto":
+        return AutoAncestryProvider(
+            LocalGitAncestryProvider(local_git_root), GitHubCompareAncestryProvider(client)
+        )
+    if selected == "none":
+        return None
+    raise ValueError("unknown ancestry provider: " + str(name))
+
+
+def resolve_ancestry(
+    provider: Any, base_sha: str, main_sha: str
+) -> dict[str, Any]:
+    """Run an injectable provider; provider failures become UNKNOWN, never a guess."""
+    if not is_valid_sha(base_sha) or not is_valid_sha(main_sha):
+        return _ancestry_unknown("missing_base_or_main_sha")
+    if provider is None:
+        return _ancestry_unknown("no_ancestry_provider")
+    provider_name = str(getattr(provider, "name", "injected"))
+    try:
+        if hasattr(provider, "classify"):
+            raw = provider.classify(base_sha, main_sha)
+        elif callable(provider):
+            raw = provider(base_sha, main_sha)
+        else:
+            return _ancestry_unknown("invalid_provider", provider_name)
+    except GitHubAuditError as exc:
+        return _ancestry_unknown(
+            f"{exc.kind}:{getattr(exc, 'status', None) or 'no_status'}", provider_name
+        )
+    except Exception as exc:  # noqa: BLE001 - provider failure must become UNKNOWN
+        return _ancestry_unknown("provider_error:" + type(exc).__name__, provider_name)
+    return normalize_ancestry_result(raw, provider_name)
+
+
+# ---------------------------------------------------------------------------
+# D-03 overlay (derived, read-only; no CODEOWNERS/ruleset/approval-pool change)
+# ---------------------------------------------------------------------------
+
+
+def _d03_active(generated_at: object) -> bool | str:
+    start = parse_iso_datetime(D03_EFFECTIVE)
+    end = parse_iso_datetime(D03_EXPIRY)
+    moment = parse_iso_datetime(generated_at)
+    if start is None or end is None or moment is None:
+        return UNKNOWN
+    return start <= moment <= end
+
+
+def load_d03_register(
+    source: object = None,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Load an optional D-03-EX register. Missing/unreadable data is UNKNOWN, not false."""
+    info: dict[str, Any] = {
+        "status": "NOT_PROVIDED",
+        "source": None,
+        "entries": 0,
+        "reason": None,
+    }
+    if source is None:
+        return [], info
+    entries: list[dict[str, Any]] = []
+    if isinstance(source, (list, tuple)):
+        raw_entries: object = list(source)
+        info["status"] = "AVAILABLE"
+    else:
+        path = Path(str(source))
+        info["source"] = str(path)
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, UnicodeDecodeError) as exc:
+            info["status"] = "UNAVAILABLE"
+            info["reason"] = str(exc)[:160]
+            return [], info
+        if isinstance(data, Mapping):
+            raw_entries = data.get("entries", data.get("exceptions"))
+        else:
+            raw_entries = data
+        if not isinstance(raw_entries, list):
+            info["status"] = "UNAVAILABLE"
+            info["reason"] = "unsupported_register_shape"
+            return [], info
+        info["status"] = "AVAILABLE"
+    if not isinstance(raw_entries, list):
+        info["status"] = "UNAVAILABLE"
+        info["reason"] = "unsupported_register_shape"
+        return [], info
+    for item in raw_entries:
+        if not isinstance(item, Mapping):
+            continue
+        number = item.get("pr")
+        head = item.get("head_sha")
+        ex_id = item.get("d03_ex_id", item.get("id"))
+        if (
+            isinstance(number, int)
+            and not isinstance(number, bool)
+            and isinstance(head, str)
+            and isinstance(ex_id, str)
+        ):
+            entries.append({"pr": number, "head_sha": head, "d03_ex_id": ex_id})
+    info["entries"] = len(entries)
+    return entries, info
+
+
+def build_d03_overlay(
+    *,
+    pr_number: int,
+    head_sha: str,
+    approval_eligible: bool,
+    formal_reviews: list[dict[str, Any]],
+    author: str,
+    labels: list[str],
+    generated_at: str,
+    register_entries: list[dict[str, Any]],
+    register_status: str,
+) -> dict[str, Any]:
+    """Derived D-03 overlay for one PR. Never changes governance state."""
+    active = _d03_active(generated_at)
+    label_lookup = {label.lower() for label in labels}
+    critical = any(label.lower() in label_lookup for label in CRITICAL_PRIORITY_LABELS)
+    author_known = isinstance(author, str) and bool(author) and author != UNKNOWN
+    m1_review = any(
+        isinstance(review, Mapping)
+        and review.get("reviewer") == M1_LOGIN
+        and review.get("approval_eligible") is True
+        for review in formal_reviews
+    )
+    second_reviewer = any(
+        isinstance(review, Mapping)
+        and review.get("reviewer") in SECOND_REVIEWER_LOGINS
+        and review.get("approval_eligible") is True
+        for review in formal_reviews
+    )
+
+    marker_labels = sorted(label for label in labels if label.lower() in D03_EX_LABELS)
+    registered: bool | str = UNKNOWN
+    exception_id: str | None = None
+    if register_status == "AVAILABLE":
+        matches = [
+            entry
+            for entry in register_entries
+            if entry.get("pr") == pr_number and entry.get("head_sha") == head_sha
+        ]
+        if matches:
+            registered = True
+            exception_id = str(matches[0].get("d03_ex_id"))
+        elif marker_labels:
+            registered = True
+            exception_id = marker_labels[0]
+        else:
+            registered = False
+    elif marker_labels:
+        registered = True
+        exception_id = marker_labels[0]
+
+    critical_exception: bool | str
+    if active is not True:
+        critical_exception = False
+    elif not author_known:
+        critical_exception = UNKNOWN
+    elif critical and author == M2_LOGIN and not second_reviewer:
+        critical_exception = True
+    else:
+        critical_exception = False
+
+    requirement: str
+    if active == UNKNOWN or not author_known:
+        requirement = UNKNOWN
+    elif active is True and critical and author == M2_LOGIN:
+        requirement = "m1_exact_head_formal_approval"
+    elif author in APPROVAL_POOL:
+        requirement = "non_author_approval_pool_formal_approval"
+    else:
+        requirement = "any_approval_pool_formal_approval"
+
+    return {
+        "formal_codeowner_approval": bool(approval_eligible),
+        "operational_review_requirement": requirement,
+        "d03_critical_exception": critical_exception,
+        "d03_expiry": D03_EXPIRY,
+        "m1_exact_head_review": m1_review,
+        "d03_exception_registered": registered,
+        "d03_exception_id": exception_id,
+        "d03_active": active,
+        "d03_expiry_rule": D03_EXPIRY_RULE,
+        "author": author if author_known else UNKNOWN,
+        "is_critical_p0": critical,
+        "second_reviewer_approval": second_reviewer,
+        "changes_codeowners": False,
+        "changes_rulesets": False,
+        "changes_approval_pool": False,
+        "changes_branch_protection": False,
+    }
+
+
+def build_d03_metadata(register_info: Mapping[str, Any], generated_at: str) -> dict[str, Any]:
+    return {
+        "source": D03_SOURCE,
+        "effective": D03_EFFECTIVE,
+        "expiry": D03_EXPIRY,
+        "expiry_rule": D03_EXPIRY_RULE,
+        "m2_author": M2_LOGIN,
+        "m1_reviewer": M1_LOGIN,
+        "second_reviewer_logins": list(SECOND_REVIEWER_LOGINS),
+        "approval_pool": list(APPROVAL_POOL),
+        "critical_priority_labels": list(CRITICAL_PRIORITY_LABELS),
+        "d03_active_at_snapshot": _d03_active(generated_at),
+        "exception_register": dict(register_info),
+        "changes_codeowners": False,
+        "changes_rulesets": False,
+        "changes_approval_pool": False,
+        "changes_branch_protection": False,
+        "revocation_observable": False,
+        "note": (
+            "Derived read-only overlay only; does not change CODEOWNERS, rulesets, "
+            "approval pool, branch protection or ADR-0019. D-03 expiry is the earlier "
+            "of M4 return or 2026-12-31 23:59:59 SGT; revocation is not observable from "
+            "PR/API data."
+        ),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Stack edge check (child.base_sha == parent.head_sha), separate from ancestry
+# ---------------------------------------------------------------------------
+
+
+def build_stack_info(
+    number: int,
+    base_ref: object,
+    base_sha: object,
+    open_meta: Mapping[int, Mapping[str, Any]],
+    default_branch: str,
+) -> dict[str, Any]:
+    child_base = base_sha if isinstance(base_sha, str) and base_sha else UNKNOWN
+    empty = {
+        "parent_pr": None,
+        "parent_head_ref": None,
+        "parent_head_sha": None,
+        "child_base_sha": child_base,
+        "matches": None,
+        "status": "NOT_STACKED",
+        "reason": None,
+    }
+    if base_ref == default_branch:
+        return empty
+    if not isinstance(base_ref, str) or not base_ref or base_ref == UNKNOWN:
+        return {**empty, "status": "UNKNOWN", "reason": "base_ref_unknown"}
+    candidates = sorted(
+        int(meta["number"])
+        for meta in open_meta.values()
+        if meta.get("head_ref") == base_ref and int(meta["number"]) != number
+    )
+    if not candidates:
+        return {
+            **empty,
+            "parent_head_ref": base_ref,
+            "status": "BROKEN",
+            "reason": "dangling_base_ref",
+        }
+    parent = candidates[0]
+    parent_head = open_meta[parent].get("head_sha")
+    if not is_valid_sha(parent_head) or not is_valid_sha(base_sha):
+        return {
+            **empty,
+            "parent_pr": parent,
+            "parent_head_ref": base_ref,
+            "parent_head_sha": parent_head if is_valid_sha(parent_head) else None,
+            "status": "UNKNOWN",
+            "reason": "missing_head_or_base_sha",
+        }
+    matches = base_sha == parent_head
+    return {
+        "parent_pr": parent,
+        "parent_head_ref": base_ref,
+        "parent_head_sha": parent_head,
+        "child_base_sha": base_sha,
+        "matches": matches,
+        "status": "OK" if matches else "BROKEN",
+        "reason": None if matches else "child_base_sha_not_parent_head_sha",
+    }
+
+
+# ---------------------------------------------------------------------------
+# Governance probes (branch protection + rulesets); failures become UNKNOWN
+# ---------------------------------------------------------------------------
+
+
+def _parse_ruleset_rules(rules: object) -> dict[str, Any]:
+    parsed: dict[str, Any] = {
+        "required_approving_review_count": None,
+        "dismiss_stale_reviews_on_push": None,
+        "require_code_owner_review": None,
+        "require_last_push_approval": None,
+        "required_status_checks": [],
+        "strict_required_status_checks_policy": None,
+        "allowed_merge_methods": [],
+    }
+    if not isinstance(rules, list):
+        return parsed
+    for rule in rules:
+        if not isinstance(rule, Mapping):
+            continue
+        rule_type = rule.get("type")
+        params = rule.get("parameters") if isinstance(rule.get("parameters"), Mapping) else {}
+        if rule_type == "pull_request":
+            parsed["required_approving_review_count"] = _int_or_none(
+                params.get("required_approving_review_count")
+            )
+            parsed["dismiss_stale_reviews_on_push"] = _bool_or_none(
+                params.get("dismiss_stale_reviews_on_push")
+            )
+            parsed["require_code_owner_review"] = _bool_or_none(
+                params.get("require_code_owner_review")
+            )
+            parsed["require_last_push_approval"] = _bool_or_none(
+                params.get("require_last_push_approval")
+            )
+            methods = params.get("allowed_merge_methods")
+            if isinstance(methods, list):
+                parsed["allowed_merge_methods"] = sorted(str(item) for item in methods)
+        elif rule_type == "required_status_checks":
+            checks = params.get("required_status_checks")
+            contexts: set[str] = set()
+            if isinstance(checks, list):
+                for check in checks:
+                    if isinstance(check, Mapping) and check.get("context"):
+                        contexts.add(str(check["context"]))
+                    elif isinstance(check, str):
+                        contexts.add(check)
+            parsed["required_status_checks"] = sorted(contexts)
+            parsed["strict_required_status_checks_policy"] = _bool_or_none(
+                params.get("strict_required_status_checks_policy")
+            )
+    return parsed
+
+
+def _probe_branch_protection(
+    client: GitHubClient, repo: str, default_branch: str
+) -> dict[str, Any]:
+    source = f"GET /repos/{repo}/branches/{default_branch}/protection"
+    base = {
+        "status": "UNKNOWN",
+        "source": source,
+        "reason": None,
+        "required_approving_review_count": None,
+        "dismiss_stale_reviews": None,
+        "require_code_owner_reviews": None,
+        "required_status_checks": None,
+        "enforce_admins": None,
+    }
+    try:
+        data = client.get(f"/repos/{repo}/branches/{default_branch}/protection")
+    except GitHubAuditError as exc:
+        reason = f"{exc.kind}:{getattr(exc, 'status', None) or 'no_status'}"
+        return {**base, "reason": reason}
+    if not isinstance(data, Mapping):
+        return {**base, "reason": "unexpected_response"}
+    reviews = data.get("required_pull_request_reviews")
+    reviews = reviews if isinstance(reviews, Mapping) else None
+    checks = data.get("required_status_checks")
+    checks = checks if isinstance(checks, Mapping) else None
+    enforce = data.get("enforce_admins")
+    enforce = enforce if isinstance(enforce, Mapping) else None
+    contexts: list[str] = []
+    if checks and isinstance(checks.get("contexts"), list):
+        contexts = sorted(str(item) for item in checks["contexts"] if isinstance(item, str))
+    return {
+        "status": "AVAILABLE",
+        "source": source,
+        "reason": None,
+        "required_approving_review_count": (
+            _int_or_none(reviews.get("required_approving_review_count")) if reviews else None
+        ),
+        "dismiss_stale_reviews": (
+            _bool_or_none(reviews.get("dismiss_stale_reviews")) if reviews else None
+        ),
+        "require_code_owner_reviews": (
+            _bool_or_none(reviews.get("require_code_owner_reviews")) if reviews else None
+        ),
+        "required_status_checks": (
+            {"contexts": contexts, "strict": _bool_or_none(checks.get("strict"))}
+            if checks
+            else None
+        ),
+        "enforce_admins": _bool_or_none(enforce.get("enabled")) if enforce else None,
+    }
+
+
+def _probe_rulesets(client: GitHubClient, repo: str) -> dict[str, Any]:
+    source = f"GET /repos/{repo}/rulesets"
+    base: dict[str, Any] = {
+        "status": "UNKNOWN",
+        "source": source,
+        "reason": None,
+        "count": None,
+        "rulesets": [],
+    }
+    try:
+        data = client.get(f"/repos/{repo}/rulesets")
+    except GitHubAuditError as exc:
+        reason = f"{exc.kind}:{getattr(exc, 'status', None) or 'no_status'}"
+        return {**base, "reason": reason}
+    if not isinstance(data, list):
+        return {**base, "reason": "unexpected_response"}
+    rulesets: list[dict[str, Any]] = []
+    for item in data[:20]:
+        if not isinstance(item, Mapping):
+            continue
+        ruleset_id = item.get("id")
+        summary: dict[str, Any] = {
+            "id": ruleset_id,
+            "name": item.get("name"),
+            "target": item.get("target"),
+            "enforcement": item.get("enforcement"),
+            "details": "UNKNOWN",
+        }
+        if isinstance(ruleset_id, int):
+            try:
+                detail = client.get(f"/repos/{repo}/rulesets/{ruleset_id}")
+            except GitHubAuditError:
+                detail = None
+            if isinstance(detail, Mapping):
+                summary["details"] = "AVAILABLE"
+                summary.update(_parse_ruleset_rules(detail.get("rules")))
+                conditions = detail.get("conditions")
+                conditions = conditions if isinstance(conditions, Mapping) else {}
+                ref_name = conditions.get("ref_name")
+                ref_name = ref_name if isinstance(ref_name, Mapping) else {}
+                include = ref_name.get("include")
+                summary["include_refs"] = (
+                    sorted(str(ref) for ref in include if isinstance(ref, str))
+                    if isinstance(include, list)
+                    else []
+                )
+        rulesets.append(summary)
+    return {
+        "status": "AVAILABLE",
+        "source": source,
+        "reason": None,
+        "count": len(rulesets),
+        "rulesets": rulesets,
+    }
+
+
+def build_governance(client: GitHubClient, repo: str, default_branch: str) -> dict[str, Any]:
+    """Read-only governance probe; never changes CODEOWNERS/rulesets/pool."""
+    return {
+        "branch_protection": _probe_branch_protection(client, repo, default_branch),
+        "rulesets": _probe_rulesets(client, repo),
+        "changes_codeowners": False,
+        "changes_rulesets": False,
+        "changes_approval_pool": False,
+        "changes_branch_protection": False,
+        "note": (
+            "Read-only governance probe; failures are UNKNOWN. Never changes "
+            "CODEOWNERS, rulesets, approval pool or branch protection."
+        ),
+    }
+
+
+def skipped_governance() -> dict[str, Any]:
+    return {
+        "branch_protection": {
+            "status": "NOT_FETCHED",
+            "source": None,
+            "reason": "governance probe disabled",
+        },
+        "rulesets": {
+            "status": "NOT_FETCHED",
+            "source": None,
+            "reason": "governance probe disabled",
+            "count": None,
+            "rulesets": [],
+        },
+        "changes_codeowners": False,
+        "changes_rulesets": False,
+        "changes_approval_pool": False,
+        "changes_branch_protection": False,
+        "note": "Governance probe skipped by --no-governance; status NOT_FETCHED.",
+    }
+
+
+# ---------------------------------------------------------------------------
+# Freshness overlay (snapshot vs newer snapshot or live state)
+# ---------------------------------------------------------------------------
+
+
+def snapshot_is_complete(snapshot: Mapping[str, Any]) -> bool:
+    """True when the snapshot covers every open PR and declares no truncation."""
+    prs = snapshot.get("prs")
+    open_count = snapshot.get("open_pr_count")
+    pr_count = snapshot.get("pr_count")
+    if (
+        not isinstance(prs, list)
+        or not isinstance(open_count, int)
+        or not isinstance(pr_count, int)
+    ):
+        return False
+    if open_count != len(prs) or pr_count != len(prs):
+        return False
+    unknown = snapshot.get("unknown_fields") or []
+    if isinstance(unknown, list) and (
+        "open_prs_truncated" in unknown or "missing_prs" in unknown
+    ):
+        return False
+    if snapshot.get("missing_prs"):
+        return False
+    requested = snapshot.get("requested_prs")
+    if isinstance(requested, list) and requested and len(prs) != open_count:
+        return False
+    return True
+
+
+def load_snapshot_json(path: str | Path) -> tuple[dict[str, Any], str]:
+    target = Path(path)
+    raw = target.read_bytes()
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise ValueError(f"snapshot is not valid JSON: {exc}") from exc
+    if not isinstance(data, dict) or data.get("schema") != SCHEMA:
+        raise ValueError("snapshot schema must be " + SCHEMA)
+    return data, str(target)
+
+
+def _review_projection(pr: Mapping[str, Any]) -> dict[str, Any]:
+    raw_reviews = pr.get("formal_reviews")
+    reviews = (
+        [item for item in raw_reviews if isinstance(item, Mapping)]
+        if isinstance(raw_reviews, list)
+        else []
+    )
+    eligible = sorted(
+        {
+            str(review.get("reviewer"))
+            for review in reviews
+            if review.get("approval_eligible") is True and review.get("reviewer")
+        }
+    )
+    digest = sorted(
+        f"{review.get('reviewer')}|{review.get('state')}|{review.get('commit_id')}|"
+        f"{bool(review.get('approval_eligible'))}"
+        for review in reviews
+    )
+    return {
+        "approval_eligible": pr.get("approval_eligible") is True,
+        "eligible_reviewers": eligible,
+        "formal_review_count": len(reviews),
+        "review_digest": digest,
+    }
+
+
+def _ci_projection(pr: Mapping[str, Any]) -> dict[str, Any]:
+    ci = pr.get("ci") if isinstance(pr.get("ci"), Mapping) else {}
+    fields = ("test", "modules", "run_id", "head_sha", "url", "status", "conclusion")
+    return {field: ci.get(field) for field in fields}
+
+
+def _pr_numbers(snapshot: Mapping[str, Any]) -> dict[int, Mapping[str, Any]]:
+    result: dict[int, Mapping[str, Any]] = {}
+    prs = snapshot.get("prs")
+    if isinstance(prs, list):
+        for pr in prs:
+            if isinstance(pr, Mapping):
+                number = pr.get("number")
+                if isinstance(number, int) and not isinstance(number, bool) and number > 0:
+                    result.setdefault(number, pr)
+    return result
+
+
+def build_freshness_overlay(
+    baseline: Mapping[str, Any],
+    current: Mapping[str, Any],
+    *,
+    checked_at: str | None = None,
+    max_age_seconds: int = 3600,
+    source: Mapping[str, str | None] | None = None,
+) -> dict[str, Any]:
+    """Compare a baseline snapshot with a newer snapshot (or live snapshot).
+
+    generated_at is the baseline snapshot time; snapshot_age is its age at
+    checked_at (the newer snapshot's generated_at unless supplied). Diffs list
+    added/removed PRs and per-PR head/base/review/CI changes.
+    """
+    if not isinstance(baseline, Mapping) or baseline.get("schema") != SCHEMA:
+        raise ValueError("freshness baseline must be a " + SCHEMA + " snapshot")
+    if not isinstance(current, Mapping) or current.get("schema") != SCHEMA:
+        raise ValueError("freshness current must be a " + SCHEMA + " snapshot")
+    checked = checked_at or current.get("generated_at") or utc_now()
+    base_dt = parse_iso_datetime(baseline.get("generated_at"))
+    check_dt = parse_iso_datetime(checked)
+    unknown_fields: list[str] = []
+    age: int | None = None
+    if base_dt is not None and check_dt is not None:
+        age = max(0, int((check_dt - base_dt).total_seconds()))
+    else:
+        unknown_fields.append("snapshot_age")
+    age_exceeded = age is not None and age > int(max_age_seconds)
+
+    base_complete = snapshot_is_complete(baseline)
+    cur_complete = snapshot_is_complete(current)
+    base_prs = _pr_numbers(baseline)
+    cur_prs = _pr_numbers(current)
+    added = sorted(set(cur_prs) - set(base_prs))
+    removed = sorted(set(base_prs) - set(cur_prs))
+
+    entries: list[dict[str, Any]] = []
+    counts = {
+        "prs_added": len(added),
+        "prs_removed": len(removed),
+        "prs_changed": 0,
+        "head_sha_changed": 0,
+        "base_changed": 0,
+        "review_changed": 0,
+        "ci_changed": 0,
+    }
+    for number in sorted(set(base_prs) | set(cur_prs)):
+        old_pr = base_prs.get(number)
+        new_pr = cur_prs.get(number)
+        if old_pr is None:
+            entries.append(
+                {
+                    "number": number,
+                    "change": "added",
+                    "changed": True,
+                    "head": {"snapshot": None, "current": new_pr.get("head_sha"), "changed": True},
+                    "base": {
+                        "snapshot": None,
+                        "current": {"ref": new_pr.get("base_ref"), "sha": new_pr.get("base_sha")},
+                        "changed": True,
+                    },
+                    "review": {
+                        "snapshot": None,
+                        "current": _review_projection(new_pr),
+                        "changed": True,
+                    },
+                    "ci": {"snapshot": None, "current": _ci_projection(new_pr), "changed": True},
+                }
+            )
+            continue
+        if new_pr is None:
+            entries.append(
+                {
+                    "number": number,
+                    "change": "removed",
+                    "changed": True,
+                    "head": {"snapshot": old_pr.get("head_sha"), "current": None, "changed": True},
+                    "base": {
+                        "snapshot": {"ref": old_pr.get("base_ref"), "sha": old_pr.get("base_sha")},
+                        "current": None,
+                        "changed": True,
+                    },
+                    "review": {
+                        "snapshot": _review_projection(old_pr),
+                        "current": None,
+                        "changed": True,
+                    },
+                    "ci": {"snapshot": _ci_projection(old_pr), "current": None, "changed": True},
+                }
+            )
+            continue
+        head_changed = old_pr.get("head_sha") != new_pr.get("head_sha")
+        old_base = {"ref": old_pr.get("base_ref"), "sha": old_pr.get("base_sha")}
+        new_base = {"ref": new_pr.get("base_ref"), "sha": new_pr.get("base_sha")}
+        base_changed = old_base != new_base
+        old_review = _review_projection(old_pr)
+        new_review = _review_projection(new_pr)
+        review_changed = old_review != new_review
+        old_ci = _ci_projection(old_pr)
+        new_ci = _ci_projection(new_pr)
+        ci_changed = old_ci != new_ci
+        changed = head_changed or base_changed or review_changed or ci_changed
+        counts["head_sha_changed"] += int(head_changed)
+        counts["base_changed"] += int(base_changed)
+        counts["review_changed"] += int(review_changed)
+        counts["ci_changed"] += int(ci_changed)
+        if not changed:
+            continue
+        counts["prs_changed"] += 1
+        entries.append(
+            {
+                "number": number,
+                "change": "changed",
+                "changed": True,
+                "head": {
+                    "snapshot": old_pr.get("head_sha"),
+                    "current": new_pr.get("head_sha"),
+                    "changed": head_changed,
+                },
+                "base": {"snapshot": old_base, "current": new_base, "changed": base_changed},
+                "review": {
+                    "snapshot": old_review,
+                    "current": new_review,
+                    "changed": review_changed,
+                },
+                "ci": {"snapshot": old_ci, "current": new_ci, "changed": ci_changed},
+            }
+        )
+
+    main_sha_changed = baseline.get("main_sha") != current.get("main_sha")
+    open_count_changed = baseline.get("open_pr_count") != current.get("open_pr_count")
+    reasons: list[str] = []
+    if not base_complete:
+        reasons.append("snapshot_incomplete")
+    if main_sha_changed:
+        reasons.append("main_sha_changed")
+    if open_count_changed:
+        reasons.append("open_pr_count_changed")
+    if added:
+        reasons.append("prs_added")
+    if removed:
+        reasons.append("prs_removed")
+    if counts["head_sha_changed"]:
+        reasons.append("pr_head_changed")
+    if counts["base_changed"]:
+        reasons.append("pr_base_changed")
+    if counts["review_changed"]:
+        reasons.append("pr_review_changed")
+    if counts["ci_changed"]:
+        reasons.append("pr_ci_changed")
+    if age_exceeded:
+        reasons.append("age_exceeded")
+    stale = bool(reasons)
+    return {
+        "status": "STALE" if stale else "FRESH",
+        "generated_at": baseline.get("generated_at"),
+        "checked_at": checked,
+        "snapshot_age": age if age is not None else UNKNOWN,
+        "snapshot_age_seconds": age,
+        "snapshot_age_human": format_age(age),
+        "max_age_seconds": int(max_age_seconds),
+        "age_exceeded": age_exceeded,
+        "main_sha": {
+            "snapshot": baseline.get("main_sha"),
+            "current": current.get("main_sha"),
+            "changed": main_sha_changed,
+        },
+        "open_pr_count": {
+            "snapshot": baseline.get("open_pr_count"),
+            "current": current.get("open_pr_count"),
+            "changed": open_count_changed,
+        },
+        "snapshot_is_complete": base_complete,
+        "current_is_complete": cur_complete,
+        "stale_snapshot": stale,
+        "stale_reasons": sorted(reasons),
+        "diffs": {
+            "open_prs_added": added,
+            "open_prs_removed": removed,
+            "prs": entries,
+            "counts": counts,
+        },
+        "unknown_fields": sorted(set(unknown_fields)),
+        "source": {
+            "baseline": (source or {}).get("baseline"),
+            "current": (source or {}).get("current"),
+        },
+    }
+
+
+def unknown_freshness(
+    reason: object,
+    *,
+    baseline: Mapping[str, Any] | None = None,
+    checked_at: str | None = None,
+    max_age_seconds: int = 3600,
+    source: Mapping[str, str | None] | None = None,
+) -> dict[str, Any]:
+    """Freshness overlay when comparison inputs could not be obtained."""
+    base = baseline if isinstance(baseline, Mapping) else {}
+    return {
+        "status": UNKNOWN,
+        "generated_at": base.get("generated_at"),
+        "checked_at": checked_at or utc_now(),
+        "snapshot_age": UNKNOWN,
+        "snapshot_age_seconds": None,
+        "snapshot_age_human": UNKNOWN,
+        "max_age_seconds": int(max_age_seconds),
+        "age_exceeded": UNKNOWN,
+        "main_sha": {"snapshot": base.get("main_sha"), "current": UNKNOWN, "changed": UNKNOWN},
+        "open_pr_count": {
+            "snapshot": base.get("open_pr_count"),
+            "current": UNKNOWN,
+            "changed": UNKNOWN,
+        },
+        "snapshot_is_complete": snapshot_is_complete(base) if base else UNKNOWN,
+        "current_is_complete": UNKNOWN,
+        "stale_snapshot": UNKNOWN,
+        "stale_reasons": [],
+        "diffs": UNKNOWN,
+        "unknown_fields": ["freshness"],
+        "reason": str(reason)[:200],
+        "source": {
+            "baseline": (source or {}).get("baseline"),
+            "current": (source or {}).get("current"),
+        },
+    }
 
 
 def label_names(raw_labels: object) -> list[str]:
@@ -534,6 +1672,8 @@ def _audit_pr(
     default_branch: str,
     *,
     fetch_files: bool,
+    ancestry_provider: Any = None,
+    d03_context: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     repo = client.repo
     unknown: list[str] = []
@@ -576,6 +1716,12 @@ def _audit_pr(
     title = src.get("title") if isinstance(src.get("title"), str) else ""
     if not title:
         unknown.append("title")
+    user = src.get("user") if isinstance(src.get("user"), dict) else {}
+    raw_user = raw.get("user") if isinstance(raw.get("user"), dict) else {}
+    author = user.get("login") or raw_user.get("login")
+    if not isinstance(author, str) or not author:
+        author = UNKNOWN
+        unknown.append("author")
     state = src.get("state") if isinstance(src.get("state"), str) else UNKNOWN
     if state == UNKNOWN:
         unknown.append("state")
@@ -594,20 +1740,18 @@ def _audit_pr(
         mergeable_state = UNKNOWN
         unknown.append("mergeable_state")
 
-    # Stack parent: base_ref matches another open PR's head ref.
-    stack_parent_pr: int | None = None
-    stack_parent_head_ref: str | None = None
-    stack_parent_head_sha: str | None = None
-    if base_ref not in (default_branch, UNKNOWN):
-        candidates = sorted(
-            meta["number"]
-            for meta in open_meta.values()
-            if meta.get("head_ref") == base_ref and meta["number"] != number
-        )
-        if candidates:
-            stack_parent_pr = candidates[0]
-            stack_parent_head_ref = base_ref
-            stack_parent_head_sha = open_meta[candidates[0]].get("head_sha") or None
+    # Stack edge is checked separately from ancestry: child.base_sha == parent.head_sha.
+    stack = build_stack_info(number, base_ref, base_sha, open_meta, default_branch)
+    stack_parent_pr = stack["parent_pr"]
+    stack_parent_head_ref = stack["parent_head_ref"]
+    stack_parent_head_sha = stack["parent_head_sha"]
+    if stack["status"] == "UNKNOWN":
+        unknown.append("stack")
+
+    # True ancestry classification of base_sha relative to current main_sha.
+    ancestry = resolve_ancestry(ancestry_provider, base_sha, main_sha)
+    if ancestry["classification"] == "UNKNOWN":
+        unknown.append("base_ancestry")
 
     # Superseded markers: explicit label/title marker on self, or a newer open
     # PR whose title says it is the successor of this PR number.
@@ -730,15 +1874,40 @@ def _audit_pr(
     ci = build_ci(repo, check_runs) if not ci_failed else empty_ci()
     unknown.extend(ci_unknown_fields(ci, failed=ci_failed))
 
+    context = d03_context or {}
+    d03_overlay = build_d03_overlay(
+        pr_number=number,
+        head_sha=head_sha,
+        approval_eligible=approval_eligible,
+        formal_reviews=formal_reviews,
+        author=author,
+        labels=labels,
+        generated_at=str(context.get("generated_at") or ""),
+        register_entries=list(context.get("register_entries") or []),
+        register_status=str(context.get("register_status") or "NOT_PROVIDED"),
+    )
+
     return {
         "number": number,
         "title": title,
+        "author": author,
         "state": state,
         "draft": draft,
         "head_ref": head_ref,
         "head_sha": head_sha,
         "base_ref": base_ref,
         "base_sha": base_sha,
+        "base_ancestry": ancestry["classification"],
+        "base_ancestry_provider": ancestry["provider"],
+        "base_ancestry_detail": {
+            "base_sha": base_sha,
+            "main_sha": main_sha,
+            "ahead_by": ancestry["ahead_by"],
+            "behind_by": ancestry["behind_by"],
+            "reason": ancestry["reason"],
+        },
+        "stack": stack,
+        "d03_overlay": d03_overlay,
         "labels": labels,
         "module_label": module_label,
         "module_labels": module_labels,
@@ -775,17 +1944,35 @@ def build_snapshot(
     generated_at: str | None = None,
     default_branch: str = DEFAULT_BRANCH,
     workers: int = 1,
+    ancestry_provider: Any = None,
+    local_git_root: str | Path | None = None,
+    d03_register: object = None,
+    fetch_governance: bool = True,
 ) -> dict[str, Any]:
     """Collect a read-only snapshot. Missing data becomes UNKNOWN.
 
     workers>1 fetches selected PRs concurrently (bounded); results are still
-    assembled and sorted deterministically by PR number.
+    assembled and sorted deterministically by PR number. ancestry_provider is
+    injectable (object with classify(), callable, or github|local-git|auto).
     """
     if client is None:
         client = GitHubClient(repo, token=token if token is not None else token_from_env())
     requested = sorted({int(number) for number in (prs or [])})
     if any(number <= 0 for number in requested):
         raise ValueError("--pr numbers must be positive integers")
+
+    generated_value = generated_at or utc_now()
+    if ancestry_provider is None or isinstance(ancestry_provider, str):
+        provider: Any = make_ancestry_provider(ancestry_provider, client, local_git_root)
+    else:
+        provider = ancestry_provider
+    provider_label = str(getattr(provider, "name", "injected" if callable(provider) else "unknown"))
+    register_entries, register_info = load_d03_register(d03_register)
+    d03_context = {
+        "generated_at": generated_value,
+        "register_entries": register_entries,
+        "register_status": register_info["status"],
+    }
 
     open_prs, open_truncated = client.get_list(
         f"/repos/{repo}/pulls",
@@ -818,6 +2005,8 @@ def build_snapshot(
         top_unknown.append("open_prs_truncated")
     if missing_prs:
         top_unknown.append("missing_prs")
+    if register_info["status"] != "AVAILABLE":
+        top_unknown.append("d03_exception_register")
 
     main_sha = UNKNOWN
     try:
@@ -833,6 +2022,16 @@ def build_snapshot(
     except GitHubAuditError:
         top_unknown.append("main_sha")
 
+    governance = (
+        build_governance(client, repo, default_branch)
+        if fetch_governance
+        else skipped_governance()
+    )
+    if governance["branch_protection"].get("status") == "UNKNOWN":
+        top_unknown.append("branch_protection")
+    if governance["rulesets"].get("status") == "UNKNOWN":
+        top_unknown.append("rulesets")
+
     worker_count = max(1, min(int(workers), 16))
     if worker_count > 1 and len(selected_numbers) > 1:
         with ThreadPoolExecutor(max_workers=worker_count) as pool:
@@ -846,6 +2045,8 @@ def build_snapshot(
                         main_sha,
                         default_branch,
                         fetch_files=fetch_files,
+                        ancestry_provider=provider,
+                        d03_context=d03_context,
                     ),
                     selected_numbers,
                 )
@@ -860,13 +2061,23 @@ def build_snapshot(
                 main_sha,
                 default_branch,
                 fetch_files=fetch_files,
+                ancestry_provider=provider,
+                d03_context=d03_context,
             )
             for number in selected_numbers
         ]
 
+    ancestry_counts = {state: 0 for state in ANCESTRY_STATES}
+    for audited_pr in audited:
+        classification = audited_pr.get("base_ancestry")
+        ancestry_counts[classification if classification in ancestry_counts else "UNKNOWN"] += 1
+    complete = (
+        len(audited) == len(open_numbers) and not open_truncated and not missing_prs
+    )
+
     return {
         "schema": SCHEMA,
-        "generated_at": generated_at or utc_now(),
+        "generated_at": generated_value,
         "repo": repo,
         "default_branch": default_branch,
         "main_sha": main_sha,
@@ -875,6 +2086,10 @@ def build_snapshot(
         "requested_prs": requested,
         "missing_prs": missing_prs,
         "approval_pool": list(APPROVAL_POOL),
+        "snapshot_is_complete": complete,
+        "ancestry": {"provider": provider_label, "counts": ancestry_counts},
+        "d03": build_d03_metadata(register_info, generated_value),
+        "governance": governance,
         "source": {
             "api": client.api_url,
             "read_only": True,
@@ -895,8 +2110,12 @@ def audit_repo(
     generated_at: str | None = None,
     timeout: float = 20.0,
     workers: int = 1,
+    ancestry_provider: Any = None,
+    local_git_root: str | Path | None = None,
+    d03_register: object = None,
+    fetch_governance: bool = True,
 ) -> dict[str, Any]:
-    """Convenience entry point used by pr_dag.py --live."""
+    """Convenience entry point used by pr_dag.py / repo_hygiene_auditor.py --live."""
     client = GitHubClient(repo, token=token_from_env(), timeout=timeout)
     return build_snapshot(
         repo,
@@ -905,6 +2124,10 @@ def audit_repo(
         fetch_files=fetch_files,
         generated_at=generated_at,
         workers=workers,
+        ancestry_provider=ancestry_provider,
+        local_git_root=local_git_root,
+        d03_register=d03_register,
+        fetch_governance=fetch_governance,
     )
 
 
@@ -943,6 +2166,40 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=1,
         help="bounded concurrent PR fetch workers (1-16; default 1)",
     )
+    parser.add_argument(
+        "--ancestry-provider",
+        choices=("github", "local-git", "auto", "none"),
+        default="github",
+        help="ancestry provider: GitHub compare API (default), read-only local git, "
+        "auto (local git then compare), or none (UNKNOWN)",
+    )
+    parser.add_argument(
+        "--local-git-root",
+        default=None,
+        help="repository root for --ancestry-provider local-git/auto (default: repo root)",
+    )
+    parser.add_argument(
+        "--d03-register",
+        default=None,
+        help="optional D-03-EX register JSON; without it "
+        "d03_exception_registered is UNKNOWN, never guessed",
+    )
+    parser.add_argument(
+        "--no-governance",
+        action="store_true",
+        help="skip the optional branch-protection/ruleset probes (status NOT_FETCHED)",
+    )
+    parser.add_argument(
+        "--freshness-from",
+        default=None,
+        help="baseline snapshot path; embed freshness overlay baseline -> this snapshot",
+    )
+    parser.add_argument(
+        "--freshness-max-age",
+        type=int,
+        default=3600,
+        help="snapshot age seconds after which a freshness overlay is stale",
+    )
     return parser.parse_args(argv)
 
 
@@ -958,7 +2215,20 @@ def main(argv: list[str] | None = None) -> int:
             client=client,
             fetch_files=not args.no_files,
             workers=args.workers,
+            ancestry_provider=args.ancestry_provider,
+            local_git_root=args.local_git_root,
+            d03_register=args.d03_register,
+            fetch_governance=not args.no_governance,
         )
+        if args.freshness_from:
+            baseline, baseline_path = load_snapshot_json(args.freshness_from)
+            snapshot["freshness"] = build_freshness_overlay(
+                baseline,
+                snapshot,
+                checked_at=snapshot.get("generated_at"),
+                max_age_seconds=args.freshness_max_age,
+                source={"baseline": baseline_path, "current": args.out},
+            )
         text = json.dumps(snapshot, indent=2, sort_keys=True) + "\n"
         if args.out:
             out = Path(args.out)
@@ -968,7 +2238,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             sys.stdout.write(text)
         return 0
-    except (GitHubAuditError, ValueError) as exc:
+    except (GitHubAuditError, ValueError, OSError) as exc:
         payload = {
             "error": {
                 "kind": getattr(exc, "kind", "error"),

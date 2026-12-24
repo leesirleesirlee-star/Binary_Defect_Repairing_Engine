@@ -8,12 +8,15 @@ assert GET-only behavior and token headers.
 from __future__ import annotations
 
 import copy
+import fnmatch
 import io
 import json
 import re
 from typing import Any
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
+
+from scripts.audit import github_pr_state_audit as audit_module
 
 HEAD = "a" * 40
 OLD_HEAD = "1" * 40
@@ -35,6 +38,46 @@ DEFAULT_CI = {
     "status": "completed",
     "conclusion": "success",
     "run_ids": {"test": 900, "modules": 900},
+}
+DEFAULT_GOVERNANCE = {
+    "branch_protection": {
+        "status": "UNKNOWN",
+        "source": "GET /repos/o/r/branches/main/protection",
+        "reason": "api_error:404",
+        "required_approving_review_count": None,
+        "dismiss_stale_reviews": None,
+        "require_code_owner_reviews": None,
+        "required_status_checks": None,
+        "enforce_admins": None,
+    },
+    "rulesets": {
+        "status": "AVAILABLE",
+        "source": "GET /repos/o/r/rulesets",
+        "reason": None,
+        "count": 1,
+        "rulesets": [
+            {
+                "id": 27712309,
+                "name": "protect-main",
+                "target": "branch",
+                "enforcement": "active",
+                "details": "AVAILABLE",
+                "required_approving_review_count": 1,
+                "dismiss_stale_reviews_on_push": True,
+                "require_code_owner_review": True,
+                "require_last_push_approval": False,
+                "required_status_checks": ["modules", "test"],
+                "strict_required_status_checks_policy": True,
+                "allowed_merge_methods": ["squash"],
+                "include_refs": ["refs/heads/main"],
+            }
+        ],
+    },
+    "changes_codeowners": False,
+    "changes_rulesets": False,
+    "changes_approval_pool": False,
+    "changes_branch_protection": False,
+    "note": "fixture governance",
 }
 
 
@@ -114,9 +157,14 @@ class FakeAPI:
         self.requested: dict[int, list[str]] = {}
         self.check_runs: dict[str, list[dict[str, Any]]] = {}
         self.failures: list[tuple[str, int, str | None]] = []
+        # Refresh additions: compare status map, governance probes.
+        self.compare: dict[str, dict[str, Any]] = {}
+        self.branch_protection: dict[str, Any] | None = None
+        self.rulesets: list[dict[str, Any]] = []
+        self.ruleset_details: dict[int, dict[str, Any]] = {}
 
     def fail(self, pattern: str, code: int, message: str | None = None) -> None:
-        """Fail matching paths; exact path, or a suffix pattern ending with '*'."""
+        """Fail matching paths: exact path, suffix, or fnmatch pattern with '*'."""
         self.failures.append((pattern, code, message))
 
     def add_pr(
@@ -134,12 +182,14 @@ class FakeAPI:
         mergeable_state: str | None = "clean",
         additions: int = 1,
         deletions: int = 0,
+        author: str = "huajinyao",
     ) -> dict[str, Any]:
         item: dict[str, Any] = {
             "number": number,
             "title": title or f"fix: PR {number}",
             "state": state,
             "draft": draft,
+            "user": {"login": author},
             "labels": [{"name": name} for name in labels],
             "head": {"ref": head_ref or f"feat/pr-{number}", "sha": head_sha or HEAD},
             "base": {"ref": base_ref, "sha": base_sha},
@@ -172,6 +222,9 @@ class FakeAPI:
     def set_requested(self, number: int, logins: list[str]) -> None:
         self.requested[number] = logins
 
+    def set_compare(self, base_sha: str, **payload: Any) -> None:
+        self.compare[base_sha] = payload
+
     @staticmethod
     def _paginate(items: list[Any], query: dict[str, str]) -> list[Any]:
         try:
@@ -184,6 +237,14 @@ class FakeAPI:
             per_page = 100
         start = max(0, (page - 1) * per_page)
         return items[start : start + per_page]
+
+    def _raise(self, url: str, code: int, message: str | None) -> None:
+        if message is None:
+            message = "API rate limit exceeded" if code in (403, 429) else f"error {code}"
+        rate_limited = code == 429 or (code == 403 and "rate limit" in message.lower())
+        headers = {"X-RateLimit-Remaining": "0"} if rate_limited else {}
+        body = json.dumps({"message": message}).encode("utf-8")
+        raise HTTPError(url, code, "error", headers, io.BytesIO(body))
 
     def __call__(self, request: Any, timeout: float = 20.0) -> FakeResponse:
         method = request.get_method()
@@ -203,14 +264,12 @@ class FakeAPI:
         path = parsed.path
         query = {key: values[-1] for key, values in parse_qs(parsed.query).items()}
         for pattern, code, message in self.failures:
-            matched = path.endswith(pattern[1:]) if pattern.startswith("*") else path == pattern
-            if not matched:
-                continue
-            headers = {"X-RateLimit-Remaining": "0"} if code in (403, 429) else {}
-            if message is None:
-                message = "API rate limit exceeded" if code in (403, 429) else f"error {code}"
-            body = json.dumps({"message": message}).encode("utf-8")
-            raise HTTPError(url, code, "error", headers, io.BytesIO(body))
+            if "*" in pattern or "?" in pattern:
+                matched = fnmatch.fnmatch(path, pattern)
+            else:
+                matched = path == pattern or path.endswith(pattern)
+            if matched:
+                self._raise(url, code, message)
 
         prefix = f"/repos/{self.repo}"
         if path == prefix + "/pulls":
@@ -221,6 +280,29 @@ class FakeAPI:
             if self.main_sha is None:
                 return FakeResponse({"object": {}})
             return FakeResponse({"object": {"sha": self.main_sha}})
+        match = re.match(
+            r"^" + re.escape(prefix) + r"/compare/([0-9a-fA-F]+)\.\.\.([0-9a-fA-F]+)$", path
+        )
+        if match:
+            base_sha = match.group(1)
+            if base_sha == self.main_sha:
+                return FakeResponse({"status": "identical", "ahead_by": 0, "behind_by": 0})
+            if base_sha in self.compare:
+                return FakeResponse(copy.deepcopy(self.compare[base_sha]))
+            return FakeResponse({"status": "diverged", "ahead_by": 1, "behind_by": 1})
+        match = re.match(r"^" + re.escape(prefix) + r"/branches/[^/]+/protection$", path)
+        if match:
+            if self.branch_protection is None:
+                self._raise(url, 404, "Not Found")
+            return FakeResponse(copy.deepcopy(self.branch_protection))
+        if path == prefix + "/rulesets":
+            return FakeResponse(copy.deepcopy(self.rulesets))
+        match = re.match(r"^" + re.escape(prefix) + r"/rulesets/(\d+)$", path)
+        if match:
+            ruleset_id = int(match.group(1))
+            return FakeResponse(
+                copy.deepcopy(self.ruleset_details.get(ruleset_id, {"id": ruleset_id, "rules": []}))
+            )
         match = re.match(
             r"^"
             + re.escape(prefix)
@@ -274,10 +356,14 @@ def snapshot_pr(
     number: int,
     *,
     title: str | None = None,
+    author: str = "huajinyao",
     state: str = "open",
     draft: bool = False,
     base_ref: str = "main",
     base_sha: str | None = MAIN,
+    base_ancestry: str | None = None,
+    base_ancestry_provider: str = "github_compare",
+    base_ancestry_detail: dict[str, Any] | None = None,
     head_ref: str | None = None,
     head_sha: str | None = HEAD,
     labels: tuple[str, ...] = ("module:infra",),
@@ -290,12 +376,18 @@ def snapshot_pr(
     mergeable_state: str = "blocked",
     stack_parent_pr: int | None = None,
     stack_parent_head_sha: str | None = None,
+    stack: dict[str, Any] | None = None,
     superseded: bool | None = None,
     superseded_by: list[int] | None = None,
     superseded_markers: list[str] | None = None,
     unknown_fields: list[str] | None = None,
     merged: bool = False,
     merged_at: str | None = None,
+    generated_at: str = "2026-12-23T00:00:00Z",
+    main_sha: str = MAIN,
+    d03_overlay: dict[str, Any] | None = None,
+    d03_register_entries: list[dict[str, Any]] | None = None,
+    d03_register_status: str = "NOT_PROVIDED",
 ) -> dict[str, Any]:
     """Build one snapshot PR entry (mirrors github-pr-state-audit-v1)."""
     resolved_labels = sorted(labels)
@@ -307,15 +399,95 @@ def snapshot_pr(
         ci_value: Any = copy.deepcopy(DEFAULT_CI)
     else:
         ci_value = ci
+    formal = formal_reviews if formal_reviews is not None else []
+    if approval_eligible is None:
+        effective_approval = any(
+            isinstance(item, dict) and item.get("approval_eligible") is True for item in formal
+        )
+    else:
+        effective_approval = bool(approval_eligible)
+    if base_ancestry is None:
+        base_ancestry = "CURRENT" if base_sha == main_sha else "UNKNOWN"
+    if base_ancestry_detail is None:
+        base_ancestry_detail = {
+            "base_sha": base_sha,
+            "main_sha": main_sha,
+            "ahead_by": None,
+            "behind_by": None,
+            "reason": None if base_ancestry != "UNKNOWN" else "fixture_unknown",
+        }
+    if stack is None:
+        if base_ref == "main":
+            stack = {
+                "parent_pr": None,
+                "parent_head_ref": None,
+                "parent_head_sha": None,
+                "child_base_sha": base_sha or "UNKNOWN",
+                "matches": None,
+                "status": "NOT_STACKED",
+                "reason": None,
+            }
+        elif stack_parent_pr is None:
+            stack = {
+                "parent_pr": None,
+                "parent_head_ref": base_ref,
+                "parent_head_sha": None,
+                "child_base_sha": base_sha or "UNKNOWN",
+                "matches": None,
+                "status": "BROKEN",
+                "reason": "dangling_base_ref",
+            }
+        else:
+            if stack_parent_head_sha and base_sha:
+                matches: bool | None = stack_parent_head_sha == base_sha
+                status = "OK" if matches else "BROKEN"
+            else:
+                matches = None
+                status = "UNKNOWN"
+            stack = {
+                "parent_pr": stack_parent_pr,
+                "parent_head_ref": base_ref,
+                "parent_head_sha": stack_parent_head_sha,
+                "child_base_sha": base_sha or "UNKNOWN",
+                "matches": matches,
+                "status": status,
+                "reason": (
+                    None
+                    if status == "OK"
+                    else (
+                        "child_base_sha_not_parent_head_sha"
+                        if status == "BROKEN"
+                        else "missing_head_or_base_sha"
+                    )
+                ),
+            }
+    if d03_overlay is None:
+        d03_overlay = audit_module.build_d03_overlay(
+            pr_number=number,
+            head_sha=head_sha or "UNKNOWN",
+            approval_eligible=effective_approval,
+            formal_reviews=formal,
+            author=author,
+            labels=resolved_labels,
+            generated_at=generated_at,
+            register_entries=list(d03_register_entries or []),
+            register_status=d03_register_status,
+        )
     pr: dict[str, Any] = {
         "number": number,
         "title": title or f"fix: PR {number}",
+        "author": author,
         "state": state,
         "draft": draft,
         "head_ref": head_ref or f"feat/pr-{number}",
         "head_sha": head_sha,
         "base_ref": base_ref,
         "base_sha": base_sha,
+        "base_ancestry": base_ancestry,
+        "base_ancestry_provider": base_ancestry_provider,
+        "base_ancestry_detail": base_ancestry_detail,
+        "stack": stack,
+        "d03_overlay": d03_overlay,
         "labels": resolved_labels,
         "module_label": module_label,
         "module_labels": module_labels,
@@ -331,14 +503,14 @@ def snapshot_pr(
             "truncated": False,
         },
         "ci": ci_value,
-        "formal_reviews": formal_reviews if formal_reviews is not None else [],
-        "approval_eligible": bool(approval_eligible),
+        "formal_reviews": formal,
+        "approval_eligible": effective_approval,
         "eligible_reviewers": [],
         "requested_reviewers": list(requested_reviewers or []),
         "mergeable_state": mergeable_state,
-        "stack_parent_pr": stack_parent_pr,
-        "stack_parent_head_ref": None,
-        "stack_parent_head_sha": stack_parent_head_sha,
+        "stack_parent_pr": stack.get("parent_pr"),
+        "stack_parent_head_ref": stack.get("parent_head_ref"),
+        "stack_parent_head_sha": stack.get("parent_head_sha"),
         "superseded_by": list(superseded_by or []),
         "superseded_markers": list(superseded_markers or []),
         "unknown_fields": sorted(unknown_fields or []),
@@ -361,20 +533,52 @@ def make_snapshot(
     open_pr_count: int | None = None,
     unknown_fields: list[str] | None = None,
     generated_at: str = "2026-12-23T00:00:00Z",
+    snapshot_is_complete: bool | None = None,
 ) -> dict[str, Any]:
+    open_count = len(prs) if open_pr_count is None else open_pr_count
+    unknown = sorted(unknown_fields or [])
+    if snapshot_is_complete is None:
+        snapshot_is_complete = (
+            open_count == len(prs)
+            and "open_prs_truncated" not in unknown
+            and "missing_prs" not in unknown
+        )
+    ancestry_counts = {state: 0 for state in audit_module.ANCESTRY_STATES}
+    for pr in prs:
+        classification = pr.get("base_ancestry")
+        ancestry_counts[classification if classification in ancestry_counts else "UNKNOWN"] += 1
     return {
         "schema": "github-pr-state-audit-v1",
         "generated_at": generated_at,
         "repo": repo,
         "default_branch": "main",
         "main_sha": main_sha,
-        "open_pr_count": len(prs) if open_pr_count is None else open_pr_count,
+        "open_pr_count": open_count,
         "pr_count": len(prs),
         "requested_prs": [],
         "missing_prs": [],
         "approval_pool": [POOL, "chenfanaichifan", "hxw64", "lyz200807"],
+        "snapshot_is_complete": snapshot_is_complete,
+        "ancestry": {"provider": "injected", "counts": ancestry_counts},
+        "d03": {
+            "source": audit_module.D03_SOURCE,
+            "effective": audit_module.D03_EFFECTIVE,
+            "expiry": audit_module.D03_EXPIRY,
+            "expiry_rule": audit_module.D03_EXPIRY_RULE,
+            "exception_register": {
+                "status": "NOT_PROVIDED",
+                "source": None,
+                "entries": 0,
+                "reason": None,
+            },
+            "changes_codeowners": False,
+            "changes_rulesets": False,
+            "changes_approval_pool": False,
+            "changes_branch_protection": False,
+        },
+        "governance": None,
         "source": {"api": API_ROOT, "read_only": True, "authenticated": False, "requests": 0},
         "prs": prs,
-        "unknown_fields": sorted(unknown_fields or []),
+        "unknown_fields": unknown,
         "accepted": False,
     }

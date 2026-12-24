@@ -91,6 +91,7 @@ def build_hygiene_snapshot() -> dict[str, Any]:
             1,
             title="fix: stale base (#901)",
             base_sha=OLD_HEAD,
+            base_ancestry="BEHIND",
             mergeable_state="behind",
             formal_reviews=[
                 formal_review(POOL, "APPROVED", OLD_HEAD, reason="old_head")
@@ -101,6 +102,7 @@ def build_hygiene_snapshot() -> dict[str, Any]:
             title="fix: broken stack without issue ref",
             base_ref="feat/missing",
             base_sha=STALE,
+            base_ancestry="DIVERGED",
             ci=None,
         ),
         snapshot_pr(
@@ -179,6 +181,9 @@ def build_hygiene_snapshot() -> dict[str, Any]:
             title="fix: stale stack edge (#912)",
             base_ref="feat/pr-5",
             base_sha=STALE,
+            base_ancestry="DIVERGED",
+            stack_parent_pr=5,
+            stack_parent_head_sha=HEAD,
         ),
         snapshot_pr(
             14,
@@ -264,8 +269,57 @@ def test_hygiene_reports_pr_state_issues() -> None:
     ]
     assert [issue["pr"] for issue in report["issues"]][:3] == [1, 1, 1]
     assert "pr#2:ci" in report["unknowns"]
-    assert "pr#2:base_behind_main" in report["unknowns"]
+    assert "pr#2:ci.test" in report["unknowns"]
     assert "pr#10:ci.url" in report["unknowns"]
+    # Finding groups: CI signals are explicitly not security defects; stale
+    # reviews are not counted; low mapping notes, actionable stacks and
+    # superseded suggestions are separated.
+    groups = {entry["group"]: entry for entry in report["finding_groups"]}
+    assert groups["actionable_stack"]["count"] == 2
+    assert groups["actionable_stack"]["disposition"] == "ACTIONABLE"
+    assert groups["actionable_stack"]["security_defect"] is False
+    assert groups["ci_signal_not_security_defect"]["count"] == 3
+    assert groups["ci_signal_not_security_defect"]["disposition"] == "NOT_A_SECURITY_DEFECT"
+    assert groups["ci_signal_not_security_defect"]["security_defect"] is False
+    assert groups["stale_review"]["count"] == 3
+    assert groups["stale_review"]["disposition"] == "NOT_COUNTED_REQUEST_EXACT_HEAD_REVIEW"
+    assert groups["mapping_low"]["count"] == 1
+    assert groups["mapping_low"]["disposition"] == "LOW_INFORMATIONAL"
+    assert groups["superseded_suggestion"]["count"] == 2
+    assert groups["superseded_suggestion"]["disposition"] == "SUGGESTION_ONLY"
+    assert groups["label_hygiene"]["count"] == 2
+    assert groups["cross_reference_info"]["count"] == 1
+    assert summary["group_counts"] == {
+        "actionable_stack": 2,
+        "actionable_base": 3,
+        "ci_signal_not_security_defect": 3,
+        "ci_evidence": 1,
+        "stale_review": 3,
+        "mapping_low": 1,
+        "superseded_suggestion": 2,
+        "label_hygiene": 2,
+        "evidence_integrity": 0,
+        "docs_links": 0,
+        "freshness": 0,
+        "cross_reference_info": 1,
+        "other": 0,
+    }
+    assert summary["security_defect_findings"] == 0
+    assert summary["freshness_status"] is None
+    assert summary["stale_snapshot"] is None
+    assert report["freshness"] is None
+    assert report["freshness_mode"] is None
+    ci_issue = next(
+        issue for issue in report["issues"] if issue["check"] == "ci_not_success"
+    )
+    assert ci_issue["group"] == "ci_signal_not_security_defect"
+    assert ci_issue["disposition"] == "NOT_A_SECURITY_DEFECT"
+    assert ci_issue["security_defect"] is False
+    mapping_issue = next(
+        issue for issue in report["issues"] if issue["check"] == "issue_mapping_missing"
+    )
+    assert mapping_issue["severity"] == "low"
+    assert mapping_issue["group"] == "mapping_low"
     old_head = next(
         issue for issue in report["issues"] if issue["check"] == "review_on_old_head"
     )

@@ -6,21 +6,30 @@ SHA256SUMS files and emits a read-only hygiene report. It never fixes, edits,
 approves, merges or labels anything; accepted is always false and the policy
 block records the report-only flags.
 
-Checks:
-  * PR state: base_behind_main, behind_main (mergeable_state=behind),
-    merge_conflict (mergeable_state=dirty), broken_stack, superseded_open,
-    module_label_missing/module_label_multiple, issue/PR title mapping.
+Checks (each issue carries a finding group, disposition and
+security_defect=false; CI signals are explicitly NOT security defects):
+  * PR state: true ancestry base_behind_main / base_ahead_of_main /
+    base_diverged_from_main / base_ancestry_unknown, mergeable behind_main /
+    merge_conflict, separate stack edge broken_stack / stack_unknown,
+    superseded_open (suggestion only), module label hygiene, issue/PR mapping.
   * CI: ci_unknown (missing test/modules on head -> UNKNOWN, never success),
     ci_head_mismatch, ci_not_success, ci_pending.
   * Reviews: review_on_old_head (APPROVED on an older commit; not counted),
-    review_commit_unknown, review_outside_approval_pool, approval_overridden.
-    COMMENTED/DISMISSED reviews are history and are not approvals.
+    review_commit_unknown, review_outside_approval_pool, approval_overridden,
+    review_head_unknown. COMMENTED/DISMISSED reviews are history, not approvals.
   * Evidence: missing_evidence_ref, duplicate_evidence_ref, sha256_mismatch,
     evidence_entry_malformed, evidence_path_escape, evidence_source_unreadable,
     manifest_unreadable, evidence_base_missing, evidence_ref_unhashed,
     mapping_pr_missing, manifest_mapping_invalid.
   * Docs (optional, bounded): broken_doc_link for relative Markdown links
     under --docs-root.
+  * Freshness overlay (optional): --freshness-baseline PATH adds baseline ->
+    audited snapshot diffs; --live fetches a read-only live snapshot (injectable
+    provider for tests) and adds audited snapshot -> live diffs plus
+    stale_snapshot / freshness_unknown issues. Failures become UNKNOWN.
+  * D-03 overlay summary: report-only counts of formal_codeowner_approval,
+    m1_exact_head_review, d03_critical_exception and d03_exception_registered
+    from the snapshot; no CODEOWNERS/ruleset/approval-pool change.
 
 Evidence manifest format (--manifest PATH): JSON object with "files" (or
 "evidence") list, or a top-level list. Each entry is a path string or an
@@ -52,7 +61,16 @@ from urllib.parse import unquote
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from scripts.audit.github_pr_state_audit import UNKNOWN, utc_now  # noqa: E402
+from scripts.audit.github_pr_state_audit import (  # noqa: E402
+    ANCESTRY_STATES,
+    DEFAULT_REPO,
+    UNKNOWN,
+    audit_repo,
+    build_freshness_overlay,
+    redact,
+    unknown_freshness,
+    utc_now,
+)
 from scripts.audit.pr_dag import build_dag, load_snapshot  # noqa: E402
 
 SCHEMA = "repo-hygiene-audit-v1"
@@ -66,6 +84,132 @@ HASH_REF_RE = re.compile(r"#(\d+)")
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(\s*(?:<([^>]+)>|([^\s)]+))(?:\s+[^)]*)?\)")
 SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 INLINE_CODE_RE = re.compile(r"`[^`]*`")
+
+# Finding groups: every issue carries group/disposition/security_defect so the
+# report distinguishes actionable stack/evidence defects from CI signals,
+# stale-review hygiene, low-severity mapping notes and superseded suggestions.
+FINDING_GROUPS: dict[str, dict[str, Any]] = {
+    "actionable_stack": {
+        "checks": ("broken_stack",),
+        "disposition": "ACTIONABLE",
+        "security_defect": False,
+        "note": "Stack edge defect (child.base_sha != parent.head_sha or dangling base): "
+        "rebase/update the child base or fix base_ref; not a security judgement.",
+    },
+    "actionable_base": {
+        "checks": (
+            "base_behind_main",
+            "base_ahead_of_main",
+            "base_diverged_from_main",
+            "base_ancestry_unknown",
+            "stack_unknown",
+            "merge_conflict",
+            "behind_main",
+        ),
+        "disposition": "ACTIONABLE",
+        "security_defect": False,
+        "note": "Base/mergeability hygiene from true ancestry or GitHub mergeable_state: "
+        "rebase/update base or resolve conflicts; not a security judgement.",
+    },
+    "ci_signal_not_security_defect": {
+        "checks": ("ci_not_success", "ci_pending", "ci_unknown"),
+        "disposition": "NOT_A_SECURITY_DEFECT",
+        "security_defect": False,
+        "note": "CI status is a CI signal, not a security defect. Failing/pending/missing "
+        "CI must be fixed or rerun; missing CI is never treated as success.",
+    },
+    "ci_evidence": {
+        "checks": ("ci_head_mismatch",),
+        "disposition": "ACTIONABLE_EVIDENCE",
+        "security_defect": False,
+        "note": "CI evidence is bound to a different head; rerun test+modules on the "
+        "current head.",
+    },
+    "stale_review": {
+        "checks": (
+            "review_on_old_head",
+            "review_outside_approval_pool",
+            "approval_overridden",
+            "review_commit_unknown",
+            "review_head_unknown",
+        ),
+        "disposition": "NOT_COUNTED_REQUEST_EXACT_HEAD_REVIEW",
+        "security_defect": False,
+        "note": "Old-head/outside-pool/overridden/unbound reviews are not counted; "
+        "request a current-head formal APPROVED review from the approval pool.",
+    },
+    "mapping_low": {
+        "checks": (
+            "issue_mapping_missing",
+            "manifest_mapping_invalid",
+            "mapping_pr_missing",
+        ),
+        "disposition": "LOW_INFORMATIONAL",
+        "security_defect": False,
+        "note": "Low-severity issue/PR mapping hygiene; informational only.",
+    },
+    "superseded_suggestion": {
+        "checks": ("superseded_open",),
+        "disposition": "SUGGESTION_ONLY",
+        "security_defect": False,
+        "note": "Marker-based superseded suggestion only; this audit takes no "
+        "close/merge/label action.",
+    },
+    "label_hygiene": {
+        "checks": ("module_label_missing", "module_label_multiple"),
+        "disposition": "ACTIONABLE_LOW",
+        "security_defect": False,
+        "note": "PR label hygiene: exactly one module:* label is required for module "
+        "scope checks.",
+    },
+    "evidence_integrity": {
+        "checks": (
+            "missing_evidence_ref",
+            "duplicate_evidence_ref",
+            "sha256_mismatch",
+            "evidence_entry_malformed",
+            "evidence_path_escape",
+            "evidence_source_unreadable",
+            "manifest_unreadable",
+            "evidence_base_missing",
+            "evidence_ref_unhashed",
+        ),
+        "disposition": "ACTIONABLE_EVIDENCE",
+        "security_defect": False,
+        "note": "Evidence hash/path integrity findings; fix the manifest/SHA256SUMS or files.",
+    },
+    "docs_links": {
+        "checks": ("broken_doc_link", "docs_root_unreadable"),
+        "disposition": "ACTIONABLE_LOW",
+        "security_defect": False,
+        "note": "Docs link hygiene; relative Markdown targets must exist.",
+    },
+    "freshness": {
+        "checks": ("stale_snapshot", "freshness_unknown"),
+        "disposition": "FRESHNESS",
+        "security_defect": False,
+        "note": "Snapshot freshness overlay: stale or unknown relative to live state; "
+        "refresh the snapshot before relying on it.",
+    },
+    "cross_reference_info": {
+        "checks": ("pr_cross_reference",),
+        "disposition": "INFORMATIONAL",
+        "security_defect": False,
+        "note": "Informational PR title cross-reference to another open PR.",
+    },
+    "other": {
+        "checks": (),
+        "disposition": "OTHER",
+        "security_defect": False,
+        "note": "Unclassified check.",
+    },
+}
+FINDING_GROUP_ORDER = tuple(FINDING_GROUPS)
+CHECK_TO_GROUP = {
+    check: group_id
+    for group_id, spec in FINDING_GROUPS.items()
+    for check in spec["checks"]
+}
 
 
 def sha256_file(path: Path) -> str:
@@ -192,20 +336,58 @@ def audit_pr_state(
         state = str(pr.get("state") or "")
         head_known = valid_sha(head_sha)
 
-        # Base / stack state.
-        if flags.get("base_behind_main"):
+        # Base ancestry: true classification recorded by the snapshot collector.
+        ancestry = pr.get("base_ancestry")
+        if ancestry not in ANCESTRY_STATES:
+            ancestry = UNKNOWN
+        raw_detail = (
+            pr.get("base_ancestry_detail")
+            if isinstance(pr.get("base_ancestry_detail"), Mapping)
+            else {}
+        )
+        default_branch = (
+            snapshot.get("default_branch")
+            if isinstance(snapshot.get("default_branch"), str)
+            else "main"
+        )
+        base_ref_is_main = base_ref == default_branch
+        ancestry_evidence = {
+            "base_ref": base_ref,
+            "base_sha": base_sha,
+            "main_sha": main_sha,
+            "base_ancestry": ancestry,
+            "base_ancestry_provider": pr.get("base_ancestry_provider"),
+            "ahead_by": raw_detail.get("ahead_by"),
+            "behind_by": raw_detail.get("behind_by"),
+            "reason": raw_detail.get("reason"),
+        }
+        if ancestry == UNKNOWN:
             issues.add(
-                "base_behind_main",
+                "base_ancestry_unknown",
                 MEDIUM,
-                f"base {base_ref} is behind current main: base_sha={short_sha(base_sha)} "
-                f"main_sha={short_sha(main_sha)}",
+                "base ancestry vs main is UNKNOWN (compare/API failure or missing data); "
+                "base currency is not guessed",
                 pr=number,
                 ref=str(base_ref),
-                evidence={
-                    "base_ref": base_ref,
-                    "base_sha": base_sha,
-                    "main_sha": main_sha,
-                },
+                evidence=ancestry_evidence,
+            )
+        elif base_ref_is_main and ancestry in ("BEHIND", "AHEAD", "DIVERGED"):
+            check_by_ancestry = {
+                "BEHIND": ("base_behind_main", "behind"),
+                "AHEAD": ("base_ahead_of_main", "ahead of"),
+                "DIVERGED": ("base_diverged_from_main", "diverged from"),
+            }
+            check, label = check_by_ancestry[ancestry]
+            issues.add(
+                check,
+                MEDIUM,
+                f"base {base_ref} is {label} current main: base_sha={short_sha(base_sha)} "
+                f"main_sha={short_sha(main_sha)} (ancestry={ancestry}, "
+                f"ahead_by={raw_detail.get('ahead_by')}, behind_by={raw_detail.get('behind_by')}, "
+                f"provider={pr.get('base_ancestry_provider')})",
+                pr=number,
+                ref=str(base_ref),
+                evidence=ancestry_evidence,
             )
         mergeable_state = str(pr.get("mergeable_state") or UNKNOWN).lower()
         if mergeable_state == "behind":
@@ -226,22 +408,39 @@ def audit_pr_state(
                 ref="mergeable_state",
                 evidence={"mergeable_state": mergeable_state},
             )
-        if flags.get("broken_stack"):
-            parent = pr.get("stack_parent_pr")
-            if isinstance(parent, int):
-                parent_head = pr.get("stack_parent_head_sha")
+        # Stack edge is checked separately from ancestry: child.base_sha == parent.head_sha.
+        stack = pr.get("stack") if isinstance(pr.get("stack"), Mapping) else {}
+        stack_status = stack.get("status") if isinstance(stack.get("status"), str) else UNKNOWN
+        stack_parent = (
+            stack.get("parent_pr")
+            if isinstance(stack.get("parent_pr"), int)
+            and not isinstance(stack.get("parent_pr"), bool)
+            else None
+        )
+        stack_evidence = {
+            "base_ref": base_ref,
+            "base_sha": base_sha,
+            "stack_parent_pr": stack_parent,
+            "stack_parent_head_sha": stack.get("parent_head_sha"),
+            "stack_status": stack_status,
+            "reason": stack.get("reason"),
+        }
+        if stack_status == "BROKEN":
+            if stack_parent is not None:
+                parent_head = stack.get("parent_head_sha")
                 if not parent_head:
                     for other in prs:
-                        if other.get("number") == parent:
+                        if other.get("number") == stack_parent:
                             parent_head = other.get("head_sha")
                             break
                 message = (
-                    f"stack base_sha {short_sha(base_sha)} does not match parent PR #{parent} "
-                    f"head_sha {short_sha(parent_head)}"
+                    f"stack base_sha {short_sha(base_sha)} does not match parent PR "
+                    f"#{stack_parent} head_sha {short_sha(parent_head)}"
                     if parent_head
-                    else f"stack parent PR #{parent} head SHA is UNKNOWN; edge cannot be verified"
+                    else f"stack parent PR #{stack_parent} head SHA is UNKNOWN; edge cannot "
+                    "be verified"
                 )
-                ref = f"pr#{parent}"
+                ref = f"pr#{stack_parent}"
             else:
                 message = (
                     f"base_ref {base_ref} does not match any open PR head ref "
@@ -254,12 +453,17 @@ def audit_pr_state(
                 message,
                 pr=number,
                 ref=ref,
-                evidence={
-                    "base_ref": base_ref,
-                    "base_sha": base_sha,
-                    "stack_parent_pr": parent,
-                    "stack_parent_head_sha": pr.get("stack_parent_head_sha"),
-                },
+                evidence=stack_evidence,
+            )
+        elif stack_status == "UNKNOWN":
+            issues.add(
+                "stack_unknown",
+                MEDIUM,
+                "stack edge state is UNKNOWN (" + str(stack.get("reason")) + "); "
+                "child.base_sha == parent.head_sha cannot be verified",
+                pr=number,
+                ref=str(stack_parent if stack_parent is not None else base_ref),
+                evidence=stack_evidence,
             )
 
         # CI state on the current head.
@@ -875,6 +1079,69 @@ def audit_docs_links(
     return info
 
 
+def summarize_d03_overlay(
+    prs: list[dict[str, Any]], snapshot: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Summarize the read-only D-03 overlay already computed in the snapshot."""
+    overlays = [
+        pr.get("d03_overlay") for pr in prs if isinstance(pr.get("d03_overlay"), Mapping)
+    ]
+    if not overlays:
+        return {
+            "status": "UNAVAILABLE",
+            "note": "snapshot has no d03_overlay fields (legacy snapshot)",
+        }
+    requirements = Counter(
+        str(item.get("operational_review_requirement")) for item in overlays
+    )
+    registered = Counter(
+        "UNKNOWN"
+        if item.get("d03_exception_registered") not in (True, False)
+        else ("true" if item.get("d03_exception_registered") else "false")
+        for item in overlays
+    )
+    critical_exception = Counter(
+        "UNKNOWN"
+        if item.get("d03_critical_exception") not in (True, False)
+        else ("true" if item.get("d03_critical_exception") else "false")
+        for item in overlays
+    )
+    d03_meta = snapshot.get("d03") if isinstance(snapshot.get("d03"), Mapping) else {}
+    return {
+        "status": "AVAILABLE",
+        "prs_with_overlay": len(overlays),
+        "formal_codeowner_approval": sum(
+            1 for item in overlays if item.get("formal_codeowner_approval") is True
+        ),
+        "m1_exact_head_review": sum(
+            1 for item in overlays if item.get("m1_exact_head_review") is True
+        ),
+        "d03_critical_exception": {
+            "true": critical_exception["true"],
+            "false": critical_exception["false"],
+            "UNKNOWN": critical_exception["UNKNOWN"],
+        },
+        "d03_exception_registered": {
+            "true": registered["true"],
+            "false": registered["false"],
+            "UNKNOWN": registered["UNKNOWN"],
+        },
+        "d03_critical_exception_true": critical_exception["true"],
+        "operational_review_requirement": dict(sorted(requirements.items())),
+        "d03_active_at_snapshot": d03_meta.get(
+            "d03_active_at_snapshot", overlays[0].get("d03_active")
+        ),
+        "d03_expiry": d03_meta.get("expiry", overlays[0].get("d03_expiry")),
+        "d03_expiry_rule": d03_meta.get("expiry_rule", overlays[0].get("d03_expiry_rule")),
+        "changes_codeowners": False,
+        "changes_rulesets": False,
+        "changes_approval_pool": False,
+        "changes_branch_protection": False,
+        "note": "Derived read-only D-03 overlay summary; no CODEOWNERS/ruleset/"
+        "approval-pool/branch-protection change.",
+    }
+
+
 def audit_hygiene(
     snapshot: Mapping[str, Any],
     *,
@@ -886,8 +1153,18 @@ def audit_hygiene(
     max_doc_files: int = 300,
     max_links_per_file: int = 200,
     generated_at: str | None = None,
+    freshness_baseline: Mapping[str, Any] | None = None,
+    freshness_baseline_path: str | None = None,
+    live_provider: Any = None,
+    freshness_max_age_seconds: int = 3600,
 ) -> dict[str, Any]:
-    """Build a report-only repo-hygiene-audit-v1 document."""
+    """Build a report-only repo-hygiene-audit-v1 document.
+
+    freshness_baseline (offline) compares that baseline to the audited snapshot.
+    live_provider (injectable callable returning a snapshot) compares the audited
+    snapshot to live state; failures become a freshness UNKNOWN overlay, never a
+    crash or a guess.
+    """
     if not isinstance(snapshot, Mapping) or snapshot.get("schema") != "github-pr-state-audit-v1":
         raise ValueError("snapshot schema must be github-pr-state-audit-v1")
     snapshot_dict = dict(snapshot)
@@ -936,6 +1213,93 @@ def audit_hygiene(
             max_links_per_file=max_links_per_file,
         )
 
+    freshness: dict[str, Any] | None = None
+    freshness_mode: str | None = None
+    if freshness_baseline is not None:
+        freshness_mode = "baseline_to_snapshot"
+        try:
+            freshness = build_freshness_overlay(
+                freshness_baseline,
+                snapshot_dict,
+                checked_at=snapshot_dict.get("generated_at"),
+                max_age_seconds=freshness_max_age_seconds,
+                source={"baseline": freshness_baseline_path, "current": snapshot_path},
+            )
+        except ValueError as exc:
+            freshness = unknown_freshness(
+                str(exc),
+                baseline=freshness_baseline,
+                checked_at=snapshot_dict.get("generated_at"),
+                max_age_seconds=freshness_max_age_seconds,
+                source={"baseline": freshness_baseline_path, "current": snapshot_path},
+            )
+        if freshness.get("status") == UNKNOWN:
+            issues.add(
+                "freshness_unknown",
+                MEDIUM,
+                "freshness baseline could not be compared: "
+                + str(freshness.get("reason") or "unknown"),
+                ref="freshness",
+                evidence={"mode": freshness_mode, "reason": freshness.get("reason")},
+            )
+    elif live_provider is not None:
+        freshness_mode = "snapshot_to_live"
+        try:
+            live_snapshot = live_provider()
+            if not isinstance(live_snapshot, Mapping):
+                raise ValueError("live provider did not return a snapshot")
+            freshness = build_freshness_overlay(
+                snapshot_dict,
+                live_snapshot,
+                checked_at=live_snapshot.get("generated_at") or utc_now(),
+                max_age_seconds=freshness_max_age_seconds,
+                source={"baseline": snapshot_path, "current": "live"},
+            )
+        except Exception as exc:  # noqa: BLE001 - API/provider failure becomes UNKNOWN
+            reason = redact(str(exc), None)[:200] or type(exc).__name__
+            freshness = unknown_freshness(
+                reason,
+                baseline=snapshot_dict,
+                max_age_seconds=freshness_max_age_seconds,
+                source={"baseline": snapshot_path, "current": "live"},
+            )
+            issues.add(
+                "freshness_unknown",
+                MEDIUM,
+                "live freshness check failed; snapshot freshness is UNKNOWN: " + reason,
+                ref="freshness",
+                evidence={"mode": freshness_mode, "reason": reason},
+            )
+        else:
+            if freshness.get("status") == UNKNOWN:
+                issues.add(
+                    "freshness_unknown",
+                    MEDIUM,
+                    "freshness overlay is UNKNOWN: " + str(freshness.get("reason") or "unknown"),
+                    ref="freshness",
+                    evidence={"mode": freshness_mode, "reason": freshness.get("reason")},
+                )
+            elif freshness.get("stale_snapshot") is True:
+                issues.add(
+                    "stale_snapshot",
+                    MEDIUM,
+                    "audited snapshot is stale relative to live state: "
+                    + ", ".join(str(item) for item in freshness.get("stale_reasons") or []),
+                    ref="snapshot",
+                    evidence={
+                        "mode": freshness_mode,
+                        "stale_reasons": freshness.get("stale_reasons"),
+                        "snapshot_age": freshness.get("snapshot_age"),
+                        "checked_at": freshness.get("checked_at"),
+                    },
+                )
+    if freshness is not None:
+        for field in freshness.get("unknown_fields") or []:
+            if isinstance(field, str):
+                unknowns.add("freshness:" + field)
+        if freshness.get("status") == UNKNOWN:
+            unknowns.add("freshness:UNKNOWN")
+
     sorted_issues = sorted(
         issues.items,
         key=lambda item: (
@@ -948,10 +1312,15 @@ def audit_hygiene(
     )
     final_issues: list[dict[str, Any]] = []
     for index, item in enumerate(sorted_issues, 1):
+        group_id = CHECK_TO_GROUP.get(item["check"], "other")
+        group = FINDING_GROUPS[group_id]
         final_issues.append(
             {
                 "id": f"HYG-{index:04d}",
                 "check": item["check"],
+                "group": group_id,
+                "disposition": group["disposition"],
+                "security_defect": bool(group["security_defect"]),
                 "severity": item["severity"],
                 "pr": item["pr"],
                 "ref": item["ref"],
@@ -960,20 +1329,63 @@ def audit_hygiene(
             }
         )
 
+    check_counts = Counter(issue["check"] for issue in final_issues)
+    mapped_checks = set(CHECK_TO_GROUP)
+    finding_groups: list[dict[str, Any]] = []
+    for group_id in FINDING_GROUP_ORDER:
+        spec = FINDING_GROUPS[group_id]
+        if group_id == "other":
+            other_by_check = {
+                check: count
+                for check, count in sorted(check_counts.items())
+                if check not in mapped_checks
+            }
+            group_by_check = other_by_check
+            group_count = sum(other_by_check.values())
+        else:
+            group_by_check = {
+                check: check_counts.get(check, 0)
+                for check in spec["checks"]
+                if check_counts.get(check, 0)
+            }
+            group_count = sum(group_by_check.values())
+        finding_groups.append(
+            {
+                "group": group_id,
+                "count": group_count,
+                "by_check": group_by_check,
+                "disposition": spec["disposition"],
+                "security_defect": bool(spec["security_defect"]),
+                "note": spec["note"],
+            }
+        )
+    group_counts = {entry["group"]: entry["count"] for entry in finding_groups}
+
     by_severity = {severity: 0 for severity in SEVERITIES}
     for issue in final_issues:
         by_severity[issue["severity"]] += 1
-    by_check = dict(sorted(Counter(issue["check"] for issue in final_issues).items()))
+    by_check = dict(sorted(check_counts.items()))
+    d03_summary = summarize_d03_overlay(prs, snapshot_dict)
     summary = {
         "issues_total": len(final_issues),
         "by_severity": by_severity,
         "by_check": by_check,
+        "group_counts": group_counts,
+        "security_defect_findings": sum(
+            1 for issue in final_issues if issue.get("security_defect") is True
+        ),
         "prs_audited": len(prs),
         "evidence_refs_checked": counters["evidence_refs_checked"],
         "sha256_entries_checked": counters["sha256_entries_checked"],
         "sha256_mismatches": counters["sha256_mismatches"],
         "docs_files_scanned": docs_info["files_scanned"] if docs_info else 0,
         "docs_links_checked": docs_info["links_checked"] if docs_info else 0,
+        "freshness_status": freshness.get("status")
+        if isinstance(freshness, Mapping)
+        else None,
+        "stale_snapshot": freshness.get("stale_snapshot")
+        if isinstance(freshness, Mapping)
+        else None,
         "unknown_count": len(unknowns),
     }
 
@@ -1004,6 +1416,10 @@ def audit_hygiene(
             "auto_label": False,
             "accepted": False,
         },
+        "finding_groups": finding_groups,
+        "d03_overlay_summary": d03_summary,
+        "freshness": freshness,
+        "freshness_mode": freshness_mode,
         "summary": summary,
         "issues": final_issues,
         "unknowns": sorted(unknowns),
@@ -1031,14 +1447,85 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--max-links-per-file", type=int, default=200, help="per-file link scan bound"
     )
+    parser.add_argument(
+        "--freshness-baseline",
+        default=None,
+        help="offline baseline snapshot path; add freshness overlay baseline -> audited snapshot",
+    )
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="fetch a live read-only snapshot and add freshness overlay audited snapshot -> live",
+    )
+    parser.add_argument(
+        "--freshness-max-age",
+        type=int,
+        default=3600,
+        help="snapshot age seconds after which a freshness overlay is stale",
+    )
+    parser.add_argument("--repo", default=DEFAULT_REPO, help="repository owner/name for --live")
+    parser.add_argument(
+        "--ancestry-provider",
+        choices=("github", "local-git", "auto", "none"),
+        default="github",
+        help="ancestry provider for --live (default github compare API)",
+    )
+    parser.add_argument("--local-git-root", default=None, help="repo root for local-git/auto")
+    parser.add_argument("--d03-register", default=None, help="optional D-03-EX register JSON")
+    parser.add_argument(
+        "--no-governance",
+        action="store_true",
+        help="skip branch-protection/ruleset probes in --live mode",
+    )
+    parser.add_argument("--timeout", type=float, default=20.0, help="HTTP timeout seconds")
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="bounded concurrent PR fetch workers for --live (1-16; default 1)",
+    )
     parser.add_argument("--out", default=None, help="output JSON path (stdout when omitted)")
     return parser.parse_args(argv)
+
+
+def _make_live_provider(args: argparse.Namespace):
+    def provider() -> dict[str, Any]:
+        return audit_repo(
+            args.repo,
+            fetch_files=True,
+            timeout=args.timeout,
+            workers=args.workers,
+            ancestry_provider=args.ancestry_provider,
+            local_git_root=args.local_git_root,
+            d03_register=args.d03_register,
+            fetch_governance=not args.no_governance,
+        )
+
+    return provider
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     try:
+        if args.live and args.freshness_baseline is not None:
+            print(
+                json.dumps(
+                    {
+                        "error": {
+                            "kind": "usage",
+                            "message": "use --live or --freshness-baseline, not both",
+                        }
+                    }
+                ),
+                file=sys.stderr,
+            )
+            return 2
         snapshot, snapshot_path, snapshot_sha = load_snapshot(args.snapshot)
+        baseline: dict[str, Any] | None = None
+        baseline_path: str | None = None
+        if args.freshness_baseline is not None:
+            baseline, baseline_path, _ = load_snapshot(args.freshness_baseline)
+        live_provider = _make_live_provider(args) if args.live else None
         report = audit_hygiene(
             snapshot,
             snapshot_path=snapshot_path,
@@ -1048,6 +1535,10 @@ def main(argv: list[str] | None = None) -> int:
             docs_root=args.docs_root,
             max_doc_files=args.max_doc_files,
             max_links_per_file=args.max_links_per_file,
+            freshness_baseline=baseline,
+            freshness_baseline_path=baseline_path,
+            live_provider=live_provider,
+            freshness_max_age_seconds=args.freshness_max_age,
         )
         text = json.dumps(report, indent=2, sort_keys=True) + "\n"
         if args.out:

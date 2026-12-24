@@ -50,9 +50,34 @@ def edge_tuples(dag: dict[str, Any]) -> list[tuple[str, Any, int]]:
 
 
 def test_stack_and_main_edges_sorted() -> None:
-    pr1 = snapshot_pr(1, base_ref="main", base_sha=MAIN, head_ref="feat/1", head_sha=H1)
-    pr2 = snapshot_pr(2, base_ref="feat/1", base_sha=H1, head_ref="feat/2", head_sha=H2)
-    pr3 = snapshot_pr(3, base_ref="feat/2", base_sha=H2, head_ref="feat/3", head_sha=H3)
+    pr1 = snapshot_pr(
+        1,
+        base_ref="main",
+        base_sha=MAIN,
+        base_ancestry="CURRENT",
+        head_ref="feat/1",
+        head_sha=H1,
+    )
+    pr2 = snapshot_pr(
+        2,
+        base_ref="feat/1",
+        base_sha=H1,
+        base_ancestry="DIVERGED",
+        head_ref="feat/2",
+        head_sha=H2,
+        stack_parent_pr=1,
+        stack_parent_head_sha=H1,
+    )
+    pr3 = snapshot_pr(
+        3,
+        base_ref="feat/2",
+        base_sha=H2,
+        base_ancestry="DIVERGED",
+        head_ref="feat/3",
+        head_sha=H3,
+        stack_parent_pr=2,
+        stack_parent_head_sha=H2,
+    )
     dag = pr_dag.build_dag(make_snapshot([pr3, pr1, pr2]))
     assert dag["schema"] == "pr-dag-v1"
     assert dag["accepted"] is False
@@ -67,14 +92,21 @@ def test_stack_and_main_edges_sorted() -> None:
     assert stack_edge1["head_matches"] is True
     assert stack_edge1["parent_in_snapshot"] is True
     assert stack_edge1["broken"] is False
+    assert stack_edge1["stack_status"] == "OK"
     assert stack_edge2["head_matches"] is True
     nodes = node_by_number(dag)
     assert nodes[1]["stack_parent_pr"] is None
     assert nodes[2]["stack_parent_pr"] == 1
     assert nodes[3]["stack_parent_pr"] == 2
+    assert nodes[1]["base_ancestry"] == "CURRENT"
+    assert nodes[2]["base_ancestry"] == "DIVERGED"
+    assert nodes[1]["stack"]["status"] == "NOT_STACKED"
+    assert nodes[2]["stack"]["status"] == "OK"
     for node in dag["nodes"]:
         assert node["flags"] == {
             "base_behind_main": False,
+            "base_ahead_of_main": False,
+            "base_diverged_from_main": node["number"] in (2, 3),
             "broken_stack": False,
             "superseded": False,
             "merged": False,
@@ -87,62 +119,153 @@ def test_stack_and_main_edges_sorted() -> None:
     assert summary["stack_edge_count"] == 2
     assert summary["flag_counts"] == {
         "base_behind_main": 0,
+        "base_ahead_of_main": 0,
+        "base_diverged_from_main": 2,
         "broken_stack": 0,
         "superseded": 0,
         "merged": 0,
+    }
+    assert summary["ancestry_counts"] == {
+        "CURRENT": 1,
+        "BEHIND": 0,
+        "AHEAD": 0,
+        "DIVERGED": 2,
+        "UNKNOWN": 0,
+    }
+    assert summary["stack_status_counts"] == {
+        "NOT_STACKED": 1,
+        "OK": 2,
+        "BROKEN": 0,
+        "UNKNOWN": 0,
     }
     assert summary["approval_eligible_count"] == 0
     assert summary["ci_test_success_count"] == 3
 
 
-def test_base_behind_main_and_inheritance() -> None:
-    pr1 = snapshot_pr(1, base_sha=OLD_HEAD, head_ref="feat/root", head_sha=H1)
-    pr2 = snapshot_pr(2, base_ref="feat/root", base_sha=H1, head_ref="feat/child", head_sha=H2)
-    pr3 = snapshot_pr(3, base_sha=MAIN, head_ref="feat/pr-3", head_sha=H3)
-    pr4 = snapshot_pr(4, base_ref="feat/pr-3", base_sha=H3, head_sha=H4)
-    pr5 = snapshot_pr(5, base_sha=None)
+def test_true_ancestry_states_and_no_inheritance() -> None:
+    pr1 = snapshot_pr(
+        1,
+        base_sha=OLD_HEAD,
+        base_ancestry="BEHIND",
+        head_ref="feat/root",
+        head_sha=H1,
+    )
+    pr2 = snapshot_pr(
+        2,
+        base_ref="feat/root",
+        base_sha=H1,
+        base_ancestry="DIVERGED",
+        head_ref="feat/child",
+        head_sha=H2,
+        stack_parent_pr=1,
+        stack_parent_head_sha=H1,
+    )
+    pr3 = snapshot_pr(
+        3, base_sha=MAIN, base_ancestry="CURRENT", head_ref="feat/pr-3", head_sha=H3
+    )
+    pr4 = snapshot_pr(
+        4,
+        base_ref="feat/pr-3",
+        base_sha=H3,
+        base_ancestry="AHEAD",
+        head_ref="feat/pr-4",
+        head_sha=H4,
+        stack_parent_pr=3,
+        stack_parent_head_sha=H3,
+    )
+    pr5 = snapshot_pr(5, base_sha=None, base_ancestry="UNKNOWN")
     dag = pr_dag.build_dag(make_snapshot([pr1, pr2, pr3, pr4, pr5]))
     nodes = node_by_number(dag)
+    # True ancestry is reported per PR; stacked children do not inherit the
+    # root's BEHIND state (that is checked separately via the stack edge).
+    assert nodes[1]["base_ancestry"] == "BEHIND"
     assert nodes[1]["flags"]["base_behind_main"] is True
-    assert nodes[2]["flags"]["base_behind_main"] is True
-    assert nodes[3]["flags"]["base_behind_main"] is False
-    assert nodes[4]["flags"]["base_behind_main"] is False
+    assert nodes[2]["base_ancestry"] == "DIVERGED"
+    assert nodes[2]["flags"]["base_behind_main"] is False
+    assert nodes[2]["flags"]["base_diverged_from_main"] is True
+    assert nodes[3]["base_ancestry"] == "CURRENT"
+    assert nodes[4]["base_ancestry"] == "AHEAD"
+    assert nodes[4]["flags"]["base_ahead_of_main"] is True
+    assert nodes[5]["base_ancestry"] == "UNKNOWN"
     assert nodes[5]["flags"]["base_behind_main"] is False
-    assert "base_behind_main" in nodes[5]["unknown_fields"]
+    assert "base_ancestry" in nodes[5]["unknown_fields"]
     edges = {(edge["kind"], edge["from"], edge["to"]): edge for edge in dag["edges"]}
     assert edges[("main", "main", 1)]["matches_main"] is False
+    assert edges[("main", "main", 1)]["ancestry"] == "BEHIND"
     assert edges[("main", "main", 3)]["matches_main"] is True
+    assert edges[("main", "main", 3)]["ancestry"] == "CURRENT"
     assert edges[("main", "main", 5)]["matches_main"] is None
+    assert edges[("main", "main", 5)]["ancestry"] == "UNKNOWN"
     assert edges[("main", "main", 5)]["to_base_sha"] is None
-    assert dag["summary"]["flag_counts"]["base_behind_main"] == 2
+    assert edges[("stack", 1, 2)]["stack_status"] == "OK"
+    assert edges[("stack", 3, 4)]["stack_status"] == "OK"
+    summary = dag["summary"]
+    assert summary["ancestry_counts"] == {
+        "CURRENT": 1,
+        "BEHIND": 1,
+        "AHEAD": 1,
+        "DIVERGED": 1,
+        "UNKNOWN": 1,
+    }
+    assert summary["flag_counts"]["base_behind_main"] == 1
+    assert summary["flag_counts"]["base_ahead_of_main"] == 1
+    assert summary["flag_counts"]["base_diverged_from_main"] == 1
 
 
 def test_broken_stack_dangling_and_mismatched_parent() -> None:
     dangling = snapshot_pr(
-        1, base_ref="feat/missing", base_sha=STALE, head_ref="feat/1", head_sha=H1
+        1,
+        base_ref="feat/missing",
+        base_sha=STALE,
+        base_ancestry="DIVERGED",
+        head_ref="feat/1",
+        head_sha=H1,
     )
     mismatched = snapshot_pr(
-        2, base_ref="feat/1", base_sha=STALE, head_ref="feat/2", head_sha=H2
+        2,
+        base_ref="feat/1",
+        base_sha=STALE,
+        base_ancestry="DIVERGED",
+        head_ref="feat/2",
+        head_sha=H2,
+        stack_parent_pr=1,
+        stack_parent_head_sha=H1,
     )
-    matched = snapshot_pr(3, base_ref="feat/2", base_sha=H2, head_ref="feat/3", head_sha=H3)
+    matched = snapshot_pr(
+        3,
+        base_ref="feat/2",
+        base_sha=H2,
+        base_ancestry="DIVERGED",
+        head_ref="feat/3",
+        head_sha=H3,
+        stack_parent_pr=2,
+        stack_parent_head_sha=H2,
+    )
     dag = pr_dag.build_dag(make_snapshot([dangling, mismatched, matched]))
     nodes = node_by_number(dag)
     assert nodes[1]["stack_parent_pr"] is None
+    assert nodes[1]["stack"]["status"] == "BROKEN"
+    assert nodes[1]["stack"]["reason"] == "dangling_base_ref"
     assert nodes[1]["flags"]["broken_stack"] is True
     assert nodes[2]["stack_parent_pr"] == 1
+    assert nodes[2]["stack"]["status"] == "BROKEN"
+    assert nodes[2]["stack"]["reason"] == "child_base_sha_not_parent_head_sha"
     assert nodes[2]["flags"]["broken_stack"] is True
     assert nodes[3]["stack_parent_pr"] == 2
+    assert nodes[3]["stack"]["status"] == "OK"
     assert nodes[3]["flags"]["broken_stack"] is False
     # The dangling base has no stack edge; mismatched and matched have edges.
     assert edge_tuples(dag) == [("stack", 1, 2), ("stack", 2, 3)]
     edges = {(edge["from"], edge["to"]): edge for edge in dag["edges"]}
     assert edges[(1, 2)]["head_matches"] is False
     assert edges[(1, 2)]["broken"] is True
+    assert edges[(1, 2)]["stack_status"] == "BROKEN"
     assert edges[(2, 3)]["head_matches"] is True
     assert edges[(2, 3)]["broken"] is False
     assert nodes[1]["flags"]["base_behind_main"] is False
-    assert "base_behind_main" in nodes[1]["unknown_fields"]
+    assert "base_ancestry" not in nodes[1]["unknown_fields"]
     assert dag["summary"]["flag_counts"]["broken_stack"] == 2
+    assert dag["summary"]["stack_status_counts"]["BROKEN"] == 2
 
 
 def test_broken_stack_with_parent_outside_snapshot() -> None:
@@ -151,6 +274,7 @@ def test_broken_stack_with_parent_outside_snapshot() -> None:
         5,
         base_ref="feat/root",
         base_sha=STALE,
+        base_ancestry="DIVERGED",
         stack_parent_pr=9,
         stack_parent_head_sha=parent_sha,
         head_sha=H4,
@@ -159,6 +283,7 @@ def test_broken_stack_with_parent_outside_snapshot() -> None:
         6,
         base_ref="feat/root",
         base_sha=parent_sha,
+        base_ancestry="DIVERGED",
         stack_parent_pr=9,
         stack_parent_head_sha=parent_sha,
         head_sha=H4,
@@ -176,8 +301,9 @@ def test_broken_stack_with_parent_outside_snapshot() -> None:
     assert edges[(9, 5)]["broken"] is True
     assert edges[(9, 6)]["head_matches"] is True
     assert edges[(9, 6)]["broken"] is False
-    assert "base_behind_main" in nodes[5]["unknown_fields"]
-    assert "base_behind_main" in nodes[6]["unknown_fields"]
+    assert nodes[5]["base_ancestry"] == "DIVERGED"
+    assert "base_ancestry" not in nodes[5]["unknown_fields"]
+    assert "base_ancestry" not in nodes[6]["unknown_fields"]
 
 
 def test_superseded_and_merged_flags() -> None:
@@ -312,19 +438,30 @@ def test_dag_output_is_deterministic() -> None:
             title="fix: three (#3)",
             base_ref="feat/pr-2",
             base_sha=H2,
+            base_ancestry="DIVERGED",
             head_ref="feat/pr-3",
             head_sha=H3,
+            stack_parent_pr=2,
+            stack_parent_head_sha=H2,
         ),
         snapshot_pr(
-            1, title="fix: one (#1)", base_sha=STALE, head_ref="feat/pr-1", head_sha=H1
+            1,
+            title="fix: one (#1)",
+            base_sha=STALE,
+            base_ancestry="BEHIND",
+            head_ref="feat/pr-1",
+            head_sha=H1,
         ),
         snapshot_pr(
             2,
             title="fix: two (#2)",
             base_ref="feat/pr-1",
             base_sha=H1,
+            base_ancestry="DIVERGED",
             head_ref="feat/pr-2",
             head_sha=H2,
+            stack_parent_pr=1,
+            stack_parent_head_sha=H1,
         ),
     ]
     snapshot_a = make_snapshot(prs)
@@ -450,9 +587,21 @@ def test_cli_usage_errors_and_bad_snapshot(
     assert pr_dag.main([]) == 2
     snapshot_path = tmp_path / "snapshot.json"
     snapshot_path.write_text(json.dumps({"schema": "wrong"}), encoding="utf-8")
-    assert pr_dag.main(["--snapshot", str(snapshot_path), "--live"]) == 2
     assert pr_dag.main(["--snapshot", str(snapshot_path)]) == 1
-    payload = json.loads(capsys.readouterr().err.strip().splitlines()[-1])
-    assert payload["error"]["kind"] == "error"
-    assert "schema" in payload["error"]["message"]
     assert pr_dag.main(["--snapshot", str(tmp_path / "missing.json")]) == 1
+    assert pr_dag.main(["--snapshot", str(snapshot_path), "--live"]) == 1
+    # Two live baselines is a usage error.
+    assert (
+        pr_dag.main(
+            [
+                "--live",
+                "--snapshot",
+                str(snapshot_path),
+                "--freshness-from",
+                str(snapshot_path),
+            ]
+        )
+        == 2
+    )
+    payload = json.loads(capsys.readouterr().err.strip().splitlines()[-1])
+    assert payload["error"]["kind"] == "usage"
