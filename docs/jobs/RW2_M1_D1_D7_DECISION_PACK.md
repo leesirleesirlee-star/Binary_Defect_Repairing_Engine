@@ -122,3 +122,12 @@ The previous version of this pack used a different seven-dimension split. To avo
 | D7 | Manual recovery/audit | A explicit authorized reconcile with actor/resolution/evidence; B auto compensation; C edit state files | B hides ambiguity; C bypasses audit | manual_reconcile only from OUTCOME_UNKNOWN/QUARANTINED; record audit fields | reject non-quarantine/unauthorized/missing actor/evidence; audit preserved | failed reconcile stays quarantined; unresolved blocks finalization | A only; no auto unlock | M1 + Owner |
 
 See RW2_EXECUTION_ENTRY_INVENTORY.md and RW2_BYPASS_TEST_PLAN.md for the #414/#420/#422/#455 service-boundary preparation. No production code/Apply is changed in this round; M1 D1–D7 remain WAIT_M1_DECISION.
+
+
+## Wave 2A post-decision addendum (2026-12-24)
+
+- **D1–D7 DECIDED** for the minimum Jobs Service Guard (#455 comment 7999667354; snapshot reference #448 comment 7999704790). Historical pre-decision text above is retained; references below update the implementation snapshot.
+- **#414 current Head:** `3ff821bf947681d38a293ec75204ca68c63523ef`, base main `3e85fa1cfa2fe66bc23f20d4cb55596f084f5bb7`; CI `51591004747` test+modules success; tests/jobs 252 (AUTH-04 25, audit 109); M1 review pending; not merged. Live main `3e85fa1c` has no #414 guard; R-W2-01/R-W2-02 open on main, implemented on #414 branch.
+- **R-W2-03 candidate:** audit-proposed GUI/API Task JSON writers + bootstrap authority consistency; pending M1 naming/definition (not part of D1–D7 minimum).
+- **Reference alignment:** `manual_reconcile` requires `evidence_digest` (64-hex; `reconcile_evidence_required`/`reconcile_evidence_invalid`); D1–D7 conservative defaults pinned; reference remains non-production (`REFERENCE_MODEL_ONLY = True`).
+- See `RW2_REQUIREMENTS_TRACEABILITY.md`, `RW2_RACE_TIMELINE_MATRIX.md`, `RW2_IMPLEMENTATION_TASK_BOOK.md`, `RW2_AUTH04_ADVERSARIAL_AUDIT.md`, `RW2_M1_REVIEW_PACK_2026-12-24.md`. No exactly-once/P0-09/Trust Root/Release claim.
