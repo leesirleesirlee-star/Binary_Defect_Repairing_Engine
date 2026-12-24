@@ -283,8 +283,17 @@ def test_post_intent_crash_quarantines_without_replay(
     if expected_state == "QUARANTINED":
         reconciled = _coordinator(
             store, auth, executor, FixedClock(1000 + 10_002)
-        ).manual_reconcile(binding.job_id, "confirmed_no_apply_or_inspected", "human-reviewer")
+        ).manual_reconcile(
+            binding.job_id,
+            "confirmed_no_apply_or_inspected",
+            "human-reviewer",
+            "d" * 64,
+        )
         assert reconciled.ok is True and reconciled.state == "TERMINAL"
+        assert reconciled.outcome is not None
+        assert reconciled.outcome["actor"] == "human-reviewer"
+        assert reconciled.outcome["resolution"] == "confirmed_no_apply_or_inspected"
+        assert reconciled.outcome["evidence_digest"] == "d" * 64
         assert len(executor.calls) == executor_calls
 
 
@@ -527,12 +536,163 @@ def test_unknown_or_raising_executor_quarantines_then_manual_reconcile() -> None
         assert duplicate.ok is False and duplicate.executor_invoked == 0
         assert len(executor.calls) == 1
         reconciled = coordinator.manual_reconcile(
-            binding.job_id, "verified_external_state", "human-reviewer"
+            binding.job_id,
+            "verified_external_state",
+            "human-reviewer",
+            "d" * 64,
         )
         assert reconciled.ok is True and reconciled.state == "TERMINAL"
         assert reconciled.outcome is not None
         assert reconciled.outcome["status"] == "manual_resolution"
+        assert reconciled.outcome["resolution"] == "verified_external_state"
+        assert reconciled.outcome["actor"] == "human-reviewer"
+        assert reconciled.outcome["evidence_digest"] == "d" * 64
         assert len(executor.calls) == 1
+
+
+@pytest.mark.parametrize(
+    "evidence, expected_reason",
+    [
+        (None, "reconcile_evidence_required"),
+        ("", "reconcile_evidence_required"),
+        ("   ", "reconcile_evidence_required"),
+        ("abc", "reconcile_evidence_invalid"),
+        ("A" * 64, "reconcile_evidence_invalid"),
+        ("g" * 64, "reconcile_evidence_invalid"),
+        ("e" * 63, "reconcile_evidence_invalid"),
+        ("e" * 65, "reconcile_evidence_invalid"),
+        (123, "reconcile_evidence_invalid"),
+    ],
+)
+def test_manual_reconcile_requires_valid_evidence_digest(
+    evidence: object, expected_reason: str
+) -> None:
+    store, auth, executor, clock = (
+        InMemoryStore(),
+        AllowAuth(),
+        ObservingExecutor(status="unknown"),
+        FixedClock(1000),
+    )
+    binding = _binding(job_id="tsk_reconcileev0001")
+    coordinator = _coordinator(store, auth, executor, clock)
+    submitted = coordinator.submit(binding, {"approval_id": "test-only"}, "worker-1")
+    assert submitted.ok is False and submitted.state == "QUARANTINED"
+    before = store.load(binding.job_id)
+    assert before is not None
+    denied = coordinator.manual_reconcile(
+        binding.job_id, "verified_external_state", "human-reviewer", evidence  # type: ignore[arg-type]
+    )
+    assert denied.ok is False
+    assert denied.state == "QUARANTINED"
+    assert denied.reason_codes == (expected_reason,)
+    assert denied.executor_invoked == 0
+    assert store.load(binding.job_id) == before
+    assert len(executor.calls) == 1
+
+    accepted = coordinator.manual_reconcile(
+        binding.job_id, "verified_external_state", "human-reviewer", "d" * 64
+    )
+    assert accepted.ok is True and accepted.state == "TERMINAL"
+    assert accepted.executor_invoked == 0
+    assert accepted.outcome == {
+        "status": "manual_resolution",
+        "resolution": "verified_external_state",
+        "actor": "human-reviewer",
+        "evidence_digest": "d" * 64,
+    }
+    assert len(executor.calls) == 1
+
+
+def test_manual_reconcile_evidence_digest_argument_is_required() -> None:
+    store, auth, executor, clock = (
+        InMemoryStore(),
+        AllowAuth(),
+        ObservingExecutor(status="unknown"),
+        FixedClock(1000),
+    )
+    binding = _binding(job_id="tsk_reconcileev0002")
+    coordinator = _coordinator(store, auth, executor, clock)
+    submitted = coordinator.submit(binding, {"approval_id": "test-only"}, "worker-1")
+    assert submitted.state == "QUARANTINED"
+    with pytest.raises(TypeError):
+        coordinator.manual_reconcile(  # type: ignore[call-arg]
+            binding.job_id, "verified_external_state", "human-reviewer"
+        )
+    assert store.load(binding.job_id).state == ClaimState.QUARANTINED  # type: ignore[union-attr]
+
+
+def test_d1_d7_conservative_defaults_pinned() -> None:
+    policy = Rw2Policy()
+    assert policy.authorize_at_claim is True
+    assert policy.authorize_before_intent is True
+    assert policy.allow_reclaim_claimed_without_intent is True
+    assert policy.intent_recovery == "quarantine"
+    assert policy.lease_ttl_s == 60
+
+    # Authorize at claim and revalidate immediately before durable intent.
+    store, auth, executor, clock = (
+        InMemoryStore(),
+        AllowAuth(),
+        ObservingExecutor(),
+        FixedClock(1000),
+    )
+    binding = _binding(job_id="tsk_defaults000001")
+    result = _coordinator(store, auth, executor, clock).submit(
+        binding, {"approval_id": "test-only"}, "worker-1"
+    )
+    assert result.ok is True and result.state == "TERMINAL"
+    assert auth.calls == 2
+    assert len(executor.calls) == 1
+
+    # Reclaim only an expired CLAIMED record with no durable intent.
+    store2, auth2, executor2 = InMemoryStore(), AllowAuth(), ObservingExecutor()
+    binding2 = _binding(job_id="tsk_defaults000002")
+    with pytest.raises(SimulatedCrash):
+        _coordinator(
+            store2, auth2, executor2, FixedClock(1000), crash_hook=CrashOnce(AFTER_CLAIM)
+        ).submit(binding2, {"approval_id": "test-only"}, "worker-old")
+    crashed = store2.load(binding2.job_id)
+    assert crashed is not None
+    assert crashed.state == ClaimState.CLAIMED and crashed.intent_sha256 is None
+    assert crashed.fencing_token == 1
+    early = _coordinator(store2, auth2, executor2, FixedClock(1000 + 10)).submit(
+        binding2, {"approval_id": "test-only"}, "worker-early"
+    )
+    assert early.executor_invoked == 0 and len(executor2.calls) == 0
+    reclaimed = _coordinator(store2, auth2, executor2, FixedClock(1000 + 61)).submit(
+        binding2, {"approval_id": "test-only"}, "worker-new"
+    )
+    assert reclaimed.ok is True and reclaimed.state == "TERMINAL"
+    assert len(executor2.calls) == 1
+    final = store2.load(binding2.job_id)
+    assert final is not None and final.state == ClaimState.TERMINAL
+    assert final.fencing_token == 2
+
+    # Post-intent crash recovery quarantines (never auto-replays); manual only.
+    store3, auth3, executor3 = InMemoryStore(), AllowAuth(), ObservingExecutor()
+    binding3 = _binding(job_id="tsk_defaults000003")
+    with pytest.raises(SimulatedCrash):
+        _coordinator(
+            store3, auth3, executor3, FixedClock(1000), crash_hook=CrashOnce(AFTER_INTENT)
+        ).submit(binding3, {"approval_id": "test-only"}, "worker-old")
+    assert len(executor3.calls) == 0
+    recovered = _coordinator(store3, auth3, executor3, FixedClock(2000)).recover(binding3.job_id)
+    assert recovered.state == "QUARANTINED"
+    duplicate = _coordinator(store3, auth3, executor3, FixedClock(2001)).submit(
+        binding3, {"approval_id": "test-only"}, "worker-new"
+    )
+    assert duplicate.ok is False and duplicate.executor_invoked == 0
+    assert len(executor3.calls) == 0
+    missing = _coordinator(store3, auth3, executor3, FixedClock(2002)).manual_reconcile(
+        binding3.job_id, "verified_external_state", "human-reviewer", ""
+    )
+    assert missing.ok is False and missing.reason_codes == ("reconcile_evidence_required",)
+    assert store3.load(binding3.job_id).state == ClaimState.QUARANTINED  # type: ignore[union-attr]
+    reconciled = _coordinator(store3, auth3, executor3, FixedClock(2003)).manual_reconcile(
+        binding3.job_id, "verified_external_state", "human-reviewer", "d" * 64
+    )
+    assert reconciled.ok is True and reconciled.state == "TERMINAL"
+    assert len(executor3.calls) == 0
 
 
 class MutableClock:

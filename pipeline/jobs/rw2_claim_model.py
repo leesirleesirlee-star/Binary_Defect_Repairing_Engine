@@ -8,9 +8,13 @@ This module is a design/reference model only:
   attempt plus ambiguous-outcome quarantine; APPLYING / OUTCOME_UNKNOWN are never
   automatically retried or replayed.
 
-M1 D1-D7 decisions are pending. The policy switches below parameterize the open
-choices (approval checkpoint, lease recovery) for simulation and decision support;
-their defaults are the most conservative options and are not production policy.
+M1 D1-D7 are DECIDED for the minimum Jobs Service Guard (#455 comment
+7999667354; snapshot decision reference #448 comment 7999704790). This module
+remains a non-production reference aligned to that decision: the policy switches
+below are pinned to the conservative D1-D7 defaults (authorize at claim and
+before intent, reclaim only no-intent CLAIMED, intent recovery quarantine,
+at-most-once + manual reconciliation only). REFERENCE_MODEL_ONLY stays True; no
+production service/database/engine wiring or exactly-once claim is made.
 """
 
 from __future__ import annotations
@@ -799,7 +803,18 @@ class ClaimCoordinator:
             job_id=job_id,
         )
 
-    def manual_reconcile(self, job_id: str, resolution: str, actor: str) -> Rw2Result:
+    def manual_reconcile(
+        self, job_id: str, resolution: str, actor: str, evidence_digest: str
+    ) -> Rw2Result:
+        """Manual TERMINAL resolution from OUTCOME_UNKNOWN/QUARANTINED only.
+
+        D7 reference alignment: a non-empty 64-hex SHA256 evidence_digest is
+        required; missing/blank evidence fails closed with
+        reconcile_evidence_required and malformed evidence fails closed with
+        reconcile_evidence_invalid. The terminal outcome records actor,
+        resolution and evidence_digest. No executor call or automatic unlock
+        occurs here.
+        """
         existing = self.store.load(job_id)
         if existing is None:
             return Rw2Result(False, "NO_CLAIM", None, job_id, 0, ("no_claim",))
@@ -819,6 +834,27 @@ class ClaimCoordinator:
                 reason_codes=("reconcile_input_required",),
                 job_id=job_id,
             )
+        if evidence_digest is None or (
+            isinstance(evidence_digest, str) and not evidence_digest.strip()
+        ):
+            return self._result(
+                existing,
+                ok=False,
+                executor_invoked=0,
+                reason_codes=("reconcile_evidence_required",),
+                job_id=job_id,
+            )
+        if not isinstance(evidence_digest, str) or (
+            len(evidence_digest) != 64
+            or any(ch not in "0123456789abcdef" for ch in evidence_digest)
+        ):
+            return self._result(
+                existing,
+                ok=False,
+                executor_invoked=0,
+                reason_codes=("reconcile_evidence_invalid",),
+                job_id=job_id,
+            )
         target = _transition(
             existing,
             ClaimState.TERMINAL,
@@ -826,6 +862,7 @@ class ClaimCoordinator:
                 "status": "manual_resolution",
                 "resolution": resolution,
                 "actor": actor,
+                "evidence_digest": evidence_digest,
             },
             reason_codes=("manual_reconciled",),
         )
