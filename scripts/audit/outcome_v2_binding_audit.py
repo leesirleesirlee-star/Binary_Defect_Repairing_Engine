@@ -1087,6 +1087,94 @@ def _document_binding(
     return _binding(_combine(statuses), checks=checks, reasons=reasons)
 
 
+DIRECT_BINDING_TABLE_SPECS = (
+    (
+        "binary",
+        "original_binary",
+        True,
+        "OutcomeV2.bindings.binary_sha256 + Job.binary.sha256 + S1/bundle bindings",
+    ),
+    (
+        "candidate",
+        "candidate",
+        True,
+        "OutcomeV2.bindings.candidate_sha256/edit_manifest_sha256 + CAS/manifest",
+    ),
+    (
+        "contract",
+        "contract",
+        True,
+        "OutcomeV2.bindings.contract_sha256/contract_freeze_sha256/requirements_draft_sha256",
+    ),
+    (
+        "case_set",
+        "case_set",
+        True,
+        "OutcomeV2.bindings.case_set_sha256/execution_case_set_sha256",
+    ),
+    (
+        "oracle",
+        "oracle_version",
+        True,
+        "OutcomeV2.verification.oracle_profile + bindings.oracle_profile_sha256/"
+        "oracle_validation_record_sha256",
+    ),
+    ("strategy", "strategy", True, "OutcomeV2.bindings.strategy_sha256"),
+    (
+        "proof_refs",
+        "proof_refs",
+        True,
+        "OutcomeV2.bindings.behaviour/compliance/backend_specific_proof_sha256 + proof statuses",
+    ),
+    (
+        "verification_result",
+        "verification_result",
+        True,
+        "OutcomeV2.verification/claim/verified_scope + EvidenceBundle frozen_by/verdict",
+    ),
+    ("job_id", "job_id", True, "OutcomeV2.job.job_id/intake_mode + Job/S1/bundle job identity"),
+    ("mapped_from_source", "mapped_from_source", True, "OutcomeV2.mapped_from source hash/status"),
+    (
+        "compiler_runtime_snapshot",
+        "compiler_runtime_snapshot",
+        False,
+        "No direct OutcomeV2 field on main; indirect EvidenceBundle.bindings.toolchain_sha256 only",
+    ),
+    (
+        "guest_identity",
+        "guest_identity",
+        False,
+        "No direct OutcomeV2 field on main; indirect "
+        "EvidenceBundle.bindings.guest_attestation_sha256 only",
+    ),
+    (
+        "backend_identity",
+        "backend_identity",
+        False,
+        "No direct OutcomeV2 field on main; indirect "
+        "RepairJobV1.request/S1ExecutionResultV1.execution only",
+    ),
+)
+
+
+def _direct_binding_table(bindings: dict[str, Any]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for domain, binding_name, direct, fields in DIRECT_BINDING_TABLE_SPECS:
+        entry = bindings.get(binding_name, {})
+        rows.append(
+            {
+                "domain": domain,
+                "binding": binding_name,
+                "direct_outcome_binding": direct,
+                "current_main": direct,
+                "fields": fields,
+                "status": entry.get("status", STATUS_MISSING),
+                "gap": bool(entry.get("gap")) or not direct,
+            }
+        )
+    return rows
+
+
 def audit_outcome_v2_binding(
     root: str | Path,
     job_id: str,
@@ -1412,6 +1500,10 @@ def audit_outcome_v2_binding(
         "complete": overall == STATUS_PASS,
         "actual_schema_complete": actual_complete,
         "bindings": bindings,
+        "direct_binding_table": _direct_binding_table(bindings),
+        "current_main_direct_domains": [
+            row["domain"] for row in _direct_binding_table(bindings) if row["current_main"]
+        ],
         "gaps": gaps,
         "non_direct_bindings": list(GAP_BINDINGS),
         "issues": issues,

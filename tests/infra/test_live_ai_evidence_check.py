@@ -653,3 +653,161 @@ def test_static_boundary_no_network_model_or_writes() -> None:
         assert forbidden_text not in source, forbidden_text
     # Audit only: only reads saved evidence content.
     assert ".read_bytes(" in source
+
+
+def _write_fixture_matrix(root: Path) -> None:
+    for fixture in check.SEVEN_FIXTURES:
+        directory = root / fixture
+        directory.mkdir(parents=True)
+        (directory / "provider-evidence.json").write_text(
+            json.dumps(_canonical()), encoding="utf-8"
+        )
+        (directory / "live-ai.json").write_text(
+            json.dumps(
+                {
+                    "fixture_id": fixture,
+                    "candidate_sha256": _sha(fixture),
+                    "cloud_verification": {
+                        "github_run_id": 50246974972,
+                        "verifier_verdict": "verified",
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+
+
+def test_seven_fixture_matrix_absent_root_is_not_run_missing(tmp_path: Path) -> None:
+    result = check.audit_seven_fixture_evidence(tmp_path / "absent")
+    assert result["schema"] == "LiveAIFixtureEvidenceMatrixV1"
+    assert result["read_only"] is True
+    assert result["network_calls"] == 0
+    assert result["model_calls"] == 0
+    assert result["status"] == "NOT_RUN"
+    assert result["status"] != "OK"
+    assert result["complete"] is False
+    assert result["backfilled"] is False
+    assert result["columns"] == list(check.MATRIX_COLUMNS)
+    assert result["fixtures_root_exists"] is False
+    assert len(result["rows"]) == 7
+    assert [row["fixture"] for row in result["rows"]] == list(check.SEVEN_FIXTURES)
+    assert result["missing_fixtures"] == list(check.SEVEN_FIXTURES)
+    for row in result["rows"]:
+        assert row["status"] == "NOT_RUN"
+        assert row["evidence_dir_present"] is False
+        assert row["missing_columns"] == list(check.MATRIX_COLUMNS[1:])
+        for column in check.MATRIX_COLUMNS[1:]:
+            assert row[column] == "MISSING", (row["fixture"], column)
+
+
+def test_seven_fixture_matrix_complete_synthetic_and_missing_states(tmp_path: Path) -> None:
+    root = tmp_path / "p0_live_ai_2026-12-18"
+    _write_fixture_matrix(root)
+    result = check.audit_seven_fixture_evidence(root)
+    assert result["status"] == "OK"
+    assert result["complete"] is True
+    assert result["missing_fixtures"] == []
+    assert len(result["rows"]) == 7
+    for row in result["rows"]:
+        assert row["status"] == "OK", row
+        assert row["provider"] == "deepseek"
+        assert row["model_requested"] == "deepseek-chat"
+        assert row["model_returned"] == "deepseek-flash"
+        assert row["request_id"] == "req_01HQ0000000000000000000000"
+        assert row["prompt_sha256"] == _sha("system: audit only\nuser: return a plan")
+        assert row["response_sha256"] == _sha('{"schema_version": 3, "plan_id": "synthetic-plan"}')
+        assert row["usage"] == {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
+        assert row["retry"]["attempts"] == 1
+        assert row["timeout"] == 120.0
+        assert row["rate_limit"]["limited"] is False
+        assert row["cloud_run"] == 50246974972
+        assert row["candidate_sha256"] == _sha(row["fixture"])
+        assert row["verifier_verdict"] == "verified"
+        assert row["evidence_sha256"] == _sha(
+            json.dumps(_canonical())  # same bytes written by _write_fixture_matrix
+        )
+        assert row["missing_columns"] == []
+
+    # Remove provider evidence for one fixture: provider fields are MISSING while
+    # documented live-ai fields remain; the matrix must not be OK.
+    (root / "null-deref-01" / "provider-evidence.json").unlink()
+    missing = check.audit_seven_fixture_evidence(root)
+    assert missing["status"] == "MISSING"
+    assert missing["complete"] is False
+    row = next(item for item in missing["rows"] if item["fixture"] == "null-deref-01")
+    assert row["status"] == "MISSING"
+    for column in (
+        "provider",
+        "model_requested",
+        "model_returned",
+        "request_id",
+        "prompt_sha256",
+        "response_sha256",
+        "usage",
+        "retry",
+        "timeout",
+        "rate_limit",
+    ):
+        assert row[column] == "MISSING", column
+    assert row["cloud_run"] == 50246974972
+    assert row["candidate_sha256"] == _sha("null-deref-01")
+    assert row["verifier_verdict"] == "verified"
+    assert row["evidence_sha256"] == "MISSING"
+
+    # Remove one fixture directory entirely: that row is NOT_RUN, not OK.
+    import shutil
+
+    shutil.rmtree(root / "over-read-01")
+    absent = check.audit_seven_fixture_evidence(root)
+    row = next(item for item in absent["rows"] if item["fixture"] == "over-read-01")
+    assert row["status"] == "NOT_RUN"
+    assert row["evidence_dir_present"] is False
+    assert absent["status"] == "MISSING"
+    assert absent["complete"] is False
+
+
+def test_matrix_cli_exit_codes_and_shape(tmp_path: Path) -> None:
+    root = tmp_path / "matrix"
+    _write_fixture_matrix(root)
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--fixtures-root", str(root)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stderr
+    document = json.loads(completed.stdout)
+    assert document["schema"] == "LiveAIFixtureEvidenceMatrixV1"
+    assert document["status"] == "OK"
+    assert len(document["rows"]) == 7
+
+    absent = subprocess.run(
+        [sys.executable, str(SCRIPT), "--fixtures-root", str(tmp_path / "absent")],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert absent.returncode == 1
+    absent_doc = json.loads(absent.stdout)
+    assert absent_doc["status"] == "NOT_RUN"
+    assert absent_doc["rows"][0]["request_id"] == "MISSING"
+
+    evidence = _write(tmp_path, _canonical(), "evidence.json")
+    both = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            "--evidence",
+            str(evidence),
+            "--fixtures-root",
+            str(root),
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert both.returncode == 2
+    assert json.loads(both.stdout)["error"] == "invalid_request"

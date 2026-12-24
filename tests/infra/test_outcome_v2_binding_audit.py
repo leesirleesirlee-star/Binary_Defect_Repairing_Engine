@@ -124,6 +124,33 @@ def test_complete_actual_schema_world_reports_gaps_never_pass(tmp_path: Path) ->
     assert result["complete"] is False
     assert result["gaps"] == ["compiler_runtime_snapshot", "guest_identity"]
     assert result["non_direct_bindings"] == list(audit.GAP_BINDINGS)
+    table = {row["domain"]: row for row in result["direct_binding_table"]}
+    assert result["current_main_direct_domains"] == [
+        "binary",
+        "candidate",
+        "contract",
+        "case_set",
+        "oracle",
+        "strategy",
+        "proof_refs",
+        "verification_result",
+        "job_id",
+        "mapped_from_source",
+    ]
+    for domain in ("binary", "candidate", "contract", "case_set", "oracle"):
+        row = table[domain]
+        assert row["direct_outcome_binding"] is True
+        assert row["current_main"] is True
+        assert row["status"] == "OK"
+        assert row["gap"] is False
+    for domain in ("compiler_runtime_snapshot", "guest_identity", "backend_identity"):
+        row = table[domain]
+        assert row["direct_outcome_binding"] is False
+        assert row["current_main"] is False
+        assert row["gap"] is True
+    assert table["compiler_runtime_snapshot"]["status"] == "MISSING"
+    assert table["guest_identity"]["status"] == "MISSING"
+    assert table["backend_identity"]["status"] == "OK"
     for name in audit.ACTUAL_BINDINGS:
         binding = _binding(result, name)
         assert binding["status"] in ("OK", "NOT_APPLICABLE"), (name, binding)
@@ -170,6 +197,10 @@ def test_optional_snapshot_and_guest_refs_close_gaps_only_when_hashes_match(
         assert binding["gap"] is False, name
     snapshot_binding = _binding(result, "compiler_runtime_snapshot")
     assert snapshot_binding["detail"]["direct_outcome_binding"] is False
+    table = {row["domain"]: row for row in result["direct_binding_table"]}
+    for domain in ("compiler_runtime_snapshot", "guest_identity", "backend_identity"):
+        assert table[domain]["status"] == "OK"
+        assert table[domain]["direct_outcome_binding"] is False
     assert _binding(result, "guest_identity")["detail"]["direct_outcome_binding"] is False
 
     # A supplied snapshot whose bytes do not hash to the indirect bundle ref is a mismatch.

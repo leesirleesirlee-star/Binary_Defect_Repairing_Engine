@@ -57,8 +57,18 @@ Input shapes
    ID / response hash / metadata / timeout / retry / rate-limit fields are
    reported as MISSING.
 
-Statuses: OK, MISSING, MISMATCH, INVALID, UNKNOWN, UNSUPPORTED. Missing request
-ID or response hash is always MISSING; nothing is inferred or backfilled.
+3. Seven-fixture matrix (--fixtures-root DIR): scans
+   DIR/<fixture>/provider-evidence.json or provider-metadata.json plus optional
+   live-ai.json and DIR/provenance-binding.json, and emits
+   LiveAIFixtureEvidenceMatrixV1 rows for the seven P0 live-AI fixtures. If DIR
+   or a fixture directory is absent, rows are NOT_RUN with every evidence field
+   MISSING; nothing is backfilled. --evidence and --fixtures-root are mutually
+   exclusive; with neither, the default fixtures root
+   tests/cloud/p0_live_ai_2026-12-18 is scanned.
+
+Statuses: OK, MISSING, MISMATCH, INVALID, UNKNOWN, UNSUPPORTED (plus NOT_RUN
+for absent matrix fixture directories). Missing request ID or response hash is
+always MISSING; nothing is inferred or backfilled.
 """
 
 from __future__ import annotations
@@ -83,6 +93,36 @@ STATUS_MISMATCH = "MISMATCH"
 STATUS_INVALID = "INVALID"
 STATUS_UNKNOWN = "UNKNOWN"
 STATUS_UNSUPPORTED = "UNSUPPORTED"
+STATUS_NOT_RUN = "NOT_RUN"
+MATRIX_SCHEMA = "LiveAIFixtureEvidenceMatrixV1"
+SEVEN_FIXTURES = (
+    "null-deref-01",
+    "over-read-01",
+    "format-string-01",
+    "double-free-01",
+    "use-after-free-01",
+    "heap-overflow-01",
+    "stack-overflow-01",
+)
+MATRIX_COLUMNS = (
+    "fixture",
+    "provider",
+    "model_requested",
+    "model_returned",
+    "request_id",
+    "prompt_sha256",
+    "response_sha256",
+    "usage",
+    "retry",
+    "timeout",
+    "rate_limit",
+    "cloud_run",
+    "candidate_sha256",
+    "verifier_verdict",
+    "evidence_sha256",
+)
+PROVIDER_EVIDENCE_FILES = ("provider-evidence.json", "provider-metadata.json")
+ROOT = Path(__file__).resolve().parents[2]
 STATUS_PRIORITY = {
     STATUS_INVALID: 5,
     STATUS_MISMATCH: 4,
@@ -845,6 +885,210 @@ def _check_legacy(document: Any, *, single: bool = False) -> dict[str, Any]:
     }
 
 
+def _load_optional_json(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return None
+
+
+def _matrix_status(statuses: list[str]) -> str:
+    priority = {**STATUS_PRIORITY, STATUS_NOT_RUN: 0}
+    non_ok = [status for status in statuses if status != STATUS_OK]
+    if not non_ok:
+        return STATUS_OK
+    failing = [status for status in non_ok if status != STATUS_NOT_RUN]
+    if failing:
+        return max(failing, key=lambda item: priority.get(item, 0))
+    return STATUS_NOT_RUN
+
+
+def _matrix_config_value(
+    live_ai: dict[str, Any] | None,
+    fixture_provenance: dict[str, Any] | None,
+    provenance: dict[str, Any] | None,
+    *keys: str,
+) -> Any:
+    for mapping in (live_ai, fixture_provenance):
+        if not isinstance(mapping, dict):
+            continue
+        current: Any = mapping
+        for key in keys:
+            if not isinstance(current, dict) or key not in current:
+                current = None
+                break
+            current = current[key]
+        if current not in (None, ""):
+            return current
+    if isinstance(provenance, dict):
+        for key in keys:
+            if key in provenance and provenance[key] not in (None, ""):
+                if key in ("github_run_id", "verifier_verdict", "candidate_sha256"):
+                    return provenance[key]
+    return None
+
+
+def audit_seven_fixture_evidence(
+    fixtures_root: str | Path, fixtures: tuple[str, ...] = SEVEN_FIXTURES
+) -> dict[str, Any]:
+    """Build the read-only seven-fixture Provider evidence table.
+
+    Missing fixture/evidence/fields are MISSING (or NOT_RUN when the fixture
+    evidence directory is absent) and are never backfilled. No provider call
+    or write is made.
+    """
+    root = Path(fixtures_root)
+    provenance = _load_optional_json(root / "provenance-binding.json")
+    if not isinstance(provenance, dict):
+        provenance = None
+    rows: list[dict[str, Any]] = []
+    for fixture in fixtures:
+        directory = root / fixture
+        row: dict[str, Any] = {"fixture": fixture}
+        missing_columns: list[str] = []
+        if not directory.is_dir():
+            for column in MATRIX_COLUMNS[1:]:
+                row[column] = "MISSING"
+                missing_columns.append(column)
+            row["status"] = STATUS_NOT_RUN
+            row["missing_columns"] = missing_columns
+            row["evidence_dir_present"] = False
+            row["note"] = "fixture evidence directory absent in checkout; NOT_RUN/MISSING"
+            rows.append(row)
+            continue
+        live_ai = _load_optional_json(directory / "live-ai.json")
+        if not isinstance(live_ai, dict):
+            live_ai = None
+        fixture_provenance = None
+        if isinstance(provenance, dict) and isinstance(provenance.get("fixtures"), dict):
+            candidate = provenance["fixtures"].get(fixture)
+            if isinstance(candidate, dict):
+                fixture_provenance = candidate
+        evidence_path = None
+        for name in PROVIDER_EVIDENCE_FILES:
+            candidate_path = directory / name
+            if candidate_path.is_file():
+                evidence_path = candidate_path
+                break
+        checker_result: dict[str, Any] | None = None
+        evidence_status = STATUS_MISSING
+        evidence_sha = "MISSING"
+        if evidence_path is not None:
+            checker_result = check_live_ai_evidence(evidence_path, root=directory)
+            evidence_status = checker_result.get("status", STATUS_UNKNOWN)
+            evidence_sha = checker_result.get("evidence_sha256") or "MISSING"
+        fields: dict[str, Any] = {}
+        if checker_result is not None:
+            provider_info = checker_result.get("provider") or {}
+            request_info = checker_result.get("request") or {}
+            response_info = checker_result.get("response") or {}
+            retry_info = checker_result.get("retry")
+            rate_limit_info = checker_result.get("rate_limit")
+            timeout_info = checker_result.get("timeout") or {}
+            fields = {
+                "provider": provider_info.get("provider") or "MISSING",
+                "model_requested": provider_info.get("model_requested") or "MISSING",
+                "model_returned": provider_info.get("model_returned") or "MISSING",
+                "request_id": request_info.get("request_id") or "MISSING",
+                "prompt_sha256": request_info.get("prompt_sha256") or "MISSING",
+                "response_sha256": response_info.get("response_sha256") or "MISSING",
+                "usage": response_info.get("usage") or "MISSING",
+                "retry": retry_info if isinstance(retry_info, dict) and retry_info else "MISSING",
+                "timeout": timeout_info.get("timeout_seconds")
+                if timeout_info.get("timeout_seconds") is not None
+                else "MISSING",
+                "rate_limit": rate_limit_info
+                if isinstance(rate_limit_info, dict) and rate_limit_info
+                else "MISSING",
+            }
+        else:
+            for column in (
+                "provider",
+                "model_requested",
+                "model_returned",
+                "request_id",
+                "prompt_sha256",
+                "response_sha256",
+                "usage",
+                "retry",
+                "timeout",
+                "rate_limit",
+            ):
+                fields[column] = "MISSING"
+        cloud_run = _matrix_config_value(
+            live_ai,
+            fixture_provenance,
+            provenance,
+            "cloud_verification",
+            "github_run_id",
+        )
+        if cloud_run is None:
+            cloud_run = _matrix_config_value(
+                live_ai, fixture_provenance, provenance, "github_run_id"
+            )
+        if cloud_run is None:
+            cloud_run = _matrix_config_value(
+                live_ai, fixture_provenance, provenance, "cloud_run_id"
+            )
+        if cloud_run is None and isinstance(provenance, dict):
+            cloud_run = provenance.get("cloud_run_verified")
+        candidate_sha = _matrix_config_value(
+            live_ai, fixture_provenance, provenance, "candidate_sha256"
+        )
+        if candidate_sha is None:
+            candidate_sha = _matrix_config_value(
+                live_ai, fixture_provenance, provenance, "bindings", "candidate_sha256"
+            )
+        verdict = _matrix_config_value(
+            live_ai, fixture_provenance, provenance, "cloud_verification", "verifier_verdict"
+        )
+        if verdict is None:
+            verdict = _matrix_config_value(
+                live_ai, fixture_provenance, provenance, "verifier_verdict"
+            )
+        row.update(fields)
+        row["cloud_run"] = cloud_run if cloud_run is not None else "MISSING"
+        row["candidate_sha256"] = candidate_sha if candidate_sha is not None else "MISSING"
+        row["verifier_verdict"] = verdict if verdict is not None else "MISSING"
+        row["evidence_sha256"] = evidence_sha
+        for column in MATRIX_COLUMNS[1:]:
+            if row.get(column) == "MISSING" and column not in missing_columns:
+                missing_columns.append(column)
+        row["missing_columns"] = missing_columns
+        row["evidence_dir_present"] = True
+        row["evidence_file"] = evidence_path.name if evidence_path is not None else None
+        statuses = [STATUS_OK if evidence_status == STATUS_OK else evidence_status]
+        if missing_columns:
+            statuses.append(STATUS_MISSING)
+        if evidence_status == STATUS_OK and not missing_columns:
+            row["status"] = STATUS_OK
+        else:
+            row["status"] = _matrix_status(statuses)
+        rows.append(row)
+    overall = _matrix_status([row["status"] for row in rows])
+    return {
+        "schema": MATRIX_SCHEMA,
+        "read_only": True,
+        "network_calls": 0,
+        "model_calls": 0,
+        "fixtures_root": str(root),
+        "fixtures_root_exists": root.is_dir(),
+        "columns": list(MATRIX_COLUMNS),
+        "rows": rows,
+        "status": overall,
+        "complete": overall == STATUS_OK,
+        "missing_fixtures": [
+            row["fixture"] for row in rows if row["status"] == STATUS_NOT_RUN
+        ],
+        "backfilled": False,
+        "note": (
+            "Read-only seven-fixture Provider evidence table. Missing evidence/fields are "
+            "MISSING (or NOT_RUN when the fixture evidence directory is absent) and are "
+            "never backfilled; no network/model call was made."
+        ),
+    }
+
+
 def check_live_ai_evidence(
     evidence_path: str | Path, *, root: str | Path | None = None
 ) -> dict[str, Any]:
@@ -926,11 +1170,30 @@ def _print_json(value: dict[str, Any]) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--evidence", required=True, type=Path)
+    parser.add_argument("--evidence", type=Path, default=None)
     parser.add_argument("--root", type=Path, default=None)
+    parser.add_argument("--fixtures-root", type=Path, default=None)
     args = parser.parse_args(argv)
+    if args.evidence is not None and args.fixtures_root is not None:
+        _print_json(
+            {
+                "schema": SCHEMA,
+                "read_only": True,
+                "network_calls": 0,
+                "model_calls": 0,
+                "status": "ERROR",
+                "error": "invalid_request",
+                "detail": "use either --evidence or --fixtures-root, not both",
+            }
+        )
+        return 2
     try:
-        result = check_live_ai_evidence(args.evidence, root=args.root)
+        if args.fixtures_root is not None:
+            result = audit_seven_fixture_evidence(args.fixtures_root)
+        elif args.evidence is not None:
+            result = check_live_ai_evidence(args.evidence, root=args.root)
+        else:
+            result = audit_seven_fixture_evidence(ROOT / "tests/cloud/p0_live_ai_2026-12-18")
     except EvidenceRequestError as exc:
         _print_json(
             {
