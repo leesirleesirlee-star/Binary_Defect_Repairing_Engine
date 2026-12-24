@@ -138,27 +138,72 @@ python -m pytest -q -m "not guest"
 unit/compliance tests, but it does not execute an ELF and does not rebuild the
 B-line gate.
 
-The frozen local replay is **legacy baseline only**, not current general
-acceptance. At the audited commit it was broken by registry drift: the two
-`static_only` Juliet entries leaked into the default fixture set, so
-`demo_multiclass.py` exited 2 and `formal_verify.py` exited 1 with a `TypeError`.
-This cleanup fixes that selection in `accept_local.py`, `demo_multiclass.py` and
-`formal_verify.py`; `formal_verify.py` now exits 0 with 7/7 guard-level
-certificates and the two analysis-only entries are listed as not applicable.
-The acceptance is still legacy: `--skip-guest` can exit 0 as PASS, the default
-output directory still targets committed evidence, and a full run needs
-POSIX/Lima. See [plan/33](docs/plan/33-generality-progress-reset.md) G-01/G-13.
-The historical commands remain documented for reproduction only:
+The frozen local replay and the other old acceptance entries are **legacy
+baseline/demo/tooling only, not current general acceptance and not a gate**.
+They were demoted and hardened in the 2026-12-24 legacy-entry audit
+([`legacy-acceptance-entry-audit-2026-12-24.md`](docs/acceptance/legacy-acceptance-entry-audit-2026-12-24.md));
+`accept_local.py` is **not a gate** and every summary records
+`legacy_only=true` and `gate_eligible=false`.
+
+- **`scripts/accept_local.py` (legacy local replay, non-gate):** summary schema
+  2 has a unified `result_status` of `PASS/FAIL/NOT_RUN/INCOMPLETE/UNSUPPORTED/INVALID_EVIDENCE`.
+  `PASS` requires no failures/skips, guest `ok` with every guest fixture
+  verified, complete matrix/evidence with valid hashes, a clean worktree and a
+  non-empty supported fixture selection. `--skip-guest` is **INCOMPLETE, exit 3,
+  never PASS**; guest failure/unverified verdict is `FAIL` (exit 1);
+  missing/corrupt evidence is `INVALID_EVIDENCE` (exit 5); unsupported selection
+  is `UNSUPPORTED` (exit 4); guest-not-run/no-schema-2 is `NOT_RUN` (exit 3).
+  The default output is a new unique untracked directory
+  `artifacts/acceptance/legacy-local/<run_id>` (`artifacts/` is gitignored);
+  `--out-dir` rejects the repository root, existing non-empty directories and
+  paths under `docs/plan/evidence` or `docs/evidence` (historical evidence is
+  read-only). Reproduction records the actual arguments used rather than always
+  `--all`. A full run still needs POSIX/Lima; the frozen registry selection
+  remains fixed from plan/33 G-01/G-13.
+- **`scripts/demo_multiclass.py` (legacy demo, non-gate):** deterministic
+  template plans plus human-authored `FixPlanV3` guard templates; **not model
+  output**, no Guest/dynamic proof, verdict `unverified` with dynamic criteria
+  `not_run`. `summary.json` records `legacy_demo=true`,
+  `acceptance_gate=false`, `model_output=false`,
+  `verification_scope="legacy_template_only"`.
+- **`scripts/formal_verify.py` (legacy guard-level certificates, non-gate):**
+  7/7 guard-level certificates for the repairable fixtures only; **NOT general
+  acceptance, NOT a Gate, and no dynamic behaviour proof**. Exit 0 means the
+  guard-level certificates were proved only. The default output remains the
+  tracked historical `docs/plan/evidence/formal-2026-12-12`; pass `--out` for a
+  non-tracked destination (tracked default overwrite risk recorded in the audit).
+- **Other old entries are research/demo/audit/tooling, not a unified gate:**
+  `ws2d_acceptance.py` (harness with test-double authoring and optional guest),
+  `localise_demo.py` (read-only localisation demo), `run_benchmark.py`
+  (offline benchmark), `case_verdict.py` (oracle prototype), `evaluate_suite.py`
+  (offline snapshot; now filters static-only/unmapped fixtures so the offline
+  chain runs on the current registry, while the default still writes tracked
+  historical `docs/plan/evidence/local-2026-12-12/evaluation` — overwrite risk
+  recorded, frozen evidence preserved) and `evidence_release.py` (release
+  tooling with explicit outputs, fail-closed checks). None provides a unified
+  Gate; see the audit for the full inventory.
+- **Old workflows are legacy and require Owner/M1 action:**
+  `.github/workflows/cloud-acceptance.yml` and
+  `.github/workflows/guest-evidence.yml` target legacy fixtures and are **not
+  gates**. `guest-evidence.yml` currently masks the Verify step's failure with
+  `|| true` and uploads evidence with `if: always()`; Owner/M1 must remove
+  `|| true`/explicitly capture the exit code and demote or replace both
+  workflows (exact remediation proposal in the audit). **No workflow files were
+  changed in this PR** (M2 token lacks workflow scope).
+- **#454 real P0-8 capture remains NOT_RUN/blocked:** #454 is OPEN and no real
+  clean-main GitHub API capture has completed; `api_capture_verified` /
+  `trusted_capture_attested` is not claimed and the P0-8 residual register is
+  untouched. A unified general acceptance surface is still the next P0 task in
+  plan/34 WS2–WS3.
+
+The historical commands remain documented for reproduction only (legacy; not a gate):
 
 ```bash
 python scripts/accept_local.py --all
 ```
 
 Its intended seven-class matrix covers the old controlled fixtures and writes a
-dated evidence directory; it must be demoted and its PASS/output semantics fixed
-before anyone calls it a gate again. The separate cloud/guest workflows
-(`cloud-acceptance.yml`, `guest-evidence.yml`) likewise target legacy fixtures.
-A unified general acceptance surface is the next P0 task in plan/34 WS2–WS3.
+dated, untracked evidence directory; it must not be called a gate.
 
 ## Historical baseline and archive
 
