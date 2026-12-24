@@ -1427,3 +1427,197 @@ def test_auth04_formal_sqlite_revoke_blocks_intent_with_task_json_approved(
     assert types == ["approval_registered", "approval_revoked"], types
     assert "apply_intent_durable" not in types
     assert json.loads(task_path.read_text(encoding="utf-8"))["approval"]["approved"] is True
+
+
+# ---------------------------------------------------------------------------
+# A2-2 scenario 6: quarantine + formal revoke + manual reconcile + restart
+# ---------------------------------------------------------------------------
+def test_auth04_quarantine_formal_revoke_manual_reconcile_restart_no_dispatch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A2-2 manual reconcile after revocation; restart/retry never dispatches again.
+
+    Deterministic sequence: intent/dispatch -> ambiguous executor outcome ->
+    QUARANTINED -> formal operator revoke -> retry denied Apply=0/no dispatch ->
+    operator manual_reconcile TERMINAL -> fresh guard/restart retry denied with
+    no second dispatch. This covers A2-2 scenario 6 without duplicating the
+    real-process crash matrix cases 1-5.
+    """
+    job, descriptor, root = make_world(tmp_path)
+    _make_task_json(root, job, descriptor)
+    _write_operator(root)
+    calls = {"apply": 0}
+
+    def prepare_context(job_arg, strategy_artifact, *, root, strategy_bytes=None):
+        return {"job_id": job_arg["job_id"]}
+
+    def verify_inputs(job_arg, context, root, strategy_bytes=None):
+        return None
+
+    def execute_prepared(job_arg, context, root_path, *, out_dir=None, strategy_bytes=None):
+        calls["apply"] += 1
+        raise RuntimeError("ambiguous executor failure after dispatch")
+
+    monkeypatch.setattr(s1_service, "prepare_context", prepare_context)
+    monkeypatch.setattr(s1_service, "_verify_inputs", verify_inputs)
+    monkeypatch.setattr(s1_service, "_execute_prepared", execute_prepared)
+
+    guard = service_guard.ServiceGuard(
+        root, owner_id="owner-quarantine", clock=lambda: 100
+    )
+    with pytest.raises(service_guard.GuardQuarantinedError) as exc:
+        guard.execute(job, descriptor)
+    assert exc.value.code == "apply_unknown"
+    assert calls["apply"] == 1
+
+    store = SQLiteClaimStore(root)
+    quarantined = store.get(job["job_id"])
+    assert quarantined is not None
+    assert quarantined["state"] == "QUARANTINED"
+    assert quarantined["intent_sha256"] is not None
+    assert store.current_epoch(job["job_id"]) == 0
+    approvals_before = store.approvals_for_job(job["job_id"])
+    assert [row["status"] for row in approvals_before] == ["APPROVED"]
+    events_after_quarantine = event_types(store)
+    assert events_after_quarantine == [
+        "approval_registered",
+        "claim_acquired",
+        "apply_intent_durable",
+        "apply_started",
+        "outcome_unknown",
+        "quarantined",
+    ], events_after_quarantine
+
+    # Formal SQLite revocation while the claim is QUARANTINED.
+    revoked = service_guard.revoke_approval(
+        root,
+        actor="m1",
+        job_id=job["job_id"],
+        reason="formal revoke after quarantine",
+        evidence_digest=REVOKE_EVIDENCE,
+        now=101,
+    )
+    assert revoked["revocation_epoch"] == 1
+    assert store.current_epoch(job["job_id"]) == 1
+    assert store.active_approval(job["job_id"]) is None
+    approvals_after = store.approvals_for_job(job["job_id"])
+    assert [row["status"] for row in approvals_after] == ["REVOKED"]
+    revoke_event = [
+        event
+        for event in store.audit_events(job["job_id"])
+        if event["event_type"] == "approval_revoked"
+    ][-1]
+    assert revoke_event["from_state"] == "QUARANTINED"
+    assert revoke_event["to_state"] == "QUARANTINED"
+    revoked_payload = json.loads(revoke_event["payload_json"])
+    assert revoked_payload["target_source"] == "sqlite"
+    assert revoked_payload["revoked_approval_record_sha256"] == (
+        approvals_before[0]["approval_record_sha256"]
+    )
+    events_after_revoke = event_types(store)
+    assert events_after_revoke == events_after_quarantine + ["approval_revoked"]
+
+    # Retry after revocation: denied, Apply=0, no second dispatch, state/events unchanged.
+    with pytest.raises(service_guard.GuardAuthorizationError) as denied:
+        guard.execute(job, descriptor)
+    assert denied.value.code in {"approval_revoked", "authorization_revoked"}
+    assert calls["apply"] == 1
+    assert store.get(job["job_id"])["state"] == "QUARANTINED"
+    assert event_types(store) == events_after_revoke
+
+    # Operator manual reconcile after revocation -> TERMINAL, no executor dispatch.
+    reconciled = service_guard.manual_reconcile(
+        root,
+        actor="m1",
+        job_id=job["job_id"],
+        resolution="applied_observed",
+        evidence_digest="e" * 64,
+        expected_version=quarantined["version"],
+        expected_token=quarantined["fencing_token"],
+        now=102,
+    )
+    assert reconciled["state"] == "TERMINAL"
+    assert reconciled["reconciled_by"] == "m1"
+    assert reconciled["outcome_json"] is None
+    assert calls["apply"] == 1
+    assert store.current_epoch(job["job_id"]) == 1
+    assert store.active_approval(job["job_id"]) is None
+    assert [row["status"] for row in store.approvals_for_job(job["job_id"])] == [
+        "REVOKED"
+    ]
+    events_after_reconcile = event_types(store)
+    assert events_after_reconcile == events_after_revoke + ["manual_reconcile"]
+
+    # Fresh guard / restart after reconcile: still denied, no dispatch, no new events.
+    restart_guard = service_guard.ServiceGuard(
+        root,
+        provider=service_guard.PersistedTaskAuthorizationProvider(root),
+        owner_id="owner-restart",
+        clock=lambda: 103,
+    )
+    with pytest.raises(service_guard.GuardAuthorizationError) as restart_denied:
+        restart_guard.execute(job, descriptor)
+    assert restart_denied.value.code in {"approval_revoked", "authorization_revoked"}
+    assert calls["apply"] == 1
+    final = store.get(job["job_id"])
+    assert final is not None and final["state"] == "TERMINAL"
+    assert event_types(store) == events_after_reconcile
+    assert events_after_reconcile.count("apply_intent_durable") == 1
+    assert events_after_reconcile.count("apply_started") == 1
+    assert events_after_reconcile.count("claim_acquired") == 1
+
+
+# ---------------------------------------------------------------------------
+# Migration rollback atomicity (v1 -> v2 failure leaves v1 intact)
+# ---------------------------------------------------------------------------
+def test_auth04_f_failed_v1_to_v2_migration_rolls_back_atomically(tmp_path: Path) -> None:
+    root = tmp_path / "v1-rollback"
+    path = _create_v1_database(root)
+    conn = sqlite3.connect(path)
+    try:
+        # Collide late in the v2 DDL: earlier CREATE TABLE/INDEX/TRIGGER and
+        # ALTER TABLE claims statements must all roll back with version 1 intact.
+        conn.execute(
+            "CREATE INDEX approvals_job_revision_idx ON schema_migrations(applied_at)"
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    with pytest.raises(ServiceGuardStoreError) as exc:
+        SQLiteClaimStore(root).initialize()
+    assert exc.value.code == "migration_failed"
+
+    conn = sqlite3.connect(path)
+    try:
+        versions = [
+            int(row[0])
+            for row in conn.execute("SELECT version FROM schema_migrations ORDER BY version")
+        ]
+        objects = {
+            str(row[0])
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type IN ('table','trigger','index')"
+            )
+        }
+        claim_columns = [row[1] for row in conn.execute("PRAGMA table_info(claims)")]
+        claim_row = conn.execute(
+            "SELECT state, version, approval_binding_sha256 FROM claims WHERE job_id = ?",
+            (JOB_ID,),
+        ).fetchone()
+        revoked_count = conn.execute(
+            "SELECT COUNT(*) FROM revoked_approvals WHERE job_id = ?", (JOB_ID,)
+        ).fetchone()[0]
+    finally:
+        conn.close()
+    assert versions == [1]
+    assert "approval_revision" not in claim_columns
+    assert "approvals" not in objects
+    assert "one_active_approval_per_job" not in objects
+    assert "approvals_no_delete" not in objects
+    assert "approvals_job_revision_idx" in objects  # pre-existing index only
+    assert claim_row == ("PREPARED", 2, "c" * 64)
+    assert revoked_count == 1
+    with pytest.raises(ServiceGuardStoreError) as again:
+        SQLiteClaimStore(root).initialize()
+    assert again.value.code == "migration_failed"

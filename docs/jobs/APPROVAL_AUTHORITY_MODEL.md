@@ -1,6 +1,6 @@
 # Approval Authority Model (AUTH-04 / #414)
 
-Status: **IMPLEMENTED — PENDING M1 RE-REVIEW** (not accepted, not P0-09 closure).
+Status: **IMPLEMENTED — PENDING M1 RE-REVIEW** (not accepted, not P0-09 closure). Final review package: [AUTH04_FINAL_REVIEW](AUTH04_FINAL_REVIEW/IMPLEMENTATION_SUMMARY.md).
 Base main: `3e85fa1cfa2fe66bc23f20d4cb55596f084f5bb7`.
 Historical failure evidence: head `ee74c2f6cec878990b22386cf0d5492c2c86ed0f`, M1 review `6492448066` (REQUEST_CHANGES, AUTH-04/A414-01).
 
