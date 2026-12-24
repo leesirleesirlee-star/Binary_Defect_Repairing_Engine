@@ -14,9 +14,14 @@ Injection methods are labelled per test:
   transitions and recovery is observed without a process crash.
 * **monkeypatch/spy**: executor-boundary exception or malformed result.
 
-No production code is modified. No real engine Apply fault injection is
-performed (executor spies replace s1_service._execute_prepared); see
-docs/jobs/SERVICE_GUARD_INDEPENDENT_AUDIT.md for coverage limits.
+Post-fix regression matrix for the Service Guard at 0c69af42: the historical
+5db5ab71 findings DEFECT-1..4 and OBS-1/OBS-2 are fixed and the strict-xfail
+repros were converted to normal passing regression tests. Historical failure
+evidence is preserved in docs/jobs/SERVICE_GUARD_INDEPENDENT_AUDIT.md. This test
+file does not modify production code; all tests run as normal passing tests with
+no strict xfail. No real engine Apply fault injection is performed (executor
+spies replace s1_service._execute_prepared); see the audit doc for coverage
+limits.
 """
 
 from __future__ import annotations

@@ -1,9 +1,11 @@
-"""Shared helpers for the independent Service Guard adversarial audit tests.
+"""Shared helpers for the post-fix Service Guard adversarial regression tests.
 
-Test-only. Nothing here is imported by production code or enables a production
-bypass. Tests use the real SQLiteClaimStore and real ServiceGuard; a fake
-authorization provider or an executor spy is injected only where a test
-explicitly documents it.
+Covers the 0c69af42 guard (DEFECT-1..4 and OBS-1/OBS-2 fixed); historical
+5db5ab71 audit failure evidence is preserved in
+docs/jobs/SERVICE_GUARD_INDEPENDENT_AUDIT.md. Test-only. Nothing here is
+imported by production code or enables a production bypass. Tests use the real
+SQLiteClaimStore and real ServiceGuard; a fake authorization provider or an
+executor spy is injected only where a test explicitly documents it.
 """
 
 from __future__ import annotations

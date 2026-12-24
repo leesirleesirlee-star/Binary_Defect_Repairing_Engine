@@ -1,8 +1,11 @@
-"""Independent adversarial verification (G01-G15) for the Jobs Service Guard.
+"""Post-fix adversarial verification (G01-G15) for the Jobs Service Guard.
 
-Audit-only tests: production code is not modified. Known defects are encoded as
-strict xfail tests with DEFECT IDs and are documented in
-docs/jobs/SERVICE_GUARD_INDEPENDENT_AUDIT.md. FakeAuthorizationProvider and
+Regression tests for the D1-D7 Service Guard at 0c69af42, which fixed the
+independent 5db5ab71 audit findings DEFECT-1..4 and OBS-1/OBS-2. Those findings,
+including the historical strict-xfail evidence, are preserved in
+docs/jobs/SERVICE_GUARD_INDEPENDENT_AUDIT.md. Current tests run as normal
+passing tests with no strict xfail; the historical 5db5ab71 failure evidence is
+superseded by the post-fix re-verification. FakeAuthorizationProvider and
 executor spies are test-only injections; the production persisted provider and
 real SQLiteClaimStore/ServiceGuard are used wherever the requirement is about
 production behavior.
@@ -220,10 +223,11 @@ def test_g01_multiprocess_same_job_at_most_one_executor(tmp_path: Path, workers:
     assert exitcodes == [0] * workers, (exitcodes, results)
     assert len(results) == workers, results
     assert sorted(item[0] for item in results) == list(range(workers))
-    # At-most-once dispatch is the G01 invariant. DEFECT-1 means concurrent
-    # requests can quarantine the in-flight claim either between intent and
-    # APPLYING (zero executor calls) or during APPLYING (one call, stale
-    # winner, lost outcome). Both are recorded in the audit report.
+    # At-most-once dispatch is the G01 invariant. The historical 5db5ab71 audit
+    # observed DEFECT-1 (concurrent requests quarantining the in-flight claim);
+    # that is fixed in 0c69af42 and the dedicated regression tests below assert
+    # the winner reaches TERMINAL. This race test keeps its historical
+    # at-most-once assertions unchanged.
     assert apply_calls <= 1, results
     store = SQLiteClaimStore(root)
     events = [event["event_type"] for event in store.audit_events(job["job_id"])]
