@@ -27,25 +27,116 @@ REQUIRED_OUTPUT_FIELDS = (
     "recovery_result",
     "evidence_sha256",
     "status",
+    "pr_head_status",
+    "main_status",
+    "acceptance_status",
 )
-FAST_NODES = (
-    "tests/release/test_bundle_and_signatures.py::test_cli_has_no_insecure_bypass_flags",
-    "tests/test_import_boundaries.py::test_computed_dynamic_import_is_rejected_fail_closed",
-    "tests/app/test_legacy_scope_display.py::test_tampered_policy_scope_mismatch_leaves_claim_unchanged",
+NODE_RELEASE = (
+    "tests/release/test_bundle_and_signatures.py::test_cli_has_no_insecure_bypass_flags"
 )
+NODE_IMPORT = (
+    "tests/test_import_boundaries.py::test_computed_dynamic_import_is_rejected_fail_closed"
+)
+NODE_SCOPE_A = (
+    "tests/app/test_legacy_scope_display.py::"
+    "test_tampered_policy_scope_mismatch_leaves_claim_unchanged"
+)
+NODE_SCOPE_B = (
+    "tests/app/test_legacy_scope_display.py::"
+    "test_failed_integrity_does_not_get_bounded_legacy_label"
+)
+NODE_SCOPE_C = (
+    "tests/app/test_legacy_scope_display.py::"
+    "test_missing_legacy_scope_leaves_claim_unchanged"
+)
+FAST_NODES = (NODE_RELEASE, NODE_IMPORT, NODE_SCOPE_A)
+PR_HEAD_SHA = "0c69af42ed0218a59213f72ae73e4ab23dc9c124"
+SG_ADVERSARIAL = "tests/jobs/test_service_guard_adversarial.py"
+SG_CRASH = "tests/jobs/test_service_guard_crash_matrix.py"
+SG_RECOVERY_NODE = (
+    SG_ADVERSARIAL
+    + "::test_g01_concurrent_duplicate_must_not_quarantine_inflight_claim"
+)
+EXPECTED_414 = {
+    "REC-03": (
+        SG_ADVERSARIAL
+        + "::test_g01_concurrent_duplicate_must_not_quarantine_inflight_claim",
+        "Recovery",
+        1,
+    ),
+    "REC-04": (
+        SG_ADVERSARIAL
+        + "::test_g01_unauthorized_execute_must_not_quarantine_inflight_claim",
+        "Recovery",
+        1,
+    ),
+    "AUTH-02": (
+        SG_ADVERSARIAL
+        + "::test_g05_previously_revoked_approval_binding_must_not_be_resurrected",
+        "Authorization",
+        0,
+    ),
+    "AUTH-03": (
+        SG_ADVERSARIAL
+        + "::test_g05_fresh_approval_record_same_binding_is_a_new_authorization",
+        "Authorization",
+        1,
+    ),
+    "CAS-02": (
+        SG_ADVERSARIAL
+        + "::test_g08_schema_reopen_must_detect_missing_immutability_triggers",
+        "CAS",
+        0,
+    ),
+    "REC-05": (
+        SG_CRASH + "::test_crash_malformed_executor_result_must_quarantine",
+        "Recovery",
+        1,
+    ),
+    "AUTH-04": (
+        SG_ADVERSARIAL
+        + "::test_g12_residual_approval_file_replaced_after_preintent_check"
+        + "_not_reread_before_intent",
+        "Authorization",
+        1,
+    ),
+    "CAS-03": (
+        SG_ADVERSARIAL
+        + "::test_g09_record_intent_must_reject_mismatched_embedded_intent_identity",
+        "CAS",
+        0,
+    ),
+    "AUTH-05": (
+        SG_ADVERSARIAL
+        + "::test_g13_guard_rejects_provider_binding_mismatch_and_change",
+        "Authorization",
+        0,
+    ),
+    "AUTH-06": (
+        SG_ADVERSARIAL
+        + "::test_g13_guard_should_reject_provider_binding_for_different_strategy",
+        "Authorization",
+        0,
+    ),
+}
 
 
 def _case(**overrides: Any) -> dict[str, Any]:
     base: dict[str, Any] = {
         "case_id": "TST-01",
         "category": "Admission",
-        "test_node": "tests/fake.py::test_ok",
+        "test_node": NODE_RELEASE,
         "initial_state": "initial",
         "injected_failure": "injected",
         "expected_state": "FAIL_CLOSED",
         "apply_count_required": 0,
         "evidence_ref": EVIDENCE,
+        "pr_head_status": "NOT_RUN",
+        "main_status": "PASS",
+        "acceptance_status": "PENDING",
     }
+    if overrides.get("test_node") == "NOT_RUN" and "main_status" not in overrides:
+        base["main_status"] = "NOT_RUN"
     base.update(overrides)
     return base
 
@@ -87,19 +178,52 @@ def test_committed_matrix_is_valid_and_covers_all_categories() -> None:
     assert data["schema_version"] == "p0-attack-matrix-v1"
     assert data["base_main_sha"] == "4263e242be7c7a8a7ded3658debcb56c81701d6f"
     cases = data["cases"]
-    assert len(cases) == 15
+    assert len(cases) == 25
     ids = [case["case_id"] for case in cases]
     assert len(set(ids)) == len(ids)
     assert {case["category"] for case in cases} == set(am.CATEGORIES)
     for category in am.CATEGORIES:
         assert any(case["category"] == category for case in cases), category
-    assert all(case["apply_count_required"] == 0 for case in cases)
+    assert all(case["apply_count_required"] in (0, 1) for case in cases)
     assert any(case["test_node"] == "NOT_RUN" for case in cases)
+    by_id = {case["case_id"]: case for case in cases}
+    assert set(EXPECTED_414).issubset(by_id)
+    for case_id, (node, category, apply_count) in EXPECTED_414.items():
+        case = by_id[case_id]
+        assert case["test_node"] == node
+        assert case["category"] == category
+        assert case["apply_count_required"] == apply_count
+        assert case["pr_head_status"] == "PR_HEAD_OBSERVED"
+        assert case["pr_head_sha"] == PR_HEAD_SHA
+        assert case["main_status"] == "NOT_RUN"
+        assert case["acceptance_status"] == "PENDING"
+        assert case["test_node"] in (SG_ADVERSARIAL, SG_CRASH) or case["test_node"].startswith(
+            (SG_ADVERSARIAL + "::", SG_CRASH + "::")
+        )
+        path_part, _, test_name = case["test_node"].partition("::")
+        assert path_part in {SG_ADVERSARIAL, SG_CRASH}
+        assert test_name.startswith("test_")
+        # PR-head-only nodes are absent on main 4263e242; they can never PASS here.
+        assert not (ROOT / path_part).exists(), path_part
+    for case_id, case in by_id.items():
+        if case_id in EXPECTED_414:
+            continue
+        assert case["pr_head_status"] == "NOT_RUN"
+        assert case["acceptance_status"] == "PENDING"
+        if case["test_node"] == "NOT_RUN":
+            assert case["main_status"] == "NOT_RUN"
+        else:
+            assert case["main_status"] == "PASS"
+            assert case["apply_count_required"] == 0
     for case in cases:
+        assert case["pr_head_status"] in am.PR_HEAD_STATUSES
+        assert case["main_status"] in am.MAIN_STATUSES
+        assert case["acceptance_status"] == "PENDING"
+        assert case["acceptance_status"] not in {"ACCEPTED", "PASS", "APPROVED"}
         if case["evidence_ref"] != "NOT_RUN":
             assert (ROOT / case["evidence_ref"]).is_file(), case["evidence_ref"]
         node = case["test_node"]
-        if node == "NOT_RUN":
+        if node == "NOT_RUN" or case["main_status"] == "NOT_RUN":
             continue
         path_part, _, test_name = node.partition("::")
         test_file = ROOT / path_part
@@ -145,6 +269,32 @@ def test_committed_matrix_is_valid_and_covers_all_categories() -> None:
         (lambda d: d["cases"][0].update(evidence_ref="/etc/passwd"), "bad_evidence_ref"),
         (lambda d: d["cases"][0].update(injected_failure=" "), "bad_injected_failure"),
         (lambda d: d["cases"][0].pop("expected_state"), "missing_field:expected_state"),
+        (lambda d: d["cases"][0].pop("pr_head_status"), "missing_field:pr_head_status"),
+        (
+            lambda d: d["cases"][0].update(pr_head_status="PASS"),
+            "bad_pr_head_status",
+        ),
+        (lambda d: d["cases"][0].update(main_status="MAIN"), "bad_main_status"),
+        (
+            lambda d: d["cases"][0].update(acceptance_status="ACCEPTED"),
+            "acceptance_status_must_be_pending",
+        ),
+        (
+            lambda d: d["cases"][0].update(acceptance_status="PASS"),
+            "acceptance_status_must_be_pending",
+        ),
+        (
+            lambda d: d["cases"][0].update(
+                test_node="NOT_RUN", main_status="PASS"
+            ),
+            "not_run_node_main_status_must_not_be_pass",
+        ),
+        (
+            lambda d: d["cases"][0].update(
+                pr_head_status="PR_HEAD_OBSERVED", pr_head_sha="not-a-sha"
+            ),
+            "bad_pr_head_sha",
+        ),
         (lambda d: d["cases"].__setitem__(0, "not-an-object"), "not_object"),
         (lambda d: d.update(base_main_sha="bad"), "bad_base_main_sha"),
     ],
@@ -178,15 +328,15 @@ def test_real_runner_is_rejected_for_unsafe_node_ids_before_subprocess(
 
 def test_fake_runner_pass_fail_not_run_unknown_and_output_fields(tmp_path: Path) -> None:
     cases = [
-        _case(case_id="TST-01", test_node="tests/fake.py::test_pass"),
-        _case(case_id="TST-02", test_node="tests/fake.py::test_fail"),
-        _case(case_id="TST-03", test_node="tests/fake.py::test_not_run"),
-        _case(case_id="TST-04", test_node="tests/fake.py::test_unknown"),
+        _case(case_id="TST-01", test_node=NODE_RELEASE),
+        _case(case_id="TST-02", test_node=NODE_IMPORT),
+        _case(case_id="TST-03", test_node=NODE_SCOPE_A),
+        _case(case_id="TST-04", test_node=NODE_SCOPE_B),
     ]
     path = _write(tmp_path, _matrix(cases))
     fake = FakeRunner(
         {
-            "tests/fake.py::test_pass": am.NodeResult(
+            NODE_RELEASE: am.NodeResult(
                 status="PASS",
                 exit_code=0,
                 observed_state="FAIL_CLOSED",
@@ -194,19 +344,17 @@ def test_fake_runner_pass_fail_not_run_unknown_and_output_fields(tmp_path: Path)
                 persistent_records=[],
                 recovery_result="not_required",
             ),
-            "tests/fake.py::test_fail": am.NodeResult(status="FAIL", exit_code=1),
-            "tests/fake.py::test_not_run": am.NodeResult(status="NOT_RUN", exit_code=5),
-            "tests/fake.py::test_unknown": am.NodeResult(
-                status="UNKNOWN", detail="timeout"
-            ),
+            NODE_IMPORT: am.NodeResult(status="FAIL", exit_code=1),
+            NODE_SCOPE_A: am.NodeResult(status="NOT_RUN", exit_code=5),
+            NODE_SCOPE_B: am.NodeResult(status="UNKNOWN", detail="timeout"),
         }
     )
     report = am.run_attack_matrix(path, root=ROOT, node_runner=fake, timeout=7.0)
     assert fake.calls == [
-        ("tests/fake.py::test_pass", 7.0),
-        ("tests/fake.py::test_fail", 7.0),
-        ("tests/fake.py::test_not_run", 7.0),
-        ("tests/fake.py::test_unknown", 7.0),
+        (NODE_RELEASE, 7.0),
+        (NODE_IMPORT, 7.0),
+        (NODE_SCOPE_A, 7.0),
+        (NODE_SCOPE_B, 7.0),
     ]
     assert report["counts"] == {"PASS": 1, "FAIL": 1, "NOT_RUN": 1, "UNKNOWN": 1}
     assert report["aggregate_status"] == "FAIL"
@@ -227,44 +375,54 @@ def test_fake_runner_pass_fail_not_run_unknown_and_output_fields(tmp_path: Path)
     assert passed["apply_count_basis"] == "runner_observation"
     assert passed["persistent_records"] == []
     assert passed["recovery_result"] == "not_required"
+    assert passed["pr_head_status"] == "NOT_RUN"
+    assert passed["main_status"] == "PASS"
+    assert passed["acceptance_status"] == "PENDING"
     failed = rows["TST-02"]
     assert failed["status"] == "FAIL"
     assert failed["observed_state"] == "UNEXPECTED_STATE"
     assert failed["apply_count"] is None
+    assert failed["main_status"] == "FAIL"
+    assert failed["acceptance_status"] == "PENDING"
     not_run = rows["TST-03"]
     assert not_run["status"] == "NOT_RUN"
     assert not_run["observed_state"] == "NOT_RUN"
     assert not_run["apply_count"] is None
+    assert not_run["main_status"] == "NOT_RUN"
     unknown = rows["TST-04"]
     assert unknown["status"] == "UNKNOWN"
     assert unknown["observed_state"] == "UNKNOWN"
     assert "timeout" in unknown["reason"]
+    assert unknown["main_status"] == "UNKNOWN"
+    assert report["pr_head_status_vocabulary"] == list(am.PR_HEAD_STATUSES)
+    assert report["main_status_vocabulary"] == list(am.MAIN_STATUSES)
+    assert report["acceptance_status_vocabulary"] == ["PENDING"]
 
 
 def test_pass_defaults_and_observation_mismatches_fail(tmp_path: Path) -> None:
     cases = [
-        _case(case_id="TST-01", test_node="tests/fake.py::test_default"),
-        _case(case_id="TST-02", test_node="tests/fake.py::test_bad_state"),
+        _case(case_id="TST-01", test_node=NODE_RELEASE),
+        _case(case_id="TST-02", test_node=NODE_IMPORT),
         _case(
             case_id="TST-03",
-            test_node="tests/fake.py::test_bad_count",
+            test_node=NODE_SCOPE_A,
             apply_count_required=0,
         ),
-        _case(case_id="TST-04", test_node="tests/fake.py::test_dict"),
-        _case(case_id="TST-05", test_node="tests/fake.py::test_raises"),
+        _case(case_id="TST-04", test_node=NODE_SCOPE_B),
+        _case(case_id="TST-05", test_node=NODE_SCOPE_C),
     ]
     path = _write(tmp_path, _matrix(cases))
     fake = FakeRunner(
         {
-            "tests/fake.py::test_default": am.NodeResult(status="PASS", exit_code=0),
-            "tests/fake.py::test_bad_state": am.NodeResult(
+            NODE_RELEASE: am.NodeResult(status="PASS", exit_code=0),
+            NODE_IMPORT: am.NodeResult(
                 status="PASS", exit_code=0, observed_state="WRONG"
             ),
-            "tests/fake.py::test_bad_count": am.NodeResult(
+            NODE_SCOPE_A: am.NodeResult(
                 status="PASS", exit_code=0, apply_count=1
             ),
-            "tests/fake.py::test_dict": {"status": "PASS", "exit_code": 0},
-            "tests/fake.py::test_raises": RuntimeError("runner exploded"),
+            NODE_SCOPE_B: {"status": "PASS", "exit_code": 0},
+            NODE_SCOPE_C: RuntimeError("runner exploded"),
         }
     )
     report = am.run_attack_matrix(path, root=ROOT, node_runner=fake)
@@ -301,12 +459,12 @@ def test_not_run_placeholder_and_missing_evidence_fail_closed(tmp_path: Path) ->
         ),
         _case(
             case_id="TST-02",
-            test_node="tests/fake.py::test_ok",
+            test_node=NODE_RELEASE,
             evidence_ref="tests/does-not-exist.md",
         ),
         _case(
             case_id="TST-03",
-            test_node="tests/fake.py::test_ok",
+            test_node=NODE_RELEASE,
             evidence_ref="NOT_RUN",
         ),
         _case(
@@ -316,11 +474,11 @@ def test_not_run_placeholder_and_missing_evidence_fail_closed(tmp_path: Path) ->
         ),
     ]
     path = _write(tmp_path, _matrix(cases))
-    fake = FakeRunner({"tests/fake.py::test_ok": am.NodeResult(status="PASS")})
+    fake = FakeRunner({NODE_RELEASE: am.NodeResult(status="PASS")})
     report = am.run_attack_matrix(path, root=ROOT, node_runner=fake)
     assert fake.calls == [
-        ("tests/fake.py::test_ok", 120.0),
-        ("tests/fake.py::test_ok", 120.0),
+        (NODE_RELEASE, 120.0),
+        (NODE_RELEASE, 120.0),
     ]
     rows = {row["case_id"]: row for row in report["cases"]}
     placeholder = rows["TST-01"]
@@ -329,42 +487,118 @@ def test_not_run_placeholder_and_missing_evidence_fail_closed(tmp_path: Path) ->
     assert placeholder["apply_count"] is None
     assert placeholder["evidence_sha256"] is None
     assert placeholder["persistent_records"] == "NOT_RUN"
+    assert placeholder["main_status"] == "NOT_RUN"
+    assert placeholder["acceptance_status"] == "PENDING"
     missing = rows["TST-02"]
     assert missing["status"] == "UNKNOWN"
     assert missing["observed_state"] == "UNKNOWN"
     assert missing["evidence_sha256"] is None
     assert "evidence_ref_missing" in missing["reason"]
     assert missing["apply_count"] is None
+    assert missing["main_status"] == "UNKNOWN"
     no_evidence = rows["TST-03"]
     assert no_evidence["status"] == "UNKNOWN"
     assert "evidence_ref_not_run" in no_evidence["reason"]
+    assert no_evidence["main_status"] == "UNKNOWN"
     missing_not_run = rows["TST-04"]
     assert missing_not_run["status"] == "UNKNOWN"
     assert missing_not_run["evidence_sha256"] is None
+    assert missing_not_run["main_status"] == "NOT_RUN"
+    assert missing_not_run["acceptance_status"] == "PENDING"
 
 
 def test_committed_matrix_with_fake_runner_marks_not_run_placeholders() -> None:
     data = _committed()
-    real_nodes = [case["test_node"] for case in data["cases"] if case["test_node"] != "NOT_RUN"]
-    fake = FakeRunner({node: am.NodeResult(status="PASS", exit_code=0) for node in real_nodes})
+    main_nodes = [
+        case["test_node"]
+        for case in data["cases"]
+        if case["test_node"] != "NOT_RUN" and case["main_status"] != "NOT_RUN"
+    ]
+    fake = FakeRunner(
+        {node: am.NodeResult(status="PASS", exit_code=0) for node in main_nodes}
+    )
     report = am.run_attack_matrix(MATRIX_PATH, root=ROOT, node_runner=fake)
-    assert len(fake.calls) == len(real_nodes)
-    assert report["counts"] == {"PASS": 12, "FAIL": 0, "NOT_RUN": 3, "UNKNOWN": 0}
+    # PR-head-only #414 nodes and NOT_RUN placeholders are never executed on main.
+    assert [call[0] for call in fake.calls] == main_nodes
+    assert len(fake.calls) == 12
+    assert report["counts"] == {"PASS": 12, "FAIL": 0, "NOT_RUN": 13, "UNKNOWN": 0}
     assert report["aggregate_status"] == "NOT_RUN"
-    assert {row["case_id"] for row in report["cases"] if row["status"] == "NOT_RUN"} == {
-        "GST-02",
-        "REC-02",
-        "REL-02",
-    }
+    rows = {row["case_id"]: row for row in report["cases"]}
+    for placeholder in ("GST-02", "REC-02", "REL-02"):
+        assert rows[placeholder]["status"] == "NOT_RUN"
+        assert rows[placeholder]["main_status"] == "NOT_RUN"
+        assert rows[placeholder]["pr_head_status"] == "NOT_RUN"
+        assert rows[placeholder]["acceptance_status"] == "PENDING"
+    for case_id in EXPECTED_414:
+        row = rows[case_id]
+        assert row["status"] == "NOT_RUN", row
+        assert row["main_status"] == "NOT_RUN", row
+        assert row["pr_head_status"] == "PR_HEAD_OBSERVED", row
+        assert row["pr_head_sha"] == PR_HEAD_SHA
+        assert row["acceptance_status"] == "PENDING"
+        assert row["apply_count"] is None
+        assert "node_absent_on_main" in row["reason"]
     assert {row["category"] for row in report["cases"]} == set(am.CATEGORIES)
     for row in report["cases"]:
         for field in REQUIRED_OUTPUT_FIELDS:
             assert field in row, field
+        assert row["acceptance_status"] == "PENDING"
+        assert row["main_status"] in am.MAIN_STATUSES
+        assert row["pr_head_status"] in am.PR_HEAD_STATUSES
     md = am.render_markdown(report)
     for field in REQUIRED_OUTPUT_FIELDS:
         assert field in md, field
     assert "not M1 acceptance" in md
     assert "GST-02 — Guest — NOT_RUN" in md
+    assert "REC-03 — Recovery — NOT_RUN" in md
+    assert "PR_HEAD_OBSERVED" in md
+
+
+def test_414_pr_head_cases_are_not_run_on_main_and_never_pass(tmp_path: Path) -> None:
+    data = _committed()
+    cases = [case for case in data["cases"] if case["case_id"] in EXPECTED_414]
+    assert len(cases) == 10
+    path = _write(tmp_path, _matrix(cases))
+    # Real runner: the #414 nodes are absent on main, so no pytest subprocess is
+    # needed and every case must be NOT_RUN (never PASS) on main.
+    report = am.run_attack_matrix(path, root=ROOT)
+    assert report["counts"] == {"PASS": 0, "FAIL": 0, "NOT_RUN": 10, "UNKNOWN": 0}
+    assert report["aggregate_status"] == "NOT_RUN"
+    for row in report["cases"]:
+        assert row["status"] == "NOT_RUN", row
+        assert row["main_status"] == "NOT_RUN", row
+        assert row["pr_head_status"] == "PR_HEAD_OBSERVED", row
+        assert row["pr_head_sha"] == PR_HEAD_SHA
+        assert row["acceptance_status"] == "PENDING"
+        assert row["apply_count"] is None
+        assert "node_absent_on_main" in row["reason"]
+        assert row["status"] != "PASS"
+        for field in REQUIRED_OUTPUT_FIELDS:
+            assert field in row, field
+    md = am.render_markdown(report)
+    assert "PR_HEAD_OBSERVED" in md
+    assert "acceptance_status" in md
+
+
+def test_declared_main_not_run_skips_runner_even_for_present_node(tmp_path: Path) -> None:
+    case = _case(
+        case_id="TST-01",
+        test_node=NODE_RELEASE,
+        main_status="NOT_RUN",
+        pr_head_status="PR_HEAD_OBSERVED",
+        pr_head_sha=PR_HEAD_SHA,
+    )
+    path = _write(tmp_path, _matrix([case]))
+    fake = FakeRunner({NODE_RELEASE: am.NodeResult(status="PASS", exit_code=0)})
+    report = am.run_attack_matrix(path, root=ROOT, node_runner=fake)
+    assert fake.calls == []
+    row = report["cases"][0]
+    assert row["status"] == "NOT_RUN"
+    assert row["main_status"] == "NOT_RUN"
+    assert row["pr_head_status"] == "PR_HEAD_OBSERVED"
+    assert row["acceptance_status"] == "PENDING"
+    assert row["apply_count"] is None
+    assert row["reason"] == "declared_not_run_on_main"
 
 
 def test_pytest_command_is_fixed_and_node_is_last() -> None:
@@ -473,6 +707,9 @@ def test_real_fast_nodes_pass_with_real_runner(tmp_path: Path) -> None:
         assert row["apply_count"] == 0
         assert row["apply_count_basis"] == "pytest_node_assertion"
         assert len(row["evidence_sha256"] or "") == 64
+        assert row["main_status"] == "PASS"
+        assert row["pr_head_status"] == "NOT_RUN"
+        assert row["acceptance_status"] == "PENDING"
 
 
 def test_cli_outputs_json_md_and_rejects_acceptance_writes(
@@ -480,7 +717,7 @@ def test_cli_outputs_json_md_and_rejects_acceptance_writes(
 ) -> None:
     path = _write(
         tmp_path,
-        _matrix([_case(case_id="TST-01", test_node="tests/fake.py::test_ok")]),
+        _matrix([_case(case_id="TST-01", test_node=NODE_RELEASE)]),
     )
     monkeypatch.setattr(
         am, "run_pytest_node", lambda node, timeout: am.NodeResult(status="PASS")
@@ -489,6 +726,9 @@ def test_cli_outputs_json_md_and_rejects_acceptance_writes(
     payload = json.loads(capsys.readouterr().out)
     assert payload["counts"]["PASS"] == 1
     assert payload["cases"][0]["status"] == "PASS"
+    assert payload["cases"][0]["main_status"] == "PASS"
+    assert payload["cases"][0]["pr_head_status"] == "NOT_RUN"
+    assert payload["cases"][0]["acceptance_status"] == "PENDING"
 
     assert am.main(["--matrix", str(path), "--format", "md"]) == 0
     md = capsys.readouterr().out
@@ -526,7 +766,7 @@ def test_cli_exit_codes_for_fail_not_run_and_invalid(
 ) -> None:
     path = _write(
         tmp_path,
-        _matrix([_case(case_id="TST-01", test_node="tests/fake.py::test_ok")]),
+        _matrix([_case(case_id="TST-01", test_node=NODE_RELEASE)]),
     )
     monkeypatch.setattr(
         am, "run_pytest_node", lambda node, timeout: am.NodeResult(status="FAIL")

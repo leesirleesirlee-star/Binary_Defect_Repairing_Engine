@@ -17,7 +17,7 @@ read-only and network-free.
 
 Usage:
     python scripts/audit/p0_gate_a_e_evidence_map.py [--pr-snapshot PATH]
-        [--format json|md] [--out PATH]
+        [--main-commit 40-HEX] [--format json|md] [--out PATH]
 
 Exit codes: 0 map built with aggregate UNKNOWN/PENDING, 1 aggregate FAIL,
 2 invalid input or rejected write.
@@ -37,6 +37,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PLAN_REL = "docs/plan/37-project-closeout-execution-backlog.md"
 DEFAULT_REGISTER_REL = "docs/acceptance/p0-8-residual-register.json"
+DEFAULT_MAIN_COMMIT = "4263e242be7c7a8a7ded3658debcb56c81701d6f"
 SCHEMA_VERSION = "p0-gate-a-e-evidence-map-v1"
 STATUSES = ("UNKNOWN", "PENDING", "FAIL")
 GATE_LETTERS = ("A", "B", "C", "D", "E")
@@ -45,6 +46,14 @@ GATE_HEADER_RE = re.compile(r"^### Gate ([A-F]): (.+?)\s*$")
 RANGE_REF_RE = re.compile(r"#(\d+)[–-]#?(\d+)")
 PR_REF_RE = re.compile(r"#(\d+)")
 HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
+REQUIRED_EVIDENCE_FIELDS = (
+    "required_tests",
+    "required_artifacts",
+    "required_main_commit",
+    "required_external_authorization",
+    "missing_evidence",
+    "status",
+)
 FAIL_TOKENS = {
     "failure", "failed", "fail", "error", "errored", "cancelled", "canceled",
     "timed_out", "timeout", "action_required", "startup_failure",
@@ -177,7 +186,65 @@ def _acceptance_claim_problems(value: object, label: str = "input") -> list[str]
     return problems
 
 
-def _empty_gate_pr_evidence(number: int, ref: str | None) -> dict[str, Any]:
+def _pr_evidence_requirements(
+    status: str, main_commit: str, reason: str = "pr"
+) -> dict[str, Any]:
+    """Static requirements + observed missing evidence for one PR evidence row."""
+    missing = ["formal_gate_acceptance", "merged_main_commit_revalidation"]
+    if status == "FAIL":
+        missing.insert(0, "ci_not_green")
+    elif status == "UNKNOWN":
+        missing.insert(0, "ci_result_and_review_evidence_missing")
+        if reason == "pr_not_in_snapshot":
+            missing.insert(0, "pr_not_in_snapshot")
+    else:
+        missing.insert(0, "exact_head_review_binding_evidence")
+    return {
+        "required_tests": ["ci:test", "ci:modules"],
+        "required_artifacts": [
+            "ci_run_id_and_exact_head_sha",
+            "ci_test_and_modules_success_records",
+            "non_author_approval_review_record",
+        ],
+        "required_main_commit": main_commit,
+        "required_external_authorization": [
+            "non-author eligible Code Owner approval review on exact final head",
+            "M1 formal Gate acceptance record",
+        ],
+        "missing_evidence": missing,
+    }
+
+
+def _register_evidence_requirements(
+    status: str, main_commit: str, unresolved: list[str]
+) -> dict[str, Any]:
+    missing = ["p0_8_m1_acceptance_record", "residual_resolution_evidence"]
+    if status == "UNKNOWN":
+        missing.insert(0, "p0_8_register_or_residual_evidence_missing")
+    if unresolved:
+        missing.append("p0_8_unresolved_residuals:" + ",".join(unresolved))
+    return {
+        "required_tests": [
+            "P0-8 clean-main RUN_MAIN_* public-entry suite",
+            "residual register validator",
+        ],
+        "required_artifacts": [
+            "p0-8-residual-register.json",
+            "RUN_MAIN_* JUnit XML",
+            "raw p0-8 execution records",
+        ],
+        "required_main_commit": main_commit,
+        "required_external_authorization": [
+            "M1 G1-G5 formal acceptance (m1_acceptance remains PENDING)",
+            "Owner/M1 clean-main capture workflow scope where applicable",
+        ],
+        "missing_evidence": missing,
+    }
+
+
+def _empty_gate_pr_evidence(
+    number: int, ref: str | None, main_commit: str = DEFAULT_MAIN_COMMIT
+) -> dict[str, Any]:
     return {
         "evidence_id": f"PR-{number}",
         "kind": "pr_snapshot",
@@ -185,6 +252,7 @@ def _empty_gate_pr_evidence(number: int, ref: str | None) -> dict[str, Any]:
         "number": number,
         "status": "UNKNOWN",
         "detail": "not provided in snapshot",
+        **_pr_evidence_requirements("UNKNOWN", main_commit, reason="pr_not_in_snapshot"),
     }
 
 
@@ -330,7 +398,9 @@ def _display_ref(path: Path, root: Path) -> str:
         return path.as_posix()
 
 
-def _pr_evidence(pr: dict[str, Any], snapshot_ref: str) -> dict[str, Any]:
+def _pr_evidence(
+    pr: dict[str, Any], snapshot_ref: str, main_commit: str = DEFAULT_MAIN_COMMIT
+) -> dict[str, Any]:
     reviews = pr["reviews"]
     detail = (
         f"state={pr['state']}; merged={pr['merged']}; ci={pr['ci_status']}; "
@@ -350,11 +420,12 @@ def _pr_evidence(pr: dict[str, Any], snapshot_ref: str) -> dict[str, Any]:
         "reviews": reviews,
         "status": pr["status"],
         "detail": detail,
+        **_pr_evidence_requirements(pr["status"], main_commit),
     }
 
 
 def load_register(
-    register_path: Path, root: Path
+    register_path: Path, root: Path, main_commit: str = DEFAULT_MAIN_COMMIT
 ) -> tuple[dict[str, Any], list[str]]:
     """Read the P0-8 register; missing/unreadable becomes UNKNOWN evidence."""
     ref = _display_ref(register_path, root)
@@ -370,6 +441,7 @@ def load_register(
             "status": "UNKNOWN",
             "detail": "p0-8 register missing or unreadable",
             "unresolved_residual_ids": [],
+            **_register_evidence_requirements("UNKNOWN", main_commit, []),
         }, ["p0_8_register_missing"]
     sha = _sha256(raw)
     try:
@@ -388,6 +460,7 @@ def load_register(
             "status": "UNKNOWN",
             "detail": "p0-8 register has no residuals list",
             "unresolved_residual_ids": [],
+            **_register_evidence_requirements("UNKNOWN", main_commit, []),
         }, ["p0_8_register_malformed"]
     residuals = [row for row in data["residuals"] if isinstance(row, dict)]
     unresolved: list[str] = []
@@ -411,6 +484,7 @@ def load_register(
         ),
         "unresolved_residual_ids": unresolved,
         "residual_counts": counts,
+        **_register_evidence_requirements("PENDING", main_commit, unresolved),
     }, missing_items
 
 
@@ -482,8 +556,11 @@ def build_gate_map(
     plan_path: Path | str | None = None,
     register_path: Path | str | None = None,
     pr_snapshot_path: Path | str | None = None,
+    main_commit: str = DEFAULT_MAIN_COMMIT,
 ) -> dict[str, Any]:
     """Build the Gate A-E evidence map. Read-only; statuses are UNKNOWN/PENDING/FAIL."""
+    if not isinstance(main_commit, str) or not HEX40_RE.fullmatch(main_commit):
+        raise GateEvidenceError(["bad_required_main_commit:" + str(main_commit)])
     root_path = Path(root)
     plan = _resolve_input(plan_path, root_path, DEFAULT_PLAN_REL)
     register = _resolve_input(register_path, root_path, DEFAULT_REGISTER_REL)
@@ -497,7 +574,7 @@ def build_gate_map(
     except OSError as error:
         raise GateEvidenceError(["plan_unreadable:" + str(error)[:160]]) from error
     gates_parsed = parse_gates(plan)
-    register_evidence, register_missing = load_register(register, root_path)
+    register_evidence, register_missing = load_register(register, root_path, main_commit)
     snapshot_supplied = pr_snapshot_path is not None
     prs, snapshot_ref, snapshot_sha, snapshot_problems = load_pr_snapshot(
         snapshot, root_path
@@ -522,10 +599,10 @@ def build_gate_map(
         for number in gate_refs:
             pr = prs.get(number)
             if pr is None:
-                evidence.append(_empty_gate_pr_evidence(number, snapshot_ref))
+                evidence.append(_empty_gate_pr_evidence(number, snapshot_ref, main_commit))
                 missing_items.append(f"pr_not_in_snapshot:#{number}")
             else:
-                item = _pr_evidence(pr, snapshot_ref or "")
+                item = _pr_evidence(pr, snapshot_ref or "", main_commit)
                 evidence.append(item)
                 all_evidence[item["evidence_id"]] = item
         if snapshot_supplied and snapshot_ref is not None and not gate_refs:
@@ -595,6 +672,7 @@ def build_gate_map(
             "pr_snapshot_ref": snapshot_ref,
             "pr_snapshot_sha256": snapshot_sha,
             "pr_snapshot_supplied": snapshot_supplied,
+            "required_main_commit": main_commit,
         },
         "gates": gate_reports,
         "requirements": all_requirements,
@@ -631,6 +709,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"- plan_sha256: `{report['inputs']['plan_sha256']}`",
         f"- p0_8_register_ref: `{report['inputs']['p0_8_register_ref']}`",
         f"- pr_snapshot_ref: `{report['inputs']['pr_snapshot_ref']}`",
+        f"- required_main_commit: `{report['inputs']['required_main_commit']}`",
         f"- generated_at_utc: {report['generated_at_utc']}",
         f"- status: **{report['status']}**",
         f"- acceptance_claims: {str(report['acceptance_claims']).lower()}",
@@ -674,7 +753,12 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines.extend(["", "Evidence:", ""])
         for item in gate["evidence"]:
             lines.append(
-                f"- {item['evidence_id']} ({item['status']}): {item.get('detail', '')}"
+                f"- {item['evidence_id']} ({item['status']}): {item.get('detail', '')}; "
+                f"required_tests={item.get('required_tests')}; "
+                f"required_artifacts={item.get('required_artifacts')}; "
+                f"required_main_commit={item.get('required_main_commit')}; "
+                f"required_external_authorization={item.get('required_external_authorization')}; "
+                f"missing_evidence={item.get('missing_evidence')}"
             )
         lines.extend(["", "Missing items:", ""])
         for item in gate["missing_items"] or ["—"]:
@@ -738,6 +822,11 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="optional read-only PR snapshot JSON",
     )
+    parser.add_argument(
+        "--main-commit",
+        default=DEFAULT_MAIN_COMMIT,
+        help="required main commit SHA for evidence (default: base main 4263e242)",
+    )
     parser.add_argument("--format", choices=("json", "md"), default="json")
     parser.add_argument(
         "--out",
@@ -752,6 +841,7 @@ def main(argv: list[str] | None = None) -> int:
             plan_path=args.plan,
             register_path=args.register,
             pr_snapshot_path=args.pr_snapshot,
+            main_commit=args.main_commit,
         )
         rendered = (
             json.dumps(report, ensure_ascii=False, indent=2) + "\n"

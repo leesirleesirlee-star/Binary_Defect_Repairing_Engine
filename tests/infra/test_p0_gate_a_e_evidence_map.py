@@ -23,6 +23,15 @@ REQUIRED_GATE_FIELDS = (
     "missing_items",
     "owner_decision_required",
 )
+REQUIRED_EVIDENCE_FIELDS = (
+    "required_tests",
+    "required_artifacts",
+    "required_main_commit",
+    "required_external_authorization",
+    "missing_evidence",
+    "status",
+)
+DEFAULT_MAIN_COMMIT = "4263e242be7c7a8a7ded3658debcb56c81701d6f"
 REF_NUMBERS = list(range(268, 275)) + [
     284, 288, 289, 291, 292, 293, 294, 295, 296, 297, 298,
 ]
@@ -73,6 +82,35 @@ def _statuses(value: object) -> list[object]:
         for item in value:
             found.extend(_statuses(item))
     return found
+
+
+def _all_evidence(report: dict[str, Any]) -> list[dict[str, Any]]:
+    items = list(report["evidence"])
+    for gate in report["gates"]:
+        items.extend(gate["evidence"])
+    return items
+
+
+def _assert_evidence_contract(
+    items: list[dict[str, Any]], expected_main_commit: str = DEFAULT_MAIN_COMMIT
+) -> None:
+    assert items
+    for item in items:
+        for field in REQUIRED_EVIDENCE_FIELDS:
+            assert field in item, (item.get("evidence_id"), field)
+        assert item["status"] in ALLOWED
+        assert item["status"] not in {"PASS", "ACCEPTED", "APPROVED"}
+        assert item["required_main_commit"] == expected_main_commit
+        assert isinstance(item["required_tests"], list) and item["required_tests"]
+        assert isinstance(item["required_artifacts"], list) and item["required_artifacts"]
+        assert isinstance(item["required_external_authorization"], list)
+        assert item["required_external_authorization"]
+        assert isinstance(item["missing_evidence"], list) and item["missing_evidence"]
+        assert not any(
+            token in str(item["required_external_authorization"]).upper()
+            for token in ("ACCEPTED", "PASS")
+        )
+        assert not any("PASS" in str(value) for value in item["missing_evidence"])
 
 
 def test_gate_definitions_are_read_verbatim_from_plan() -> None:
@@ -339,6 +377,83 @@ def test_cli_json_md_out_and_readonly_inputs(
 
     assert hashlib.sha256(PLAN.read_bytes()).hexdigest() == plan_before
     assert hashlib.sha256(REGISTER.read_bytes()).hexdigest() == register_before
+
+
+def test_evidence_entries_have_required_fields_and_missing_evidence(
+    tmp_path: Path,
+) -> None:
+    default = em.build_gate_map()
+    items = _all_evidence(default)
+    _assert_evidence_contract(items)
+    register = next(item for item in items if item["evidence_id"] == "P08-REGISTER")
+    assert register["status"] == "PENDING"
+    assert "p0_8_m1_acceptance_record" in register["missing_evidence"]
+    assert any(
+        "p0_8_unresolved_residuals" in value for value in register["missing_evidence"]
+    )
+    gate_a = next(gate for gate in default["gates"] if gate["gate"] == "A")
+    gate_a_evidence = {item["evidence_id"]: item for item in gate_a["evidence"]}
+    pr268 = gate_a_evidence["PR-268"]
+    assert pr268["status"] == "UNKNOWN"
+    assert "pr_not_in_snapshot" in pr268["missing_evidence"]
+    assert "formal_gate_acceptance" in pr268["missing_evidence"]
+
+    snapshot = _write(tmp_path, _snapshot())
+    complete = em.build_gate_map(pr_snapshot_path=snapshot)
+    items = _all_evidence(complete)
+    _assert_evidence_contract(items)
+    pr_items = {
+        item["evidence_id"]: item for item in items if item["kind"] == "pr_snapshot"
+    }
+    assert len(pr_items) == len(REF_NUMBERS)
+    for item in pr_items.values():
+        assert item["status"] == "PENDING"
+        assert "formal_gate_acceptance" in item["missing_evidence"]
+        assert "exact_head_review_binding_evidence" in item["missing_evidence"]
+        assert item["required_tests"] == ["ci:test", "ci:modules"]
+        assert item["required_artifacts"]
+        assert item["required_external_authorization"]
+    assert "PASS" not in set(_statuses(complete))
+    assert "ACCEPTED" not in set(_statuses(complete))
+
+    prs = [_pr(number) for number in REF_NUMBERS]
+    for pr in prs:
+        if pr["number"] == 268:
+            pr["statusCheckRollup"] = [
+                {"name": "test", "conclusion": "FAILURE", "status": "COMPLETED"}
+            ]
+    failing = em.build_gate_map(pr_snapshot_path=_write(tmp_path, _snapshot(prs)))
+    failing_items = _all_evidence(failing)
+    _assert_evidence_contract(failing_items)
+    pr268 = next(item for item in failing_items if item["evidence_id"] == "PR-268")
+    assert pr268["status"] == "FAIL"
+    assert "ci_not_green" in pr268["missing_evidence"]
+
+    missing_register = em.build_gate_map(
+        pr_snapshot_path=snapshot, register_path=tmp_path / "missing-register.json"
+    )
+    missing_items = _all_evidence(missing_register)
+    _assert_evidence_contract(missing_items)
+    register = next(item for item in missing_items if item["evidence_id"] == "P08-REGISTER")
+    assert register["status"] == "UNKNOWN"
+    assert "p0_8_register_or_residual_evidence_missing" in register["missing_evidence"]
+
+
+def test_required_main_commit_override_and_validation(tmp_path: Path) -> None:
+    snapshot = _write(tmp_path, _snapshot())
+    override = "b" * 40
+    report = em.build_gate_map(pr_snapshot_path=snapshot, main_commit=override)
+    assert report["inputs"]["required_main_commit"] == override
+    assert report["status"] == "PENDING"
+    _assert_evidence_contract(_all_evidence(report), expected_main_commit=override)
+    assert all(
+        item["required_main_commit"] == override for item in _all_evidence(report)
+    )
+    with pytest.raises(em.GateEvidenceError) as error:
+        em.build_gate_map(main_commit="not-a-sha")
+    assert any("bad_required_main_commit" in item for item in error.value.problems)
+    assert em.main(["--main-commit", "bad"]) == 2
+    assert em.main(["--main-commit", override, "--pr-snapshot", str(snapshot)]) == 0
 
 
 def test_snapshot_list_form_and_ci_string_forms_are_supported(tmp_path: Path) -> None:

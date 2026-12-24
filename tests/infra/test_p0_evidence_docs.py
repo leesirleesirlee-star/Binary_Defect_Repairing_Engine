@@ -102,10 +102,58 @@ def test_cross_stage_register_has_no_acceptance_or_closure_claims() -> None:
     assert "ADR-0019 is not effective" in text
     assert "m1_acceptance" in text and "PENDING" in text
     assert "P0 Gate A–E remain unaccepted" in text
+    assert "**P0-09 is not closed**" in text
     # Only the cited non-claim/rules lines may say PASS; ensure no status cell does.
     assert "| PASS |" not in text
     assert "| ACCEPTED |" not in text
     assert "**Status:** M2-authored cross-stage residual register; **not acceptance**" in text
+
+
+def test_cross_stage_register_a414_defects_fixed_vs_residuals_open() -> None:
+    text = REGISTER_DOC.read_text(encoding="utf-8")
+    for defect in ("DEFECT-1", "DEFECT-2", "DEFECT-3", "DEFECT-4", "OBS-1", "OBS-2"):
+        assert defect in text, defect
+    for token in (
+        "0c69af42ed0218a59213f72ae73e4ab23dc9c124",
+        "PR_HEAD_OBSERVED",
+        "main_status",
+        "NOT_RUN",
+        "acceptance_status",
+        "PENDING",
+        "FIXED_ON_PR_HEAD",
+        "test_g01_concurrent_duplicate_must_not_quarantine_inflight_claim",
+        "test_g05_previously_revoked_approval_binding_must_not_be_resurrected",
+        "test_g05_fresh_approval_record_same_binding_is_a_new_authorization",
+        "test_g08_schema_reopen_must_detect_missing_immutability_triggers",
+        "test_crash_malformed_executor_result_must_quarantine",
+        "test_g12_residual_approval_file_replaced_after_preintent_check",
+        "test_g09_record_intent_must_reject_mismatched_embedded_intent_identity",
+        "test_g13_guard_rejects_provider_binding_mismatch_and_change",
+        "test_g13_guard_should_reject_provider_binding_for_different_strategy",
+    ):
+        assert token in text, token
+    a414_topics = {
+        "A414-01": ("Approval/SQLite race", "OPEN"),
+        "A414-02": ("issuer unsigned", "OPEN"),
+        "A414-03": ("raw SQLite tamper", "OPEN"),
+        "A414-04": ("E03 engine primitive", "OPEN"),
+    }
+    rows = [line for line in text.splitlines() if line.startswith("| A414-")]
+    assert len(rows) == 4
+    for row in rows:
+        cells = [cell.strip() for cell in row.strip("|").split("|")]
+        assert len(cells) == 9, row
+        residual_id = cells[0]
+        assert residual_id in a414_topics, residual_id
+        topic, status = a414_topics[residual_id]
+        assert topic.lower() in cells[1].lower(), (residual_id, topic)
+        assert cells[7] == status, (residual_id, cells[7])
+        assert cells[3], row
+        assert cells[4], row
+        assert cells[5], row
+        assert cells[6], row
+        assert cells[8], row
+    assert "| A414-01 " in text and "| A414-04 " in text
 
 
 def test_legacy_retirement_checklist_references_prs_and_keeps_354_open() -> None:
@@ -119,6 +167,8 @@ def test_legacy_retirement_checklist_references_prs_and_keeps_354_open() -> None
     assert "9ea835d34941fec59b5ff58e4d6d4e63ad2ece94" in text
     assert "be46f55295b7e288bf63456c71adbaf8795eebce" in text
     assert "8003483761" in text
+    assert "#460 extension pending" in text
+    assert "no acceptance change" in text
     assert "**OPEN**" in text
     assert "Explicit non-claims" in text
     assert "does **not** approve, accept, merge, or close" in text

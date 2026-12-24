@@ -12,7 +12,12 @@ fail-closed expected state. This runner:
   directory) or marks a case NOT_RUN / UNKNOWN;
 * emits JSON or Markdown with initial_state, injected_failure, expected_state,
   observed_state, apply_count, persistent_records, recovery_result,
-  evidence_sha256 and status (PASS/FAIL/NOT_RUN/UNKNOWN);
+  evidence_sha256 and status (PASS/FAIL/NOT_RUN/UNKNOWN), plus per-case
+  pr_head_status (PR_HEAD_OBSERVED/NOT_RUN/UNKNOWN), main_status
+  (PASS/FAIL/NOT_RUN/UNKNOWN) and acceptance_status (always PENDING);
+* never executes a test node that is absent on main: PR-head-only nodes are
+  reported NOT_RUN (never PASS) with main_status NOT_RUN; case JSON declaring
+  main_status NOT_RUN is likewise never executed on main;
 * never writes acceptance files or acceptance state. Stdout is the default
   output; --out is rejected inside docs/acceptance.
 
@@ -66,7 +71,13 @@ REQUIRED_CASE_FIELDS = (
     "expected_state",
     "apply_count_required",
     "evidence_ref",
+    "pr_head_status",
+    "main_status",
+    "acceptance_status",
 )
+PR_HEAD_STATUSES = ("PR_HEAD_OBSERVED", "NOT_RUN", "UNKNOWN")
+MAIN_STATUSES = ("PASS", "FAIL", "NOT_RUN", "UNKNOWN")
+ACCEPTANCE_STATUSES = ("PENDING",)
 CASE_ID_RE = re.compile(r"^[A-Z][A-Z0-9]*-[0-9]{2}$")
 NODE_ID_RE = re.compile(
     r"^tests/[A-Za-z0-9_./-]+\.py::(?:[A-Za-z0-9_]+::)?[A-Za-z0-9_]+$"
@@ -187,6 +198,26 @@ def validate_attack_matrix(data: object) -> list[str]:
         evidence_ref = case.get("evidence_ref")
         if evidence_ref != "NOT_RUN" and not _safe_rel(evidence_ref):
             problems.append(label + ":bad_evidence_ref:" + str(evidence_ref))
+        pr_head_status = case.get("pr_head_status")
+        if pr_head_status not in PR_HEAD_STATUSES:
+            problems.append(label + ":bad_pr_head_status:" + str(pr_head_status))
+        main_status = case.get("main_status")
+        if main_status not in MAIN_STATUSES:
+            problems.append(label + ":bad_main_status:" + str(main_status))
+        if case.get("acceptance_status") not in ACCEPTANCE_STATUSES:
+            problems.append(
+                label
+                + ":acceptance_status_must_be_pending:"
+                + str(case.get("acceptance_status"))
+            )
+        if node == "NOT_RUN" and main_status == "PASS":
+            problems.append(label + ":not_run_node_main_status_must_not_be_pass")
+        if pr_head_status == "PR_HEAD_OBSERVED":
+            pr_head_sha = case.get("pr_head_sha")
+            if pr_head_sha is not None and (
+                not isinstance(pr_head_sha, str) or not HEX40_RE.fullmatch(pr_head_sha)
+            ):
+                problems.append(label + ":bad_pr_head_sha:" + str(pr_head_sha))
     return problems
 
 
@@ -333,6 +364,26 @@ def _coerce_node_result(value: object) -> NodeResult:
     return result
 
 
+def _node_present_on_main(root: Path, node_id: str) -> bool:
+    """Return True only when the whitelisted node file/function exists on main.
+
+    PR-head-only tests (for example #414's Service Guard audit tests) are absent
+    on main; they must be reported NOT_RUN and can never become PASS on main.
+    """
+    if not _safe_node_id(node_id):
+        return False
+    path_part, _, rest = node_id.partition("::")
+    test_file = Path(root) / path_part
+    if not test_file.is_file():
+        return False
+    test_name = rest.split("::")[-1]
+    try:
+        text = test_file.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return False
+    return f"def {test_name}(" in text
+
+
 def _run_case(
     case: dict[str, Any],
     root: Path,
@@ -346,6 +397,10 @@ def _run_case(
         evidence_sha, evidence_error = None, "evidence_ref_not_run"
     if node == "NOT_RUN":
         result = NodeResult(status="NOT_RUN", detail="case_marked_not_run")
+    elif not _node_present_on_main(root, node):
+        result = NodeResult(status="NOT_RUN", detail="node_absent_on_main")
+    elif case.get("main_status") == "NOT_RUN":
+        result = NodeResult(status="NOT_RUN", detail="declared_not_run_on_main")
     else:
         try:
             result = _coerce_node_result(node_runner(node, timeout))
@@ -382,6 +437,8 @@ def _run_case(
             apply_count_basis = "runner_observation"
     elif status == "NOT_RUN":
         observed = "NOT_RUN" if observed is None else observed
+        if result.detail:
+            reasons.append(result.detail)
     else:
         status = "UNKNOWN"
         observed = "UNKNOWN" if observed is None else observed
@@ -393,6 +450,17 @@ def _run_case(
         apply_count = None
         apply_count_basis = None
         reasons.append(evidence_error)
+
+    # main_status is the status observed against the main baseline. PR-head-only
+    # cases (declared main_status NOT_RUN) and placeholder NOT_RUN cases stay
+    # NOT_RUN; every other case mirrors the final fail-closed status.
+    declared_main_status = case.get("main_status")
+    if declared_main_status == "NOT_RUN" or node == "NOT_RUN":
+        main_status_out = "NOT_RUN"
+    elif status in MAIN_STATUSES:
+        main_status_out = status
+    else:
+        main_status_out = "UNKNOWN"
 
     if result.persistent_records is not None:
         persistent: Any = result.persistent_records
@@ -428,6 +496,10 @@ def _run_case(
         "evidence_ref": evidence_ref,
         "evidence_sha256": None if evidence_error is not None else evidence_sha,
         "status": status,
+        "pr_head_status": case["pr_head_status"],
+        "pr_head_sha": case.get("pr_head_sha"),
+        "main_status": main_status_out,
+        "acceptance_status": "PENDING",
         "reason": ";".join(reason for reason in reasons if reason) or None,
     }
 
@@ -479,6 +551,9 @@ def run_attack_matrix(
         "acceptance_claims": False,
         "acceptance_writes": False,
         "status_vocabulary": list(STATUSES),
+        "pr_head_status_vocabulary": list(PR_HEAD_STATUSES),
+        "main_status_vocabulary": list(MAIN_STATUSES),
+        "acceptance_status_vocabulary": list(ACCEPTANCE_STATUSES),
         "categories": list(CATEGORIES),
         "counts": counts,
         "aggregate_status": aggregate,
@@ -514,9 +589,10 @@ def render_markdown(report: dict[str, Any]) -> str:
         f"- aggregate_status: {report['aggregate_status']}",
         f"- acceptance_claims: {str(report['acceptance_claims']).lower()}",
         "",
-        "| case_id | category | status | initial_state | injected_failure | expected_state "
-        "| observed_state | apply_count | persistent_records | recovery_result | evidence_sha256 |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| case_id | category | status | pr_head_status | main_status | acceptance_status "
+        "| initial_state | injected_failure | expected_state | observed_state | apply_count "
+        "| persistent_records | recovery_result | evidence_sha256 |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for row in report["cases"]:
         lines.append(
@@ -527,6 +603,9 @@ def render_markdown(report: dict[str, Any]) -> str:
                     "case_id",
                     "category",
                     "status",
+                    "pr_head_status",
+                    "main_status",
+                    "acceptance_status",
                     "initial_state",
                     "injected_failure",
                     "expected_state",
@@ -545,6 +624,10 @@ def render_markdown(report: dict[str, Any]) -> str:
         lines.append("")
         lines.append(f"- test_node: `{row['test_node']}`")
         for key in (
+            "pr_head_status",
+            "pr_head_sha",
+            "main_status",
+            "acceptance_status",
             "initial_state",
             "injected_failure",
             "expected_state",
