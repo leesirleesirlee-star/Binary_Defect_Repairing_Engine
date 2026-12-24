@@ -2,6 +2,10 @@
 
 Status: **Pre-merge snapshot (historical; current truth in Post-merge addendum below).** independent read-only audit / decision input only.** Audited #414 PR head `3ff821bf947681d38a293ec75204ca68c63523ef` (base main `3e85fa1cfa2fe66bc23f20d4cb55596f084f5bb7`, CI run `51591004747` test+modules success; documented `tests/jobs` 252 passed, AUTH-04 25, audit 109). No #414 branch or production files were modified. Main `3e85fa1c` does not contain #414. This audit does not approve/merge #414 or claim exactly-once/P0-09/Gate/Release.
 
+## Wave 2A follow-up addendum (2026-12-24): main advanced to dd6bc071 (#461 merged after #414)
+
+**Current truth: live main is now dd6bc071ea53e41655a2b101689dbd044362df0a at 2026-12-24T14:24:20Z.** #461 (head d409f76c792dbb0a63b56799d1c155840cfde35d) was rebased onto 1cc21396 and merged after #414 as dd6bc071; it adds the Jobs auto-contract successor (pipeline/jobs/auto_contract.py, admission/CLI changes, docs/jobs/JOBS_SUCCESSOR_PARITY_MATRIX.md, tests) without changing the #414 Service Guard/AUTH-04 facts. Prior statements that "#461 must rebase" are historical (retained above); #461 is now rebased/merged. Main still contains the #414 guard; R-W2-01/R-W2-02 remain merged/implemented on main; #414 approval (review 6497344569, D-03-EX-04 under #459, AUTH-04 accepted), R-W2-03 label candidate / scope M1-required residual, Bootstrap Option B temporary non-production only / Option A required before P0-09 acceptance/production, module:gui mandatory before P0-09 acceptance/closure, T1 required/T2 mandatory/T3,T5 conditional, and T4 post-merge revalidation refreshed for dd6bc071 are unchanged. #414 and #461 merges do not close P0-09. Program context: open PRs 72, P0 36, open issues 27. #455 is rebased onto dd6bc071; prior heads 37fbe7a (CI run 51604018729), f9116c3 (CI run 51601152266 green), and a168c6f6 are preserved in backup branches. New head CI must run; no exactly-once/P0-09/Trust Root/Release claim.
+
 ## Post-merge addendum (2026-12-24): #414 APPROVED and MERGED; current truth
 
 **Current truth supersedes pre-merge statements above; the pre-merge audit is retained below as history.**
