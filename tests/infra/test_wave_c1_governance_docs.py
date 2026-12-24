@@ -143,6 +143,9 @@ def test_governance_docs_exist_and_are_substantive() -> None:
     assert CHECKLIST in GOVERNANCE_DOCS
     assert LEGACY in GOVERNANCE_DOCS
     assert REVIEW in GOVERNANCE_DOCS
+    for path in GOVERNANCE_DOCS:
+        assert "73 open PRs" in _text(path), path
+    assert "73 open PRs (audit baseline 72 + this PR #466)" in _text(PROPOSAL)
 
 
 def test_proposal_roles_and_distinctions() -> None:
@@ -178,6 +181,9 @@ def test_proposal_roles_and_distinctions() -> None:
     assert "AUTH-04 SQLite authority rework" in text
     assert "6492448066" in text and "CHANGES_REQUESTED" in text
     assert "ee74c2f6" in text and "REQUEST_CHANGES" in text
+    assert "51582843848" in text and "0 formal reviews at new head" in text
+    assert "17/17 passed" in text and "8032289415" in text
+    assert "#354 remains OPEN pending M1 acceptance" in text
 
 
 def test_proposal_independent_verification_controls() -> None:
@@ -242,7 +248,11 @@ def test_matrix_matches_main_modules_json() -> None:
     assert owners["analysis"] == "@hxw64"
     assert owners["repair"] == "@huajinyao"
 
-    rows = _matrix_rows(_text(MATRIX), module_ids)
+    matrix_text = _text(MATRIX)
+    assert "73 open PRs" in matrix_text
+    assert "17/17 passed" in matrix_text and "8032289415" in matrix_text
+    assert "#354 remains OPEN pending M1 acceptance" in matrix_text
+    rows = _matrix_rows(matrix_text, module_ids)
     assert set(rows) == set(module_ids), set(module_ids) - set(rows)
     assert len(rows) == 12
     for module in EXPECTED_MODULE_IDS:
@@ -327,9 +337,16 @@ def test_d03_p0_only_expiry_and_checklist_sections() -> None:
         "earlier of M4's return or",
         "#459",
         "NOT EFFECTIVE",
+        "51582843848",
+        "17/17 passed",
+        "8032289415",
+        "All nine current-head PRs have exact-head CI",
+        "#354 remains OPEN pending M1 acceptance",
     )
     missing = [item for item in required if item not in checklist]
     assert not missing, missing
+    assert "Eight of the nine" not in checklist
+    assert "pending/update when known" not in checklist
     for token in ("P0-only", "earlier of M4's return", "2026-12-31 23:59:59 SGT"):
         assert token in proposal, token
     assert "no P1/P2" in proposal
@@ -345,26 +362,34 @@ def test_legacy_pr_disposition_is_proposal_only() -> None:
     for item in LEGACY_ITEMS:
         assert f"| #{item} |" in text, item
     assert not re.search(
-        r"(?i)closeds+#(?:416|420|395|396|373|405|348|411|459|438)", text
+        r"(?i)\bclosed\s+#(?:416|420|395|396|373|405|348|411|459|438)\b", text
     )
     assert not re.search(
-        r"(?i)#(?:416|420|395|396|373|405|348|411|459|438)[^.\n]{0,40}"
-        r"(?:is|was|has been)s+closed",
+        r"(?i)#(?:416|420|395|396|373|405|348|411|459|438)\b[^.\n]{0,40}"
+        r"\b(?:is|was|has been)\s+closed\b",
         text,
     )
     assert "G0 is **NOT EFFECTIVE**" in text
+    assert "73 open PRs" in text
     assert "#460" in text and "3e85fa1c" in text and "#354" in text and "OPEN" in text
+    assert "17/17 passed" in text and "8032289415" in text
+    assert "OPEN pending M1 acceptance" in text
     assert "#414" in text and "1106b39b" in text and "6492448066" in text
+    assert "51582843848" in text
 
 
 def test_review_packet_current_heads_and_460_row() -> None:
     text = _text(REVIEW)
     assert BASE_MAIN in text
-    assert "72 open PRs" in text
+    assert "73 open PRs" in text
     assert "28 open non-PR Issues" in text
     assert "success does not replace M1 exact-head approval" in text
     assert "Current-head formal approvals in the nine rows: 0" in text
     assert "#460 is **NOT** one of the 9" in text
+    assert "recorded on all nine current heads" in text
+    assert "pending/update when known" not in text
+    assert "pending / update when known" not in text
+    assert "eight current heads" not in text
     rows: dict[int, str] = {}
     for line in text.splitlines():
         match = re.match(r"\| #(\d+) \|", line)
@@ -379,13 +404,19 @@ def test_review_packet_current_heads_and_460_row() -> None:
     assert "AUTH-04 SQLite authority rework" in rows[414]
     assert "6492448066" in rows[414] and "CHANGES_REQUESTED" in rows[414]
     assert "REQUEST_CHANGES" in rows[414] and "ee74c2f6" in rows[414]
-    assert "pending" in rows[414].lower()
+    assert "51582843848" in rows[414]
+    assert "success" in rows[414].lower()
+    assert "pending" not in rows[414].lower()
     assert "main `3e85fa1c`" in rows[414]
     assert "replacement head pending" not in rows[414]
     assert "DISMISSED" in rows[342]
     assert "3e85fa1c" in rows[460]
     assert "2792705f" in rows[460]
+    assert "17/17 passed" in rows[460]
+    assert "8032289415" in rows[460]
     assert "#354" in rows[460]
+    assert "OPEN" in rows[460]
+    assert "pending M1 acceptance" in rows[460]
     assert "#460 is **NOT** one of the 9" in text
 
 
