@@ -24,6 +24,7 @@ from typing import Any
 import jsonschema
 
 from pipeline.jobs import backends, canonical
+from pipeline.jobs.auto_contract import build_auto_contract
 from pipeline.jobs.elf_facts import analyze_elf_facts, classify_elf
 from schemas.ws2b0_semantics import validate_repair_contract_semantics
 
@@ -674,6 +675,8 @@ def build_general_job(
     request: dict[str, Any] | None = None,
     idempotency_key: str | None = None,
     root: Path | None = None,
+    auto_contract: bool = False,
+    defect: str = "",
 ) -> dict[str, Any]:
     """Build one general-upload RepairJobV1 from stored artifact references."""
     request_doc = _resolve_request(request)
@@ -690,8 +693,24 @@ def build_general_job(
             index=index, raw_bytes=raw, raw_artifact=raw_artifact,
             raw_sha256=sha, root=root_path))
     records, valid_ids, invalid_ids, bundle_sha, set_sha = _finalize_cases(raw_cases)
-    contract_record, contract_reason, _parsed = _parse_contract_file(contract_file)
     binary_sha = canonical.sha256_hex(binary_bytes)
+    if contract_file is None and auto_contract and valid_ids:
+        draft = build_auto_contract(
+            binary_bytes=binary_bytes, binary_sha256=binary_sha,
+            case_set_sha256=set_sha, case_records=records, defect=defect)
+        if draft is not None:
+            raw = json.dumps(
+                draft, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+            ).encode("utf-8")
+            draft_sha = canonical.sha256_hex(raw)
+            if root_path is not None:
+                contract_ref, _ = _store_stdin_blob(root_path, raw)
+            else:
+                contract_ref = f"var/artifacts/sha256/{draft_sha}"
+            contract_file = {
+                "bytes": raw, "artifact_ref": contract_ref, "sha256": draft_sha,
+            }
+    contract_record, contract_reason, _parsed = _parse_contract_file(contract_file)
     if contract_record is not None:
         if (
             contract_record["binary_sha256"] != binary_sha
