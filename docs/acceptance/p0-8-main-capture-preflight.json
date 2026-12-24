@@ -1,0 +1,105 @@
+{
+  "schema": "p0-8-main-capture-preflight-v1",
+  "document_date": "2026-12-24",
+  "status": "NOT_RUN",
+  "accepted": false,
+  "m1_acceptance": "PENDING",
+  "acceptance_decision": "NOT_ACCEPTED_M1_PENDING",
+  "main_sha_expected": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+  "main_sha_expected_prefix": "4263e242",
+  "base_main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+  "workflow_name_expected": "p0-8-evidence",
+  "workflow_path_expected": ".github/workflows/p0-8-evidence.yml",
+  "workflow_triggers_expected": [
+    "push:main",
+    "workflow_dispatch(diagnostics only; not accepted as capture)"
+  ],
+  "workflow_permissions_expected": {
+    "contents": "read"
+  },
+  "workflow_present_on_main": null,
+  "owner_actor_expected": "Owner/M1 with GitHub workflow scope (M2 token lacks workflow scope)",
+  "required_checks": [
+    "test",
+    "modules"
+  ],
+  "required_artifacts": [
+    "p0-8-evidence-test",
+    "p0-8-evidence-modules"
+  ],
+  "runtime": {
+    "status": "NOT_RUN",
+    "run_id": null,
+    "run_attempt": null,
+    "workflow_id": null,
+    "run_url": null,
+    "event": null,
+    "head_branch": null,
+    "head_sha": null,
+    "conclusion": null,
+    "test_job_conclusion": "NOT_RUN",
+    "modules_job_conclusion": "NOT_RUN",
+    "artifact_ids": {
+      "p0-8-evidence-test": null,
+      "p0-8-evidence-modules": null
+    },
+    "artifact_digests": {
+      "p0-8-evidence-test": null,
+      "p0-8-evidence-modules": null
+    },
+    "artifact_sizes": {
+      "p0-8-evidence-test": null,
+      "p0-8-evidence-modules": null
+    },
+    "artifact_expires_at": {
+      "p0-8-evidence-test": null,
+      "p0-8-evidence-modules": null
+    },
+    "capture_dir": null,
+    "capture_manifest": null,
+    "capture_manifest_sha256": null,
+    "capture_method": null,
+    "captured_at_utc": null,
+    "validator_exit_code": null,
+    "aggregator_exit_code": null
+  },
+  "checks": {
+    "manifest_present": "NOT_RUN",
+    "baseline_integrity": "NOT_RUN",
+    "provenance_api_capture": "NOT_RUN",
+    "main_push_event": "NOT_RUN",
+    "exact_main_sha": "NOT_RUN",
+    "required_workflow": "NOT_RUN",
+    "test_job_success": "NOT_RUN",
+    "modules_job_success": "NOT_RUN",
+    "junit_artifact": "NOT_RUN",
+    "module_scope_artifact": "NOT_RUN",
+    "artifact_digest": "NOT_RUN",
+    "run_id": "NOT_RUN",
+    "artifact_not_expired": "NOT_RUN",
+    "unique_run_mapping": "NOT_RUN"
+  },
+  "trust_boundary": {
+    "structural_only": "NOT_RUN",
+    "api_capture_verified": "NOT_RUN",
+    "trusted_capture_attested": "NOT_RUN",
+    "production_attestation": "NOT_RUN"
+  },
+  "blocker": {
+    "code": "workflow_not_on_main",
+    "detail": "Proposed .github/workflows/p0-8-evidence.yml is not on main; M2 token lacks GitHub workflow scope; no real main push run with the required unique test+modules success and p0-8-evidence-test/p0-8-evidence-modules artifacts exists at this snapshot."
+  },
+  "references": {
+    "trust_boundary_matrix": "docs/acceptance/p0-8-capture-trust-boundary-matrix.md",
+    "owner_runbook": "docs/acceptance/p0-8-owner-runbook.md",
+    "result_template": "docs/acceptance/p0-8-main-capture-result-template.json",
+    "validator": "scripts/verify_p0_8_main_capture.py"
+  },
+  "non_claims": [
+    "Preflight only; all runtime fields are NOT_RUN or null.",
+    "No real capture, api_capture_verified, trusted_capture_attested or production attestation is claimed.",
+    "No P0-8/clean-main acceptance, Release or M1 approval is claimed; accepted is false and m1_acceptance is PENDING.",
+    "No workflow file is added by this PR; Owner/M1 workflow-scope action is required.",
+    "No acceptance/register changes; frozen denominator, counts and m1_acceptance remain unchanged."
+  ]
+}

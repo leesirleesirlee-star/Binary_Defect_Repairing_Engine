@@ -1,0 +1,133 @@
+{
+  "schema": "p0-8-main-capture-result-template-v1",
+  "document_date": "2026-12-24",
+  "status": "NOT_RUN",
+  "result": "NOT_RUN",
+  "accepted": false,
+  "m1_acceptance": "PENDING",
+  "acceptance_decision": "NOT_ACCEPTED_M1_PENDING",
+  "expected": {
+    "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+    "workflow_name": "p0-8-evidence",
+    "workflow_path": ".github/workflows/p0-8-evidence.yml",
+    "required_jobs": [
+      "test",
+      "modules"
+    ],
+    "required_artifacts": [
+      "p0-8-evidence-test",
+      "p0-8-evidence-modules"
+    ],
+    "checks": [
+      "manifest_present",
+      "baseline_integrity",
+      "provenance_api_capture",
+      "main_push_event",
+      "exact_main_sha",
+      "required_workflow",
+      "test_job_success",
+      "modules_job_success",
+      "junit_artifact",
+      "module_scope_artifact",
+      "artifact_digest",
+      "run_id",
+      "artifact_not_expired",
+      "unique_run_mapping"
+    ]
+  },
+  "observed": {
+    "run_id": "NOT_RUN",
+    "run_attempt": "NOT_RUN",
+    "workflow_id": "NOT_RUN",
+    "run_url": "NOT_RUN",
+    "event": "NOT_RUN",
+    "head_branch": "NOT_RUN",
+    "head_sha": "NOT_RUN",
+    "conclusion": "NOT_RUN",
+    "jobs": {
+      "test": "NOT_RUN",
+      "modules": "NOT_RUN"
+    },
+    "artifact_ids": {
+      "p0-8-evidence-test": "NOT_RUN",
+      "p0-8-evidence-modules": "NOT_RUN"
+    },
+    "artifact_digests": {
+      "p0-8-evidence-test": "NOT_RUN",
+      "p0-8-evidence-modules": "NOT_RUN"
+    },
+    "artifact_sizes": {
+      "p0-8-evidence-test": "NOT_RUN",
+      "p0-8-evidence-modules": "NOT_RUN"
+    },
+    "artifact_expires_at": {
+      "p0-8-evidence-test": "NOT_RUN",
+      "p0-8-evidence-modules": "NOT_RUN"
+    },
+    "capture_dir": "NOT_RUN",
+    "capture_manifest": "NOT_RUN",
+    "capture_manifest_sha256": "NOT_RUN",
+    "capture_method": "NOT_RUN",
+    "captured_at_utc": "NOT_RUN"
+  },
+  "checks": {
+    "manifest_present": "NOT_RUN",
+    "baseline_integrity": "NOT_RUN",
+    "provenance_api_capture": "NOT_RUN",
+    "main_push_event": "NOT_RUN",
+    "exact_main_sha": "NOT_RUN",
+    "required_workflow": "NOT_RUN",
+    "test_job_success": "NOT_RUN",
+    "modules_job_success": "NOT_RUN",
+    "junit_artifact": "NOT_RUN",
+    "module_scope_artifact": "NOT_RUN",
+    "artifact_digest": "NOT_RUN",
+    "run_id": "NOT_RUN",
+    "artifact_not_expired": "NOT_RUN",
+    "unique_run_mapping": "NOT_RUN"
+  },
+  "validation": {
+    "validator": "scripts/verify_p0_8_main_capture.py",
+    "mode": "acceptance",
+    "validation_mode": "NOT_RUN",
+    "strict_acceptance": "NOT_RUN",
+    "workflow_expected_source": "NOT_RUN",
+    "exit_code": "NOT_RUN",
+    "ok": "NOT_RUN",
+    "structural_only": "NOT_RUN",
+    "errors": "NOT_RUN",
+    "report_sha256": "NOT_RUN"
+  },
+  "provenance": {
+    "capture_method": "NOT_RUN",
+    "state": "NOT_RUN",
+    "official_observed": "NOT_RUN",
+    "structural_validation": "NOT_RUN",
+    "api_capture_verified": "NOT_RUN",
+    "trusted_capture_attested": "NOT_RUN",
+    "production_attestation": "NOT_RUN",
+    "attestation": "NOT_RUN",
+    "capture_manifest_sha256": "NOT_RUN"
+  },
+  "aggregator": {
+    "status": "NOT_RUN",
+    "exit_code": "NOT_RUN",
+    "report_sha256": "NOT_RUN",
+    "official_observed": "NOT_RUN",
+    "acceptance_decision": "NOT_ACCEPTED_M1_PENDING"
+  },
+  "m1_acceptance_status": "PENDING",
+  "references": {
+    "trust_boundary_matrix": "docs/acceptance/p0-8-capture-trust-boundary-matrix.md",
+    "owner_runbook": "docs/acceptance/p0-8-owner-runbook.md",
+    "preflight": "docs/acceptance/p0-8-main-capture-preflight.json",
+    "validator": "scripts/verify_p0_8_main_capture.py"
+  },
+  "non_claims": [
+    "Template only: every result field is NOT_RUN; no real capture is recorded.",
+    "No positive or acceptance outcome is recorded; accepted is false and m1 acceptance is PENDING.",
+    "structural_only, api_capture_verified and trusted_capture_attested are distinct; no production attestation is claimed.",
+    "No P0-8/clean-main acceptance, Release or M1 approval is claimed.",
+    "Hash consistency does not prove source authenticity."
+  ]
+}
