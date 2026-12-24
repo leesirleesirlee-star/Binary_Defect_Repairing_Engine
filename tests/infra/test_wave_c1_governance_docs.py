@@ -61,7 +61,7 @@ APPROVAL_POOL = (
     "@lyz200807",
 )
 CURRENT_HEADS = {
-    414: "ee74c2f6",
+    414: "1106b39b",
     448: "1943914c",
     454: "1dc7b37c",
     461: "751e4031",
@@ -174,7 +174,10 @@ def test_proposal_roles_and_distinctions() -> None:
     assert "G0 is NOT EFFECTIVE" in text
     assert BASE_MAIN in text
     assert "#460" in text and "#354 remains OPEN" in text
-    assert "#414" in text and "AUTH-04 CHANGES_REQUESTED" in text
+    assert "#414" in text and "1106b39b" in text
+    assert "AUTH-04 SQLite authority rework" in text
+    assert "6492448066" in text and "CHANGES_REQUESTED" in text
+    assert "ee74c2f6" in text and "REQUEST_CHANGES" in text
 
 
 def test_proposal_independent_verification_controls() -> None:
@@ -308,7 +311,12 @@ def test_d03_p0_only_expiry_and_checklist_sections() -> None:
         "3e85fa1c",
         "#354 remains OPEN",
         "AUTH-04",
+        "AUTH-04 SQLite authority rework",
         "CHANGES_REQUESTED",
+        "REQUEST_CHANGES",
+        "6492448066",
+        "1106b39b",
+        "ee74c2f6",
         "A414-01",
         "D-03-EX",
         "P0-only",
@@ -346,6 +354,7 @@ def test_legacy_pr_disposition_is_proposal_only() -> None:
     )
     assert "G0 is **NOT EFFECTIVE**" in text
     assert "#460" in text and "3e85fa1c" in text and "#354" in text and "OPEN" in text
+    assert "#414" in text and "1106b39b" in text and "6492448066" in text
 
 
 def test_review_packet_current_heads_and_460_row() -> None:
@@ -367,9 +376,12 @@ def test_review_packet_current_heads_and_460_row() -> None:
         row = rows[number]
         assert head in row, (number, head)
         assert "M1 exact-head APPROVED required" in row, number
-    assert "AUTH-04" in rows[414] and "CHANGES_REQUESTED" in rows[414]
-    assert "replacement head pending" in rows[414]
-    assert "Lead will update" in rows[414] and "#414 push" in rows[414]
+    assert "AUTH-04 SQLite authority rework" in rows[414]
+    assert "6492448066" in rows[414] and "CHANGES_REQUESTED" in rows[414]
+    assert "REQUEST_CHANGES" in rows[414] and "ee74c2f6" in rows[414]
+    assert "pending" in rows[414].lower()
+    assert "main `3e85fa1c`" in rows[414]
+    assert "replacement head pending" not in rows[414]
     assert "DISMISSED" in rows[342]
     assert "3e85fa1c" in rows[460]
     assert "2792705f" in rows[460]

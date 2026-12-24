@@ -10,7 +10,7 @@ Status: **read-only review snapshot; not approval, not acceptance, not a merge r
 
 | PR | Current head | Base | Exact-head CI (`test`+`modules`) | Current formal review / approval | Exact-head requirement / next action |
 |---|---|---|---|---|---|
-| #414 | `ee74c2f6` | main `4263e242` | success | **AUTH-04 CHANGES_REQUESTED** by M1 at this head; no approval | Not approvable at this head; **replacement head pending — Lead will update this row after the #414 push**; A414-01 approval/intent atomic window must be fixed; M1 exact-head APPROVED required on the replacement head; old head/review not reusable. |
+| #414 | `1106b39b` | main `3e85fa1c` | **pending / update when known** | 0 formal reviews at new head; **historical M1 review `6492448066` CHANGES_REQUESTED (REQUEST_CHANGES) on old head `ee74c2f6`** preserved — not a review of `1106b39b`; no approval | M1 exact-head APPROVED required on `1106b39b`; **AUTH-04 SQLite authority rework** (A414-01 approval/intent atomic window); exact-head CI pending/update when known; old head/review not reusable. |
 | #448 | `1943914c` | stack parent #447 `1566840d` | success | 0 formal reviews at current head; no approval | M1 exact-head APPROVED required; base is not main (stack parent #447; ancestry DIVERGED); CI alone not approval. |
 | #454 | `1dc7b37c` | main `4263e242` | success | 0 formal reviews at current head; no approval | M1 exact-head APPROVED required; real P0-8 main capture still blocked/NOT_RUN; CI alone not approval. |
 | #461 | `751e4031` | main `4263e242` | success | 0 formal reviews at current head; no approval | M1 exact-head APPROVED required; Jobs successor from #438; CI alone not approval. |
@@ -20,7 +20,7 @@ Status: **read-only review snapshot; not approval, not acceptance, not a merge r
 | #464 | `931e1ddc` | main `4263e242` | success | 0 formal reviews at current head; no approval | M1 exact-head APPROVED required; CI alone not approval. |
 | #342 | `326abff2` | main `4263e242` | success | only an old **DISMISSED** review (not current head); no current approval | M1 exact-head APPROVED required; old DISMISSED review is not reusable; CI alone not approval. |
 
-**Current-head formal approvals in the nine rows: 0.** #414 has CHANGES_REQUESTED; #342 has only the old DISMISSED review; the other seven have no formal reviews at their current heads. CI `test`+`modules` success on all nine does not change that.
+**Current-head formal approvals in the nine rows: 0.** #414 has 0 formal reviews at new head `1106b39b` (the historical M1 review `6492448066` CHANGES_REQUESTED applies to old head `ee74c2f6`, is preserved as history and is not reusable); #342 has only the old DISMISSED review; the other seven have no formal reviews at their current heads. CI `test`+`modules` success is recorded on eight current heads; #414's new head exact CI is pending/update when known. CI success does not change the approval count.
 
 ## 2. Separate merged-main revalidation row — #460 (NOT one of the 9)
 
@@ -36,7 +36,7 @@ Status: **read-only review snapshot; not approval, not acceptance, not a merge r
 - **CI is not approval:** PR CI `test`+`modules` success does not replace M1 exact-head approval; green checks, positive design feedback, COMMENTED reviews and CI-only reports are not APPROVED/ACCEPTED.
 - **Roles distinct:** formal GitHub approval pool remains M1/M3/M4/M5; M2 is not a code owner and must not self-approve or self-merge. Under the non-effective G0 proposal, M1 would be the sole project-designated independent reviewer/approver/merger authorizer and M1 exact-head APPROVED would be a project-internal requirement; G0 is **NOT EFFECTIVE** until a written M1/project-owner decision records an effective date.
 - **D-03:** ACTIVE, temporary, **P0-only**, ends on the earlier of M4's return or **2026-12-31 23:59:59 SGT**; no P1/P2; does not cover M4's `analysis`/`ai`/`audit` modules; D-03-EX gaps are tracked separately; D-03 is not approval.
-- **No actions:** this packet does not approve, merge, close, relabel or comment on any PR/issue; it changes no acceptance or register state. #414 replacement head is pending and Lead will update this packet after the #414 push; verify live GitHub before any approval.
+- **No actions:** this packet does not approve, merge, close, relabel or comment on any PR/issue; it changes no acceptance or register state. #414 is now at new head `1106b39b` (rebased onto main `3e85fa1c`; AUTH-04 SQLite authority rework) with exact CI/review pending/update when known; the historical M1 review `6492448066` on old head `ee74c2f6` is preserved as history; verify live GitHub before any approval.
 
 ## 4. Related
 

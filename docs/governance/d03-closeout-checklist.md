@@ -32,11 +32,11 @@ Status: **read-only checklist / proposal input — NOT a closure record and NOT 
 
 ### 2.3 Open PRs currently at a review head (D-03-EX candidates pending M1 record)
 
-All nine current-head PRs have exact-head CI `test`+`modules` success and **0 current formal approvals** at their current heads unless noted; CI success does not replace M1 exact-head approval.
+Eight of the nine current-head PRs have exact-head CI `test`+`modules` success; #414's new head `1106b39b` has exact-head CI pending/update when known. All nine have **0 current formal approvals** at their current heads unless noted; CI success does not replace M1 exact-head approval.
 
 | PR | Current head | Current review state | D-03-EX / status |
 |---|---|---|---|
-| #414 | `ee74c2f6` | **AUTH-04 CHANGES_REQUESTED** by M1 at this head; replacement head pending (Lead updates after #414 push) | D-03-EX candidate pending M1; A414-01 approval/intent atomic window must be fixed; not approvable at this head; old head not reusable |
+| #414 | `1106b39b` | 0 formal reviews at new head; historical M1 review `6492448066` CHANGES_REQUESTED (REQUEST_CHANGES) on old head `ee74c2f6` preserved, not a review of `1106b39b`; no approval | D-03-EX candidate pending M1; AUTH-04 SQLite authority rework (A414-01 approval/intent atomic window); exact-head CI pending/update when known; old head/review not reusable |
 | #448 | `1943914c` | 0 formal reviews at current head | D-03-EX candidate pending M1; base stack parent #447 `1566840d` (not main) |
 | #454 | `1dc7b37c` | 0 formal reviews | D-03-EX candidate pending M1 |
 | #461 | `751e4031` | 0 formal reviews | D-03-EX candidate pending M1; Jobs successor from #438 |
@@ -63,7 +63,7 @@ Additional open P0 PRs outside the nine-head packet: **#462** (`be46f552`, GUI f
 | No central D-03-EX ledger file in `main`; entries live in PR comments/mapping | OPEN | M1 should maintain/confirm the D-03-EX ledger (id, exact Head/Base, CI, review evidence, Critical gap, accepted residual) in a traceable record; this checklist does not create one. |
 | Open D-03-EX candidates lack M1-recorded ids (#414, #448, #454, #461, #462, #463, #417, #465, #464; #342 to confirm) | OPEN | M1 records an id only when D-03 is actually relied on; otherwise ordinary exact-head review applies. A candidate is not an entry and not an approval. |
 | #460 merged with M1 APPROVED at `2792705f`; no D-03-EX id found in the approval review | OPEN / confirm | M1 confirms whether the Critical-review gap exception was used; record/confirm an id if required; otherwise note not applicable. |
-| #414 AUTH-04 CHANGES_REQUESTED (A414-01 approval/intent atomic window; test shows Apply=1, TERMINAL) | OPEN | Fix the atomic/linearizable approval/revocation-vs-intent window, push replacement head, re-run regression, request new exact-head review. D-03-EX cannot substitute for the fix or approval. |
+| #414 AUTH-04 CHANGES_REQUESTED on old head `ee74c2f6` (review `6492448066`; A414-01 approval/intent atomic window; test shows Apply=1, TERMINAL); new head `1106b39b` is the AUTH-04 SQLite authority rework, exact CI pending/update when known | OPEN | M1 reviews new head `1106b39b` on its exact CI; historical review `6492448066` on `ee74c2f6` is preserved as history, not a current-head verdict and not reusable. D-03-EX cannot substitute for review or approval. |
 | #342 old DISMISSED review and inconsistent D-03-EX comments (not applicable vs candidate) | OPEN / confirm | M1 confirms P2 docs do not use D-03; old review not reusable; no current-head approval. |
 | Merged D-03-EX-02 (#419) and D-03-EX-03 (#423) | RECORDED (historical) | Preserve; no re-approval or retroactive change. |
 | P1/P2 or M4 `analysis`/`ai`/`audit` work relying on D-03 | **NOT ALLOWED / OUT OF SCOPE** | Do not use D-03; see §4. |
@@ -87,7 +87,7 @@ Additional open P0 PRs outside the nine-head packet: **#462** (`be46f552`, GUI f
 
 1. **G0 written decision:** M1 + project owner record adopt/reject/amend, exact scope, effective date/time (SGT), revocation/expiry terms, and relationship to D-03; until then G0 is NOT EFFECTIVE.
 2. **D-03-EX ledger confirmation:** M1 confirms/records D-03-EX ids for open candidates that actually rely on D-03, and confirms #460's D-03-EX status; preserves D-03-EX-02 (#419) and D-03-EX-03 (#423).
-3. **#414 AUTH-04:** fix A414-01 approval/intent atomic window, push the replacement head, re-run the regression and request a new exact-head M1 review; Lead updates the review packet after the push. No old-head review or D-03-EX substitutes for approval.
+3. **#414 AUTH-04:** new head `1106b39b` (rebased onto main `3e85fa1c`; AUTH-04 SQLite authority rework) is the current head; exact-head CI pending/update when known. Preserve historical M1 review `6492448066` REQUEST_CHANGES on old head `ee74c2f6`; M1 reviews the new exact head and records a new exact-head review. No old-head review or D-03-EX substitutes for approval.
 4. **#460 / #354:** merged-main revalidation of #460 on main `3e85fa1c` is pending; **#354 remains OPEN**; approval/merge of #460 is not #354 acceptance or completion; #355 closed is not completion.
 5. **Legacy PR/issue dispositions:** #416, #420, #395, #396, #373, #405, #348, #411, #459, #438 remain as recorded in [legacy-pr-disposition-proposal.md](legacy-pr-disposition-proposal.md); only read-only proposals are offered; no PR or issue is closed, merged, relabeled or otherwise changed by this PR.
 6. **#438:** Jobs part #461 is a separate successor; GUI remainder remains M1-authored/not D-03-eligible until an M2-authored successor or M1/Owner disposition; no close executed.
@@ -98,6 +98,6 @@ Additional open P0 PRs outside the nine-head packet: **#462** (`be46f552`, GUI f
 ## 7. Non-claims
 
 - G0 is NOT EFFECTIVE; this checklist creates no authorization and no closure.
-- D-03 is not approval; no current-head formal approval is claimed for any open PR; #414 is CHANGES_REQUESTED; #342 has only an old DISMISSED review; #460's merge/approval does not finish #354.
+- D-03 is not approval; no current-head formal approval is claimed for any open PR; #414 new head `1106b39b` has 0 formal reviews (historical M1 CHANGES_REQUESTED review `6492448066` on `ee74c2f6` preserved); #342 has only an old DISMISSED review; #460's merge/approval does not finish #354.
 - No P1/P2 or M4 module work is authorized by D-03; no P1/P2 D-03 expansion; no closure of #416/#420/#395/#396/#373/#405/#348/#411/#459/#438.
 - No acceptance/register change; no two-person independent implementation claim; no fake APPROVED/ACCEPTED/PASS/Release statement.
