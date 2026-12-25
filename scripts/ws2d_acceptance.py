@@ -122,7 +122,9 @@ def _register_explicit_t1_authority(job_id: str) -> None:
     try:
         result = json.loads(proc.stdout)
     except json.JSONDecodeError as exc:
-        raise AcceptanceError(f"T1 registration CLI returned non-JSON: {proc.stdout[:300]}") from exc
+        raise AcceptanceError(
+            f"T1 registration CLI returned non-JSON: {proc.stdout[:300]}"
+        ) from exc
     if not isinstance(result, dict) or result.get("status") not in {
         "registered",
         "already_active",
