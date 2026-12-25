@@ -8,7 +8,7 @@ Status: M2 implementation for M1 review (AUTH-04 rework on main `3e85fa1c`; IMPL
 - Public service entry: pipeline/jobs/s1_service.execute_s1_job(job, strategy_artifact, *, root, out_dir=None, strategy_bytes=None) delegates to pipeline/jobs/service_guard.execute_guarded_s1_job. It accepts no caller authorization, claim, token, owner, purpose or provider argument.
 - Internal S1 orchestration is _execute_prepared/_execute_s1_core. _execute_s1_core is explicitly private/test-only and is not called by production entries (tests use it only for engine-focused coverage). Direct execute_s1_job without canonical persisted approval is rejected with authorization_required before any Apply.
 - CLI execute-s1 on guard rejection prints {"error":"service_guard","code":...,"reason_codes":[...],"claim":...} and returns non-zero (2 for authorization/conflict, 3 for quarantine/unknown). It never prints an S1 execution result on rejection.
-- New operator-only CLI commands: manual-reconcile and revoke-approval. They require the owner-provisioned operator authorization file; actor alone is not authority.
+- Operator-only CLI commands: manual-reconcile, revoke-approval, register-approval and migrate-approval. They require the owner-provisioned operator authorization file; actor alone is not authority. T1 registration/migration use explicit operator actions (`register_approval`, `migrate_approval`, and `supersede_approval` when replacing an active record) and never accept caller approval/now/authority fields. Until T1-CUTOVER lands, execute-s1 still has the temporary Option B implicit bootstrap; T1-API public APIs/CLI are the explicit registration/migration path.
 
 ## 2. D1/D2 authorization
 
@@ -43,7 +43,7 @@ PREPARED -> CLAIMED -> APPLY_INTENT_DURABLE -> APPLYING -> COMMITTED -> TERMINAL
 ## 5. Operator authorization file
 
 - Path: root/var/jobs/operator-authorizations.json. It is owner/M1-provisioned, read-only, no-follow and size-bounded. Absence denies all manual_reconcile/revoke_approval. M2/worker code never creates or writes the production file and cannot self-unlock.
-- Schema: {"schema_version":"OperatorAuthorizationV1","authorizations":[{"authorization_id":"...","actor":"...","actions":["manual_reconcile","revoke_approval"],"job_ids":["*"] or ["tsk_..."],"not_before_utc":"...","valid_until_utc":"..."}]}.
+- Schema: {"schema_version":"OperatorAuthorizationV1","authorizations":[{"authorization_id":"...","actor":"...","actions":["manual_reconcile","revoke_approval","register_approval","migrate_approval","supersede_approval"],"job_ids":["*"] or ["tsk_..."],"not_before_utc":"...","valid_until_utc":"..."}]}.
 - actor is matched against the persisted entry; action and job scope must match; expiry/not-before are enforced with timezone-qualified timestamps. authorization_ref is derived from the matched entry. Tests use temporary files with test actors only.
 
 ## 6. Tests and evidence
