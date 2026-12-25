@@ -18,8 +18,14 @@ Safety / boundaries:
 - missing license/provenance/oracle_version/sealed custody/split metadata is
   reported as a gap, never synthesized;
 - SE-00 minima are >=2 binary families x >=2 defect classes and >=40
-  sealed_final_test cases; sealed custody is currently absent unless a declared
-  SE-00 corpus manifest/custody metadata file is found (none exists on main);
+  sealed_final_test cases. The binary-family minimum counts ONLY explicit
+  binary_family_id metadata; product/CVE families, conservative fallback
+  families and a-line pending families are reported separately and never counted;
+- sealed custody is reported only from validated declared SE-00 manifest/custody
+  evidence supplied via --se00-manifest/--se00-custody (or declared per-case
+  split fields); when absent it is explicit unknown/absent with an honest reason;
+- split counts/fields are populated only from declared per-case split fields or
+  a validated declared canonical SE-00 manifest; no split/custody is invented;
 - family resolution uses explicit family metadata when present, else product
   identity (CVE cases), else a conservative binary-SHA/case-identity fallback
   that is flagged as non-explicit; conflicting metadata is reported as
@@ -35,6 +41,7 @@ import json
 import re
 import sys
 from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -51,6 +58,49 @@ _FAMILY_KEYS = ("binary_family_id", "binary_family", "program_family", "family")
 _LICENSE_KEYS = ("license", "licenses", "spdx", "spdx_id")
 _ORACLE_KEYS = ("oracle_version",)
 _RESERVED_METADATA_NAMES = ("_builder",)
+SE00_MANIFEST_SCHEMA_VERSION = "EvolutionCorpusManifestV2"
+SE00_SPLIT_HASH_DOMAIN = "EvolutionCorpusSplitV1\n"
+SE00_MANIFEST_HASH_DOMAIN = "EvolutionCorpusManifestV2\n"
+SE00_MANIFEST_KEYS = (
+    "schema_version",
+    "corpus_id",
+    "protocol_sha256",
+    "cases",
+    "splits",
+    "split_sha256",
+    "custody",
+    "manifest_sha256",
+)
+SE00_CASE_KEYS = (
+    "case_id",
+    "binary_family_id",
+    "binary_sha256",
+    "defect_class",
+    "license",
+    "contract_sha256",
+    "input_sha256",
+    "provenance",
+    "prepared",
+    "supported",
+    "unsupported_reason",
+    "oracle_version",
+)
+SE00_PROVENANCE_KEYS = ("source_kind", "source_ref", "source_sha256")
+SE00_ACCESS_LOG_KEYS = ("actor", "action", "reason", "timestamp")
+SE00_CUSTODY_KEYS = (
+    "split",
+    "split_sha256",
+    "custody_person",
+    "access_log",
+    "reason",
+    "timestamp",
+    "expiry",
+)
+_DECLARED_SPLIT_KEYS = ("split", "se00_split", "corpus_split", "inventory_split")
+_EXPLICIT_FAMILY_BASIS = "explicit"
+_PRODUCT_FAMILY_BASIS = "product"
+_FALLBACK_FAMILY_BASES = ("binary_sha_conservative", "case_identity_conservative")
+_A_LINE_PENDING_BASIS = "corpus_declared_homologous_static_only"
 
 
 def _rel(path: Path, root: Path) -> str:
@@ -143,6 +193,952 @@ def _unique_evidence(items: list[str]) -> list[str]:
     return out
 
 
+def _canonical_json(value: Any) -> str:
+    return json.dumps(
+        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+    )
+
+
+def compute_se00_split_sha256(split: str, cases: list[dict[str, Any]]) -> str:
+    """Canonical SE-00 split SHA-256 (same domain/format as #485)."""
+    if split not in KNOWN_SPLITS:
+        raise ValueError(f"unknown split {split!r}")
+    ordered = sorted(cases, key=lambda case: case["case_id"])
+    return hashlib.sha256(
+        (SE00_SPLIT_HASH_DOMAIN + _canonical_json({"split": split, "cases": ordered})).encode(
+            "utf-8"
+        )
+    ).hexdigest()
+
+
+def compute_se00_manifest_sha256(manifest: dict[str, Any]) -> str:
+    """Canonical SE-00 manifest SHA-256 (same domain/format as #485)."""
+    if not isinstance(manifest, dict):
+        raise ValueError("manifest must be a JSON object")
+    body = {key: value for key, value in manifest.items() if key != "manifest_sha256"}
+    return hashlib.sha256(
+        (SE00_MANIFEST_HASH_DOMAIN + _canonical_json(body)).encode("utf-8")
+    ).hexdigest()
+
+
+def _parse_iso_dt(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        return None
+    return parsed
+
+
+def _resolve_now(now: Any) -> tuple[datetime | None, str | None]:
+    if now is None:
+        return datetime.now(UTC), None
+    if isinstance(now, datetime):
+        if now.tzinfo is None or now.utcoffset() is None:
+            return None, "now must be timezone-aware"
+        return now, None
+    parsed = _parse_iso_dt(now)
+    if parsed is None:
+        return None, "now must be a timezone-aware ISO-8601 string"
+    return parsed, None
+
+
+def _collect_declared_split(case: dict[str, Any], metas: list[tuple[str, dict]]) -> None:
+    found: list[tuple[str, str]] = []
+    for label, meta in metas:
+        for key in _DECLARED_SPLIT_KEYS:
+            if key not in meta:
+                continue
+            value = meta[key]
+            if value is None:
+                continue
+            if isinstance(value, str) and value in KNOWN_SPLITS:
+                found.append((f"{label}:{key}", value))
+            else:
+                _add_gap(case, "invalid_declared_split")
+    values = sorted({value for _, value in found})
+    if len(values) > 1:
+        _add_gap(case, "split_conflict")
+        return
+    if len(values) == 1:
+        case["split"] = values[0]
+        case["split_source"] = (
+            found[0][0] if len(found) == 1 else ",".join(label for label, _ in found)
+        )
+
+
+def _manifest_case_errors(case: Any, index: int) -> list[dict[str, str]]:
+    errs: list[dict[str, str]] = []
+
+    def add(code: str, detail: str) -> None:
+        errs.append({"code": code, "detail": f"cases[{index}]: {detail}"})
+
+    if not isinstance(case, dict) or set(case) != set(SE00_CASE_KEYS):
+        add("invalid_case", f"keys must be exactly {list(SE00_CASE_KEYS)}")
+        return errs
+    for key in ("case_id", "binary_family_id", "defect_class", "license", "oracle_version"):
+        if not _nonempty_str(case.get(key)):
+            add("invalid_case", f"{key} must be a non-empty string")
+    for key in ("binary_sha256", "contract_sha256", "input_sha256"):
+        if not _as_hex(case.get(key)):
+            add("invalid_case", f"{key} must be 64 lowercase hex")
+    provenance = case.get("provenance")
+    if (
+        not isinstance(provenance, dict)
+        or set(provenance) != set(SE00_PROVENANCE_KEYS)
+        or not _nonempty_str(provenance.get("source_kind"))
+        or not _nonempty_str(provenance.get("source_ref"))
+        or not _as_hex(provenance.get("source_sha256"))
+    ):
+        add("invalid_provenance", "provenance must have source_kind/source_ref/source_sha256")
+    prepared = case.get("prepared")
+    supported = case.get("supported")
+    if not isinstance(prepared, bool) or not isinstance(supported, bool):
+        add("invalid_support_status", "prepared/supported must be booleans")
+    elif supported and not prepared:
+        add("invalid_support_status", "supported requires prepared=true")
+    elif supported and case.get("unsupported_reason") is not None:
+        add("invalid_support_status", "supported requires unsupported_reason=null")
+    elif not supported and not _nonempty_str(case.get("unsupported_reason")):
+        add("invalid_support_status", "unsupported requires a non-empty unsupported_reason")
+    return errs
+
+
+def _validate_manifest_payload(
+    raw: Any,
+    rel_path: str,
+    cases_by_id: dict[str, dict[str, Any]],
+    external_custody: list[Any] | None,
+    external_custody_source: str | None,
+    now_dt: datetime | None,
+    checked_at: str | None,
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, list[str]]]:
+    errors: list[dict[str, str]] = []
+    structural_errors: list[dict[str, str]] = []
+    manifest_info: dict[str, Any] = {
+        "supplied": True,
+        "path": rel_path,
+        "schema_version": None,
+        "valid": False,
+        "structural_valid": False,
+        "split_mapping_applied": False,
+        "errors": errors,
+        "split_counts": {split: 0 for split in KNOWN_SPLITS},
+        "mapped_case_ids": [],
+        "unknown_case_ids": [],
+        "custody_source": None,
+        "checked_at": checked_at,
+        "reason": None,
+    }
+    default_custody = {
+        "present": False,
+        "declared": False,
+        "valid": False,
+        "expired": None,
+        "access_log_empty": None,
+        "split_sha_verified": False,
+        "source": None,
+        "checked_at": checked_at,
+        "reason": "no declared SE-00 manifest or custody evidence supplied",
+        "custody_person": None,
+        "split_sha256": None,
+        "timestamp": None,
+        "expiry": None,
+        "errors": [],
+    }
+    if not isinstance(raw, dict) or set(raw) != set(SE00_MANIFEST_KEYS):
+        structural_errors.append(
+            {
+                "code": "invalid_manifest",
+                "detail": f"manifest keys must be exactly {list(SE00_MANIFEST_KEYS)}",
+            }
+        )
+        errors.extend(structural_errors)
+        manifest_info["reason"] = "declared SE-00 manifest invalid: invalid_manifest"
+        default_custody["reason"] = "declared SE-00 manifest invalid; custody not trusted"
+        default_custody["errors"] = [
+            {**item, "detail": "manifest invalid"} for item in structural_errors
+        ]
+        return manifest_info, default_custody, {split: [] for split in KNOWN_SPLITS}
+    manifest_info["schema_version"] = raw.get("schema_version")
+    if raw.get("schema_version") != SE00_MANIFEST_SCHEMA_VERSION:
+        structural_errors.append(
+            {
+                "code": "invalid_schema",
+                "detail": f"schema_version must be {SE00_MANIFEST_SCHEMA_VERSION}",
+            }
+        )
+    if not _nonempty_str(raw.get("corpus_id")):
+        structural_errors.append({"code": "invalid_manifest", "detail": "corpus_id required"})
+    for key in ("protocol_sha256", "manifest_sha256"):
+        if not _as_hex(raw.get(key)):
+            structural_errors.append(
+                {"code": "invalid_manifest_hash", "detail": f"{key} must be 64 lowercase hex"}
+            )
+    raw_cases = raw.get("cases")
+    manifest_cases: dict[str, dict[str, Any]] = {}
+    if not isinstance(raw_cases, list) or not raw_cases:
+        structural_errors.append(
+            {"code": "invalid_cases", "detail": "cases must be a non-empty list"}
+        )
+    else:
+        for index, case in enumerate(raw_cases):
+            case_errors = _manifest_case_errors(case, index)
+            structural_errors.extend(case_errors)
+            if isinstance(case, dict) and _nonempty_str(case.get("case_id")):
+                cid = _nonempty_str(case.get("case_id")) or ""
+                if cid in manifest_cases:
+                    structural_errors.append(
+                        {"code": "duplicate_case_id", "detail": f"duplicate manifest case_id {cid}"}
+                    )
+                else:
+                    manifest_cases[cid] = case
+    raw_splits = raw.get("splits")
+    declared_splits: dict[str, list[str]] = {split: [] for split in KNOWN_SPLITS}
+    split_lists_ok = isinstance(raw_splits, dict) and set(raw_splits) == set(KNOWN_SPLITS)
+    if not split_lists_ok:
+        structural_errors.append(
+            {
+                "code": "invalid_splits",
+                "detail": f"splits keys must be exactly {list(KNOWN_SPLITS)}",
+            }
+        )
+    else:
+        for split in KNOWN_SPLITS:
+            values = raw_splits.get(split)
+            if not isinstance(values, list) or not values:
+                structural_errors.append(
+                    {"code": "invalid_splits", "detail": f"split {split} must be a non-empty list"}
+                )
+                continue
+            if not all(isinstance(item, str) and item for item in values):
+                structural_errors.append(
+                    {"code": "invalid_splits", "detail": f"split {split} ids must be strings"}
+                )
+                continue
+            declared_splits[split] = list(values)
+        all_ids: list[str] = []
+        for split in KNOWN_SPLITS:
+            all_ids.extend(declared_splits[split])
+        if len(all_ids) != len(set(all_ids)):
+            structural_errors.append(
+                {"code": "duplicate_split_assignment", "detail": "case ids repeat across splits"}
+            )
+        unknown_manifest = sorted(set(all_ids) - set(manifest_cases))
+        if unknown_manifest:
+            structural_errors.append(
+                {
+                    "code": "unknown_case_reference",
+                    "detail": f"split ids not in cases: {unknown_manifest[:5]}",
+                }
+            )
+        unassigned_manifest = sorted(set(manifest_cases) - set(all_ids))
+        if unassigned_manifest:
+            structural_errors.append(
+                {
+                    "code": "unassigned_case",
+                    "detail": f"cases not in any split: {unassigned_manifest[:5]}",
+                }
+            )
+        unknown_inventory = sorted(cid for cid in manifest_cases if cid not in cases_by_id)
+        manifest_info["unknown_case_ids"] = unknown_inventory
+        if unknown_inventory:
+            structural_errors.append(
+                {
+                    "code": "se00_manifest_unknown_case",
+                    "detail": "manifest case ids not present in inventory: "
+                    + ", ".join(unknown_inventory[:5]),
+                }
+            )
+        for split in KNOWN_SPLITS:
+            for cid in declared_splits[split]:
+                existing = cases_by_id.get(cid)
+                if existing is not None and existing.get("split") not in (None, split):
+                    structural_errors.append(
+                        {
+                            "code": "split_conflict",
+                            "detail": (
+                                f"case {cid} declares split {existing.get('split')} "
+                                f"but manifest assigns {split}"
+                            ),
+                        }
+                    )
+    raw_split_hashes = raw.get("split_sha256")
+    split_hashes_ok = isinstance(raw_split_hashes, dict) and set(raw_split_hashes) == set(
+        KNOWN_SPLITS
+    )
+    if not split_hashes_ok:
+        structural_errors.append(
+            {
+                "code": "invalid_split_hash",
+                "detail": f"split_sha256 keys must be exactly {list(KNOWN_SPLITS)}",
+            }
+        )
+    elif split_lists_ok and all(declared_splits[s] for s in KNOWN_SPLITS):
+        for split in KNOWN_SPLITS:
+            provided = raw_split_hashes.get(split)
+            if not _as_hex(provided):
+                structural_errors.append(
+                    {"code": "invalid_split_hash", "detail": f"split_sha256.{split} must be 64 hex"}
+                )
+                continue
+            try:
+                expected = compute_se00_split_sha256(
+                    split,
+                    [
+                        manifest_cases[cid]
+                        for cid in declared_splits[split]
+                        if cid in manifest_cases
+                    ],
+                )
+            except (KeyError, ValueError, TypeError):
+                structural_errors.append(
+                    {
+                        "code": "invalid_split_hash",
+                        "detail": f"cannot compute split hash for {split}",
+                    }
+                )
+                continue
+            if provided != expected:
+                structural_errors.append(
+                    {
+                        "code": "split_hash_mismatch",
+                        "detail": f"split_sha256 mismatch for {split}",
+                    }
+                )
+    if isinstance(raw.get("manifest_sha256"), str) and _as_hex(raw.get("manifest_sha256")):
+        try:
+            expected_manifest = compute_se00_manifest_sha256(raw)
+        except (TypeError, ValueError):
+            expected_manifest = None
+        if expected_manifest != raw.get("manifest_sha256"):
+            structural_errors.append(
+                {
+                    "code": "manifest_hash_mismatch",
+                    "detail": "manifest_sha256 does not match canonical body",
+                }
+            )
+    structural_valid = not structural_errors
+    manifest_info["structural_valid"] = structural_valid
+    # Determine custody candidate before trusting anything.
+    manifest_custody = raw.get("custody")
+    custody_source = None
+    custody_candidate: list[Any] | None = None
+    if isinstance(manifest_custody, list) and manifest_custody:
+        custody_candidate = manifest_custody
+        custody_source = f"se00_manifest:{rel_path}.custody"
+        if external_custody is not None and external_custody != manifest_custody:
+            structural_errors.append(
+                {
+                    "code": "se00_custody_conflict",
+                    "detail": "manifest custody differs from --se00-custody",
+                }
+            )
+            structural_valid = False
+    elif external_custody is not None:
+        custody_candidate = external_custody
+        custody_source = external_custody_source
+    # Apply split mapping only when structural checks pass.
+    if structural_valid:
+        for split in KNOWN_SPLITS:
+            for cid in declared_splits[split]:
+                case = cases_by_id[cid]
+                case["split"] = split
+                case["split_source"] = f"se00_manifest:{rel_path}"
+                if case.get("source") == "benchmark_aline":
+                    _add_gap(case, "a_line_split_requires_decision")
+        manifest_info["split_mapping_applied"] = True
+        manifest_info["split_counts"] = {
+            split: len(declared_splits[split]) for split in KNOWN_SPLITS
+        }
+        manifest_info["mapped_case_ids"] = sorted(
+            cid for split in KNOWN_SPLITS for cid in declared_splits[split]
+        )
+    else:
+        manifest_info["split_counts"] = {split: 0 for split in KNOWN_SPLITS}
+        manifest_info["split_mapping_applied"] = False
+    # Custody validation (only if manifest structural checks pass; else not trusted).
+    custody_errors: list[dict[str, str]] = []
+    custody_info = dict(default_custody)
+    if structural_valid and custody_candidate is not None:
+        custody_errors, custody_info = _validate_custody_records(
+            custody_candidate,
+            split_hashes=raw.get("split_sha256") if split_hashes_ok else None,
+            now_dt=now_dt,
+            checked_at=checked_at,
+            source=custody_source,
+        )
+    elif structural_valid:
+        custody_errors = [
+            {
+                "code": "invalid_custody",
+                "detail": "manifest custody missing and no --se00-custody supplied",
+            }
+        ]
+        custody_info["errors"] = custody_errors
+        custody_info["reason"] = "declared manifest has no custody records; custody not verified"
+    else:
+        custody_errors = [
+            {
+                "code": "manifest_invalid",
+                "detail": "manifest failed canonical/structural validation; custody not trusted",
+            }
+        ]
+        custody_info["errors"] = custody_errors
+        custody_info["reason"] = "declared SE-00 manifest invalid; sealed custody not verified"
+    all_errors = list(structural_errors) + [
+        err for err in custody_errors if err not in structural_errors
+    ]
+    manifest_info["custody_source"] = custody_info.get("source")
+    manifest_info["valid"] = structural_valid and not custody_errors
+    manifest_info["errors"] = all_errors
+    if not structural_valid:
+        manifest_info["reason"] = "declared SE-00 manifest invalid: " + ", ".join(
+            sorted({item["code"] for item in structural_errors})
+        )
+    elif custody_errors:
+        manifest_info["reason"] = (
+            "declared manifest split mapping valid but custody invalid: "
+            + ", ".join(sorted({item["code"] for item in custody_errors}))
+        )
+    else:
+        manifest_info["reason"] = (
+            "declared SE-00 manifest valid; split mapping and custody verified"
+        )
+    return manifest_info, custody_info, declared_splits
+
+
+def _validate_custody_records(
+    records: Any,
+    *,
+    split_hashes: dict[str, Any] | None,
+    now_dt: datetime | None,
+    checked_at: str | None,
+    source: str | None,
+) -> tuple[list[dict[str, str]], dict[str, Any]]:
+    errors: list[dict[str, str]] = []
+    info: dict[str, Any] = {
+        "present": False,
+        "declared": False,
+        "valid": False,
+        "expired": None,
+        "access_log_empty": None,
+        "split_sha_verified": False,
+        "source": source,
+        "checked_at": checked_at,
+        "reason": None,
+        "custody_person": None,
+        "split_sha256": None,
+        "timestamp": None,
+        "expiry": None,
+        "errors": errors,
+    }
+    if not isinstance(records, list) or not records:
+        errors.append({"code": "invalid_custody", "detail": "custody must be a non-empty list"})
+        info["reason"] = "declared custody evidence invalid: invalid_custody"
+        return errors, info
+    if len(records) != len(KNOWN_SPLITS):
+        errors.append(
+            {"code": "invalid_custody", "detail": "custody must have exactly one record per split"}
+        )
+    by_split: dict[str, dict[str, Any]] = {}
+    for index, record in enumerate(records):
+        if not isinstance(record, dict) or set(record) != set(SE00_CUSTODY_KEYS):
+            errors.append(
+                {
+                    "code": "invalid_custody",
+                    "detail": f"custody[{index}] keys must match canonical fields",
+                }
+            )
+            continue
+        split = record.get("split")
+        if split not in KNOWN_SPLITS:
+            errors.append({"code": "invalid_custody", "detail": f"custody[{index}] unknown split"})
+            continue
+        if split in by_split:
+            errors.append({"code": "invalid_custody", "detail": f"duplicate custody split {split}"})
+            continue
+        by_split[split] = record
+        if not _as_hex(record.get("split_sha256")):
+            errors.append(
+                {
+                    "code": "invalid_custody",
+                    "detail": f"custody[{split}].split_sha256 must be 64 hex",
+                }
+            )
+        elif split_hashes is not None:
+            if record.get("split_sha256") != split_hashes.get(split):
+                errors.append(
+                    {
+                        "code": "split_hash_mismatch",
+                        "detail": f"custody[{split}].split_sha256 mismatch",
+                    }
+                )
+        elif _as_hex(record.get("split_sha256")):
+            info["split_sha_verified"] = False
+        for key in ("custody_person", "reason"):
+            if not _nonempty_str(record.get(key)):
+                errors.append(
+                    {"code": "invalid_custody", "detail": f"custody[{split}].{key} required"}
+                )
+        access_log = record.get("access_log")
+        if not isinstance(access_log, list):
+            errors.append(
+                {
+                    "code": "invalid_access_log",
+                    "detail": f"custody[{split}].access_log must be a list",
+                }
+            )
+        else:
+            for entry_index, entry in enumerate(access_log):
+                if not isinstance(entry, dict) or set(entry) != set(SE00_ACCESS_LOG_KEYS):
+                    errors.append(
+                        {
+                            "code": "invalid_access_log",
+                            "detail": f"custody[{split}].access_log[{entry_index}] keys invalid",
+                        }
+                    )
+                    continue
+                for key in ("actor", "action", "reason"):
+                    if not _nonempty_str(entry.get(key)):
+                        errors.append(
+                            {
+                                "code": "invalid_access_log",
+                                "detail": (
+                                    f"custody[{split}].access_log[{entry_index}].{key} required"
+                                ),
+                            }
+                        )
+                if _parse_iso_dt(entry.get("timestamp")) is None:
+                    errors.append(
+                        {
+                            "code": "invalid_access_log",
+                            "detail": (
+                                f"custody[{split}].access_log[{entry_index}].timestamp invalid"
+                            ),
+                        }
+                    )
+            if split == "sealed_final_test":
+                if not access_log:
+                    errors.append(
+                        {
+                            "code": "sealed_custody_access_log_empty",
+                            "detail": "sealed_final_test custody access_log must be non-empty",
+                        }
+                    )
+                info["access_log_empty"] = not access_log
+        timestamp = _parse_iso_dt(record.get("timestamp"))
+        expiry = _parse_iso_dt(record.get("expiry"))
+        if timestamp is None:
+            errors.append(
+                {"code": "invalid_timestamp", "detail": f"custody[{split}].timestamp invalid"}
+            )
+        if expiry is None:
+            errors.append({"code": "invalid_expiry", "detail": f"custody[{split}].expiry invalid"})
+        elif timestamp is not None and expiry <= timestamp:
+            errors.append(
+                {
+                    "code": "invalid_expiry",
+                    "detail": f"custody[{split}].expiry must be after timestamp",
+                }
+            )
+        if split == "sealed_final_test":
+            if isinstance(record.get("split_sha256"), str):
+                info["split_sha256"] = record.get("split_sha256")
+            if timestamp is not None:
+                info["timestamp"] = record.get("timestamp")
+            if expiry is not None:
+                info["expiry"] = record.get("expiry")
+            info["custody_person"] = record.get("custody_person")
+            if expiry is not None and now_dt is not None and expiry <= now_dt:
+                info["expired"] = True
+                errors.append(
+                    {
+                        "code": "sealed_custody_expired",
+                        "detail": f"sealed_final_test custody expired at {record.get('expiry')}",
+                    }
+                )
+            else:
+                info["expired"] = False
+    if set(by_split) != set(KNOWN_SPLITS):
+        errors.append(
+            {
+                "code": "invalid_custody",
+                "detail": "custody must cover exactly fit/validation/sealed_final_test",
+            }
+        )
+    info["declared"] = "sealed_final_test" in by_split
+    info["split_sha_verified"] = split_hashes is not None and not any(
+        err["code"] == "split_hash_mismatch" for err in errors
+    )
+    info["valid"] = not errors
+    info["present"] = bool(info["valid"] and info["declared"])
+    if info["present"]:
+        info["reason"] = "declared sealed custody evidence present and valid"
+    elif info["expired"]:
+        info["reason"] = "declared sealed custody expired"
+    elif info.get("access_log_empty"):
+        info["reason"] = "declared sealed custody access_log empty"
+    elif errors:
+        info["reason"] = "declared custody evidence invalid: " + ", ".join(
+            sorted({err["code"] for err in errors})
+        )
+    else:
+        info["reason"] = "no declared custody evidence supplied or validated"
+    info["errors"] = errors
+    return errors, info
+
+
+def _load_custody_file(
+    path_value: Any, root: Path
+) -> tuple[list[Any] | None, str | None, list[dict[str, str]]]:
+    errors: list[dict[str, str]] = []
+    if path_value is None:
+        return None, None, errors
+    path = Path(path_value)
+    if not path.is_absolute():
+        path = root / path
+    rel = _rel(path, root)
+    if not path.is_file():
+        return None, rel, [{"code": "invalid_custody", "detail": f"custody file not found: {rel}"}]
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        return (
+            None,
+            rel,
+            [
+                {
+                    "code": "invalid_custody",
+                    "detail": f"unreadable custody file {rel}: {type(exc).__name__}: {exc}",
+                }
+            ],
+        )
+    if isinstance(raw, dict) and set(raw) == {"custody"}:
+        raw = raw["custody"]
+    if not isinstance(raw, list):
+        return (
+            None,
+            rel,
+            [
+                {
+                    "code": "invalid_custody",
+                    "detail": "custody file must be a list or {custody:[...]}",
+                }
+            ],
+        )
+    return raw, rel, errors
+
+
+def _scan_declared_evidence(
+    root: Path,
+    cases: list[dict[str, Any]],
+    se00_manifest_path: Any,
+    se00_custody_path: Any,
+    now: Any,
+) -> dict[str, Any]:
+    by_id = {case["case_id"]: case for case in cases}
+    default_manifest = {
+        "supplied": False,
+        "path": None,
+        "schema_version": None,
+        "valid": False,
+        "structural_valid": False,
+        "split_mapping_applied": False,
+        "errors": [],
+        "split_counts": {split: 0 for split in KNOWN_SPLITS},
+        "mapped_case_ids": [],
+        "unknown_case_ids": [],
+        "custody_source": None,
+        "checked_at": None,
+        "reason": "no declared SE-00 manifest supplied",
+    }
+    default_custody = {
+        "present": False,
+        "declared": False,
+        "valid": False,
+        "expired": None,
+        "access_log_empty": None,
+        "split_sha_verified": False,
+        "source": None,
+        "checked_at": None,
+        "reason": "no declared SE-00 manifest or custody evidence supplied",
+        "custody_person": None,
+        "split_sha256": None,
+        "timestamp": None,
+        "expiry": None,
+        "errors": [],
+    }
+    if se00_manifest_path is None and se00_custody_path is None:
+        return {"manifest": default_manifest, "custody": default_custody}
+    now_dt, now_error = _resolve_now(now)
+    if now_error is not None:
+        return {
+            "manifest": {
+                **default_manifest,
+                "errors": [{"code": "invalid_now", "detail": now_error}],
+                "reason": "invalid now; declared evidence not evaluated",
+            },
+            "custody": {
+                **default_custody,
+                "errors": [{"code": "invalid_now", "detail": now_error}],
+                "reason": "invalid now; declared evidence not evaluated",
+            },
+        }
+    checked_at = now_dt.isoformat() if now_dt is not None else None
+    external_custody, external_source, external_errors = _load_custody_file(se00_custody_path, root)
+    if se00_manifest_path is not None:
+        mpath = Path(se00_manifest_path)
+        if not mpath.is_absolute():
+            mpath = root / mpath
+        rel = _rel(mpath, root)
+        if not mpath.is_file():
+            err = [{"code": "invalid_manifest", "detail": f"manifest file not found: {rel}"}]
+            return {
+                "manifest": {
+                    **default_manifest,
+                    "supplied": True,
+                    "path": rel,
+                    "errors": err,
+                    "reason": "declared SE-00 manifest unreadable/missing",
+                },
+                "custody": {
+                    **default_custody,
+                    "source": None,
+                    "checked_at": checked_at,
+                    "errors": [{"code": "manifest_invalid", "detail": "manifest missing"}],
+                    "reason": "declared SE-00 manifest missing; sealed custody not verified",
+                },
+            }
+        try:
+            raw = json.loads(mpath.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+            err = [
+                {
+                    "code": "invalid_manifest",
+                    "detail": f"unreadable manifest {rel}: {type(exc).__name__}",
+                }
+            ]
+            return {
+                "manifest": {
+                    **default_manifest,
+                    "supplied": True,
+                    "path": rel,
+                    "errors": err,
+                    "reason": "declared SE-00 manifest unreadable",
+                },
+                "custody": {
+                    **default_custody,
+                    "checked_at": checked_at,
+                    "errors": [{"code": "manifest_invalid", "detail": "manifest unreadable"}],
+                    "reason": "declared SE-00 manifest unreadable; sealed custody not verified",
+                },
+            }
+        manifest_info, custody_info, _ = _validate_manifest_payload(
+            raw,
+            rel,
+            by_id,
+            external_custody if not external_errors else None,
+            external_source,
+            now_dt,
+            checked_at,
+        )
+        if external_errors:
+            manifest_info["errors"] = list(manifest_info["errors"]) + list(external_errors)
+            manifest_info["valid"] = False
+            custody_info["errors"] = list(custody_info["errors"]) + list(external_errors)
+            custody_info["present"] = False
+            custody_info["valid"] = False
+            custody_info["reason"] = "declared --se00-custody file invalid"
+        return {"manifest": manifest_info, "custody": custody_info}
+    # custody-only input (no manifest): shape/expiry/access-log validated; split hash unverified
+    if external_errors:
+        return {
+            "manifest": {**default_manifest, "checked_at": checked_at},
+            "custody": {
+                **default_custody,
+                "source": external_source,
+                "checked_at": checked_at,
+                "errors": external_errors,
+                "reason": "declared custody evidence invalid: "
+                + ", ".join(sorted({err["code"] for err in external_errors})),
+            },
+        }
+    custody_errors, custody_info = _validate_custody_records(
+        external_custody,
+        split_hashes=None,
+        now_dt=now_dt,
+        checked_at=checked_at,
+        source=external_source,
+    )
+    custody_info["split_sha_verified"] = False
+    if custody_info["present"]:
+        custody_info["reason"] = (
+            "declared sealed custody evidence present; split hash unverified (no manifest)"
+        )
+    return {
+        "manifest": {**default_manifest, "checked_at": checked_at},
+        "custody": custody_info,
+    }
+
+
+def _family_metrics(cases: list[dict[str, Any]]) -> dict[str, Any]:
+    explicit_cases = [
+        case
+        for case in cases
+        if case["family_basis"] == _EXPLICIT_FAMILY_BASIS and case["binary_family_id"]
+    ]
+    product_cases = [
+        case
+        for case in cases
+        if case["family_basis"] == _PRODUCT_FAMILY_BASIS and case["binary_family_id"]
+    ]
+    fallback_cases = [
+        case
+        for case in cases
+        if case["family_basis"] in _FALLBACK_FAMILY_BASES and case["binary_family_id"]
+    ]
+    a_line_cases = [
+        case
+        for case in cases
+        if case["binary_family_id"]
+        and (
+            case["family_basis"] == _A_LINE_PENDING_BASIS or case.get("source") == "benchmark_aline"
+        )
+    ]
+    other_cases = [
+        case
+        for case in cases
+        if case["binary_family_id"]
+        and case not in explicit_cases
+        and case not in product_cases
+        and case not in fallback_cases
+        and case not in a_line_cases
+    ]
+
+    def uniq(items: list[dict[str, Any]]) -> list[str]:
+        return sorted({str(item["binary_family_id"]) for item in items})
+
+    explicit_families = uniq(explicit_cases)
+    product_families = uniq(product_cases)
+    fallback_families = uniq(fallback_cases)
+    a_line_families = uniq(a_line_cases)
+    other_families = uniq(other_cases)
+    return {
+        "resolved_families": sorted(
+            {case["binary_family_id"] for case in cases if case["binary_family_id"]}
+        ),
+        "explicit_families": explicit_families,
+        "product_families": product_families,
+        "fallback_families": fallback_families,
+        "a_line_pending_families": a_line_families,
+        "other_families": other_families,
+        "explicit_family_count": len(explicit_families),
+        "product_family_count": len(product_families),
+        "fallback_family_count": len(fallback_families),
+        "a_line_pending_family_count": len(a_line_families),
+        "other_family_count": len(other_families),
+        "explicit_family_case_count": len(explicit_cases),
+        "product_family_case_count": len(product_cases),
+        "fallback_family_case_count": len(fallback_cases),
+        "a_line_pending_family_case_count": len(a_line_cases),
+        "other_family_case_count": len(other_cases),
+    }
+
+
+def _global_gaps(
+    cases: list[dict[str, Any]],
+    split_counts: dict[str, int],
+    custody_info: dict[str, Any],
+    manifest_info: dict[str, Any],
+    family_metrics: dict[str, Any],
+) -> list[dict[str, Any]]:
+    gaps: list[dict[str, Any]] = []
+    sealed_count = split_counts.get("sealed_final_test", 0)
+    if sealed_count == 0:
+        gaps.append(
+            {
+                "code": "sealed_final_test_missing",
+                "detail": "no declared split metadata mapped; sealed_final_test cases = 0",
+            }
+        )
+    if sealed_count < SE00_MIN_SEALED_FINAL_TEST_CASES:
+        gaps.append(
+            {
+                "code": "sealed_target_shortfall",
+                "minimum": SE00_MIN_SEALED_FINAL_TEST_CASES,
+                "actual": sealed_count,
+                "shortfall": SE00_MIN_SEALED_FINAL_TEST_CASES - sealed_count,
+            }
+        )
+    if not custody_info.get("present"):
+        gaps.append(
+            {
+                "code": "sealed_custody_missing",
+                "detail": custody_info.get("reason")
+                or "no declared sealed custody evidence validated",
+            }
+        )
+    elif not custody_info.get("split_sha_verified"):
+        gaps.append(
+            {
+                "code": "sealed_custody_split_hash_unverified",
+                "detail": (
+                    "custody supplied without a declared manifest; "
+                    "sealed split hash could not be verified"
+                ),
+            }
+        )
+    if manifest_info.get("supplied") and manifest_info.get("errors"):
+        gaps.append(
+            {
+                "code": "se00_manifest_invalid",
+                "error_codes": sorted({err["code"] for err in manifest_info["errors"]}),
+                "detail": manifest_info.get("reason") or "declared SE-00 manifest invalid",
+            }
+        )
+    if custody_info.get("errors") and not custody_info.get("present"):
+        gaps.append(
+            {
+                "code": "sealed_custody_invalid",
+                "error_codes": sorted({err["code"] for err in custody_info["errors"]}),
+                "detail": custody_info.get("reason") or "declared custody evidence invalid",
+            }
+        )
+    if family_metrics["explicit_family_count"] < SE00_MIN_BINARY_FAMILIES:
+        gaps.append(
+            {
+                "code": "binary_families_explicit_minimum_unmet",
+                "count": family_metrics["explicit_family_count"],
+                "minimum": SE00_MIN_BINARY_FAMILIES,
+                "fallback_family_count": family_metrics["fallback_family_count"],
+                "product_family_count": family_metrics["product_family_count"],
+                "a_line_pending_family_count": family_metrics["a_line_pending_family_count"],
+                "detail": "only explicit binary_family_id families count toward the SE-00 minimum",
+            }
+        )
+    prepared_supported = sum(1 for case in cases if case["prepared"] and case["supported"])
+    if prepared_supported < SE00_MIN_SEALED_FINAL_TEST_CASES:
+        gaps.append(
+            {
+                "code": "prepared_supported_candidate_shortfall",
+                "detail": (
+                    "not a sealed assignment; upper bound of prepared+supported candidates "
+                    f"is {prepared_supported} < {SE00_MIN_SEALED_FINAL_TEST_CASES}"
+                ),
+                "actual": prepared_supported,
+                "shortfall": SE00_MIN_SEALED_FINAL_TEST_CASES - prepared_supported,
+            }
+        )
+    counter = Counter(gap for case in cases for gap in case["gaps"])
+    for gap, count in sorted(counter.items()):
+        gaps.append({"code": gap, "count": count})
+    return gaps
+
+
 def _new_case(case_id: str, source: str, case_dir: Path, root: Path) -> dict[str, Any]:
     return {
         "case_id": case_id,
@@ -176,6 +1172,7 @@ def _new_case(case_id: str, source: str, case_dir: Path, root: Path) -> dict[str
         "supported": False,
         "unsupported_reason": None,
         "split": None,
+        "split_source": None,
         "gaps": [],
         "notes": [],
     }
@@ -503,6 +1500,7 @@ def _scan_fixtures(root: Path, errors: list[dict[str, str]]) -> list[dict[str, A
         _collect_oracle(case, metas)
         _collect_defect(case, metas)
         _resolve_family(case, metas, _collect_products(metas))
+        _collect_declared_split(case, metas)
         explicit_unsupported = None
         evidence = registry_entry.get("evidence") if isinstance(registry_entry, dict) else None
         if evidence == "static_only":
@@ -632,6 +1630,7 @@ def _scan_bline(root: Path, errors: list[dict[str, str]]) -> list[dict[str, Any]
         _collect_oracle(case, metas)
         _collect_defect(case, metas)
         _resolve_family(case, metas, _collect_products(metas))
+        _collect_declared_split(case, metas)
         manifest_status = _nonempty_str(manifest_entry.get("status"))
         unsupported_status = None
         unsupported_reason = None
@@ -776,6 +1775,7 @@ def _scan_cve(
         _collect_oracle(case, metas)
         _collect_defect(case, metas)
         _resolve_family(case, metas, _collect_products(metas))
+        _collect_declared_split(case, metas)
         unsupported_reason = None
         repair_status = None
         if isinstance(site_info, dict):
@@ -844,46 +1844,21 @@ def _defect_key(case: dict[str, Any]) -> str:
     return "UNRESOLVED"
 
 
-def _global_gaps(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    gaps: list[dict[str, Any]] = []
-    sealed_found = [case for case in cases if case["split"] == "sealed_final_test"]
-    if not sealed_found:
-        gaps.append(
-            {
-                "code": "sealed_final_test_missing",
-                "detail": "no split metadata found; sealed_final_test cases = 0",
-            }
-        )
-        gaps.append({"code": "sealed_custody_missing", "detail": "no SE-00 custody metadata found"})
-        gaps.append(
-            {
-                "code": "sealed_target_shortfall",
-                "minimum": SE00_MIN_SEALED_FINAL_TEST_CASES,
-                "actual": 0,
-                "shortfall": SE00_MIN_SEALED_FINAL_TEST_CASES,
-            }
-        )
-    prepared_supported = sum(1 for case in cases if case["prepared"] and case["supported"])
-    if prepared_supported < SE00_MIN_SEALED_FINAL_TEST_CASES:
-        gaps.append(
-            {
-                "code": "prepared_supported_candidate_shortfall",
-                "detail": (
-                    "not a sealed assignment; upper bound of prepared+supported candidates "
-                    f"is {prepared_supported} < {SE00_MIN_SEALED_FINAL_TEST_CASES}"
-                ),
-                "actual": prepared_supported,
-                "shortfall": SE00_MIN_SEALED_FINAL_TEST_CASES - prepared_supported,
-            }
-        )
-    counter = Counter(gap for case in cases for gap in case["gaps"])
-    for gap, count in sorted(counter.items()):
-        gaps.append({"code": gap, "count": count})
-    return gaps
+def collect_inventory(
+    repo_root: str | Path,
+    *,
+    se00_manifest_path: str | Path | None = None,
+    se00_custody_path: str | Path | None = None,
+    now: str | None = None,
+) -> dict[str, Any]:
+    """Scan repository metadata read-only and return inventory + readiness.
 
-
-def collect_inventory(repo_root: str | Path) -> dict[str, Any]:
-    """Scan repository metadata read-only and return inventory + readiness."""
+    Declared SE-00 split/custody evidence is read only when explicitly supplied
+    (se00_manifest_path / se00_custody_path) or declared in per-case metadata
+    fields; nothing is invented when it is absent. Per-case/global split counts,
+    sealed custody presence and the explicit-family minimum are computed only
+    from validated declarations.
+    """
     root = Path(repo_root).resolve()
     errors: list[dict[str, str]] = []
     cases: list[dict[str, Any]] = []
@@ -894,7 +1869,15 @@ def collect_inventory(repo_root: str | Path) -> dict[str, Any]:
     cases.sort(key=lambda case: (case["source"], case["case_id"]))
     for case in cases:
         case["metadata_files"] = _unique_evidence(case["metadata_files"])
-    families = sorted({case["binary_family_id"] for case in cases if case["binary_family_id"]})
+    declared = _scan_declared_evidence(root, cases, se00_manifest_path, se00_custody_path, now)
+    manifest_info = declared["manifest"]
+    custody_info = declared["custody"]
+    split_counts = {
+        split: sum(1 for case in cases if case["split"] == split) for split in KNOWN_SPLITS
+    }
+    sealed_custody_present = bool(custody_info.get("present"))
+    family_metrics = _family_metrics(cases)
+    families = family_metrics["resolved_families"]
     defect_keys = sorted({_defect_key(case) for case in cases if _defect_key(case) != "UNRESOLVED"})
     family_counts = Counter(case["binary_family_id"] for case in cases if case["binary_family_id"])
     defect_counts = Counter(
@@ -923,10 +1906,6 @@ def collect_inventory(repo_root: str | Path) -> dict[str, Any]:
         and case["prepared"]
         and case["supported"]
     ]
-    split_counts = {split: 0 for split in KNOWN_SPLITS}
-    sealed_custody_present = False
-    for split in KNOWN_SPLITS:
-        split_counts[split] = sum(1 for case in cases if case["split"] == split)
     source_counts = Counter(case["source"] for case in cases)
     prepared_count = sum(1 for case in cases if case["prepared"])
     supported_count = sum(1 for case in cases if case["supported"])
@@ -938,6 +1917,18 @@ def collect_inventory(repo_root: str | Path) -> dict[str, Any]:
         "prepared_supported_cases": len(prepared_supported),
         "metadata_complete_supported_cases": len(metadata_complete),
         "distinct_family_count": len(families),
+        "resolved_family_count": len(families),
+        "explicit_family_count": family_metrics["explicit_family_count"],
+        "product_family_count": family_metrics["product_family_count"],
+        "fallback_family_count": family_metrics["fallback_family_count"],
+        "a_line_pending_family_count": family_metrics["a_line_pending_family_count"],
+        "other_family_count": family_metrics["other_family_count"],
+        "explicit_family_case_count": family_metrics["explicit_family_case_count"],
+        "product_family_case_count": family_metrics["product_family_case_count"],
+        "fallback_family_case_count": family_metrics["fallback_family_case_count"],
+        "a_line_pending_family_case_count": family_metrics["a_line_pending_family_case_count"],
+        "other_family_case_count": family_metrics["other_family_case_count"],
+        "family_not_explicit_case_count": gap_counter.get("family_not_explicit", 0),
         "distinct_defect_class_count": len(defect_keys),
         "prepared_supported_distinct_family_count": len(prepared_supported_families),
         "prepared_supported_distinct_defect_class_count": len(prepared_supported_defects),
@@ -960,12 +1951,26 @@ def collect_inventory(repo_root: str | Path) -> dict[str, Any]:
         "sealed_final_test_cases": split_counts["sealed_final_test"],
         "split_counts": split_counts,
         "sealed_custody_present": sealed_custody_present,
+        "se00_manifest_supplied": bool(manifest_info.get("supplied")),
+        "se00_manifest_valid": bool(manifest_info.get("valid")),
+        "se00_manifest_split_mapping_applied": bool(manifest_info.get("split_mapping_applied")),
     }
     checks = {
         "binary_families": {
-            "count": len(families),
+            "count": family_metrics["explicit_family_count"],
             "minimum": SE00_MIN_BINARY_FAMILIES,
-            "met": len(families) >= SE00_MIN_BINARY_FAMILIES,
+            "met": family_metrics["explicit_family_count"] >= SE00_MIN_BINARY_FAMILIES,
+            "basis": "explicit_family_metadata_only",
+            "explicit_family_count": family_metrics["explicit_family_count"],
+            "product_family_count": family_metrics["product_family_count"],
+            "fallback_family_count": family_metrics["fallback_family_count"],
+            "a_line_pending_family_count": family_metrics["a_line_pending_family_count"],
+            "other_family_count": family_metrics["other_family_count"],
+            "resolved_family_count": len(families),
+            "explicit_family_case_count": family_metrics["explicit_family_case_count"],
+            "product_family_case_count": family_metrics["product_family_case_count"],
+            "fallback_family_case_count": family_metrics["fallback_family_case_count"],
+            "a_line_pending_family_case_count": family_metrics["a_line_pending_family_case_count"],
         },
         "defect_classes": {
             "count": len(defect_keys),
@@ -985,7 +1990,13 @@ def collect_inventory(repo_root: str | Path) -> dict[str, Any]:
     }
     blocking: list[str] = []
     if not checks["binary_families"]["met"]:
-        blocking.append("binary_families below SE-00 minimum")
+        blocking.append(
+            "explicit binary family minimum not met "
+            f"({family_metrics['explicit_family_count']}/{SE00_MIN_BINARY_FAMILIES} explicit; "
+            f"{family_metrics['fallback_family_case_count']} fallback cases, "
+            f"{family_metrics['product_family_count']} product families, "
+            f"{family_metrics['a_line_pending_family_count']} a-line pending families)"
+        )
     if not checks["defect_classes"]["met"]:
         blocking.append("defect_classes below SE-00 minimum")
     if not checks["sealed_final_test_cases"]["met"]:
@@ -994,7 +2005,27 @@ def collect_inventory(repo_root: str | Path) -> dict[str, Any]:
             f"({split_counts['sealed_final_test']}/{SE00_MIN_SEALED_FINAL_TEST_CASES})"
         )
     if not sealed_custody_present:
-        blocking.append("sealed custody record missing")
+        blocking.append(
+            "sealed custody not present/validated: " + (custody_info.get("reason") or "missing")
+        )
+    if manifest_info.get("supplied") and manifest_info.get("errors"):
+        blocking.append(
+            "declared SE-00 manifest invalid: "
+            + ", ".join(sorted({err["code"] for err in manifest_info["errors"]}))
+        )
+    if sealed_custody_present and not custody_info.get("split_sha_verified"):
+        blocking.append(
+            "sealed custody split hash unverified (custody input without declared manifest)"
+        )
+    if gap_counter.get("split_conflict"):
+        blocking.append(f"declared split conflict on {gap_counter['split_conflict']} cases")
+    if gap_counter.get("invalid_declared_split"):
+        blocking.append(f"invalid declared split on {gap_counter['invalid_declared_split']} cases")
+    if gap_counter.get("a_line_split_requires_decision"):
+        blocking.append(
+            "a-line cases carry declared/manifest split but a-line inclusion is "
+            "pending M1/Owner decision"
+        )
     if gap_counter.get("missing_oracle_version"):
         blocking.append(f"missing oracle_version on {gap_counter['missing_oracle_version']} cases")
     if gap_counter.get("missing_license"):
@@ -1030,6 +2061,9 @@ def collect_inventory(repo_root: str | Path) -> dict[str, Any]:
         "se_00_minima": checks,
         "split_metadata_present": any(split_counts.values()),
         "sealed_custody_present": sealed_custody_present,
+        "se00_manifest_supplied": bool(manifest_info.get("supplied")),
+        "se00_manifest_valid": bool(manifest_info.get("valid")),
+        "sealed_custody_reason": custody_info.get("reason"),
         "blocking_gaps": blocking,
         "non_claims": [
             "inventory/readiness evidence only; no V2 acceptance or completion claim",
@@ -1050,7 +2084,11 @@ def collect_inventory(repo_root: str | Path) -> dict[str, Any]:
         },
         "summary": summary,
         "readiness": readiness,
-        "global_gaps": _global_gaps(cases),
+        "se00_manifest": manifest_info,
+        "sealed_custody": custody_info,
+        "global_gaps": _global_gaps(
+            cases, split_counts, custody_info, manifest_info, family_metrics
+        ),
         "cases": cases,
         "counts_by_family": dict(sorted(family_counts.items())),
         "counts_by_defect_class": dict(sorted(defect_counts.items())),
@@ -1068,16 +2106,21 @@ def collect_inventory(repo_root: str | Path) -> dict[str, Any]:
             "repo_data_writes": False,
         },
         "notes": [
-            "family fallback (binary SHA or case identity) is conservative and "
-            "flagged as family_not_explicit",
+            "family minimum counts only explicit binary_family_id metadata; product/CVE "
+            "families, conservative fallback families and a-line pending families are "
+            "reported separately and never counted toward the minimum",
+            "per-case split is populated only from declared metadata fields or a validated "
+            "caller-supplied declared SE-00 manifest; no split is invented",
+            "sealed custody is reported present only from validated declared SE-00 "
+            "manifest/custody evidence; absent evidence is explicit unknown/absent",
             "input SHA is SHA-256 of cases/cases.json bytes; contents/expected values "
             "are not parsed or exported",
             "contract SHA is SHA-256 of contract.json bytes; binary SHA is computed "
             "from the binary file",
             "license/provenance evidence is declared metadata, README/license files or "
             "the Juliet corpus license; never inferred",
-            "sealed_final_test split/custody metadata is absent on main; no sealed "
-            "labels were opened",
+            "declared manifest/custody input is metadata-only; no sealed expected labels "
+            "were opened",
         ],
     }
 
@@ -1094,46 +2137,31 @@ def render_markdown(inventory: dict[str, Any]) -> str:
     summary = inventory["summary"]
     readiness = inventory["readiness"]
     checks = readiness["se_00_minima"]
+    manifest = inventory.get("se00_manifest", {})
+    custody = inventory.get("sealed_custody", {})
     lines: list[str] = []
     lines.append("# SE-00/06B V2 corpus inventory and readiness report")
     lines.append("")
-    lines.append(
-        "**Read-only evidence only; no V2 acceptance, SUPPORTED, admission, release, "
-        "formal run or provider claim.**"
-    )
-    lines.append("")
-    lines.append(f"- Schema: {inventory['schema_version']}")
-    lines.append(f"- Repository root: {inventory['repo_root']}")
-    lines.append(f"- Total candidate cases: {summary['total_cases']}")
-    lines.append(
-        f"- Readiness: **{readiness['status']}** (v2_ready={_md_bool(readiness['v2_ready'])})"
-    )
-    lines.append("")
-    lines.append("## SE-00 minima checks")
-    lines.append("")
-    lines.append("| Check | Actual | Minimum | Met | Shortfall |")
-    lines.append("|---|---:|---:|---|---:|")
-    for key in ("binary_families", "defect_classes", "sealed_final_test_cases"):
-        item = checks[key]
-        lines.append(
-            f"| {key} | {item['count']} | {item['minimum']} | "
-            f"{_md_bool(item['met'])} | {item.get('shortfall', '-')} |"
-        )
-    custody = _md_bool(readiness["sealed_custody_present"])
-    lines.append(f"| sealed_custody_present | {custody} | true | {custody} | - |")
+    lines.append("**No V2 readiness, SUPPORTED, admission, release or acceptance claim.**")
     lines.append("")
     lines.append("## Summary")
     lines.append("")
+    lines.append(f"- total_cases: {summary['total_cases']}")
+    lines.append(f"- cases_by_source: {summary['cases_by_source']}")
     for key in (
-        "cases_by_source",
         "prepared_cases",
         "supported_cases",
         "prepared_supported_cases",
         "metadata_complete_supported_cases",
         "distinct_family_count",
+        "explicit_family_count",
+        "product_family_count",
+        "fallback_family_count",
+        "a_line_pending_family_count",
+        "resolved_family_count",
+        "fallback_family_case_count",
+        "family_not_explicit_case_count",
         "distinct_defect_class_count",
-        "prepared_supported_distinct_family_count",
-        "prepared_supported_distinct_defect_class_count",
         "distinct_binary_sha256_count",
         "binary_sha_verified_cases",
         "contract_sha_available_cases",
@@ -1145,99 +2173,139 @@ def render_markdown(inventory: dict[str, Any]) -> str:
         "sealed_final_test_cases",
         "sealed_custody_present",
     ):
-        lines.append(f"- {key}: {summary[key]}")
+        if key in summary:
+            lines.append(f"- {key}: {summary[key]}")
     lines.append(f"- split_counts: {summary['split_counts']}")
-    lines.append(f"- cve_metadata_counts: {inventory['cve_metadata_counts']}")
     lines.append("")
+    lines.append("## SE-00 minima")
+    lines.append("")
+    lines.append("| Check | Actual | Minimum | Met | Notes |")
+    lines.append("|---|---:|---:|---|---|")
+    bf = checks["binary_families"]
+    lines.append(
+        f"| binary_families | {bf['count']} | {bf['minimum']} | "
+        f"{str(bf['met']).lower()} | explicit only; resolved={bf['resolved_family_count']}, "
+        f"fallback={bf['fallback_family_count']} families/"
+        f"{bf['fallback_family_case_count']} cases, "
+        f"product={bf['product_family_count']} families, "
+        f"a-line pending={bf['a_line_pending_family_count']} families |"
+    )
+    for key in ("defect_classes", "sealed_final_test_cases"):
+        check = checks[key]
+        note = ""
+        if key == "sealed_final_test_cases":
+            note = "not a sealed assignment; upper-bound inventory only"
+        lines.append(
+            f"| {key} | {check['count']} | {check['minimum']} | "
+            f"{str(check['met']).lower()} | "
+            f"{note} |"
+        )
+    custody_md = _md_bool(readiness["sealed_custody_present"])
+    lines.append(
+        f"| sealed_custody_present | {custody_md} | true | {custody_md} | "
+        f"{custody.get('reason') or '-'} |"
+    )
+    lines.append("")
+    lines.append("## Declared SE-00 manifest / split / custody evidence")
+    lines.append("")
+    if manifest.get("supplied"):
+        lines.append(
+            f"- manifest_supplied: true; path: {manifest.get('path')}; "
+            f"valid: {_md_bool(manifest.get('valid'))}; "
+            f"structural_valid: {_md_bool(manifest.get('structural_valid'))}; "
+            f"split_mapping_applied: {_md_bool(manifest.get('split_mapping_applied'))}"
+        )
+        lines.append(f"- declared_split_counts: {manifest.get('split_counts')}")
+        if manifest.get("mapped_case_ids"):
+            lines.append(f"- mapped_case_ids: {manifest.get('mapped_case_ids')}")
+        if manifest.get("errors"):
+            lines.append(f"- manifest_errors: {manifest.get('errors')}")
+        lines.append(f"- manifest_reason: {manifest.get('reason')}")
+    else:
+        lines.append(
+            "- manifest_supplied: false (no declared --se00-manifest supplied); "
+            "per-case split is populated only from declared metadata fields, otherwise null"
+        )
+    lines.append(
+        f"- sealed_custody: present={_md_bool(custody.get('present'))}, "
+        f"declared={_md_bool(custody.get('declared'))}, valid={_md_bool(custody.get('valid'))}, "
+        f"expired={custody.get('expired')}, access_log_empty={custody.get('access_log_empty')}, "
+        f"split_sha_verified={_md_bool(custody.get('split_sha_verified'))}, "
+        f"source={custody.get('source')}, reason={custody.get('reason')}"
+    )
+    if custody.get("errors"):
+        lines.append(f"- custody_errors: {custody.get('errors')}")
+    lines.append("")
+    lines.append("## Readiness")
+    lines.append("")
+    lines.append(f"Readiness: **{readiness['status']}**")
+    lines.append("")
+    lines.append(f"- status: **{readiness['status']}**")
+    lines.append(f"- v2_ready: {readiness['v2_ready']}")
+    lines.append(f"- split_metadata_present: {readiness['split_metadata_present']}")
+    lines.append(f"- sealed_custody_present: {custody_md}")
     lines.append("## Blocking gaps")
     lines.append("")
+    lines.append("- blocking_gaps:")
     for item in readiness["blocking_gaps"]:
-        lines.append(f"- {item}")
+        lines.append(f"  - {item}")
+    lines.append("- non_claims:")
+    for item in readiness["non_claims"]:
+        lines.append(f"  - {item}")
     lines.append("")
     lines.append("## Global gaps")
     lines.append("")
-    lines.append("| Code | Count / actual | Detail |")
-    lines.append("|---|---:|---|")
     for gap in inventory["global_gaps"]:
-        actual = gap.get("count", gap.get("actual", "-"))
-        detail = gap.get("detail", "")
-        if "shortfall" in gap:
-            detail = (detail + " shortfall=" + str(gap["shortfall"])).strip()
-        lines.append(f"| {gap['code']} | {actual} | {detail} |")
+        lines.append(f"- {gap}")
     lines.append("")
-    lines.append("## Counts by binary family")
+    lines.append("## Cases")
     lines.append("")
-    lines.append("| Family | Basis | Cases |")
-    lines.append("|---|---|---:|")
+    lines.append(
+        "| Case | Source | Family | Split | Basis | Prepared | Supported | "
+        "Binary SHA verified | License | Provenance | Oracle version | Gaps |"
+    )
+    lines.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for case in inventory["cases"]:
+        lines.append(
+            f"| {case['case_id']} | {case['source']} | {case['binary_family_id'] or '-'} | "
+            f"{case['split'] or '-'} | {case['family_basis'] or '-'} | "
+            f"{_md_bool(case['prepared'])} | {_md_bool(case['supported'])} | "
+            f"{_md_bool(case['binary_sha256_verified'])} | "
+            f"{_md_bool(case['license_present'])} | {_md_bool(case['provenance_present'])} | "
+            f"{case['oracle_version'] or '-'} | {', '.join(case['gaps']) or '-'} |"
+        )
+    lines.append("")
+    lines.append("## Family resolution basis")
+    lines.append("")
     basis_by_family: dict[str, str] = {}
     for case in inventory["cases"]:
         if case["binary_family_id"]:
             basis_by_family.setdefault(case["binary_family_id"], case["family_basis"] or "")
-    for family, count in inventory["counts_by_family"].items():
-        lines.append(f"| {family} | {basis_by_family.get(family, '')} | {count} |")
+    for family, basis in sorted(basis_by_family.items()):
+        lines.append(f"- {family} ({basis or '-'})")
     lines.append("")
-    lines.append("## Counts by defect class")
-    lines.append("")
-    lines.append("| Defect class / CWE key | Cases |")
-    lines.append("|---|---:|")
-    for defect, count in inventory["counts_by_defect_class"].items():
-        lines.append(f"| {defect} | {count} |")
-    lines.append("")
-    lines.append("## Unreadable metadata")
+    lines.append("## Metadata errors")
     lines.append("")
     if inventory["metadata_errors"]:
-        for error in inventory["metadata_errors"]:
-            lines.append(f"- {error['path']}: {error['error']}")
+        for err in inventory["metadata_errors"]:
+            lines.append(f"- {err}")
     else:
         lines.append("- none")
     lines.append("")
-    lines.append("## Per-case inventory")
-    lines.append("")
-    lines.append(
-        "| Case | Source | Family | Defect/CWE | Binary SHA | Contract SHA | Input SHA | "
-        "License | Provenance | Oracle | Prepared | Supported | Gaps |"
-    )
-    lines.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
-    for case in inventory["cases"]:
-        binary = (
-            "verified"
-            if case["binary_sha256_verified"]
-            else (
-                "present"
-                if case["binary_sha256_actual"]
-                else ("declared" if case["binary_sha256"] else "missing")
-            )
-        )
-        defect = case["defect_class"] or ("/".join(case["cwe"]) if case["cwe"] else "UNRESOLVED")
-        gaps = ", ".join(case["gaps"]) if case["gaps"] else "-"
-        family = case["binary_family_id"] or (
-            "AMBIGUOUS" if case["family_ambiguous"] else "unresolved"
-        )
-        contract_state = "present" if case["contract_sha256"] else "missing"
-        input_state = "present" if case["input_sha256"] else "missing"
-        lines.append(
-            f"| {case['case_id']} | {case['source']} | {family} | {defect} | {binary} | "
-            f"{contract_state} | {input_state} | {_md_bool(case['license_present'])} | "
-            f"{_md_bool(case['provenance_present'])} | {case['oracle_version'] or 'missing'} | "
-            f"{_md_bool(case['prepared'])} | {_md_bool(case['supported'])} | {gaps} |"
-        )
-    lines.append("")
-    lines.append("## Safety / non-claims")
-    lines.append("")
-    for key, value in inventory["safety"].items():
-        lines.append(f"- {key}: {value}")
+    lines.append("## Notes")
     lines.append("")
     for note in inventory["notes"]:
         lines.append(f"- {note}")
     lines.append("")
-    return "\n".join(lines)
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
-            "Read-only SE-00/06B V2 corpus inventory and readiness validator. "
-            "Writes only the caller-supplied --out path (or stdout)."
+            "Read-only SE-00 V2 corpus inventory/readiness scan. Optional declared "
+            "SE-00 manifest/custody metadata can populate splits/custody only when "
+            "valid; nothing is invented when absent."
         )
     )
     parser.add_argument(
@@ -1254,6 +2322,30 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--out", default=None, help="Optional output file path; writes only this path."
     )
+    parser.add_argument(
+        "--se00-manifest",
+        default=None,
+        help=(
+            "Optional declared canonical SE-00 corpus manifest JSON "
+            "(EvolutionCorpusManifestV2) for split/custody scan."
+        ),
+    )
+    parser.add_argument(
+        "--se00-custody",
+        default=None,
+        help=(
+            "Optional declared custody JSON list (or {custody:[...]}); "
+            "used with a manifest or as custody-only evidence."
+        ),
+    )
+    parser.add_argument(
+        "--now",
+        default=None,
+        help=(
+            "Optional timezone-aware ISO-8601 evaluation time for custody expiry "
+            "(default: current UTC)."
+        ),
+    )
     return parser
 
 
@@ -1263,7 +2355,12 @@ def main(argv: list[str] | None = None) -> int:
     if not root.is_dir():
         print(f"error: repo root is not a directory: {root}", file=sys.stderr)
         return 2
-    inventory = collect_inventory(root)
+    inventory = collect_inventory(
+        root,
+        se00_manifest_path=args.se00_manifest,
+        se00_custody_path=args.se00_custody,
+        now=args.now,
+    )
     text = render_json(inventory) if args.format == "json" else render_markdown(inventory)
     if args.out:
         Path(args.out).write_text(text + "\n", encoding="utf-8")
