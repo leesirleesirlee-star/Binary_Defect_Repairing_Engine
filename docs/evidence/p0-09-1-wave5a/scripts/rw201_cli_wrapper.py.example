@@ -1,0 +1,91 @@
+# ruff: noqa -- archived evidence script; formatting preserved from local Wave 5A harness
+#!/usr/bin/env python3
+"""Wave 5 local telemetry wrapper for execute-s1 (evidence only; not repo code)."""
+from __future__ import annotations
+import fcntl, json, os, sys, time
+
+REPO_ROOT = os.environ["REPO_ROOT"]
+LOG_PATH = os.environ["APPLY_LOG"]
+ATTEMPT_ID = os.environ.get("ATTEMPT_ID", "unknown")
+ROUND_ID = os.environ.get("ROUND_ID", "unknown")
+N = os.environ.get("N", "0")
+EVENT_SCHEMA_VERSION = "rw201-event-v1"
+sys.path.insert(0, REPO_ROOT)
+
+from pipeline.jobs import __main__ as cli  # noqa: E402
+from pipeline.jobs import execution_approval  # noqa: E402
+from pipeline.repair import s1_engine  # noqa: E402
+
+_seq = 0
+
+def log_event(event, **details):
+    global _seq
+    _seq += 1
+    record = {
+        "event_id": f"{ATTEMPT_ID}:{_seq:04d}",
+        "attempt_id": ATTEMPT_ID,
+        "round_id": ROUND_ID,
+        "n": int(N),
+        "pid": os.getpid(),
+        "time_ns": time.time_ns(),
+        "event_schema_version": EVENT_SCHEMA_VERSION,
+        "event": event,
+        "details": details,
+    }
+    with open(LOG_PATH, "a", encoding="utf-8") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        handle.write(json.dumps(record, sort_keys=True) + "\n")
+        handle.flush()
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+log_event("invoke_started", argv_has_execute_s1=("execute-s1" in sys.argv))
+
+original_load = execution_approval.load_persisted_approval
+def wrapped_load(*args, **kwargs):
+    log_event("approval_load_started")
+    try:
+        result = original_load(*args, **kwargs)
+    except BaseException as exc:
+        log_event("approval_load_failed", error_type=type(exc).__name__, error=str(exc)[:200])
+        raise
+    log_event("approval_load_returned", result_present=result is not None, result_type=type(result).__name__)
+    return result
+execution_approval.load_persisted_approval = wrapped_load
+
+original_validate = execution_approval.validate_execute_approval
+def wrapped_validate(*args, **kwargs):
+    log_event("approval_validation_started")
+    result = original_validate(*args, **kwargs)
+    if isinstance(result, dict):
+        log_event("approval_validation_returned", valid=result.get("valid") is True,
+                  errors=[str(x) for x in (result.get("errors") or [])][:12],
+                  binding_digest_present=bool(result.get("binding_digest")))
+    else:
+        log_event("approval_validation_returned", valid=None, result_type=type(result).__name__)
+    return result
+execution_approval.validate_execute_approval = wrapped_validate
+
+original_apply = s1_engine.apply_strategy
+def wrapped_apply(*args, **kwargs):
+    job_id = None
+    if args and isinstance(args[0], dict):
+        job_id = (args[0].get("job") or {}).get("job_id")
+    log_event("apply_enter", job_id=job_id)
+    try:
+        result = original_apply(*args, **kwargs)
+    except BaseException as error:
+        log_event("apply_error", error_type=type(error).__name__, error=str(error)[:200])
+        raise
+    status = result.get("status") if isinstance(result, dict) else None
+    log_event("apply_exit", status=status)
+    return result
+s1_engine.apply_strategy = wrapped_apply
+
+try:
+    code = cli.main(["execute-s1"])
+except SystemExit as exc:
+    code = exc.code if isinstance(exc.code, int) else 1
+    log_event("result_returned", exit_code=code)
+    raise
+log_event("result_returned", exit_code=code)
+raise SystemExit(code)

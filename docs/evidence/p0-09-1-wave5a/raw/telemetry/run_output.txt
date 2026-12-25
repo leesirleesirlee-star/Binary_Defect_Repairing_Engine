@@ -1,0 +1,28 @@
+{"n": 2, "round": 0, "returncodes": [0, 0], "apply_enter_count": 2, "apply_exit_count": 2, "apply_error_count": 0}
+{"n": 2, "round": 1, "returncodes": [0, 0], "apply_enter_count": 2, "apply_exit_count": 2, "apply_error_count": 0}
+{"n": 2, "round": 2, "returncodes": [0, 0], "apply_enter_count": 2, "apply_exit_count": 2, "apply_error_count": 0}
+{"n": 2, "round": 3, "returncodes": [0, 0], "apply_enter_count": 2, "apply_exit_count": 2, "apply_error_count": 0}
+{"n": 2, "round": 4, "returncodes": [0, 0], "apply_enter_count": 2, "apply_exit_count": 2, "apply_error_count": 0}
+{"n": 4, "round": 0, "returncodes": [0, 0, 0, 0], "apply_enter_count": 4, "apply_exit_count": 4, "apply_error_count": 0}
+{"n": 4, "round": 1, "returncodes": [0, 0, 0, 0], "apply_enter_count": 4, "apply_exit_count": 4, "apply_error_count": 0}
+{"n": 4, "round": 2, "returncodes": [0, 0, 0, 0], "apply_enter_count": 4, "apply_exit_count": 4, "apply_error_count": 0}
+{"n": 4, "round": 3, "returncodes": [0, 0, 0, 0], "apply_enter_count": 4, "apply_exit_count": 4, "apply_error_count": 0}
+{"n": 4, "round": 4, "returncodes": [0, 0, 0, 0], "apply_enter_count": 4, "apply_exit_count": 4, "apply_error_count": 0}
+{"n": 8, "round": 0, "returncodes": [0, 0, 0, 0, 0, 0, 0, 0], "apply_enter_count": 8, "apply_exit_count": 8, "apply_error_count": 0}
+{"n": 8, "round": 1, "returncodes": [0, 0, 0, 0, 0, 0, 0, 0], "apply_enter_count": 8, "apply_exit_count": 8, "apply_error_count": 0}
+{"n": 8, "round": 2, "returncodes": [0, 0, 0, 0, 0, 0, 0, 0], "apply_enter_count": 8, "apply_exit_count": 8, "apply_error_count": 0}
+{"n": 8, "round": 3, "returncodes": [0, 0, 0, 0, 0, 0, 0, 0], "apply_enter_count": 8, "apply_exit_count": 8, "apply_error_count": 0}
+{"n": 8, "round": 4, "returncodes": [0, 0, 0, 0, 0, 0, 0, 0], "apply_enter_count": 8, "apply_exit_count": 8, "apply_error_count": 0}
+{"n": 16, "round": 0, "returncodes": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "apply_enter_count": 16, "apply_exit_count": 16, "apply_error_count": 0}
+{"n": 16, "round": 1, "returncodes": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "apply_enter_count": 16, "apply_exit_count": 16, "apply_error_count": 0}
+{"n": 16, "round": 2, "returncodes": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "apply_enter_count": 16, "apply_exit_count": 16, "apply_error_count": 0}
+{"n": 16, "round": 3, "returncodes": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "apply_enter_count": 16, "apply_exit_count": 16, "apply_error_count": 0}
+{"n": 16, "round": 4, "returncodes": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "apply_enter_count": 16, "apply_exit_count": 16, "apply_error_count": 0}
+{"n": 32, "round": 0, "returncodes": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "apply_enter_count": 32, "apply_exit_count": 32, "apply_error_count": 0}
+{"n": 32, "round": 1, "returncodes": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "apply_enter_count": 32, "apply_exit_count": 32, "apply_error_count": 0}
+{"n": 32, "round": 2, "returncodes": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "apply_enter_count": 32, "apply_exit_count": 32, "apply_error_count": 0}
+{"n": 32, "round": 3, "returncodes": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "apply_enter_count": 32, "apply_exit_count": 32, "apply_error_count": 0}
+{"n": 32, "round": 4, "returncodes": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "apply_enter_count": 32, "apply_exit_count": 32, "apply_error_count": 0}
+CONTROL {"returncode": 2, "stdout": "{\"error\": \"approval_task_missing\"}\n", "stderr": "", "apply_enter_count": 0}
+WROTE /Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave5/rw201_telemetry/rw201_results.json
+EXIT=0
