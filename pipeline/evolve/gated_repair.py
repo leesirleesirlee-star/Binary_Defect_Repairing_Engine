@@ -572,7 +572,11 @@ def _validate_accepted_gate_entry(entry: dict[str, Any], index: int) -> list[str
         raise EvolveError(
             f"invalid ledger: {name}.decision.source_proposal_sha256 mismatch"
         )
-    _ledger_str(decision.get("stage"), f"{name}.decision.stage")
+    if decision.get("stage") != "gate":
+        raise EvolveError(
+            f"invalid ledger: {name}.decision.stage must be 'gate' "
+            "(canonical accepted decision stage)"
+        )
     if "merged_stats" in decision and not isinstance(decision["merged_stats"], dict):
         raise EvolveError(f"invalid ledger: {name}.decision.merged_stats invalid")
     return hypotheses
