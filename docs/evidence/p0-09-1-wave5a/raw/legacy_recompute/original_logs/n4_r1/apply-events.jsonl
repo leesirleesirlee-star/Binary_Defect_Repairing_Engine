@@ -1,0 +1,8 @@
+{"attempt_id": "n4_r1_a0", "event": {"event": "apply_enter", "job_id": null}, "pid": 93322, "time_ns": 1797779413005238000}
+{"attempt_id": "n4_r1_a0", "event": {"event": "apply_exit", "status": "applied"}, "pid": 93322, "time_ns": 1797779413009910000}
+{"attempt_id": "n4_r1_a1", "event": {"event": "apply_enter", "job_id": null}, "pid": 93323, "time_ns": 1797779413192679000}
+{"attempt_id": "n4_r1_a1", "event": {"event": "apply_exit", "status": "applied"}, "pid": 93323, "time_ns": 1797779413197414000}
+{"attempt_id": "n4_r1_a2", "event": {"event": "apply_enter", "job_id": null}, "pid": 93324, "time_ns": 1797779413381513000}
+{"attempt_id": "n4_r1_a2", "event": {"event": "apply_exit", "status": "applied"}, "pid": 93324, "time_ns": 1797779413386244000}
+{"attempt_id": "n4_r1_a3", "event": {"event": "apply_enter", "job_id": null}, "pid": 93325, "time_ns": 1797779413571612000}
+{"attempt_id": "n4_r1_a3", "event": {"event": "apply_exit", "status": "applied"}, "pid": 93325, "time_ns": 1797779413576388000}

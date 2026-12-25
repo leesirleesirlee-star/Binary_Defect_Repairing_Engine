@@ -1,0 +1,27 @@
+[
+  {
+    "case": "session",
+    "status": 200
+  },
+  {
+    "case": "post_unauth",
+    "status": 403
+  },
+  {
+    "case": "post_auth_no_csrf",
+    "status": 403
+  },
+  {
+    "case": "get_auth",
+    "status": 405
+  },
+  {
+    "case": "post_empty_json",
+    "status": 410
+  },
+  {
+    "case": "post_auth_json",
+    "status": 410,
+    "detail_code": "legacy_live_repair_retired"
+  }
+]

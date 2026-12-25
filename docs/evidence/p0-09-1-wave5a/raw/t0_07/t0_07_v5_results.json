@@ -1,0 +1,1503 @@
+{
+  "generated_at_utc": "2026-12-20T15:54:31Z",
+  "classification": "MEASURED; local only, not independent acceptance",
+  "workspace": {
+    "path": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave5/t0_07_workspace",
+    "copied_files": 20,
+    "original_files_modified": false
+  },
+  "provenance": {
+    "entries": 14,
+    "declared_physical": 16,
+    "physical_measured": 16,
+    "status_counts": {
+      "MEASURED_MATCH": 16,
+      "MISMATCH": 0,
+      "MISSING": 0
+    },
+    "duplicate_physical_files": 0,
+    "files": [
+      {
+        "file": "BDRE项目总体建设说明书_V3.0.2_2026-12-19.pdf",
+        "status": "MEASURED_MATCH",
+        "expected_sha256": "bcb0197ae9352d0a44bb216e61801c12bd3f8d874119ee721def27e11208258c",
+        "actual_sha256": "bcb0197ae9352d0a44bb216e61801c12bd3f8d874119ee721def27e11208258c",
+        "expected_bytes": 15682240,
+        "actual_bytes": 15682240
+      },
+      {
+        "file": "BDRE项目总体建设说明书_V3.0.2_2026-12-19_source.md",
+        "status": "MEASURED_MATCH",
+        "expected_sha256": "247c9329aaedb81887aedf20fb33c2a4a39dde88ff81aaf065c74eb30d916c6f",
+        "actual_sha256": "247c9329aaedb81887aedf20fb33c2a4a39dde88ff81aaf065c74eb30d916c6f",
+        "expected_bytes": 897995,
+        "actual_bytes": 897995
+      },
+      {
+        "file": "BDRE_V3.0.2_双人执行任务台账_2026-12-19.pdf",
+        "status": "MEASURED_MATCH",
+        "expected_sha256": "c9464ac4da29aefb68c288f3bf573c2ca86cb26f611893f5889b0aafaaee3ed8",
+        "actual_sha256": "c9464ac4da29aefb68c288f3bf573c2ca86cb26f611893f5889b0aafaaee3ed8",
+        "expected_bytes": 1984496,
+        "actual_bytes": 1984496
+      },
+      {
+        "file": "BDRE_V3.0.2_双人执行任务台账_2026-12-19_source.md",
+        "status": "MEASURED_MATCH",
+        "expected_sha256": "5908c33933007b5a7afc2cf63447a258053e2b765728664c857f67e6f5063651",
+        "actual_sha256": "5908c33933007b5a7afc2cf63447a258053e2b765728664c857f67e6f5063651",
+        "expected_bytes": 56804,
+        "actual_bytes": 56804
+      },
+      {
+        "file": "BDRE_V3.0.1_T0-07验收复核报告_2026-12-19.md",
+        "status": "MEASURED_MATCH",
+        "expected_sha256": "ece7123cfa5e63348bd94e23854497f0499433e1863d952c29dd1edd3f682533",
+        "actual_sha256": "ece7123cfa5e63348bd94e23854497f0499433e1863d952c29dd1edd3f682533",
+        "expected_bytes": 14195,
+        "actual_bytes": 14195
+      },
+      {
+        "file": "BDRE_V3.0_独立复核报告与Stage0_ADR_2026-12-19.md",
+        "status": "MEASURED_MATCH",
+        "expected_sha256": "7a3ef8fc68cfc5f2a0bb7bc30a954f02b8ccbb00d298e58aa6477bd1c7c9667d",
+        "actual_sha256": "7a3ef8fc68cfc5f2a0bb7bc30a954f02b8ccbb00d298e58aa6477bd1c7c9667d",
+        "expected_bytes": 43118,
+        "actual_bytes": 43118
+      },
+      {
+        "file": "BDRE项目总体建设说明书_V3.0_2026-12-19.pdf",
+        "status": "MEASURED_MATCH",
+        "expected_sha256": "a59066514944931263fc9275de504684a5dc31622312bc717850fffca475f1ca",
+        "actual_sha256": "a59066514944931263fc9275de504684a5dc31622312bc717850fffca475f1ca",
+        "expected_bytes": 14408236,
+        "actual_bytes": 14408236
+      },
+      {
+        "file": "BDRE项目总体建设说明书_V3.0_2026-12-19_source.md",
+        "status": "MEASURED_MATCH",
+        "expected_sha256": "762db3a23d02e775771e4cf4fc3b3ece4b11484f063be1d33ed2ec14a50691d9",
+        "actual_sha256": "762db3a23d02e775771e4cf4fc3b3ece4b11484f063be1d33ed2ec14a50691d9",
+        "expected_bytes": 824626,
+        "actual_bytes": 824626
+      },
+      {
+        "file": "BDRE_V3.0_双人执行任务台账_2026-12-19.pdf",
+        "status": "MEASURED_MATCH",
+        "expected_sha256": "a5e5effe3122d459fa8267bb07a67a9a7bb8f2e55fd28959680aad7438912399",
+        "actual_sha256": "a5e5effe3122d459fa8267bb07a67a9a7bb8f2e55fd28959680aad7438912399",
+        "expected_bytes": 1689710,
+        "actual_bytes": 1689710
+      },
+      {
+        "file": "BDRE_V3.0_双人执行任务台账_2026-12-19_source.md",
+        "status": "MEASURED_MATCH",
+        "expected_sha256": "ae6618404e8caadfe663cb51c4b0df0bdbea22e7d8337c3545cef36f4400c0d2",
+        "actual_sha256": "ae6618404e8caadfe663cb51c4b0df0bdbea22e7d8337c3545cef36f4400c0d2",
+        "expected_bytes": 44762,
+        "actual_bytes": 44762
+      },
+      {
+        "file": "BDRE项目总体建设说明书_V3.0_2026-12-19_provenance.json",
+        "status": "MEASURED_MATCH",
+        "expected_sha256": "70d99228a4492bb101afc2bdaf6cc5c69272151f357274332ac88fe0b50cc889",
+        "actual_sha256": "70d99228a4492bb101afc2bdaf6cc5c69272151f357274332ac88fe0b50cc889",
+        "expected_bytes": 2972,
+        "actual_bytes": 2972
+      },
+      {
+        "file": "BDRE项目总体建设说明书_V3.0.1_2026-12-19.pdf",
+        "status": "MEASURED_MATCH",
+        "expected_sha256": "051a47d9ea2c04e2c0c8e48b7be0dfe3df26f37168bffd2f5d7d2367a73950d2",
+        "actual_sha256": "051a47d9ea2c04e2c0c8e48b7be0dfe3df26f37168bffd2f5d7d2367a73950d2",
+        "expected_bytes": 15254305,
+        "actual_bytes": 15254305
+      },
+      {
+        "file": "BDRE项目总体建设说明书_V3.0.1_2026-12-19_source.md",
+        "status": "MEASURED_MATCH",
+        "expected_sha256": "23c25211dc10f2e6563baa0228eb38f52938b3f282fe76eaff8bd7c9dbfd3395",
+        "actual_sha256": "23c25211dc10f2e6563baa0228eb38f52938b3f282fe76eaff8bd7c9dbfd3395",
+        "expected_bytes": 862701,
+        "actual_bytes": 862701
+      },
+      {
+        "file": "BDRE_V3.0.1_双人执行任务台账_2026-12-19.pdf",
+        "status": "MEASURED_MATCH",
+        "expected_sha256": "9e770ff08bc173fdc6eacd839985cf4a57be68f1fc33238d9ed18c80c0c17c52",
+        "actual_sha256": "9e770ff08bc173fdc6eacd839985cf4a57be68f1fc33238d9ed18c80c0c17c52",
+        "expected_bytes": 1857959,
+        "actual_bytes": 1857959
+      },
+      {
+        "file": "BDRE_V3.0.1_双人执行任务台账_2026-12-19_source.md",
+        "status": "MEASURED_MATCH",
+        "expected_sha256": "89f1164dc2ea9faeb3469eb96450a0a6fbeb2e9f6a1e7dfca711865a0f93c80a",
+        "actual_sha256": "89f1164dc2ea9faeb3469eb96450a0a6fbeb2e9f6a1e7dfca711865a0f93c80a",
+        "expected_bytes": 53617,
+        "actual_bytes": 53617
+      },
+      {
+        "file": "BDRE项目总体建设说明书_V3.0.1_2026-12-19_provenance.json",
+        "status": "MEASURED_MATCH",
+        "expected_sha256": "f2ab52c16e33b93af53b34ec3680dfac5d771d4cbc9b47cbd3ba8f424dc37d7c",
+        "actual_sha256": "f2ab52c16e33b93af53b34ec3680dfac5d771d4cbc9b47cbd3ba8f424dc37d7c",
+        "expected_bytes": 6527,
+        "actual_bytes": 6527
+      }
+    ]
+  },
+  "originals": {
+    "BDRE项目总体建设说明书_V3.0.2_2026-12-19.pdf": {
+      "sha256": "bcb0197ae9352d0a44bb216e61801c12bd3f8d874119ee721def27e11208258c",
+      "bytes": 15682240,
+      "sha_expected": "bcb0197ae9352d0a44bb216e61801c12bd3f8d874119ee721def27e11208258c",
+      "sha_match": true,
+      "pages": 148,
+      "toc_entries": 266,
+      "metadata": {
+        "title": "BDRE 项目总体升级方案 V3.0.2（2026-12-19 双人执行版 · 研究级技术宪章升级 · T0-07 整改修订）",
+        "creator": "BDRE V3.0.2 T0-07 Revision Layout",
+        "producer": "Google Chrome / PyMuPDF"
+      },
+      "footer_rows": [
+        {
+          "page": 1,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 2,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 3,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 4,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 5,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 6,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 7,
+          "version_lines": [
+            "配套文件：《BDRE V3.0.2 双人执行任务台账（2026-12-19 T0-07 整改修订）》（下称“台账”）给出 17:06 SGT live 快照下的 P0 顺序、PR 依赖、Gate 证据矩阵、"
+          ],
+          "v301": false,
+          "v302": true
+        },
+        {
+          "page": 8,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 9,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 10,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 11,
+          "version_lines": [
+            "配套文件《BDRE V3.0.2 双人执行任务台账（2026-12-19 T0-07 整改修订）》给出 17:06 SGT live 快照下的 P0 顺序、依赖矩阵、Gate 证据矩阵、CI/Draft 核验与阻塞/"
+          ],
+          "v301": false,
+          "v302": true
+        },
+        {
+          "page": 12,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 13,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 14,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 15,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 16,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 17,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 18,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 19,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 20,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 21,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 22,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 23,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 24,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 25,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 26,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 27,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 28,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 29,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 30,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 31,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 32,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 33,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 34,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 35,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 36,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 37,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 38,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 39,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 40,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 41,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 42,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 43,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 44,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 45,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 46,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 47,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 48,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 49,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 50,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 51,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 52,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 53,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 54,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 55,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 56,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 57,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 58,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 59,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 60,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 61,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 62,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 63,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 64,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 65,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 66,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 67,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 68,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 69,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 70,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 71,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 72,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 73,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 74,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 75,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 76,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 77,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 78,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 79,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 80,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 81,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 82,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 83,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 84,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 85,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 86,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 87,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 88,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 89,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 90,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 91,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 92,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 93,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 94,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 95,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 96,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 97,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 98,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 99,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 100,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 101,
+          "version_lines": [
+            "见第 23 章；永久红线见第 25 章；live 任务/证据/阻塞明细见配套《BDRE V3.0.1 双人执行任务台账（2026-12-19 复核修订）》。"
+          ],
+          "v301": true,
+          "v302": false
+        },
+        {
+          "page": 102,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 103,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 104,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 105,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 106,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 107,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 108,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 109,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 110,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 111,
+          "version_lines": [
+            "双人执行任务台账（2026-12-19 复核修订）》作为升级总纲与快照归档保留，后续执行更新落在对应分层文档与台账中；在拆分完成前 V3.0 是整合参考文本，不是唯一权威。"
+          ],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 112,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 113,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 114,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 115,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 116,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 117,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 118,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 119,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 120,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 121,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 122,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 123,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 124,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 125,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 126,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 127,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 128,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 129,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 130,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 131,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 132,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 133,
+          "version_lines": [
+            "V3.0.1 配套：本文件 Markdown/PDF、配套《BDRE V3.0.1 双人执行任务台账（2026-12-19 复核修订）》与 2026-12-19 独立复核报告（含 ADR-0018 草案、T0-"
+          ],
+          "v301": true,
+          "v302": false
+        },
+        {
+          "page": 134,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 135,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 136,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 137,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 138,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 139,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 140,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 141,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 142,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 143,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 144,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 145,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 146,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 147,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 148,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        }
+      ],
+      "pages_with_v301": [
+        101,
+        133
+      ],
+      "pages_with_v302": [
+        7,
+        11
+      ]
+    },
+    "BDRE_V3.0.2_双人执行任务台账_2026-12-19.pdf": {
+      "sha256": "c9464ac4da29aefb68c288f3bf573c2ca86cb26f611893f5889b0aafaaee3ed8",
+      "bytes": 1984496,
+      "sha_expected": "c9464ac4da29aefb68c288f3bf573c2ca86cb26f611893f5889b0aafaaee3ed8",
+      "sha_match": true,
+      "pages": 12,
+      "toc_entries": 12,
+      "metadata": {
+        "title": "BDRE V3.0.2 双人执行任务台账（2026-12-19 T0-07 整改修订）",
+        "creator": "BDRE V3.0.2 Execution Ledger Layout",
+        "producer": "Google Chrome / PyMuPDF"
+      },
+      "footer_rows": [
+        {
+          "page": 1,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 2,
+          "version_lines": [
+            "BDRE V3.0.2 双人执行任务台账（2026-12-19 T0-07 整改修订）",
+            "BDRE · V3.0.1 双人执行任务台账"
+          ],
+          "v301": true,
+          "v302": true
+        },
+        {
+          "page": 3,
+          "version_lines": [
+            "BDRE V3.0.2 双人执行任务台账（2026-12-19 T0-07 整改修订）",
+            "BDRE · V3.0.1 双人执行任务台账"
+          ],
+          "v301": true,
+          "v302": true
+        },
+        {
+          "page": 4,
+          "version_lines": [
+            "BDRE · V3.0.1 双人执行任务台账"
+          ],
+          "v301": true,
+          "v302": false
+        },
+        {
+          "page": 5,
+          "version_lines": [
+            "BDRE · V3.0.1 双人执行任务台账"
+          ],
+          "v301": true,
+          "v302": false
+        },
+        {
+          "page": 6,
+          "version_lines": [
+            "BDRE · V3.0.1 双人执行任务台账"
+          ],
+          "v301": true,
+          "v302": false
+        },
+        {
+          "page": 7,
+          "version_lines": [
+            "BDRE · V3.0.1 双人执行任务台账"
+          ],
+          "v301": true,
+          "v302": false
+        },
+        {
+          "page": 8,
+          "version_lines": [
+            "BDRE · V3.0.1 双人执行任务台账"
+          ],
+          "v301": true,
+          "v302": false
+        },
+        {
+          "page": 9,
+          "version_lines": [
+            "BDRE · V3.0.1 双人执行任务台账"
+          ],
+          "v301": true,
+          "v302": false
+        },
+        {
+          "page": 10,
+          "version_lines": [
+            "BDRE · V3.0.1 双人执行任务台账"
+          ],
+          "v301": true,
+          "v302": false
+        },
+        {
+          "page": 11,
+          "version_lines": [
+            "BDRE · V3.0.1 双人执行任务台账"
+          ],
+          "v301": true,
+          "v302": false
+        },
+        {
+          "page": 12,
+          "version_lines": [
+            "BDRE · V3.0.1 双人执行任务台账"
+          ],
+          "v301": true,
+          "v302": false
+        }
+      ],
+      "pages_with_v301": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "pages_with_v302": [
+        2,
+        3
+      ]
+    },
+    "BDRE项目总体建设说明书_V3.0.2_2026-12-19_source.md": {
+      "sha256": "247c9329aaedb81887aedf20fb33c2a4a39dde88ff81aaf065c74eb30d916c6f",
+      "bytes": 897995,
+      "sha_expected": "247c9329aaedb81887aedf20fb33c2a4a39dde88ff81aaf065c74eb30d916c6f",
+      "sha_match": true
+    },
+    "BDRE_V3.0.2_双人执行任务台账_2026-12-19_source.md": {
+      "sha256": "5908c33933007b5a7afc2cf63447a258053e2b765728664c857f67e6f5063651",
+      "bytes": 56804,
+      "sha_expected": "5908c33933007b5a7afc2cf63447a258053e2b765728664c857f67e6f5063651",
+      "sha_match": true
+    },
+    "BDRE项目总体建设说明书_V3.0.2_2026-12-19_provenance.json": {
+      "sha256": "73cecb5949ae9a52dd978c4385f615261e6ab4c44392d60670bcc41c4944fd42",
+      "bytes": 11441,
+      "sha_expected": "73cecb5949ae9a52dd978c4385f615261e6ab4c44392d60670bcc41c4944fd42",
+      "sha_match": true
+    }
+  },
+  "renders": [
+    {
+      "file": "BDRE_V3.0.2_双人执行任务台账_2026-12-19.pdf",
+      "page": 2,
+      "png": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_p2.png",
+      "sha256": "d36e07b8e23813de9fb5cc5ee8634ebc841c761fc4390850e9f86799bbb7c8c0",
+      "bytes": 35435
+    },
+    {
+      "file": "BDRE_V3.0.2_双人执行任务台账_2026-12-19.pdf",
+      "page": 6,
+      "png": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_p6.png",
+      "sha256": "a5784d55bbf1dcd39b79673155f867c510612e7e0c761e36eb7515cc9b696bea",
+      "bytes": 170082
+    },
+    {
+      "file": "BDRE_V3.0.2_双人执行任务台账_2026-12-19.pdf",
+      "page": 12,
+      "png": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_p12.png",
+      "sha256": "2ab8d589365b484e9cee5ef7673ab69f840d4225a5a94cdb905c7f0fd9caf583",
+      "bytes": 71972
+    },
+    {
+      "file": "BDRE_V3.0.2_双人执行任务台账_2026-12-19_FIX_CANDIDATE.pdf",
+      "page": 2,
+      "png": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_FIX_CANDIDATE_p2.png",
+      "sha256": "9a1c580dc6ce888941824a05dea4d989093bfcc618086c4224d2b728c33e7b91",
+      "bytes": 35468
+    },
+    {
+      "file": "BDRE_V3.0.2_双人执行任务台账_2026-12-19_FIX_CANDIDATE.pdf",
+      "page": 6,
+      "png": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_FIX_CANDIDATE_p6.png",
+      "sha256": "d58df723985d24c925b7c1d9b323c34c3c45fa93bde7a0433b00d6b23ee64cc3",
+      "bytes": 170107
+    },
+    {
+      "file": "BDRE_V3.0.2_双人执行任务台账_2026-12-19_FIX_CANDIDATE.pdf",
+      "page": 12,
+      "png": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave5/t0_07_workspace/renders/BDRE_V3.0.2_双人执行任务台账_2026-12-19_FIX_CANDIDATE_p12.png",
+      "sha256": "2e52cfe51875167e4d517288449999b1830d2386cf2130cec1a0593b4d251b91",
+      "bytes": 71997
+    },
+    {
+      "file": "BDRE项目总体建设说明书_V3.0.2_2026-12-19.pdf",
+      "page": 1,
+      "png": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave5/t0_07_workspace/renders/BDRE项目总体建设说明书_V3.0.2_2026-12-19_p1.png",
+      "sha256": "4e69ff4d455485b78fab16aa9268901ec4a3df86980a99f926a2e3f2fa4adc08",
+      "bytes": 112067
+    },
+    {
+      "file": "BDRE项目总体建设说明书_V3.0.2_2026-12-19.pdf",
+      "page": 148,
+      "png": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave5/t0_07_workspace/renders/BDRE项目总体建设说明书_V3.0.2_2026-12-19_p148.png",
+      "sha256": "679c9cdbf2aadb47532ac3c625e26456e3de57c6fe5edfba359a5badd17563c5",
+      "bytes": 66145
+    }
+  ],
+  "candidate": {
+    "pdf": {
+      "sha256": "a28f47948c23d05978ed2a534a388363c51dcedf1eca1bd2fae01af75644bd5f",
+      "bytes": 1984503,
+      "pages": 12,
+      "toc_entries": 12,
+      "metadata": {
+        "title": "BDRE V3.0.2 双人执行任务台账（2026-12-19 T0-07 整改修订）",
+        "creator": "BDRE V3.0.2 Execution Ledger Layout",
+        "producer": "Google Chrome / PyMuPDF"
+      },
+      "footer_rows": [
+        {
+          "page": 1,
+          "version_lines": [],
+          "v301": false,
+          "v302": false
+        },
+        {
+          "page": 2,
+          "version_lines": [
+            "BDRE V3.0.2 双人执行任务台账（2026-12-19 T0-07 整改修订）",
+            "BDRE · V3.0.2 双人执行任务台账"
+          ],
+          "v301": false,
+          "v302": true
+        },
+        {
+          "page": 3,
+          "version_lines": [
+            "BDRE V3.0.2 双人执行任务台账（2026-12-19 T0-07 整改修订）",
+            "BDRE · V3.0.2 双人执行任务台账"
+          ],
+          "v301": false,
+          "v302": true
+        },
+        {
+          "page": 4,
+          "version_lines": [
+            "BDRE · V3.0.2 双人执行任务台账"
+          ],
+          "v301": false,
+          "v302": true
+        },
+        {
+          "page": 5,
+          "version_lines": [
+            "BDRE · V3.0.2 双人执行任务台账"
+          ],
+          "v301": false,
+          "v302": true
+        },
+        {
+          "page": 6,
+          "version_lines": [
+            "BDRE · V3.0.2 双人执行任务台账"
+          ],
+          "v301": false,
+          "v302": true
+        },
+        {
+          "page": 7,
+          "version_lines": [
+            "BDRE · V3.0.2 双人执行任务台账"
+          ],
+          "v301": false,
+          "v302": true
+        },
+        {
+          "page": 8,
+          "version_lines": [
+            "BDRE · V3.0.2 双人执行任务台账"
+          ],
+          "v301": false,
+          "v302": true
+        },
+        {
+          "page": 9,
+          "version_lines": [
+            "BDRE · V3.0.2 双人执行任务台账"
+          ],
+          "v301": false,
+          "v302": true
+        },
+        {
+          "page": 10,
+          "version_lines": [
+            "BDRE · V3.0.2 双人执行任务台账"
+          ],
+          "v301": false,
+          "v302": true
+        },
+        {
+          "page": 11,
+          "version_lines": [
+            "BDRE · V3.0.2 双人执行任务台账"
+          ],
+          "v301": false,
+          "v302": true
+        },
+        {
+          "page": 12,
+          "version_lines": [
+            "BDRE · V3.0.2 双人执行任务台账"
+          ],
+          "v301": false,
+          "v302": true
+        }
+      ],
+      "pages_with_v301": [],
+      "pages_with_v302": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    "provenance": {
+      "sha256": "76ded0e33cff31fb9771e9508481fce21684ede74ede831859dc4d6c523e82ee",
+      "bytes": 11469,
+      "entries": 14,
+      "declared_physical": 16,
+      "physical": 16,
+      "duplicate_physical": 0,
+      "old_ledger_hash_occurrences": 0,
+      "new_ledger_hash_occurrences": 2,
+      "old_main_hash_occurrences": 2,
+      "old_provenance_hash_occurrences": 0,
+      "candidate_pdf_sha": "a28f47948c23d05978ed2a534a388363c51dcedf1eca1bd2fae01af75644bd5f",
+      "new_ledger_equals_candidate": true
+    }
+  },
+  "lineage": {
+    "BDRE项目总体建设说明书_V3.0_2026-12-19.pdf": {
+      "present": true,
+      "sha256": "a59066514944931263fc9275de504684a5dc31622312bc717850fffca475f1ca",
+      "bytes": 14408236
+    },
+    "BDRE项目总体建设说明书_V3.0.1_2026-12-19.pdf": {
+      "present": true,
+      "sha256": "051a47d9ea2c04e2c0c8e48b7be0dfe3df26f37168bffd2f5d7d2367a73950d2",
+      "bytes": 15254305
+    },
+    "BDRE项目总体建设说明书_V3.0.2_2026-12-19.pdf": {
+      "present": true,
+      "sha256": "bcb0197ae9352d0a44bb216e61801c12bd3f8d874119ee721def27e11208258c",
+      "bytes": 15682240
+    },
+    "BDRE_V3.0_双人执行任务台账_2026-12-19.pdf": {
+      "present": true,
+      "sha256": "a5e5effe3122d459fa8267bb07a67a9a7bb8f2e55fd28959680aad7438912399",
+      "bytes": 1689710
+    },
+    "BDRE_V3.0.1_双人执行任务台账_2026-12-19.pdf": {
+      "present": true,
+      "sha256": "9e770ff08bc173fdc6eacd839985cf4a57be68f1fc33238d9ed18c80c0c17c52",
+      "bytes": 1857959
+    },
+    "BDRE_V3.0.2_双人执行任务台账_2026-12-19.pdf": {
+      "present": true,
+      "sha256": "c9464ac4da29aefb68c288f3bf573c2ca86cb26f611893f5889b0aafaaee3ed8",
+      "bytes": 1984496
+    },
+    "BDRE项目总体建设说明书_V3.0_2026-12-19_provenance.json": {
+      "present": true,
+      "sha256": "70d99228a4492bb101afc2bdaf6cc5c69272151f357274332ac88fe0b50cc889",
+      "bytes": 2972
+    },
+    "BDRE项目总体建设说明书_V3.0.1_2026-12-19_provenance.json": {
+      "present": true,
+      "sha256": "f2ab52c16e33b93af53b34ec3680dfac5d771d4cbc9b47cbd3ba8f424dc37d7c",
+      "bytes": 6527
+    }
+  },
+  "findings": {
+    "five_originals_sha_match": true,
+    "main_pdf_148_pages_266_bookmarks": true,
+    "ledger_pdf_12_pages_12_bookmarks": true,
+    "original_ledger_v301_pages": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "original_ledger_v302_pages": [
+      2,
+      3
+    ],
+    "candidate_ledger_v301_pages": [],
+    "candidate_ledger_v302_pages": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "provenance_16_local_match": true,
+    "candidate_pdf_sha_matches_recorded_a28f": true,
+    "candidate_provenance_current_refs": {
+      "old_ledger_occ": 0,
+      "new_ledger_occ": 2,
+      "old_prov_occ": 0,
+      "old_main_occ": 2
+    },
+    "t007_status": "PARTIAL / NOT ACCEPTED (local measurements only; candidate not replaced/uploaded/independently verified)"
+  }
+}
