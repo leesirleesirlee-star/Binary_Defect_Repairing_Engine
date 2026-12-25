@@ -247,10 +247,15 @@ def test_approval_validator_unavailable_fails_closed(
 
 
 def test_e2e_guarded_real_engine_with_persisted_approval(tmp_path: Path, monkeypatch) -> None:
-    from tests.jobs.service_guard_test_support import make_world, write_persisted_task
+    from tests.jobs.service_guard_test_support import (
+        make_world,
+        register_persisted_approval,
+        write_persisted_task,
+    )
 
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     result = s1_service.execute_s1_job(job, descriptor, root=root)
     assert result["execution"]["status"] == "completed"
     assert result["proofs"]["compliance"]["status"] == "passed"
@@ -264,11 +269,15 @@ def test_e2e_guarded_real_engine_with_persisted_approval(tmp_path: Path, monkeyp
 def test_strategy_cas_replaced_after_initial_validation_fails_before_apply(
     tmp_path: Path, monkeypatch
 ) -> None:
-    from tests.jobs.service_guard_test_support import write_persisted_task
+    from tests.jobs.service_guard_test_support import (
+        register_persisted_approval,
+        write_persisted_task,
+    )
     from tests.jobs.test_s1_service import _make_job
 
     job, descriptor, root = _make_job(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     original = execution_approval.validate_execute_approval
     cas_path = root / "var" / "artifacts" / "sha256" / descriptor["sha256"]
 

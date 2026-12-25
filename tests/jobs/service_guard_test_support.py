@@ -247,3 +247,29 @@ def patch_prepare_and_execute(monkeypatch: pytest.MonkeyPatch, result_factory=No
 
 
 import pytest  # noqa: E402  (test-only module)
+
+
+def register_provider_approval(root: Path, provider: Any, *, now: int = 100) -> dict[str, Any]:
+    """Explicitly pre-register a test provider's approval (T1-CUTOVER fixture)."""
+    from pipeline.jobs.service_guard_store import SQLiteClaimStore
+
+    return SQLiteClaimStore(root).register_approval(
+        provider.binding, provider.approval, now=now
+    )
+
+
+def register_persisted_approval(
+    root: Path, job: dict[str, Any], descriptor: dict[str, Any], *, now: int = 100, epoch: int = 0
+) -> dict[str, Any]:
+    """Explicitly pre-register the canonical persisted Task approval."""
+    from pipeline.jobs import execution_approval
+    from pipeline.jobs.service_guard_store import SQLiteClaimStore
+
+    approval, digest, errors = execution_approval.load_persisted_approval(
+        root / "var", job, descriptor
+    )
+    assert not errors and isinstance(approval, dict) and isinstance(digest, str), errors
+    binding = service_guard.build_execution_binding(
+        job, descriptor, approval, digest, revocation_epoch=epoch
+    )
+    return SQLiteClaimStore(root).register_approval(binding, approval, now=now)

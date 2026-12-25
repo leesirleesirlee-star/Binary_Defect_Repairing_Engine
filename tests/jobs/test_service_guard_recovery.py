@@ -26,6 +26,7 @@ from tests.jobs.service_guard_test_support import (
     make_world,
     operator_entry,
     patch_prepare_and_execute,
+    register_provider_approval,
     synthetic_binding,
     write_operator_file,
     write_persisted_task,
@@ -194,6 +195,7 @@ def test_audit_write_failure_rolls_back_claim_creation(tmp_path: Path) -> None:
 def test_executor_non_completed_result_quarantines(tmp_path: Path, monkeypatch) -> None:
     job, descriptor, root = make_world(tmp_path)
     provider = FakeAuthorizationProvider(job, descriptor)
+    register_provider_approval(root, provider)
 
     def failed_result(job_id: str) -> dict[str, Any]:
         return {
@@ -216,6 +218,7 @@ def test_executor_non_completed_result_quarantines(tmp_path: Path, monkeypatch) 
 def test_cli_manual_reconcile_and_revoke_approval(tmp_path: Path, monkeypatch, capsys) -> None:
     job, descriptor, root = make_world(tmp_path)
     provider = FakeAuthorizationProvider(job, descriptor)
+    register_provider_approval(root, provider)
 
     def boom(*args: Any, **kwargs: Any) -> Any:
         raise RuntimeError("post-intent unknown")

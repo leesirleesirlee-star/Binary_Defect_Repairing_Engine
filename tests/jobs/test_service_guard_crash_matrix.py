@@ -53,6 +53,7 @@ from tests.jobs.service_guard_test_support import (
     completed_result,
     make_world,
     operator_entry,
+    register_persisted_approval,
     synthetic_binding,
     write_operator_file,
     write_persisted_task,
@@ -223,6 +224,7 @@ def test_crash_before_claim_state_level_then_single_apply(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     calls = install_guard_spies(monkeypatch)
     store = SQLiteClaimStore(root)
     assert store.recover(job["job_id"], now=100) is None
@@ -246,6 +248,7 @@ def test_crash_after_claim_during_prepare_real_process_exit(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     marker = _run_child_crash(tmp_path, job, descriptor, root, "crash_in_prepare")
     assert _dispatch_count(marker) == 0
     store = SQLiteClaimStore(root)
@@ -299,6 +302,7 @@ def test_crash_after_prepare_before_intent_real_process_exit(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     marker = _run_child_crash(tmp_path, job, descriptor, root, "before_intent")
     assert _dispatch_count(marker) == 0
     store = SQLiteClaimStore(root)
@@ -327,6 +331,7 @@ def test_crash_intent_write_failure_sqlite_trigger_zero_apply(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     add_trigger(
         root,
         "crash_fail_intent",
@@ -367,6 +372,7 @@ def test_crash_after_intent_before_applying_real_process_exit_quarantines(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     marker = _run_child_crash(tmp_path, job, descriptor, root, "after_intent")
     assert _dispatch_count(marker) == 0
     store = SQLiteClaimStore(root)
@@ -413,6 +419,7 @@ def test_crash_after_applying_before_executor_real_process_exit(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     marker = _run_child_crash(tmp_path, job, descriptor, root, "after_applying")
     assert _dispatch_count(marker) == 0
     store = SQLiteClaimStore(root)
@@ -443,6 +450,7 @@ def test_crash_during_executor_real_process_exit_quarantines_no_retry(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     marker = _run_child_crash(tmp_path, job, descriptor, root, "crash_in_executor")
     assert _dispatch_count(marker) == 1
     store = SQLiteClaimStore(root)
@@ -479,6 +487,7 @@ def test_crash_after_executor_before_commit_real_process_exit_loses_result(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     marker = _run_child_crash(tmp_path, job, descriptor, root, "before_commit")
     assert _dispatch_count(marker) == 1
     store = SQLiteClaimStore(root)
@@ -507,6 +516,7 @@ def test_crash_executor_exception_inprocess_quarantines_no_retry(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
 
     def boom(job_arg, context, root_path, *, out_dir=None, strategy_bytes=None):
         raise RuntimeError("executor crashed after dispatch")
@@ -541,6 +551,7 @@ def test_crash_executor_non_completed_result_quarantines_no_retry(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
 
     def failed_result(job_arg, context, root_path, *, out_dir=None, strategy_bytes=None):
         return {
@@ -571,6 +582,7 @@ def test_crash_malformed_executor_result_must_quarantine(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
 
     def malformed(job_arg, context, root_path, *, out_dir=None, strategy_bytes=None):
         return {
@@ -595,6 +607,7 @@ def test_crash_commit_failure_sqlite_trigger_quarantines_no_retry(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     add_trigger(
         root,
         "crash_fail_commit",
@@ -634,6 +647,7 @@ def test_crash_after_commit_before_terminal_real_process_exit_recovers_terminal_
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     marker = _run_child_crash(tmp_path, job, descriptor, root, "before_finalize")
     assert _dispatch_count(marker) == 1
     store = SQLiteClaimStore(root)
@@ -673,6 +687,7 @@ def test_crash_after_terminal_real_process_exit_duplicate_no_apply(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     marker = _run_child_crash(tmp_path, job, descriptor, root, "after_finalize")
     assert _dispatch_count(marker) == 1
     store = SQLiteClaimStore(root)
@@ -751,6 +766,7 @@ def test_crash_revoked_before_intent_with_process_exit_and_recovery(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     write_operator_file(root, [operator_entry(actor="m1")])
     marker = _run_child_crash(tmp_path, job, descriptor, root, "crash_in_prepare")
     assert _dispatch_count(marker) == 0
@@ -794,6 +810,7 @@ def test_crash_revoked_after_intent_with_process_exit_quarantines_no_rollback(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     write_operator_file(root, [operator_entry(actor="m1")])
     marker = _run_child_crash(tmp_path, job, descriptor, root, "crash_in_executor_with_revoke")
     assert _dispatch_count(marker) == 1

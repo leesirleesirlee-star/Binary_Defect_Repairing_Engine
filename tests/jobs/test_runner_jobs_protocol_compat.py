@@ -19,6 +19,7 @@ from tests.jobs.service_guard_test_support import (
     completed_result,
     make_world,
     patch_prepare_and_execute,
+    register_persisted_approval,
     write_persisted_task,
 )
 
@@ -34,6 +35,7 @@ def test_old_runner_three_field_payload_uses_persisted_approval(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     calls = patch_prepare_and_execute(monkeypatch)
     code, result = _run(
         {"root": str(root), "job": job, "strategy_artifact": descriptor},
