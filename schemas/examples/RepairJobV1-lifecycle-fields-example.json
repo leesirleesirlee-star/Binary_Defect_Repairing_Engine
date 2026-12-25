@@ -1,0 +1,185 @@
+{
+  "schema_version": "RepairJobV1",
+  "job_id": "tsk_0123456789abcdef",
+  "intake_mode": "general_upload",
+  "binary": {
+    "artifact_ref": "uploads/original.elf",
+    "original_name": "sample.bin",
+    "size": 12345,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "elf": {
+      "recognized": true,
+      "class": "ELF64",
+      "endianness": "little",
+      "machine": "EM_X86_64",
+      "type": "ET_EXEC",
+      "os_abi": "System V",
+      "header_valid": true,
+      "program_headers_valid": true,
+      "segments_valid": true,
+      "truncated": false,
+      "section_headers_present": true
+    }
+  },
+  "cases": {
+    "records": [
+      {
+        "case_id": "case-001",
+        "kind": "valid_regression",
+        "validation_status": "valid",
+        "reason_code": null,
+        "raw_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "canonical_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "input": {
+          "argv": [
+            "sample",
+            "input"
+          ],
+          "stdin_artifact_ref": null,
+          "env": {},
+          "stdin_sha256": null
+        },
+        "expectation": {
+          "exit_code": 0
+        },
+        "raw_artifact": {
+          "artifact_ref": "uploads/cases/case-001.json",
+          "size": 96,
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      },
+      {
+        "case_id": "case-002",
+        "kind": "invalid_poc",
+        "validation_status": "valid",
+        "reason_code": null,
+        "raw_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "canonical_sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "input": {
+          "argv": [
+            "sample",
+            "crash"
+          ],
+          "stdin_artifact_ref": null,
+          "env": {},
+          "stdin_sha256": null
+        },
+        "expectation": {
+          "exit_code": 0
+        },
+        "raw_artifact": {
+          "artifact_ref": "uploads/cases/case-002.json",
+          "size": 96,
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        }
+      }
+    ],
+    "valid_case_ids": [
+      "case-001",
+      "case-002"
+    ],
+    "invalid_case_ids": [],
+    "case_bundle_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "case_set_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "evidence": [
+    {
+      "evidence_id": "ev-001",
+      "kind": "sanitizer_evidence",
+      "artifact_ref": "var/artifacts/sha256/4444444444444444444444444444444444444444444444444444444444444444",
+      "size": 512,
+      "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+    }
+  ],
+  "contract": {
+    "artifact_ref": "uploads/contract.json",
+    "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+    "schema": "ContractBindingV1",
+    "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "case_set_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "request": {
+    "repair_backend": "s1",
+    "execution_backend": "github-linux",
+    "backend_params": {
+      "planner": "s1"
+    },
+    "repair_intent": {
+      "schema_version": "RepairIntentV1",
+      "intent_code": "fix_null_deref_exit",
+      "parameters": {
+        "valid_exit_code": 0,
+        "invalid_exit_code": 1
+      }
+    },
+    "policy_hint": {
+      "binding": "non_binding",
+      "source": "user",
+      "policy_id": "rpp_1234567890abcdef",
+      "policy_version": 1
+    }
+  },
+  "admission": {
+    "status": "accepted",
+    "reason_codes": [],
+    "policy_version": "RepairJobAdmissionV1"
+  },
+  "execution": {
+    "status": "not_started"
+  },
+  "proofs": {
+    "behaviour": {
+      "status": "not_run"
+    },
+    "compliance": {
+      "status": "not_run"
+    }
+  },
+  "provenance": {
+    "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "case_bundle_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+    "case_set_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+    "contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+    "analyzer_version": "elfstatic-1",
+    "admission_policy_version": "RepairJobAdmissionV1",
+    "request_fingerprint": "8de8d72a825f33b602ca56796bcbcf61e808def3e51420a44b7053ac15832357",
+    "evidence_bundle_sha256": "c641aa33bd7663c0361cd5be19f9a60793681189caa015cd1e72b9917ce4d50e"
+  },
+  "idempotency_key": "idem-001",
+  "contract_lifecycle": {
+    "resolution_status": "auto_frozen",
+    "authorization_mode": "policy_authorized_auto",
+    "input_request_fingerprint": "1111111111111111111111111111111111111111111111111111111111111111",
+    "policy_pack": {
+      "artifact_ref": "var/artifacts/sha256/2222222222222222222222222222222222222222222222222222222222222222",
+      "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "schema": "RepairPolicyPackV1"
+    },
+    "approval_record": {
+      "artifact_ref": "var/artifacts/sha256/3333333333333333333333333333333333333333333333333333333333333333",
+      "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "schema": "PolicyApprovalRecordV1"
+    },
+    "instantiation_record": {
+      "artifact_ref": "var/artifacts/sha256/4444444444444444444444444444444444444444444444444444444444444444",
+      "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "schema": "ContractInstantiationRecordV1"
+    },
+    "case_set_v3": {
+      "artifact_ref": "var/artifacts/sha256/5555555555555555555555555555555555555555555555555555555555555555",
+      "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "schema": "CaseSetV3"
+    },
+    "freeze_v2": {
+      "artifact_ref": "var/artifacts/sha256/6666666666666666666666666666666666666666666666666666666666666666",
+      "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+      "schema": "RepairContractFreezeV2"
+    },
+    "oracle_validation": {
+      "artifact_ref": "var/artifacts/sha256/7777777777777777777777777777777777777777777777777777777777777777",
+      "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "schema": "OracleValidationRecordV1"
+    },
+    "reason_codes": []
+  }
+}

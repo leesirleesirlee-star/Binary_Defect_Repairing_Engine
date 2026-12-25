@@ -286,6 +286,76 @@
         "backend_params": {
           "type": "object",
           "description": "Optional backend parameters. Omitted and explicit {} are normalized to {} before request_fingerprint hashing."
+        },
+        "repair_intent": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "schema_version",
+                "intent_code",
+                "parameters"
+              ],
+              "properties": {
+                "schema_version": {
+                  "const": "RepairIntentV1"
+                },
+                "intent_code": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]*$"
+                },
+                "parameters": {
+                  "type": "object"
+                }
+              }
+            }
+          ]
+        },
+        "policy_hint": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "binding",
+                "source",
+                "policy_id"
+              ],
+              "properties": {
+                "binding": {
+                  "const": "non_binding"
+                },
+                "source": {
+                  "enum": [
+                    "user",
+                    "ai_suggestion"
+                  ]
+                },
+                "policy_id": {
+                  "type": "string",
+                  "pattern": "^rpp_[a-f0-9]{16}$"
+                },
+                "policy_version": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  ]
+                }
+              }
+            }
+          ]
         }
       }
     },
@@ -501,6 +571,122 @@
         "null"
       ],
       "minLength": 1
+    },
+    "contract_lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resolution_status",
+        "reason_codes"
+      ],
+      "properties": {
+        "resolution_status": {
+          "enum": [
+            "not_started",
+            "policy_match_pending",
+            "policy_matched",
+            "auto_freeze_ready",
+            "auto_frozen",
+            "needs_requirements",
+            "manual_review_required",
+            "unsupported",
+            "stale",
+            "revoked",
+            "invalid"
+          ]
+        },
+        "authorization_mode": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "enum": [
+                "human_frozen",
+                "policy_authorized_auto"
+              ]
+            }
+          ]
+        },
+        "input_request_fingerprint": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "policy_pack": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/artifact_content_ref"
+            }
+          ]
+        },
+        "approval_record": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/artifact_content_ref"
+            }
+          ]
+        },
+        "instantiation_record": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/artifact_content_ref"
+            }
+          ]
+        },
+        "case_set_v3": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/artifact_content_ref"
+            }
+          ]
+        },
+        "freeze_v2": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/artifact_content_ref"
+            }
+          ]
+        },
+        "oracle_validation": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/artifact_content_ref"
+            }
+          ]
+        },
+        "reason_codes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
     }
   },
   "allOf": [
@@ -574,6 +760,118 @@
             "properties": {
               "valid_case_ids": {
                 "minItems": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "request": {
+            "properties": {
+              "repair_intent": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "repair_intent"
+            ]
+          }
+        },
+        "required": [
+          "request"
+        ]
+      },
+      "then": {
+        "required": [
+          "contract_lifecycle"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "request": {
+            "properties": {
+              "policy_hint": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "policy_hint"
+            ]
+          }
+        },
+        "required": [
+          "request"
+        ]
+      },
+      "then": {
+        "required": [
+          "contract_lifecycle"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "contract_lifecycle": {
+            "properties": {
+              "resolution_status": {
+                "const": "auto_frozen"
+              },
+              "authorization_mode": {
+                "const": "policy_authorized_auto"
+              }
+            },
+            "required": [
+              "resolution_status",
+              "authorization_mode"
+            ]
+          }
+        },
+        "required": [
+          "contract_lifecycle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "contract_lifecycle": {
+            "required": [
+              "resolution_status",
+              "authorization_mode",
+              "input_request_fingerprint",
+              "policy_pack",
+              "approval_record",
+              "instantiation_record",
+              "case_set_v3",
+              "freeze_v2",
+              "oracle_validation",
+              "reason_codes"
+            ],
+            "properties": {
+              "input_request_fingerprint": {
+                "$ref": "#/$defs/sha256"
+              },
+              "policy_pack": {
+                "$ref": "#/$defs/artifact_content_ref"
+              },
+              "approval_record": {
+                "$ref": "#/$defs/artifact_content_ref"
+              },
+              "instantiation_record": {
+                "$ref": "#/$defs/artifact_content_ref"
+              },
+              "case_set_v3": {
+                "$ref": "#/$defs/artifact_content_ref"
+              },
+              "freeze_v2": {
+                "$ref": "#/$defs/artifact_content_ref"
+              },
+              "oracle_validation": {
+                "$ref": "#/$defs/artifact_content_ref"
               }
             }
           }
@@ -863,6 +1161,27 @@
         },
         "sha256": {
           "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "artifact_content_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_ref",
+        "sha256"
+      ],
+      "properties": {
+        "artifact_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "schema": {
+          "type": "string",
+          "minLength": 1
         }
       }
     }
