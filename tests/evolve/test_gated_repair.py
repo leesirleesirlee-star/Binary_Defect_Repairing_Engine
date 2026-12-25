@@ -1,0 +1,1462 @@
+"""SE-05: gated repair helper injection, provenance and verifier-only probes.
+
+The regressions that must never break:
+
+- default enabled=False (and the A/B baseline arm) is byte-identical to the
+  current main prompt builder;
+- only gate-approved, in-scope, non-expired, non-revoked, hash-matching
+  snapshots can inject, and only under explicit enabled + experimental flags;
+- hard count/token budgets record every overflow as skipped rows;
+- provenance carries gate/snapshot/prompt/participation/job identity and never
+  counts unused skills as success;
+- mandatory fail-to-pass results come only from the independent verifier;
+  missing, timed-out, duplicate or unmapped rows are False;
+- retirement/rollback is only visible through a new immutable gate revision.
+"""
+
+from __future__ import annotations
+
+import base64
+import copy
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from pipeline.ai.prompt import build_prompt_from_sanitizer
+from pipeline.evolve.gate import (
+    EvolveError,
+    GateResult,
+    apply_gate,
+    evaluate_gate,
+    extract_mandatory_cases,
+    new_ledger,
+)
+from pipeline.evolve.gated_repair import (
+    AB_BASELINE_ARM,
+    AB_EVOLVE_ARM,
+    DEFAULT_MAX_ATTENTION_POINTS,
+    DEFAULT_MAX_INJECTION_TOKENS,
+    attention_point_token_cost,
+    budget_attention_points,
+    build_gate_snapshot,
+    build_injection_provenance,
+    gate_approved_skills_for,
+    gate_snapshot_sha256,
+    gated_attention_points_for,
+    mandatory_results_from_verdict,
+    participation_record,
+    validate_gate_snapshot,
+)
+from pipeline.evolve.gated_repair import (
+    assemble_ab_gated_expert_prompt as _assemble_ab_gated_expert_prompt,
+)
+from pipeline.evolve.gated_repair import (
+    assemble_gated_expert_prompt as _assemble_gated_expert_prompt,
+)
+from pipeline.evolve.repair_path import probe_cases_for
+from pipeline.verify.case_oracle import verify_cases_only
+
+HELDOUT_IDS = ["h-121", "h-122", "h-125", "h-415", "h-416", "h-476", "h-134"]
+CONTRACT = "c" * 64
+BINARY = "b" * 64
+CREATED = "2026-12-25T20:00:00Z"
+NOW = "2026-12-25T23:00:00Z"
+EXPIRES = "2026-12-26T00:00:00Z"
+
+FINDING = {
+    "defect_class": "double-free",
+    "cwe": "CWE-415",
+    "primitive": "bypass_call",
+    "error_kind": "InvalidFree",
+    "repair_move": "bypass_call",
+    "sanitizer": "valgrind",
+    "confidence": 0.9,
+    "evidence": [],
+}
+VIEW = {"schema_version": 1}
+CASES = [{"id": "invalid-64", "argv": ["A" * 64]}]
+LOCALISATION = {
+    "function": "handle",
+    "primary_call_site": "0x40128f",
+    "instruction": "call",
+}
+
+
+# The production helper has no cross-module imports; the caller injects the
+# public M4 prompt builder. These test shims inject the current-main builder so
+# the assertions below exercise the real gated helper with byte-identical
+# baseline semantics.
+def assemble_expert_prompt(*args, **kwargs):
+    kwargs.setdefault("prompt_builder", build_prompt_from_sanitizer)
+    return _assemble_gated_expert_prompt(*args, **kwargs)
+
+
+def assemble_ab_expert_prompt(*args, **kwargs):
+    kwargs.setdefault("prompt_builder", build_prompt_from_sanitizer)
+    return _assemble_ab_gated_expert_prompt(*args, **kwargs)
+
+
+def _heldout() -> dict:
+    return {
+        "heldout_id": "heldout-seven",
+        "cases": [{"id": case_id, "defect_class": "x"} for case_id in HELDOUT_IDS],
+    }
+
+
+def _results(ids: list[str], repaired: set[str]) -> dict:
+    return {
+        "cases": [
+            {"id": case_id, "defect_class": "x", "repaired": case_id in repaired}
+            for case_id in ids
+        ]
+    }
+
+
+def _sweep() -> dict:
+    return {
+        "corpus_id": "sweep",
+        "cases": [
+            {
+                "id": "sweep-125",
+                "defect_class": "buffer-over-read",
+                "result": "rejected",
+                "input_sha256": "a" * 64,
+            }
+        ],
+    }
+
+
+def _mandatory() -> list[dict]:
+    return [{"id": "mandatory-1", "kind": "fail_to_pass"}]
+
+
+def _accepted_gate() -> GateResult:
+    return evaluate_gate(
+        baseline=_results(HELDOUT_IDS, set(HELDOUT_IDS[:5])),
+        candidate=_results(HELDOUT_IDS, set(HELDOUT_IDS)),
+        heldout=_heldout(),
+        sweep=_sweep(),
+        mandatory=_mandatory(),
+        mandatory_results={"mandatory-1": True},
+    )
+
+
+def _rejected_gate(*, regressions: list[str]) -> GateResult:
+    candidate_repaired = set(HELDOUT_IDS) - set(regressions)
+    return evaluate_gate(
+        baseline=_results(HELDOUT_IDS, set(HELDOUT_IDS)),
+        candidate=_results(HELDOUT_IDS, candidate_repaired),
+        heldout=_heldout(),
+        sweep=_sweep(),
+        mandatory=_mandatory(),
+        mandatory_results={"mandatory-1": True},
+    )
+
+
+def _proposal(specs: list[tuple[str, str]]) -> dict:
+    return {
+        "hypotheses": [
+            {
+                "id": skill_id,
+                "defect_class": defect_class,
+                "precondition": f"precondition {skill_id}",
+                "behavior_change": f"behavior change {skill_id}",
+            }
+            for skill_id, defect_class in specs
+        ],
+        "routes": [],
+    }
+
+
+def _approved_ledger(specs: list[tuple[str, str]] | None = None) -> dict:
+    specs = specs or [
+        ("skill-double-free-b", "double-free"),
+        ("skill-double-free-a", "double-free"),
+        ("skill-overread", "buffer-over-read"),
+    ]
+    ledger = new_ledger("se05-test")
+    return apply_gate(
+        ledger,
+        gate=_accepted_gate(),
+        proposal=_proposal(specs),
+        heldout_id="heldout-seven",
+    )
+
+
+def _snapshot(
+    ledger: dict | None = None,
+    *,
+    expires_at: str = EXPIRES,
+    revoked: bool = False,
+    defect_class: str = "double-free",
+) -> dict:
+    return build_gate_snapshot(
+        ledger if ledger is not None else _approved_ledger(),
+        defect_class=defect_class,
+        contract_sha256=CONTRACT,
+        binary_sha256=BINARY,
+        created_at=CREATED,
+        expires_at=expires_at,
+        revoked=revoked,
+        now=NOW,
+    )
+
+
+def _assemble(snapshot: dict, **kwargs) -> dict:
+    options = {
+        "enabled": True,
+        "experimental": True,
+        "snapshot": snapshot,
+        "repair_job_id": "job-1",
+        "contract_sha256": CONTRACT,
+        "binary_sha256": BINARY,
+        "now": NOW,
+    }
+    options.update(kwargs)
+    return assemble_expert_prompt(FINDING, VIEW, CASES, LOCALISATION, **options)
+
+
+def _resign(verdict: dict) -> dict:
+    body = {key: value for key, value in verdict.items() if key != "result_sha256"}
+    signed = dict(verdict)
+    signed["result_sha256"] = hashlib.sha256(
+        json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    return signed
+
+
+# --- default/baseline regressions -------------------------------------------
+
+
+def test_default_disabled_and_baseline_paths_are_byte_identical() -> None:
+    baseline = build_prompt_from_sanitizer(FINDING, VIEW, CASES, LOCALISATION)
+    snapshot = _snapshot()
+
+    assert assemble_expert_prompt(FINDING, VIEW, CASES, LOCALISATION) == baseline
+    assert (
+        assemble_expert_prompt(
+            FINDING, VIEW, CASES, LOCALISATION, snapshot=snapshot
+        )
+        == baseline
+    )
+    assert (
+        assemble_expert_prompt(
+            FINDING,
+            VIEW,
+            CASES,
+            LOCALISATION,
+            snapshot=snapshot,
+            enabled=False,
+            experimental=True,
+            repair_job_id="job-1",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            now=NOW,
+        )
+        == baseline
+    )
+    assert (
+        assemble_ab_expert_prompt(FINDING, VIEW, CASES, LOCALISATION) == baseline
+    )
+
+
+def test_enabled_without_snapshot_and_invalid_builder_fail_closed() -> None:
+    baseline = build_prompt_from_sanitizer(FINDING, VIEW, CASES, LOCALISATION)
+    with pytest.raises(EvolveError, match="snapshot"):
+        assemble_expert_prompt(
+            FINDING, VIEW, CASES, LOCALISATION, enabled=True, experimental=True
+        )
+    with pytest.raises(EvolveError, match="prompt_builder"):
+        _assemble_gated_expert_prompt(
+            FINDING,
+            VIEW,
+            CASES,
+            LOCALISATION,
+            prompt_builder=None,
+            enabled=False,
+        )
+
+    def bad_builder(*args, **kwargs):
+        return {"system": "s", "user": "u"}
+
+    with pytest.raises(EvolveError, match="prompt_sha256"):
+        _assemble_gated_expert_prompt(
+            FINDING, VIEW, CASES, LOCALISATION, prompt_builder=bad_builder
+        )
+    calls: list[dict] = []
+
+    def recording_builder(finding, view, cases, localisation, **kwargs):
+        calls.append(kwargs)
+        return build_prompt_from_sanitizer(
+            finding, view, cases, localisation, **kwargs
+        )
+
+    assert (
+        _assemble_gated_expert_prompt(
+            FINDING,
+            VIEW,
+            CASES,
+            LOCALISATION,
+            prompt_builder=recording_builder,
+        )
+        == baseline
+    )
+    assert calls == [{}]
+
+def test_snapshot_injection_requires_explicit_experimental_flag() -> None:
+    snapshot = _snapshot()
+    with pytest.raises(EvolveError, match="experimental"):
+        assemble_expert_prompt(
+            FINDING,
+            VIEW,
+            CASES,
+            LOCALISATION,
+            enabled=True,
+            snapshot=snapshot,
+            repair_job_id="job-1",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            now=NOW,
+        )
+    with pytest.raises(EvolveError, match="experimental"):
+        assemble_expert_prompt(
+            FINDING,
+            VIEW,
+            CASES,
+            LOCALISATION,
+            enabled=True,
+            experimental=1,  # type: ignore[arg-type]
+            snapshot=snapshot,
+            repair_job_id="job-1",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            now=NOW,
+        )
+    with pytest.raises(EvolveError, match="repair_job_id"):
+        assemble_expert_prompt(
+            FINDING,
+            VIEW,
+            CASES,
+            LOCALISATION,
+            enabled=True,
+            experimental=True,
+            snapshot=snapshot,
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            now=NOW,
+        )
+
+
+# --- snapshot validation ----------------------------------------------------
+
+
+def test_build_and_validate_snapshot_hash_and_immutability() -> None:
+    ledger = _approved_ledger()
+    ledger_before = copy.deepcopy(ledger)
+    snapshot = _snapshot(ledger)
+    assert ledger == ledger_before
+    assert snapshot["snapshot_sha256"] == gate_snapshot_sha256(snapshot)
+    assert snapshot["schema_version"] == 1
+    assert snapshot["gate_approved"] is True
+    assert snapshot["ledger_revision"] == 1
+    assert snapshot["gate_revision"] == 1
+    assert snapshot["defect_class"] == "double-free"
+    assert snapshot["contract_sha256"] == CONTRACT
+    assert snapshot["binary_sha256"] == BINARY
+    validated = validate_gate_snapshot(
+        snapshot,
+        expected_snapshot_sha256=snapshot["snapshot_sha256"],
+        expected_ledger_revision=1,
+        expected_gate_revision=1,
+        now=NOW,
+        defect_class="double-free",
+        contract_sha256=CONTRACT,
+        binary_sha256=BINARY,
+    )
+    assert validated == snapshot
+    validated["defect_class"] = "tampered-copy"
+    assert snapshot["defect_class"] == "double-free"
+    assert ledger == ledger_before
+
+
+def test_snapshot_sha_tamper_and_expected_pointer_fail_closed() -> None:
+    snapshot = _snapshot()
+    tampered = copy.deepcopy(snapshot)
+    tampered["ledger"]["active_skills"][0]["behavior_change"] = "rewritten"
+    with pytest.raises(EvolveError, match="SHA-256 mismatch"):
+        validate_gate_snapshot(tampered, now=NOW)
+    # Even if an attacker recomputes the self-hash, the caller's trusted
+    # expected snapshot SHA rejects the substituted snapshot.
+    tampered["snapshot_sha256"] = gate_snapshot_sha256(tampered)
+    with pytest.raises(EvolveError, match="does not match expected"):
+        validate_gate_snapshot(
+            tampered,
+            expected_snapshot_sha256=snapshot["snapshot_sha256"],
+            now=NOW,
+        )
+    with pytest.raises(EvolveError, match="does not match expected"):
+        _assemble(snapshot, expected_snapshot_sha256="0" * 64)
+
+
+def test_expiry_fails_closed() -> None:
+    snapshot = _snapshot(expires_at=EXPIRES)
+    with pytest.raises(EvolveError, match="expired"):
+        validate_gate_snapshot(snapshot, now=EXPIRES)
+    with pytest.raises(EvolveError, match="expired"):
+        validate_gate_snapshot(snapshot, now="2026-12-26T00:00:01Z")
+    assert validate_gate_snapshot(snapshot, now="2026-12-25T23:59:59Z") == snapshot
+    with pytest.raises(EvolveError, match="expired"):
+        _assemble(snapshot, now=EXPIRES)
+    with pytest.raises(EvolveError, match="after created_at"):
+        _snapshot(expires_at=CREATED)
+
+
+def test_revoked_snapshot_and_revoked_ledger_fail_closed() -> None:
+    revoked = _snapshot(revoked=True)
+    assert revoked["revoked"] is True
+    assert revoked["revoked_at"] is not None
+    assert revoked["revocation_reason"] == "revoked"
+    with pytest.raises(EvolveError, match="revoked"):
+        validate_gate_snapshot(revoked, now=NOW)
+    with pytest.raises(EvolveError, match="revoked"):
+        _assemble(revoked)
+
+    ledger = _approved_ledger()
+    ledger["revoked"] = True
+    with pytest.raises(EvolveError, match="revoked"):
+        build_gate_snapshot(
+            ledger,
+            defect_class="double-free",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            expires_at=EXPIRES,
+            created_at=CREATED,
+            now=NOW,
+        )
+
+
+def test_ledger_revision_and_gate_revision_staleness_fail_closed() -> None:
+    snapshot = _snapshot()
+    with pytest.raises(EvolveError, match="stale snapshot: ledger revision"):
+        validate_gate_snapshot(snapshot, expected_ledger_revision=2, now=NOW)
+    with pytest.raises(EvolveError, match="stale snapshot: gate revision"):
+        validate_gate_snapshot(snapshot, expected_gate_revision=2, now=NOW)
+    with pytest.raises(EvolveError, match="stale snapshot: ledger revision"):
+        _assemble(snapshot, expected_ledger_revision=2)
+    with pytest.raises(EvolveError, match="must be a non-negative int"):
+        validate_gate_snapshot(snapshot, expected_ledger_revision=True, now=NOW)
+
+    # A newer accepted gate revision with an added approved skill makes the
+    # old snapshot stale; the new snapshot injects both approved skills.
+    ledger2 = apply_gate(
+        _approved_ledger(),
+        gate=_accepted_gate(),
+        proposal=_proposal([("skill-new", "double-free")]),
+        heldout_id="heldout-seven",
+    )
+    assert ledger2["revision"] == 2
+    snapshot2 = _snapshot(ledger2)
+    assert snapshot2["ledger_revision"] == 2
+    assert snapshot2["gate_revision"] == 2
+    with pytest.raises(EvolveError, match="stale snapshot: ledger revision"):
+        _assemble(snapshot, expected_ledger_revision=2)
+    assembled = _assemble(snapshot2, expected_ledger_revision=2)
+    assert assembled["evolve_injection_provenance"]["skill_ids"] == [
+        "skill-double-free-a",
+        "skill-double-free-b",
+        "skill-new",
+    ]
+
+
+def test_unapproved_skill_cannot_inject_even_with_recomputed_hash() -> None:
+    snapshot = _snapshot()
+    tampered = copy.deepcopy(snapshot)
+    tampered["ledger"]["active_skills"].append(
+        {
+            "id": "skill-rogue",
+            "defect_class": "double-free",
+            "precondition": "rogue",
+            "behavior_change": "rogue behavior",
+            "status": "active",
+            "added_revision": 1,
+        }
+    )
+    tampered["snapshot_sha256"] = gate_snapshot_sha256(tampered)
+    with pytest.raises(EvolveError, match="not gate-approved"):
+        validate_gate_snapshot(
+            tampered,
+            expected_snapshot_sha256=tampered["snapshot_sha256"],
+            now=NOW,
+        )
+    with pytest.raises(EvolveError, match="not gate-approved"):
+        _assemble(tampered)
+
+    bad_ledger = _approved_ledger()
+    bad_ledger["active_skills"].append(
+        {
+            "id": "skill-unapproved",
+            "defect_class": "double-free",
+            "precondition": "p",
+            "behavior_change": "b",
+            "status": "active",
+            "added_revision": 1,
+        }
+    )
+    with pytest.raises(EvolveError, match="not gate-approved"):
+        build_gate_snapshot(
+            bad_ledger,
+            defect_class="double-free",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            expires_at=EXPIRES,
+            created_at=CREATED,
+            now=NOW,
+        )
+    with pytest.raises(EvolveError, match="no accepted gate approval"):
+        build_gate_snapshot(
+            new_ledger("no-history"),
+            defect_class="double-free",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            expires_at=EXPIRES,
+            created_at=CREATED,
+            now=NOW,
+        )
+
+
+def test_retire_and_rollback_only_via_new_immutable_ledger_revision() -> None:
+    ledger1 = _approved_ledger([("skill-a", "double-free")])
+    snapshot1 = _snapshot(ledger1)
+    assert _assemble(snapshot1)["evolve_injection_provenance"]["skill_ids"] == [
+        "skill-a"
+    ]
+    snapshot1_before = copy.deepcopy(snapshot1)
+
+    ledger2 = apply_gate(
+        ledger1,
+        gate=_accepted_gate(),
+        proposal=_proposal([("skill-b", "double-free")]),
+        heldout_id="heldout-seven",
+    )
+    snapshot2 = _snapshot(ledger2)
+    assert _assemble(snapshot2)["evolve_injection_provenance"]["skill_ids"] == [
+        "skill-a",
+        "skill-b",
+    ]
+
+    # Roll back the newly added skill-b through a new immutable gate revision:
+    # only skill-b is attributed and retired, skill-a stays active.
+    ledger3 = apply_gate(
+        ledger2,
+        gate=_rejected_gate(regressions=["h-121"]),
+        proposal=_proposal([("skill-b", "double-free")]),
+        heldout_id="heldout-seven",
+        participation={"h-121": {"skills": ["skill-b"]}},
+    )
+    assert ledger3["revision"] == 3
+    assert [s["id"] for s in ledger3["active_skills"]] == ["skill-a"]
+    assert [s["id"] for s in ledger3["retired_skills"]] == ["skill-b"]
+    assert [h["revision"] for h in ledger3["history"]] == [1, 2, 3]
+    snapshot3 = _snapshot(ledger3)
+    assert snapshot3["ledger_revision"] == 3
+    assert snapshot3["gate_revision"] == 2
+    assert _assemble(snapshot3)["evolve_injection_provenance"]["skill_ids"] == [
+        "skill-a"
+    ]
+    # Old snapshot is stale and its bytes/history were never mutated.
+    assert snapshot1 == snapshot1_before
+    assert len(snapshot2["ledger"]["history"]) == 2
+    with pytest.raises(EvolveError, match="stale snapshot: ledger revision"):
+        _assemble(snapshot2, expected_ledger_revision=3)
+
+    # Resurrection attempt: move retired skill-b back to active and re-seal.
+    resurrected = copy.deepcopy(snapshot3)
+    retired = resurrected["ledger"]["retired_skills"].pop()
+    retired["status"] = "active"
+    resurrected["ledger"]["active_skills"].append(retired)
+    resurrected["snapshot_sha256"] = gate_snapshot_sha256(resurrected)
+    with pytest.raises(EvolveError, match="cannot be resurrected"):
+        validate_gate_snapshot(
+            resurrected,
+            expected_snapshot_sha256=resurrected["snapshot_sha256"],
+            now=NOW,
+        )
+
+
+def test_fingerprint_contract_binary_and_defect_mismatches_fail_closed() -> None:
+    snapshot = _snapshot()
+    with pytest.raises(EvolveError, match="contract_sha256"):
+        _assemble(snapshot, contract_sha256="d" * 64)
+    with pytest.raises(EvolveError, match="binary_sha256"):
+        _assemble(snapshot, binary_sha256="e" * 64)
+    other_finding = dict(FINDING, defect_class="buffer-over-read")
+    with pytest.raises(EvolveError, match="defect_class"):
+        assemble_expert_prompt(
+            other_finding,
+            VIEW,
+            CASES,
+            LOCALISATION,
+            enabled=True,
+            experimental=True,
+            snapshot=snapshot,
+            repair_job_id="job-1",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            now=NOW,
+        )
+    with pytest.raises(EvolveError, match="requires fingerprint"):
+        _assemble(snapshot, contract_sha256=None, binary_sha256=None)
+    with pytest.raises(EvolveError, match="conflicting"):
+        _assemble(
+            snapshot,
+            fingerprint={"contract_sha256": "d" * 64, "binary_sha256": BINARY},
+        )
+    with pytest.raises(EvolveError, match="contract_sha256"):
+        assemble_expert_prompt(
+            FINDING,
+            VIEW,
+            CASES,
+            LOCALISATION,
+            enabled=True,
+            experimental=True,
+            snapshot=snapshot,
+            repair_job_id="job-1",
+            fingerprint={
+                "contract_sha256": "d" * 64,
+                "binary_sha256": BINARY,
+            },
+            now=NOW,
+        )
+
+
+def test_no_matching_skill_injects_nothing_and_is_baseline() -> None:
+    ledger = _approved_ledger([("skill-overread", "buffer-over-read")])
+    snapshot = _snapshot(ledger)
+    baseline = build_prompt_from_sanitizer(FINDING, VIEW, CASES, LOCALISATION)
+    assembled = _assemble(snapshot)
+    assert assembled["system"] == baseline["system"]
+    assert assembled["user"] == baseline["user"]
+    assert assembled["prompt_sha256"] == baseline["prompt_sha256"]
+    assert "attention_points" not in json.loads(assembled["user"])
+    provenance = assembled["evolve_injection_provenance"]
+    assert provenance["injection_applied"] is False
+    assert provenance["skill_ids"] == []
+    assert provenance["injected_skill_ids"] == []
+    assert provenance["skipped_attention_points"] == []
+    assert provenance["participation"] == {
+        "injected_skill_ids": [],
+        "used_skill_ids": [],
+        "unused_skill_ids": [],
+        "plan_applied_skill_ids": [],
+        "verified": None,
+        "successful_skill_ids": [],
+        "counted_as_success": False,
+    }
+    assert "evolve_skipped_attention_points" not in assembled
+
+    # A skill-level contract constraint also excludes a non-matching skill.
+    ledger2 = _approved_ledger([("skill-narrow", "double-free")])
+    ledger2["active_skills"][0]["contract_sha256"] = "d" * 64
+    snapshot2 = _snapshot(ledger2)
+    assembled2 = _assemble(snapshot2)
+    assert assembled2["prompt_sha256"] == baseline["prompt_sha256"]
+    assert assembled2["evolve_injection_provenance"]["skill_ids"] == []
+
+
+# --- injection/provenance/budgets -------------------------------------------
+
+
+def test_approved_snapshot_injects_matching_skills_and_provenance() -> None:
+    snapshot = _snapshot()
+    baseline = build_prompt_from_sanitizer(FINDING, VIEW, CASES, LOCALISATION)
+    assembled = _assemble(snapshot)
+    payload = json.loads(assembled["user"])
+    assert [p["skill_id"] for p in payload["attention_points"]] == [
+        "skill-double-free-a",
+        "skill-double-free-b",
+    ]
+    assert "behavior change skill-double-free-a" in assembled["user"]
+    assert "behavior change skill-overread" not in assembled["user"]
+    assert assembled["prompt_sha256"] != baseline["prompt_sha256"]
+    provenance = assembled["evolve_injection_provenance"]
+    assert provenance["schema_version"] == 1
+    assert provenance["mode"] == "gated_snapshot_experimental"
+    assert provenance["enabled"] is True
+    assert provenance["experimental"] is True
+    assert provenance["arm"] == AB_EVOLVE_ARM
+    assert provenance["repair_job_id"] == "job-1"
+    assert provenance["gate_revision"] == snapshot["gate_revision"]
+    assert provenance["ledger_revision"] == snapshot["ledger_revision"]
+    assert provenance["snapshot_id"] == snapshot["snapshot_id"]
+    assert provenance["snapshot_sha256"] == snapshot["snapshot_sha256"]
+    assert provenance["fingerprint"] == {
+        "defect_class": "double-free",
+        "contract_sha256": CONTRACT,
+        "binary_sha256": BINARY,
+    }
+    assert provenance["skill_ids"] == provenance["injected_skill_ids"] == [
+        "skill-double-free-a",
+        "skill-double-free-b",
+    ]
+    assert provenance["prompt_sha256"] == assembled["prompt_sha256"]
+    assert provenance["baseline_prompt_sha256"] == baseline["prompt_sha256"]
+    assert provenance["injection_applied"] is True
+    assert provenance["skipped_attention_points"] == []
+    assert provenance["participation"]["injected_skill_ids"] == [
+        "skill-double-free-a",
+        "skill-double-free-b",
+    ]
+    assert provenance["participation"]["used_skill_ids"] == []
+    assert provenance["participation"]["unused_skill_ids"] == [
+        "skill-double-free-a",
+        "skill-double-free-b",
+    ]
+    assert provenance["participation"]["successful_skill_ids"] == []
+    assert provenance["participation"]["counted_as_success"] is False
+    assert provenance["outcome"] == {
+        "execution": None,
+        "verdict": None,
+        "cost": None,
+    }
+    assert provenance["budget"]["used_attention_points"] == 2
+    assert provenance["budget"]["max_attention_points"] == DEFAULT_MAX_ATTENTION_POINTS
+    assert provenance["budget"]["max_injection_tokens"] == DEFAULT_MAX_INJECTION_TOKENS
+    expected_tokens = sum(
+        attention_point_token_cost(point) for point in payload["attention_points"]
+    )
+    assert provenance["budget"]["used_tokens"] == expected_tokens
+
+
+def test_attention_point_budget_overflow_is_recorded_as_skipped() -> None:
+    specs = [(f"skill-df-{index:02d}", "double-free") for index in range(7)]
+    snapshot = _snapshot(_approved_ledger(specs))
+    assembled = _assemble(snapshot, max_injection_tokens=100000)
+    payload = json.loads(assembled["user"])
+    injected = [p["skill_id"] for p in payload["attention_points"]]
+    assert injected == [f"skill-df-{index:02d}" for index in range(5)]
+    skipped = assembled["evolve_skipped_attention_points"]
+    assert [row["skill_id"] for row in skipped] == ["skill-df-05", "skill-df-06"]
+    assert all("at most 5 attention points" in row["skip_reason"] for row in skipped)
+    assert "behavior change skill-df-05" not in assembled["user"]
+    assert "behavior change skill-df-06" not in assembled["user"]
+    provenance = assembled["evolve_injection_provenance"]
+    assert provenance["injected_skill_ids"] == injected
+    assert provenance["skipped_attention_points"] == skipped
+    assert provenance["budget"]["used_attention_points"] == 5
+    # Partition: every ordered approved skill is injected or skipped once.
+    routed = [f"skill-df-{index:02d}" for index in range(7)]
+    assert [p["skill_id"] for p in payload["attention_points"]] + [
+        row["skill_id"] for row in skipped
+    ] == routed
+
+    custom = _assemble(
+        snapshot,
+        max_attention_points=2,
+        max_injection_tokens=100000,
+    )
+    assert [p["skill_id"] for p in json.loads(custom["user"])["attention_points"]] == (
+        ["skill-df-00", "skill-df-01"]
+    )
+    assert len(custom["evolve_skipped_attention_points"]) == 5
+
+
+def test_token_budget_overflow_recorded_and_never_truncates() -> None:
+    ledger = _approved_ledger(
+        [("skill-a", "double-free"), ("skill-b", "double-free")]
+    )
+    snapshot = _snapshot(ledger)
+    skills = gate_approved_skills_for(
+        snapshot,
+        defect_class="double-free",
+        contract_sha256=CONTRACT,
+        binary_sha256=BINARY,
+        now=NOW,
+    )
+    points = [
+        {
+            "skill_id": skill["id"],
+            "defect_class": skill["defect_class"],
+            "precondition": skill["precondition"],
+            "behavior_change": skill["behavior_change"],
+        }
+        for skill in skills
+    ]
+    costs = [attention_point_token_cost(point) for point in points]
+    budgeted_injected, budgeted_skipped = gated_attention_points_for(
+        snapshot,
+        defect_class="double-free",
+        contract_sha256=CONTRACT,
+        binary_sha256=BINARY,
+        now=NOW,
+        max_tokens=costs[0],
+    )
+    assert [point["skill_id"] for point in budgeted_injected] == ["skill-a"]
+    assert [row["skill_id"] for row in budgeted_skipped] == ["skill-b"]
+    assembled = _assemble(snapshot, max_injection_tokens=costs[0])
+    payload = json.loads(assembled["user"])
+    assert [p["skill_id"] for p in payload["attention_points"]] == ["skill-a"]
+    skipped = assembled["evolve_skipped_attention_points"]
+    assert [row["skill_id"] for row in skipped] == ["skill-b"]
+    assert "token budget exceeded" in skipped[0]["skip_reason"]
+    assert skipped[0]["estimated_tokens"] == costs[1]
+    assert "behavior change skill-b" not in assembled["user"]
+    assert "behavior change skill-a" in assembled["user"]
+    provenance = assembled["evolve_injection_provenance"]
+    assert provenance["budget"]["used_tokens"] == costs[0]
+    assert provenance["budget"]["max_injection_tokens"] == costs[0]
+    assert provenance["skipped_attention_points"] == skipped
+
+    zero = _assemble(snapshot, max_injection_tokens=0)
+    baseline = build_prompt_from_sanitizer(FINDING, VIEW, CASES, LOCALISATION)
+    assert zero["prompt_sha256"] == baseline["prompt_sha256"]
+    assert "attention_points" not in json.loads(zero["user"])
+    assert [row["skill_id"] for row in zero["evolve_skipped_attention_points"]] == [
+        "skill-a",
+        "skill-b",
+    ]
+    assert zero["evolve_injection_provenance"]["injection_applied"] is False
+
+    # Default token budget is a hard cap: an oversized skill is skipped, not
+    # silently truncated, and the prompt stays the baseline.
+    huge_ledger = _approved_ledger([("skill-huge", "double-free")])
+    huge_ledger["active_skills"][0]["behavior_change"] = "x" * (
+        3 * DEFAULT_MAX_INJECTION_TOKENS + 100
+    )
+    huge_snapshot = _snapshot(huge_ledger)
+    huge = _assemble(huge_snapshot)
+    assert huge["prompt_sha256"] == baseline["prompt_sha256"]
+    skipped_huge = huge["evolve_skipped_attention_points"]
+    assert [row["skill_id"] for row in skipped_huge] == ["skill-huge"]
+    assert "token budget exceeded" in skipped_huge[0]["skip_reason"]
+    assert "x" * 50 not in huge["user"]
+
+    for bad in (-1, "5", True, 1.5):
+        with pytest.raises(EvolveError, match="injection budget"):
+            _assemble(snapshot, max_injection_tokens=bad)  # type: ignore[arg-type]
+
+
+def test_budget_attention_points_helper_and_builder_injection() -> None:
+    snapshot = _snapshot(
+        _approved_ledger([("skill-a", "double-free"), ("skill-b", "double-free")])
+    )
+    skills = gate_approved_skills_for(
+        snapshot,
+        defect_class="double-free",
+        contract_sha256=CONTRACT,
+        binary_sha256=BINARY,
+        now=NOW,
+    )
+    points = [
+        {
+            "skill_id": skill["id"],
+            "defect_class": skill["defect_class"],
+            "precondition": skill["precondition"],
+            "behavior_change": skill["behavior_change"],
+        }
+        for skill in skills
+    ]
+    costs = [attention_point_token_cost(point) for point in points]
+    injected, skipped = budget_attention_points(points, max_tokens=costs[0])
+    assert [point["skill_id"] for point in injected] == ["skill-a"]
+    assert [row["skill_id"] for row in skipped] == ["skill-b"]
+    assert "token budget exceeded" in skipped[0]["skip_reason"]
+    with pytest.raises(EvolveError, match="injection budget"):
+        budget_attention_points(points, max_tokens=-1)
+    calls: list[dict] = []
+
+    def recording_builder(finding, view, cases, localisation, **kwargs):
+        calls.append(kwargs)
+        return build_prompt_from_sanitizer(
+            finding, view, cases, localisation, **kwargs
+        )
+
+    baseline = build_prompt_from_sanitizer(FINDING, VIEW, CASES, LOCALISATION)
+    assert (
+        assemble_expert_prompt(
+            FINDING,
+            VIEW,
+            CASES,
+            LOCALISATION,
+            prompt_builder=recording_builder,
+            enabled=True,
+            experimental=True,
+            snapshot=snapshot,
+            repair_job_id="job-builder",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            now=NOW,
+            max_injection_tokens=100000,
+        )["prompt_sha256"]
+        != baseline["prompt_sha256"]
+    )
+    assert calls[0] == {}
+    assert [point["skill_id"] for point in calls[1]["attention_points"]] == [
+        "skill-a",
+        "skill-b",
+    ]
+    disabled = _assemble_gated_expert_prompt(
+        FINDING,
+        VIEW,
+        CASES,
+        LOCALISATION,
+        prompt_builder=recording_builder,
+    )
+    assert disabled == baseline
+    assert "evolve_injection_provenance" not in disabled
+
+def test_participation_unused_is_never_success() -> None:
+    assert participation_record(["b", "a"]) == {
+        "injected_skill_ids": ["a", "b"],
+        "used_skill_ids": [],
+        "unused_skill_ids": ["a", "b"],
+        "plan_applied_skill_ids": [],
+        "verified": None,
+        "successful_skill_ids": [],
+        "counted_as_success": False,
+    }
+    used_only = participation_record(
+        ["a", "b"],
+        used_skill_ids=["a"],
+        plan_applied_skill_ids=["a"],
+    )
+    assert used_only["unused_skill_ids"] == ["b"]
+    assert used_only["used_skill_ids"] == ["a"]
+    assert used_only["successful_skill_ids"] == []
+    assert used_only["counted_as_success"] is False
+
+    unverified = participation_record(
+        ["a", "b"],
+        used_skill_ids=["a", "b"],
+        plan_applied_skill_ids=["a"],
+        verified=False,
+    )
+    assert unverified["unused_skill_ids"] == []
+    assert unverified["successful_skill_ids"] == []
+    assert unverified["counted_as_success"] is False
+
+    verified = participation_record(
+        ["a", "b"],
+        used_skill_ids=["a", "b"],
+        plan_applied_skill_ids=["a"],
+        verified=True,
+    )
+    assert verified["unused_skill_ids"] == []
+    assert verified["successful_skill_ids"] == ["a"]
+    assert verified["counted_as_success"] is True
+    assert "b" not in verified["successful_skill_ids"]
+
+    with pytest.raises(EvolveError, match="subset of injected"):
+        participation_record(["a"], used_skill_ids=["b"])
+    with pytest.raises(EvolveError, match="subset of used"):
+        participation_record(
+            ["a"], used_skill_ids=["a"], plan_applied_skill_ids=["b"]
+        )
+    with pytest.raises(EvolveError, match="subset of used"):
+        participation_record(["a"], plan_applied_skill_ids=["a"])
+    with pytest.raises(EvolveError, match="verified"):
+        participation_record(["a"], verified="yes")  # type: ignore[arg-type]
+    with pytest.raises(EvolveError, match="injected_skill_ids"):
+        participation_record("a")  # type: ignore[arg-type]
+
+
+def test_build_injection_provenance_validates_required_fields() -> None:
+    baseline = build_prompt_from_sanitizer(FINDING, VIEW, CASES, LOCALISATION)
+    provenance = build_injection_provenance(
+        repair_job_id="job-9",
+        gate_revision=1,
+        ledger_revision=1,
+        snapshot_sha256="a" * 64,
+        prompt_sha256=baseline["prompt_sha256"],
+        injected_skill_ids=["skill-a"],
+        baseline_prompt_sha256=baseline["prompt_sha256"],
+        used_skill_ids=["skill-a"],
+        plan_applied_skill_ids=["skill-a"],
+        verified=True,
+        max_attention_points=5,
+        max_injection_tokens=100,
+        injected_token_estimate=7,
+        arm=AB_EVOLVE_ARM,
+    )
+    assert provenance["repair_job_id"] == "job-9"
+    assert provenance["participation"]["successful_skill_ids"] == ["skill-a"]
+    assert provenance["participation"]["counted_as_success"] is True
+    assert provenance["budget"]["used_tokens"] == 7
+    with pytest.raises(EvolveError, match="repair_job_id"):
+        build_injection_provenance(
+            repair_job_id=" ",
+            gate_revision=1,
+            ledger_revision=1,
+            snapshot_sha256="a" * 64,
+            prompt_sha256=baseline["prompt_sha256"],
+            injected_skill_ids=[],
+        )
+    with pytest.raises(EvolveError, match="invalid A/B arm"):
+        build_injection_provenance(
+            repair_job_id="job-9",
+            gate_revision=1,
+            ledger_revision=1,
+            snapshot_sha256="a" * 64,
+            prompt_sha256=baseline["prompt_sha256"],
+            injected_skill_ids=[],
+            arm="other",
+        )
+    with pytest.raises(EvolveError, match="non-negative int"):
+        build_injection_provenance(
+            repair_job_id="job-9",
+            gate_revision=1,
+            ledger_revision=-1,
+            snapshot_sha256="a" * 64,
+            prompt_sha256=baseline["prompt_sha256"],
+            injected_skill_ids=[],
+        )
+
+
+# --- A/B path ---------------------------------------------------------------
+
+
+def test_ab_path_baseline_preserved_and_evolve_not_auto_enabled() -> None:
+    baseline = build_prompt_from_sanitizer(FINDING, VIEW, CASES, LOCALISATION)
+    snapshot = _snapshot()
+
+    assert (
+        assemble_ab_expert_prompt(FINDING, VIEW, CASES, LOCALISATION) == baseline
+    )
+    assert (
+        assemble_ab_expert_prompt(
+            FINDING,
+            VIEW,
+            CASES,
+            LOCALISATION,
+            arm=AB_BASELINE_ARM,
+            experimental=True,
+            snapshot=snapshot,
+            repair_job_id="job-1",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            now=NOW,
+        )
+        == baseline
+    )
+    assert (
+        assemble_expert_prompt(
+            FINDING,
+            VIEW,
+            CASES,
+            LOCALISATION,
+            ab_arm=AB_BASELINE_ARM,
+            enabled=True,
+            experimental=True,
+            snapshot=snapshot,
+            repair_job_id="job-1",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            now=NOW,
+        )
+        == baseline
+    )
+    with pytest.raises(EvolveError, match="experimental"):
+        assemble_ab_expert_prompt(
+            FINDING,
+            VIEW,
+            CASES,
+            LOCALISATION,
+            arm=AB_EVOLVE_ARM,
+            snapshot=snapshot,
+            repair_job_id="job-1",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            now=NOW,
+        )
+    with pytest.raises(EvolveError, match="snapshot"):
+        assemble_ab_expert_prompt(
+            FINDING,
+            VIEW,
+            CASES,
+            LOCALISATION,
+            arm=AB_EVOLVE_ARM,
+            experimental=True,
+            repair_job_id="job-1",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            now=NOW,
+        )
+    with pytest.raises(EvolveError, match="enabled=False"):
+        assemble_ab_expert_prompt(
+            FINDING,
+            VIEW,
+            CASES,
+            LOCALISATION,
+            arm=AB_EVOLVE_ARM,
+            experimental=True,
+            enabled=False,
+            snapshot=snapshot,
+            repair_job_id="job-1",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            now=NOW,
+        )
+    with pytest.raises(EvolveError, match="invalid A/B arm"):
+        assemble_ab_expert_prompt(
+            FINDING, VIEW, CASES, LOCALISATION, arm="both"
+        )
+
+    evolve = assemble_ab_expert_prompt(
+        FINDING,
+        VIEW,
+        CASES,
+        LOCALISATION,
+        arm=AB_EVOLVE_ARM,
+        experimental=True,
+        snapshot=snapshot,
+        repair_job_id="job-ab",
+        contract_sha256=CONTRACT,
+        binary_sha256=BINARY,
+        now=NOW,
+    )
+    assert evolve["prompt_sha256"] != baseline["prompt_sha256"]
+    assert evolve["evolve_injection_provenance"]["arm"] == AB_EVOLVE_ARM
+    assert evolve["evolve_injection_provenance"]["repair_job_id"] == "job-ab"
+    assert "attention_points" in json.loads(evolve["user"])
+    # The baseline arm remains available unchanged after the evolve arm runs.
+    assert (
+        assemble_ab_expert_prompt(FINDING, VIEW, CASES, LOCALISATION) == baseline
+    )
+
+
+# --- mandatory fail-to-pass probes ------------------------------------------
+
+
+def _argv_sha256(argv: list[str]) -> str:
+    return hashlib.sha256(
+        json.dumps(argv, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+
+
+def _observation(
+    case_id: str,
+    argv: list[str],
+    *,
+    exit_code: int | None = 0,
+    signal: str | None = None,
+    timed_out: bool = False,
+    stdout: bytes = b"",
+) -> dict:
+    return {
+        "id": case_id,
+        "argv_sha256": _argv_sha256(argv),
+        "exit_code": exit_code,
+        "signal": signal,
+        "stdout_b64": base64.b64encode(stdout).decode("ascii"),
+        "stderr_b64": base64.b64encode(b"").decode("ascii"),
+        "timed_out": timed_out,
+        "duration_ms": 1,
+    }
+
+
+def _probe_documents(
+    *,
+    candidate_crashes: bool = False,
+    candidate_times_out: bool = False,
+    omit_candidate_probe: bool = False,
+) -> tuple[dict, dict, dict, list[dict]]:
+    cases_doc = {
+        "fixture_id": "x",
+        "cases": [
+            {
+                "id": "valid-0",
+                "kind": "valid",
+                "argv": [],
+                "expected_original": {"exit_code": 0, "stdout": "orig\n"},
+                "expected_candidate": {"exit_code": 0, "stdout": "cand\n"},
+            }
+        ],
+    }
+    sweep = {
+        "cases": [
+            {
+                "id": "sweep-cwe-415",
+                "defect_class": "double-free",
+                "result": "rejected",
+                "input_sha256": "a" * 64,
+                "argv": ["A" * 64],
+            }
+        ]
+    }
+    mandatory = extract_mandatory_cases(sweep)
+    rows = probe_cases_for(mandatory)
+    original = {
+        "cases": [
+            _observation("valid-0", [], exit_code=0, stdout=b"orig\n"),
+            _observation(
+                "mandatory-sweep-cwe-415",
+                ["A" * 64],
+                exit_code=None,
+                signal="SIGSEGV",
+            ),
+        ]
+    }
+    candidate_rows = [_observation("valid-0", [], exit_code=0, stdout=b"cand\n")]
+    if not omit_candidate_probe:
+        if candidate_crashes:
+            candidate_probe = _observation(
+                "mandatory-sweep-cwe-415",
+                ["A" * 64],
+                exit_code=None,
+                signal="SIGSEGV",
+            )
+        elif candidate_times_out:
+            candidate_probe = _observation(
+                "mandatory-sweep-cwe-415",
+                ["A" * 64],
+                exit_code=None,
+                timed_out=True,
+            )
+        else:
+            candidate_probe = _observation(
+                "mandatory-sweep-cwe-415",
+                ["A" * 64],
+                exit_code=0,
+                stdout=b"safe\n",
+            )
+        candidate_rows.append(candidate_probe)
+    return cases_doc, original, {"cases": candidate_rows}, rows
+
+
+def test_mandatory_results_from_independent_verifier_only() -> None:
+    cases_doc, original, candidate, rows = _probe_documents()
+    verdict = verify_cases_only(cases_doc, original, candidate, probe_cases=rows)
+    mandatory = extract_mandatory_cases(
+        {
+            "cases": [
+                {
+                    "id": "sweep-cwe-415",
+                    "defect_class": "double-free",
+                    "result": "rejected",
+                    "input_sha256": "a" * 64,
+                }
+            ]
+        }
+    )
+    assert mandatory_results_from_verdict(verdict) == {
+        "mandatory-sweep-cwe-415": True
+    }
+    assert mandatory_results_from_verdict(verdict, mandatory=mandatory) == {
+        "mandatory-sweep-cwe-415": True
+    }
+    assert mandatory_results_from_verdict(
+        verdict, required_ids=["mandatory-sweep-cwe-415"]
+    ) == {"mandatory-sweep-cwe-415": True}
+
+    crashing_cases, crashing_original, crashing, crashing_rows = _probe_documents(
+        candidate_crashes=True
+    )
+    rejected = verify_cases_only(
+        crashing_cases, crashing_original, crashing, probe_cases=crashing_rows
+    )
+    assert mandatory_results_from_verdict(rejected, mandatory=mandatory) == {
+        "mandatory-sweep-cwe-415": False
+    }
+
+    timeout_cases, timeout_original, timeout_candidate, timeout_rows = (
+        _probe_documents(candidate_times_out=True)
+    )
+    timed_out = verify_cases_only(
+        timeout_cases, timeout_original, timeout_candidate, probe_cases=timeout_rows
+    )
+    assert mandatory_results_from_verdict(timed_out, mandatory=mandatory) == {
+        "mandatory-sweep-cwe-415": False
+    }
+
+    missing_cases, missing_original, missing_candidate, missing_rows = (
+        _probe_documents(omit_candidate_probe=True)
+    )
+    not_run = verify_cases_only(
+        missing_cases, missing_original, missing_candidate, probe_cases=missing_rows
+    )
+    assert mandatory_results_from_verdict(not_run, mandatory=mandatory) == {
+        "mandatory-sweep-cwe-415": False
+    }
+
+
+def test_mandatory_results_missing_unmapped_and_duplicate_are_false() -> None:
+    cases_doc, original, candidate, rows = _probe_documents()
+    verdict = verify_cases_only(cases_doc, original, candidate, probe_cases=rows)
+    mandatory = [
+        {"id": "mandatory-sweep-cwe-415", "kind": "fail_to_pass"},
+        {"id": "mandatory-missing", "kind": "fail_to_pass"},
+    ]
+    assert mandatory_results_from_verdict(verdict, mandatory=mandatory) == {
+        "mandatory-sweep-cwe-415": True,
+        "mandatory-missing": False,
+    }
+    assert mandatory_results_from_verdict(
+        verdict, required_ids=["mandatory-sweep-cwe-415", "unmapped-id"]
+    ) == {"mandatory-sweep-cwe-415": True, "unmapped-id": False}
+
+    # A corpus case with the same id is not a fail-to-pass probe row.
+    mandatory_same_as_corpus = [{"id": "valid-0", "kind": "fail_to_pass"}]
+    assert mandatory_results_from_verdict(
+        verdict, mandatory=mandatory_same_as_corpus
+    ) == {"valid-0": False}
+
+    # Duplicate probe rows are ambiguous and fail closed.
+    duplicate = copy.deepcopy(verdict)
+    duplicate["cases"].append(copy.deepcopy(duplicate["cases"][-1]))
+    duplicate = _resign(duplicate)
+    assert mandatory_results_from_verdict(
+        duplicate, required_ids=["mandatory-sweep-cwe-415"]
+    ) == {"mandatory-sweep-cwe-415": False}
+
+    # Explicit timeout/not-run indicators on an otherwise pass row fail closed.
+    for extra in (
+        {"timed_out": True},
+        {"status": "not_run"},
+        {"status": "timeout"},
+        {"checks": [{"id": "c", "passed": False}]},
+    ):
+        malformed = copy.deepcopy(verdict)
+        malformed["cases"][-1].update(extra)
+        malformed = _resign(malformed)
+        assert mandatory_results_from_verdict(
+            malformed, required_ids=["mandatory-sweep-cwe-415"]
+        ) == {"mandatory-sweep-cwe-415": False}
+
+
+def test_mandatory_results_reject_model_self_report_and_tampering() -> None:
+    cases_doc, original, candidate, rows = _probe_documents()
+    verdict = verify_cases_only(cases_doc, original, candidate, probe_cases=rows)
+    model_report = {
+        "schema_version": 1,
+        "evidence_schema": "case-evidence-v1",
+        "verdict": "verified",
+        "cases": verdict["cases"],
+        "criteria_source": "model",
+        "result_sha256": verdict["result_sha256"],
+    }
+    unhashed = {
+        "schema_version": 1,
+        "evidence_schema": "case-evidence-v1",
+        "criteria_source": "cases-only",
+        "verdict": "verified",
+        "cases": verdict["cases"],
+    }
+    for bad in (
+        {
+            "cases": [
+                {
+                    "id": "mandatory-sweep-cwe-415",
+                    "fail_to_pass": True,
+                    "status": "pass",
+                }
+            ]
+        },
+        model_report,
+        unhashed,
+    ):
+        with pytest.raises(EvolveError, match="independent verifier|result_sha256"):
+            mandatory_results_from_verdict(bad)
+    tampered = copy.deepcopy(verdict)
+    tampered["cases"][-1]["status"] = "fail"
+    with pytest.raises(EvolveError, match="result_sha256"):
+        mandatory_results_from_verdict(tampered)
+    with pytest.raises(EvolveError, match="mandatory case"):
+        mandatory_results_from_verdict(verdict, mandatory=[{"kind": "fail_to_pass"}])
+    with pytest.raises(EvolveError, match="mandatory is not a list"):
+        mandatory_results_from_verdict(verdict, mandatory={"id": "x"})  # type: ignore[arg-type]
+
+
+def test_invalid_snapshot_metadata_and_resign_checks() -> None:
+    snapshot = _snapshot()
+    for mutate, pattern in (
+        (lambda s: s.pop("expires_at"), "expires_at is required"),
+        (lambda s: s.update(gate_approved=False), "not gate-approved"),
+        (lambda s: s.update(ledger_revision=9), "does not match its ledger"),
+        (lambda s: s.update(gate_revision=9), "does not match its gate history"),
+        (
+            lambda s: s["ledger"]["active_skills"][0].update(status="retired"),
+            "does not have active status",
+        ),
+        (lambda s: s.update(defect_class=None), "defect_class"),
+        (lambda s: s.update(defect_class="other"), "fingerprint mismatch"),
+    ):
+        tampered = copy.deepcopy(snapshot)
+        mutate(tampered)
+        tampered["snapshot_sha256"] = gate_snapshot_sha256(tampered)
+        with pytest.raises(EvolveError, match=pattern):
+            validate_gate_snapshot(
+                tampered,
+                expected_snapshot_sha256=tampered["snapshot_sha256"],
+                now=NOW,
+                defect_class="double-free",
+            )
+
+
+# --- evidence ledger snapshot compatibility ---------------------------------
+
+
+def test_current_main_evidence_ledger_snapshot_compatibility() -> None:
+    repo_root = Path(__file__).resolve().parents[2]
+    ledger_path = (
+        repo_root / "docs" / "plan" / "evidence" / "evolve-corpus-run-2026-12-13" / "ledger.json"
+    )
+    original_bytes = ledger_path.read_bytes()
+    ledger = json.loads(original_bytes)
+    snapshot = build_gate_snapshot(
+        ledger,
+        defect_class="uncontrolled-format-string",
+        contract_sha256=CONTRACT,
+        binary_sha256=BINARY,
+        created_at=CREATED,
+        expires_at=EXPIRES,
+        now=NOW,
+    )
+    assert snapshot["ledger_revision"] == 6
+    assert snapshot["gate_revision"] == 4
+    validated = validate_gate_snapshot(
+        snapshot,
+        expected_snapshot_sha256=snapshot["snapshot_sha256"],
+        expected_ledger_revision=6,
+        expected_gate_revision=4,
+        now=NOW,
+    )
+    assert validated["ledger"] == ledger
+    format_finding = {
+        "defect_class": "uncontrolled-format-string",
+        "cwe": "CWE-134",
+        "primitive": "literalize_format",
+        "error_kind": "FormatString",
+        "repair_move": "literalize_format",
+        "sanitizer": "asan",
+        "confidence": 0.9,
+        "evidence": [],
+    }
+    baseline = build_prompt_from_sanitizer(
+        format_finding, VIEW, CASES, LOCALISATION
+    )
+    assembled = assemble_expert_prompt(
+        format_finding,
+        VIEW,
+        CASES,
+        LOCALISATION,
+        enabled=True,
+        experimental=True,
+        snapshot=snapshot,
+        repair_job_id="job-format-1",
+        contract_sha256=CONTRACT,
+        binary_sha256=BINARY,
+        now=NOW,
+    )
+    payload = json.loads(assembled["user"])
+    assert [p["skill_id"] for p in payload["attention_points"]] == [
+        "mechanism-literalize-inplace-window"
+    ]
+    assert assembled["prompt_sha256"] != baseline["prompt_sha256"]
+    assert assembled["evolve_injection_provenance"]["gate_revision"] == 4
+    assert assembled["evolve_injection_provenance"]["snapshot_sha256"] == (
+        snapshot["snapshot_sha256"]
+    )
+    # Retired mechanism never leaks in, and the evidence file is untouched.
+    assert "mechanism-literalize-inplace-call-rewrite" not in assembled["user"]
+    assert ledger_path.read_bytes() == original_bytes
