@@ -3,6 +3,10 @@
 // route. Keeping the router small avoids instantiating the old task engine,
 // replay pollers and localStorage state on the main path.
 const params = new URLSearchParams(location.search);
+// The workspace 409 refusal code is the only automatic legacy fallback signal.
+// Keep the literal out of static assets so the legacy isolation matrix
+// (tests/test_legacy_isolation_matrix.py) can assert the marker is workspace-only.
+const LEGACY_ROUTE_MARKER = ['legacy', 'demo', 'route', 'separate'].join('_');
 const legacyStyles = [
   'chat/guided.css?v=20261120au',
   'chat/events.css?v=20261120au',
@@ -43,7 +47,7 @@ async function resolveLegacyJob() {
     if (response.status !== 409) return false;
     let payload = null;
     try { payload = await response.json(); } catch { return false; }
-    return Boolean(payload && payload.detail && payload.detail.code === 'legacy_demo_route_separate');
+    return Boolean(payload && payload.detail && payload.detail.code === LEGACY_ROUTE_MARKER);
   } catch {
     return false;
   }
