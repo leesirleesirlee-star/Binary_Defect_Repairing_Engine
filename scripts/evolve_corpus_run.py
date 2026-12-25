@@ -218,6 +218,78 @@ def _split(case_ids: list[str]) -> dict[str, Any]:
     }
 
 
+def _proposal_inputs(
+    split: dict[str, Any],
+    accepted_outcomes: dict[str, bool],
+    facts_by_id: dict[str, dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Build proposer inputs from fit cases only; validation stays hidden.
+
+    The validation partition is intentionally not included in either the
+    failure rows or the fact rows passed to mechanism_proposer.propose().
+    Its facts may be used only after a proposal has been fixed, to determine
+    whether that candidate can be exercised on a validation case.
+    """
+    fit_ids = split.get("fit")
+    validation_ids = split.get("holdout")
+    if not isinstance(fit_ids, list) or not fit_ids or not all(
+        isinstance(case_id, str) and case_id for case_id in fit_ids
+    ):
+        raise ValueError("split.fit must be a non-empty list of case ids")
+    if not isinstance(validation_ids, list) or not validation_ids or not all(
+        isinstance(case_id, str) and case_id for case_id in validation_ids
+    ):
+        raise ValueError("split.holdout must be a non-empty list of validation case ids")
+    if len(set(fit_ids)) != len(fit_ids) or len(set(validation_ids)) != len(validation_ids):
+        raise ValueError("fit and validation case ids must be unique")
+    if set(fit_ids) & set(validation_ids):
+        raise ValueError("fit and validation partitions overlap")
+
+    failures: list[dict[str, Any]] = []
+    fit_facts: list[dict[str, Any]] = []
+    for case_id in sorted(fit_ids):
+        fact = facts_by_id.get(case_id)
+        if not isinstance(fact, dict) or fact.get("case_id") != case_id:
+            raise ValueError("missing or mismatched fit facts for " + case_id)
+        fit_facts.append(fact)
+        if not accepted_outcomes.get(case_id, False):
+            failures.append({"case_id": case_id, "failure_kind": "not_verified"})
+    return failures, fit_facts
+
+
+def _include_validation_cases(
+    hypothesis: dict[str, Any],
+    validation_ids: list[str],
+    facts_by_id: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """Add mechanically eligible validation cases after proposal creation.
+
+    This is evaluation-only expansion. The original hypothesis object is not
+    mutated, so the ledger/proposal evidence remains fit-only.
+    """
+    mechanism = hypothesis.get("mechanism")
+    if not isinstance(mechanism, str) or not mechanism:
+        raise ValueError("hypothesis has no mechanism")
+    evidence = set(hypothesis.get("evidence") or [])
+    supported = set(hypothesis.get("apply_supported_cases") or [])
+    validation_added: list[str] = []
+    for case_id in validation_ids:
+        fact = facts_by_id.get(case_id)
+        if not isinstance(fact, dict) or fact.get("case_id") != case_id:
+            raise ValueError("missing or mismatched validation facts for " + case_id)
+        precondition = (fact.get("preconditions") or {}).get(mechanism) or {}
+        apply_supported = (fact.get("apply_supported") or {}).get(mechanism) is True
+        if precondition.get("ok") is True and apply_supported:
+            evidence.add(case_id)
+            supported.add(case_id)
+            validation_added.append(case_id)
+    expanded = dict(hypothesis)
+    expanded["evidence"] = sorted(evidence)
+    expanded["apply_supported_cases"] = sorted(supported)
+    expanded["validation_cases"] = sorted(validation_added)
+    return expanded
+
+
 def _inputs(case_ids: list[str]) -> list[dict[str, Any]]:
     rows = []
     for case_id in case_ids:
@@ -533,14 +605,10 @@ def run(out_dir: Path, ledger_out: Path) -> dict[str, Any]:
     rounds: list[dict[str, Any]] = []
     round_index = 0
     while round_index < MAX_ROUNDS:
-        failures = [
-            {"case_id": case_id, "failure_kind": "not_verified"}
-            for case_id in case_ids
-            if not accepted_outcomes.get(case_id, False)
-        ]
+        failures, fit_facts = _proposal_inputs(split, accepted_outcomes, facts_by_id)
         if not failures:
             break
-        proposal = propose(failures, [facts_by_id[case_id] for case_id in case_ids])
+        proposal = propose(failures, fit_facts)
         round_row = {
             "round": round_index + 1,
             "failures": [row["case_id"] for row in failures],
@@ -552,8 +620,11 @@ def run(out_dir: Path, ledger_out: Path) -> dict[str, Any]:
             attempt_dir = VAR / "corpus-run" / "attempts" / (
                 "round" + str(round_index + 1) + "-" + hypothesis["mechanism"]
             )
+            evaluation_hypothesis = _include_validation_cases(
+                hypothesis, split["holdout"], facts_by_id
+            )
             attempt = _run_attempt(
-                hypothesis,
+                evaluation_hypothesis,
                 case_ids,
                 facts_by_id,
                 staged_corpus,
@@ -686,6 +757,16 @@ def run(out_dir: Path, ledger_out: Path) -> dict[str, Any]:
             "frozen_fix_plan_source": str(FROZEN_PLAN_DIR.relative_to(ROOT)),
         },
         "split": split,
+        "validation_policy": {
+            "role": "reused-validation-only-not-sealed-final-test",
+            "proposal_inputs": "fit partition only; validation facts/results are excluded",
+            "evaluation": "validation cases are added only after each proposal is fixed",
+            "limitation": (
+                "This small historical corpus reuses validation across sequential rounds; "
+                "it is exploratory evidence, not an independent sealed-holdout acceptance. "
+                "A preregistered, untouched final test set is still required."
+            ),
+        },
         "rounds": rounds,
         "attempts": attempts,
         "accepted_mechanisms": accepted_mechanisms,
