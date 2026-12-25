@@ -1,0 +1,585 @@
+{
+  "evidence_root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave4/rw201_original",
+  "results_sha256": "0ebd74571cdabb808a330f277fe111e49f277569230f5b42330d15b4f0b6de3c",
+  "event_schema": "legacy-wave4",
+  "status": "OK",
+  "problems": [],
+  "rounds": 20,
+  "process_calls": 150,
+  "unique_attempt_ids": 150,
+  "unique_event_ids": null,
+  "apply_enter_total": 150,
+  "apply_exit_total": 150,
+  "apply_error_total": 0,
+  "result_returned_total": null,
+  "duplicate_apply_round_count": 20,
+  "concurrent_overlap": {
+    "null": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    }
+  },
+  "rounds_with_overlap": 0,
+  "max_concurrent_apply_any_round": 1,
+  "control": {
+    "events": 0,
+    "apply_enter": 0,
+    "apply_exit": 0,
+    "result_returned": [],
+    "problems": [
+      "missing_event_file"
+    ]
+  },
+  "rounds_detail": [
+    {
+      "round_id": "n2_r0",
+      "n": 2,
+      "events": 4,
+      "attempts": 2,
+      "apply_enter": 2,
+      "apply_exit": 2,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0
+      ],
+      "declared_apply_enter": 2,
+      "declared_apply_exit": 2,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n2_r1",
+      "n": 2,
+      "events": 4,
+      "attempts": 2,
+      "apply_enter": 2,
+      "apply_exit": 2,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0
+      ],
+      "declared_apply_enter": 2,
+      "declared_apply_exit": 2,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n2_r2",
+      "n": 2,
+      "events": 4,
+      "attempts": 2,
+      "apply_enter": 2,
+      "apply_exit": 2,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0
+      ],
+      "declared_apply_enter": 2,
+      "declared_apply_exit": 2,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n2_r3",
+      "n": 2,
+      "events": 4,
+      "attempts": 2,
+      "apply_enter": 2,
+      "apply_exit": 2,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0
+      ],
+      "declared_apply_enter": 2,
+      "declared_apply_exit": 2,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n2_r4",
+      "n": 2,
+      "events": 4,
+      "attempts": 2,
+      "apply_enter": 2,
+      "apply_exit": 2,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0
+      ],
+      "declared_apply_enter": 2,
+      "declared_apply_exit": 2,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n4_r0",
+      "n": 4,
+      "events": 8,
+      "attempts": 4,
+      "apply_enter": 4,
+      "apply_exit": 4,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 4,
+      "declared_apply_exit": 4,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n4_r1",
+      "n": 4,
+      "events": 8,
+      "attempts": 4,
+      "apply_enter": 4,
+      "apply_exit": 4,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 4,
+      "declared_apply_exit": 4,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n4_r2",
+      "n": 4,
+      "events": 8,
+      "attempts": 4,
+      "apply_enter": 4,
+      "apply_exit": 4,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 4,
+      "declared_apply_exit": 4,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n4_r3",
+      "n": 4,
+      "events": 8,
+      "attempts": 4,
+      "apply_enter": 4,
+      "apply_exit": 4,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 4,
+      "declared_apply_exit": 4,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n4_r4",
+      "n": 4,
+      "events": 8,
+      "attempts": 4,
+      "apply_enter": 4,
+      "apply_exit": 4,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 4,
+      "declared_apply_exit": 4,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n8_r0",
+      "n": 8,
+      "events": 16,
+      "attempts": 8,
+      "apply_enter": 8,
+      "apply_exit": 8,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 8,
+      "declared_apply_exit": 8,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n8_r1",
+      "n": 8,
+      "events": 16,
+      "attempts": 8,
+      "apply_enter": 8,
+      "apply_exit": 8,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 8,
+      "declared_apply_exit": 8,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n8_r2",
+      "n": 8,
+      "events": 16,
+      "attempts": 8,
+      "apply_enter": 8,
+      "apply_exit": 8,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 8,
+      "declared_apply_exit": 8,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n8_r3",
+      "n": 8,
+      "events": 16,
+      "attempts": 8,
+      "apply_enter": 8,
+      "apply_exit": 8,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 8,
+      "declared_apply_exit": 8,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n8_r4",
+      "n": 8,
+      "events": 16,
+      "attempts": 8,
+      "apply_enter": 8,
+      "apply_exit": 8,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 8,
+      "declared_apply_exit": 8,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n16_r0",
+      "n": 16,
+      "events": 32,
+      "attempts": 16,
+      "apply_enter": 16,
+      "apply_exit": 16,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 16,
+      "declared_apply_exit": 16,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n16_r1",
+      "n": 16,
+      "events": 32,
+      "attempts": 16,
+      "apply_enter": 16,
+      "apply_exit": 16,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 16,
+      "declared_apply_exit": 16,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n16_r2",
+      "n": 16,
+      "events": 32,
+      "attempts": 16,
+      "apply_enter": 16,
+      "apply_exit": 16,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 16,
+      "declared_apply_exit": 16,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n16_r3",
+      "n": 16,
+      "events": 32,
+      "attempts": 16,
+      "apply_enter": 16,
+      "apply_exit": 16,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 16,
+      "declared_apply_exit": 16,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n16_r4",
+      "n": 16,
+      "events": 32,
+      "attempts": 16,
+      "apply_enter": 16,
+      "apply_exit": 16,
+      "apply_error": 0,
+      "result_returned": 0,
+      "event_names": [
+        "apply_enter",
+        "apply_exit"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 16,
+      "declared_apply_exit": 16,
+      "declared_apply_error": 0
+    }
+  ]
+}

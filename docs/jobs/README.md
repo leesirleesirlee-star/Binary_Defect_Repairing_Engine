@@ -1,8 +1,12 @@
 # WS2a: RepairJobV1 admission (one front door)
 
+> **T1 design contract (DESIGN — PENDING M1 DECISION; docs-only, no production change):** [T1_APPROVAL_REGISTRATION_MIGRATION_CONTRACT.md](T1_APPROVAL_REGISTRATION_MIGRATION_CONTRACT.md) defines the Option A strict approval-registration/migration API, CLI, operator authorization, audit payload, 12-scenario test contract, T2 module:gui contract and M1 decision checklist; D1–D7 design review companion: [T1_DECISION_REVIEW_2026-12-25.md](T1_DECISION_REVIEW_2026-12-25.md) on current main `dd6bc071`. T1 is required before P0-09 acceptance/production; T2 is mandatory before P0-09 acceptance/closure. No P0-09 closure, Trust Root/IAM, Release/Verified or exactly-once claim.
+
 This module implements ADR-0012 (merged in #260): a generic admission model for
 arbitrary uploaded ELFs, cases, evidence and contracts, replacing registry-SHA
 matching and filename heuristics on the general upload path.
+
+**Current main (2026-12-24):** `dd6bc071ea53e41655a2b101689dbd044362df0a`. **#414 Service Guard** merged as `1cc21396` after M1 approval at exact Head `3ff821bf` (review `6497344569`, D-03-EX-04); **#461** merged as `dd6bc071`. The approval/execution boundary is documented in [execute-approval.md](execute-approval.md); design and residual records are in [service-guard.md](service-guard.md), [APPROVAL_AUTHORITY_MODEL.md](APPROVAL_AUTHORITY_MODEL.md), [AUTH04_FINAL_REVIEW/](AUTH04_FINAL_REVIEW/IMPLEMENTATION_SUMMARY.md) and [JOBS_SUCCESSOR_PARITY_MATRIX.md](JOBS_SUCCESSOR_PARITY_MATRIX.md). **#414 merge does not close P0-09**; no production Trust Root/key, Release or production Verified claim is made.
 
 ## Layout
 
@@ -39,15 +43,111 @@ matching and filename heuristics on the general upload path.
   missing/mismatched stdin makes the case invalid. argv/env have structural
   bounds (non-empty argv, non-empty argv[0], no NUL, env key regex). Cases with
   broken argv/env/stdin stay preserved as invalid with `canonical_sha256=null`.
+  With `auto_contract=true` (JSON boolean) and `defect`, and no explicit
+  `contract_ref`, `build-general` attaches a system-generated provisional
+  `RepairContractV1` draft (`documented_process` criteria source); it is
+  admission-only and still requires normal human approval before execution — it
+  is not approval, Verified or execution authorization.
 - `pipeline/jobs/__main__.py` - the public CLI boundary used by `app/` and
   process-based callers. Commands read one JSON object on stdin:
-  `build-general|build-legacy|verify|execute-s1`. The `execute-s1` command
-  accepts exactly `root`, `job` and `strategy_artifact`; it calls the fixed
-  `s1_service.execute_s1_job()` API and accepts no backend/provider override.
-  An unverified result is still a successful service invocation and is returned
-  as `S1ExecutionResultV1`; invalid request/context exits 2 with an error
-  object. `app/` and infra scripts can cross this boundary via subprocess
-  without importing Jobs internals.
+  `build-general|build-legacy|verify|execute-s1|manual-reconcile|revoke-approval|inspect-outcome|outcome-inspect|outcome-validate|evidence-inspect|evidence-validate`.
+  - `execute-s1` accepts only `root`, `job` and `strategy_artifact`.
+    Caller authority fields (`approval`, `review_binding_digest`, `approved`,
+    `trust_context`, `purpose`, `var_root`, `claim`, `claim_id`, `fencing_token`,
+    `owner_id`, `revocation_epoch`) are rejected as `caller_authority_rejected`;
+    any other extra key (including caller `backend`/`provider`) is
+    `invalid_request`. The CLI delegates to the fixed guarded
+    `s1_service.execute_s1_job()` entry; the guard validates the persisted Task
+    approval and SQLite authority, claim and durable intent internally. Guard
+    rejection prints
+    `{"error":"service_guard","code":...,"reason_codes":[...],"claim":...}`
+    and exits non-zero (2 authorization/conflict, 3 quarantine/unknown) with no
+    `S1ExecutionResultV1`. An authorized execution may return an unverified
+    `S1ExecutionResultV1` with exit 0; exit 0 does not mean VERIFIED.
+  - `build-general` fields: `root`, `binary_ref`, optional `binary_sha256`,
+    `case_files`, optional `evidence_files`, optional `contract_ref`, `job_id`,
+    optional `original_name`, `request`, optional `idempotency_key`, and
+    optional `auto_contract` (JSON boolean) + `defect` (string) for the #461
+    provisional auto-contract draft. `build-legacy` keeps the frozen
+    fixture/demo adapter fields. `manual-reconcile` (`root`, `job_id`, `actor`,
+    `resolution`, `evidence_digest`, `expected_version`, `expected_token`) and
+    `revoke-approval` (`root`, `job_id`, `actor`, `reason`, `evidence_digest`)
+    are operator-only commands requiring the owner/M1-provisioned
+    `var/jobs/operator-authorizations.json`; actor alone is not authority.
+    `inspect-outcome`/`outcome-inspect`/`outcome-validate`/`evidence-inspect`/
+    `evidence-validate` are read-only persisted-outcome/evidence commands and
+    never execute the engine or grant execution authority.
+- `pipeline/jobs/service_guard.py` - D1-D7 Service Guard:
+  `PersistedTaskAuthorizationProvider`, execution-binding construction,
+  `ServiceGuard.execute`, `execute_guarded_s1_job`, `revoke_approval` and
+  `manual_reconcile`. State machine:
+  `PREPARED -> CLAIMED -> APPLY_INTENT_DURABLE -> APPLYING -> COMMITTED -> TERMINAL`
+  plus `OUTCOME_UNKNOWN` / `QUARANTINED`. No formal approval = no execution;
+  post-intent uncertainty is quarantined, never auto-retried; manual
+  reconciliation is operator-only and never claims PASS/Verified.
+- `pipeline/jobs/service_guard_store.py` - host-side SQLite store at
+  `root/var/jobs/service_guard.sqlite3` (schema v2; WAL, synchronous=FULL,
+  `BEGIN IMMEDIATE` CAS, unique `job_id`, monotonic fencing token, append-only
+  audit, immutable terminal/approval triggers). `approvals.status` and
+  `approval_epochs` are the approval authority; `revoked_approvals` is history,
+  not a second authorization source. SQLite triggers are API invariants under
+  the accepted non-production trusted-host boundary, not host/root tamper
+  protection.
+- `pipeline/jobs/execution_approval.py` - canonical Task approval validation and
+  immutable Strategy CAS reads used by the provider: `validate_execute_approval`,
+  `validate_persisted_binding`, `load_persisted_approval`,
+  `read_verified_strategy`. Canonical validation goes through the public
+  Strategy Authoring `validate-approval` CLI (`valid=true`, `cas_verified=true`);
+  malformed, missing, stale, cross-job, symlinked or oversized inputs fail
+  closed.
+- `pipeline/jobs/auto_contract.py` - #461 system-generated provisional
+  `RepairContractV1` draft builder for Chat/general uploads. The draft uses
+  `criteria_source.kind="documented_process"`, is hash-bound and persisted by
+  `build-general`; it is a provisional boundary only (entry point/PT_LOAD
+  fallback, not binary localisation) and **requires human approval before any
+  execution**. It does not make a job Verified or authorize `execute-s1`; #461
+  is Jobs-only — GUI/API upload forwarding of `auto_contract`/`defect` is a
+  separate pending integration dependency.
+
+## Approval and execution boundary (current main)
+
+- **Authority:** SQLite `var/jobs/service_guard.sqlite3` is the sole approval
+  authority for the guarded execution path; `var/tasks/<job_id>.json` is
+  canonical input/validation material and a **Task JSON compatibility
+  projection**, not an independent authorization/revocation authority after
+  registration. Direct JSON edits/deletes (including `approved:false`) are not
+  formal revocation and cannot change a registered active row, epoch or revoked
+  history.
+- **Bootstrap / T1:** M1 accepted **Bootstrap Option B** only as a temporary
+  current non-production compatibility mode (one-time import of canonical
+  approved Task JSON only when no SQLite `approvals` rows exist; no re-bootstrap
+  or resurrection once any row exists). Before P0-09 acceptance and production,
+  implicit bootstrap must be removed (Option A strict) or replaced by explicit
+  audited registration/migration. **T1 Option A is design-pending and not
+  effective on main**; there is no explicit registration/migration CLI on main
+  yet.
+- **Post-intent policy (M1-confirmed):** durable intent commit is the
+  authorization linearization point. Revoke before intent → Apply=0/no intent/no
+  dispatch; revoke after durable intent is audited and does not cancel the
+  already-authoritative first dispatch. At-most-once dispatch only; no
+  auto-retry, no auto-rollback, no exactly-once claim. Uncertain outcomes →
+  `OUTCOME_UNKNOWN`/`QUARANTINED`; only operator-authorized `manual-reconcile`
+  may finalize to `TERMINAL`. Approval expiry/revocation/crash recovery never
+  dispatch the executor.
+- **GUI writer residual:** a separate `module:gui` PR is mandatory before P0-09
+  acceptance/closure; GUI/API writers (`app/tasks.py`, `app/workspaces.py`,
+  `app/api.py`) must call Jobs registration/revocation APIs. Until then GUI JSON
+  writes are not formal approvals/revocations; operators must use Jobs
+  `revoke-approval`.
+- **#461 auto-contract:** provisional `RepairContractV1` draft only; **requires
+  human approval** before execution; no Verified/execution authorization, no
+  bypass of the guard. `build-general` remains static admission
+  (`proofs=not_run`, `execution=not_started`).
+- **No P0-09 closure/acceptance:** #414 merged and #461 merged do not close
+  P0-09; bootstrap residual + GUI writer PR + production Trust Root/IAM remain
+  open. No production Trust Root/key, Release, production Verified or
+  exactly-once claim. See [execute-approval.md](execute-approval.md) for the
+  full payload/state/reference details.
 
 ## App integration
 
@@ -97,17 +197,42 @@ structured case descriptors in `case_files` (`.json` items with
 `expectation.exit_code`); legacy fixture uploads keep the historical oracle
 JSON / plain-text case lists through the labelled adapter.
 
+The Jobs CLI (`build-general`) additionally accepts optional `auto_contract`
+(JSON boolean) and `defect` (string) for #461 provisional `RepairContractV1`
+drafts; GUI/API `/api/tasks/upload` forwarding of these two fields is **not** on
+main (#461 is Jobs-only; pending separate GUI/API PR). Auto-contract still
+requires human approval and never authorizes execution or implies Verified.
+
 ## Tests
 
 - `tests/jobs/test_elf_facts.py` - 8 static ELF facts tests (support matrix,
   corrupt/truncated segments, overlap, e_version, normal ET_REL, stripped ELF).
-- `tests/jobs/test_s1_cli.py` - fixed `execute-s1` process boundary, result
-  forwarding and rejection of caller-selected backend/provider fields.
-- `tests/jobs/test_ws2a_admission.py` - 19 tests: canonical vectors +
-  evidence bundle, admission rules, formal contract validation, mixed/duplicate
-  cases, stdin content binding/tampering, argv/env bounds, backends,
-  backend_params, evidence fingerprint, integrity recalculation, legacy
-  ContractV1/V2 adapters.
+- `tests/jobs/test_s1_cli.py` - guarded `execute-s1` process boundary: guard
+  rejection JSON/exit codes without an S1 result, caller authority field
+  rejection, and authorized result forwarding.
+- `tests/jobs/test_execute_approval.py` - canonical Task approval validation,
+  caller authority rejection, persisted Task failures, Strategy CAS
+  replacement/verified-bytes reuse, guarded end-to-end execution with persisted
+  approval.
+- `tests/jobs/test_service_guard.py`, `test_service_guard_auth04_atomic.py`,
+  `test_service_guard_crash_matrix.py`, `test_service_guard_recovery.py`,
+  `test_service_guard_entry_graph.py`, `test_service_guard_adversarial.py` -
+  Service Guard state machine, SQLite approval authority/revocation/expiry,
+  post-intent quarantine/manual reconcile, crash matrix, entry graph and
+  adversarial audit tests (see `AUTH04_FINAL_REVIEW/` and
+  `SERVICE_GUARD_RESIDUAL_MATRIX_2026-12-24.md`).
+- `tests/jobs/test_runner_jobs_protocol_compat.py` - three-field Runner payload
+  through the guard and caller-authority rejection.
+- `tests/jobs/test_p0_09_entry_inventory.py` - execution-entry inventory; the
+  old open-bypass xfail is replaced by guarded-entry evidence.
+- `tests/jobs/test_ws2a_admission.py` - 21 tests: canonical vectors + evidence
+  bundle, admission rules, formal contract validation, mixed/duplicate cases,
+  stdin content binding/tampering, argv/env bounds, backends, backend_params,
+  evidence fingerprint, integrity recalculation, legacy ContractV1/V2 adapters,
+  and #461 provisional auto-contract draft/acceptance behavior.
+- `tests/jobs/test_jobs_successor_parity.py` - 14 #461 Jobs-only parity tests:
+  auto-contract build/verify/tamper, error-contract compatibility, read-only
+  Outcome/Evidence CLI, legacy null-capability sunset and GUI boundary checks.
 - `tests/app/test_ws2a_upload.py` - 25 API acceptance tests including the key
   unregistered in-matrix ELF reaching `accepted` through `/api/tasks/upload`,
   no fake `fixture_id`, hash traceability, stdin/artifact mutation

@@ -1,0 +1,344 @@
+{
+  "schema_version": "wave5a-evidence-manifest-v2",
+  "manifest_kind": "dated-increment",
+  "increment_id": "p0-09-evidence-increment-2026-12-24",
+  "manifest_revision": 1,
+  "generated_at_utc": "2026-12-24T02:52:59Z",
+  "increment_date_sgt": "2026-12-24",
+  "base_main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+  "archive_root": "docs/evidence/p0-09-1-wave5a",
+  "increment_root": "docs/evidence/p0-09-1-wave5a/summary/2026-12-24-p0-09-increment",
+  "mutates_archive_root": false,
+  "root_archive_snapshot": {
+    "pr": 417,
+    "parent_head": "b821068edede5cd96b9aee92af9b06bf91dff758",
+    "parent_exact_ci_run": 51402991671,
+    "parent_exact_ci_conclusion": "success",
+    "parent_base_main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+    "manifest_revision": 4,
+    "manifest_sha256": "fad0d6c34fb55f55df5eeae431a25c40717feb03201a613cf53f2a7001870b70",
+    "sha256sums_sha256": "0cd085d90a07be90fc956c3cf2f23ed3eed99d341e51a8a913cf97fb6e983631",
+    "content_files": 114,
+    "sha256sums_entries": 115,
+    "mutated_by_this_increment": false,
+    "note": "Root archive revisions 1-4 and all prior summaries/raw files/README/REPRODUCE are frozen byte-identical; this increment adds only new files under its dated directory and does not rehash or extend root manifest/SHA256SUMS."
+  },
+  "coverage_rules": {
+    "manifest.files": "lists exactly the 1 content file in this dated increment directory (relative POSIX path, lexicographic order); excludes manifest.json and SHA256SUMS",
+    "SHA256SUMS": "lists the 1 content file plus the final manifest.json (2 entries, lexicographic order); excludes SHA256SUMS itself",
+    "path_format": "relative POSIX paths using /; no absolute paths, no .., no symlinks, no duplicate paths",
+    "manifest_self_reference": "forbidden; SHA256SUMS never lists itself",
+    "hash_format": "sha256 lowercase 64-hex; bytes is exact file byte length",
+    "root_archive": "The root archive manifest/SHA256SUMS/README/REPRODUCE and all prior summaries are frozen and are not modified or re-listed here; validate them separately with the root archive SHA256SUMS."
+  },
+  "files": [
+    {
+      "path": "P0_09_EVIDENCE_INCREMENT_2026-12-24.md",
+      "bytes": 17654,
+      "sha256": "058c38d15dfad045be6ff95e18540d2ab93f4063a1e9f9f634f1b5f2d3e69fdb",
+      "layer": "summary-increment",
+      "source": "2026-12-24 P0-09 evidence increment"
+    }
+  ],
+  "increment_facts": {
+    "observed_via": "read-only GitHub API and repository/PR inspection on 2026-12-24 SGT; no GitHub write occurred; no product code executed by this archive increment",
+    "date_sgt": "2026-12-24",
+    "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+    "open_prs": 73,
+    "open_prs_scope": "GitHub search is:pr is:open; includes #414/#448/#461/#463-#465/#429 and #417",
+    "pr417": {
+      "role": "archive current-state mapping / dated evidence increment PR",
+      "state": "open",
+      "base_main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+      "parent_head": "b821068edede5cd96b9aee92af9b06bf91dff758",
+      "parent_exact_ci_run": 51402991671,
+      "parent_exact_ci_conclusion": "success",
+      "root_manifest_sha256": "fad0d6c34fb55f55df5eeae431a25c40717feb03201a613cf53f2a7001870b70",
+      "root_sha256sums_sha256": "0cd085d90a07be90fc956c3cf2f23ed3eed99d341e51a8a913cf97fb6e983631",
+      "note": "This increment commit is local; final PR head and exact CI are bound externally after push and are not self-referenced."
+    },
+    "pr414": {
+      "title": "Jobs Service Guard (P0-09-1)",
+      "state": "open",
+      "base_main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+      "old_head": {
+        "head": "5db5ab71016564a56c2bea99f5ec5724c959d808",
+        "exact_ci_run": 51387405213,
+        "exact_ci_conclusion": "success",
+        "formal_reviews": 0,
+        "status": "historical_superseded",
+        "note": "Independent adversarial audit found DEFECT-1..4 and OBS-1/OBS-2 on this head; superseded by 0c69af42; not merged; do not cite as current or fixed."
+      },
+      "new_head": {
+        "head": "0c69af42ed0218a59213f72ae73e4ab23dc9c124",
+        "exact_ci_run": 51415207955,
+        "exact_ci_conclusion": "success",
+        "formal_reviews": 0,
+        "status": "current_pending_review",
+        "local_tests_jobs_passed": 228,
+        "local_audit_tests_passed": 110,
+        "local_strict_xfail": 0,
+        "ruff": "clean",
+        "check_modules": "module:jobs OK",
+        "evidence_class": "PR_HEAD_OBSERVED only; not merged-main evidence, not M1 acceptance, not P0-09 closure",
+        "note": "Audit fixes and local 228-job-test result reported in PR #414 comment 8005521846; exact-head CI run 51415207955 success is authoritative for the PR head. Not merged; not approval."
+      },
+      "audit_defects_fixed": [
+        {
+          "id": "DEFECT-1",
+          "severity": "High",
+          "summary": "Unconditional store.recover() before authorization could quarantine an active APPLYING/APPLY_INTENT_DURABLE claim under duplicate/unauthorized execute; fix moves recovery after authorization and binding validation, restricts post-intent recovery to lease-expired residuals, and leaves active claims intact."
+        },
+        {
+          "id": "DEFECT-2",
+          "severity": "High",
+          "summary": "Revocation bookkeeping kept only the latest revoked binding/record digest, allowing resurrection of an older revoked approval and denying fresh same-binding records; fix adds append-only revoked-approval history keyed by job+binding+record digest, checks exact record digest, treats fresh record as new authorization, keeps old records revoked."
+        },
+        {
+          "id": "DEFECT-3",
+          "severity": "Medium",
+          "summary": "Schema validation omitted required immutability/append-only triggers; fix requires the required trigger/table/column set and fails closed migration_failed when missing."
+        },
+        {
+          "id": "DEFECT-4",
+          "severity": "Medium",
+          "summary": "Malformed executor result shape raised AttributeError after intent and left the claim APPLYING; fix validates result shape/types and routes malformed results to OUTCOME_UNKNOWN/QUARANTINED."
+        }
+      ],
+      "audit_observations_fixed": [
+        {
+          "id": "OBS-1",
+          "summary": "record_intent now checks embedded job/claim/owner/fencing identity against the row."
+        },
+        {
+          "id": "OBS-2",
+          "summary": "Guard cross-checks provider binding job/strategy/request_fingerprint against the submitted request."
+        }
+      ],
+      "residuals": [
+        {
+          "id": "A414-01",
+          "audit_ref": "R-1",
+          "severity": "High",
+          "status": "OPEN",
+          "summary": "Approval-file vs SQLite non-atomic window: replacement/removal of the persisted Task approval after the final pre-intent re-read and before the intent write is not observed by the SQLite transaction; test shows Apply=1/TERMINAL possible in that window. Operator SQLite revocation in the same window increments epoch and blocks at record_intent. Stronger storage boundary requires M1 decision; production trust root/atomic approval store is P0-10/out of scope."
+        },
+        {
+          "id": "A414-02",
+          "audit_ref": "R-2",
+          "severity": "High",
+          "status": "OPEN",
+          "summary": "Issuer not cryptographically authenticated/unsigned: issuer is read from persisted approval/task (approved_by/actor or explicit unattributed-persisted-approval); no signing key/trust root verifies the approval; issuer_attributed is informational; host writer can forge the Task file; non-production authority only; P0-10 production trust root separate."
+        },
+        {
+          "id": "A414-03",
+          "audit_ref": "R-6",
+          "severity": "recorded-residual-risk",
+          "status": "OPEN",
+          "summary": "SQLite trigger not strong tamper protection (raw DROP trigger / INSERT OR REPLACE, same-UID malicious process threat model): raw SQLite can DROP triggers or use INSERT OR REPLACE; triggers protect API/SQL mistakes and are not a tamper-proof boundary. Host filesystem/SQLite write access is outside the trust boundary; do not claim a tamper-proof DB."
+        },
+        {
+          "id": "A414-04",
+          "audit_ref": "R-5",
+          "severity": "recorded-residual-risk",
+          "status": "OPEN",
+          "summary": "E03 pipeline/repair/s1_engine.py apply_strategy still directly importable / engine-issued permit decision: pipeline.repair.s1_engine.apply_strategy (and its module CLI) calls Apply with no guard/permit; s1_service._execute_s1_core/_execute_prepared are importable unguarded primitives. Production entry graph has no production caller outside guarded s1_service; separation is by call-site audit/naming. If M1 requires engine-issued permit/unforgeability, a separate module:repair PR is needed; documented in docs/jobs/service-guard.md."
+        }
+      ],
+      "residual_id_note": "A414-01..A414-04 follow the user-approved A414 residual numbering: A414-01 approval-file vs SQLite non-atomicity (R-1); A414-02 issuer not cryptographically authenticated/unsigned (R-2); A414-03 SQLite trigger not strong tamper protection (R-6; raw DROP trigger / INSERT OR REPLACE, same-UID malicious process threat model); A414-04 E03 pipeline/repair/s1_engine.py apply_strategy still directly importable / engine-issued permit decision (R-5). Evidence-tracking IDs only; no P0-8 register/P0-09 acceptance/Gate change. At-most-once != exactly-once (R-3) and post-intent non-rollback (R-4) are separate R-* residual notes below.",
+      "claims": {
+        "merged": false,
+        "p0_09_closure": false,
+        "r_w2_01_02_closed": false,
+        "exactly_once": false,
+        "production_trust_root": false,
+        "production_release": false,
+        "production_verified": false,
+        "m1_acceptance": false
+      },
+      "notes": [
+        "Audit tests were merged into #414, not a separate PR.",
+        "#461 needs a normal rebase and exact-head CI re-run after #414 merges.",
+        "D-03-EX candidate only; M1 records ledger entry; no approval/merge/self-approval."
+      ],
+      "audit_reference": "docs/jobs/SERVICE_GUARD_INDEPENDENT_AUDIT.md (PR #414 head 0c69af42, section 7-8, R-1..R-14); R-7/R-9 are OBS-2/OBS-1 fixed above; R-10..R-12 record operator-auth/store-API trust surface, test-only convention boundary and crash-coverage limits. A414 numbering per user-approved mapping (A414-01 R-1, A414-02 R-2, A414-03 R-6, A414-04 R-5).",
+      "separate_r_residuals": [
+        {
+          "audit_ref": "R-3",
+          "summary": "At-most-once is not exactly-once: fencing prevents stale owners from committing/advancing and post-intent ambiguity quarantines without auto-retry, but external executor side effects before a crash cannot be undone; no engine idempotency/dedup proof and no exactly-once claim. Separate R-* residual; not part of A414-01..A414-04."
+        },
+        {
+          "audit_ref": "R-4",
+          "summary": "Post-intent side effects cannot be rolled back: revocation after durable intent does not undo intent or external effects; post-intent failure quarantines instead of rolling back; manual reconciliation records resolution to TERMINAL without outcome/executor; no automatic compensation, PASS or Verified. Separate R-* residual; not part of A414-01..A414-04."
+        },
+        {
+          "audit_ref": "R-8",
+          "summary": "First-open WAL under a write lock fails closed store_busy (availability residual, not a safety bypass)."
+        },
+        {
+          "audit_ref": "R-13",
+          "summary": "Trigger-message mapping and schema inventory drift (documentation/inventory cleanup; no execution path affected)."
+        },
+        {
+          "audit_ref": "R-14",
+          "summary": "DB/directory permission side effect (0700/0600 chmod on open; owner-only boundary noted)."
+        }
+      ]
+    },
+    "pr463": {
+      "title": "P0 attack matrix, Gate A-E map and residual risk tooling",
+      "state": "open",
+      "head": "9d0b89d2430448bff06f1ad2691b1ec114286c79",
+      "base_main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+      "exact_ci_run": 51415350459,
+      "exact_ci_conclusion": "success",
+      "formal_reviews": 0,
+      "merged": false,
+      "matrix": {
+        "cases": 15,
+        "categories": 12,
+        "main_host_test_cases_reported_pass": 12,
+        "not_run_on_main": [
+          "GST-02",
+          "REC-02",
+          "REL-02"
+        ],
+        "rec_02": {
+          "case_id": "REC-02",
+          "category": "Recovery",
+          "test_node": "NOT_RUN",
+          "main_status": "NOT_RUN",
+          "expected_state": "AT_MOST_ONE_APPLY_OUTCOME_UNKNOWN_NO_AUTO_REPLAY",
+          "apply_count_required": 0,
+          "initial_state": "Service Guard claim/intent state available on a merged main (PR #414 is open, not merged on main 4263e242).",
+          "injected_failure": "Crash between durable Apply intent and Apply result, duplicate Apply attempt, or stale/expired claim recovery.",
+          "evidence_ref": "docs/acceptance/cross-stage-residual-risk-register.md",
+          "reason": "Service Guard claim/intent state requires merged main; #414 is open and not merged on main 4263e242; PR-head/local tests cannot be substituted for main evidence.",
+          "acceptance_status": "PENDING"
+        }
+      },
+      "gate_a_e_map": "Gate A-E requirements read from Plan 37; statuses only UNKNOWN/PENDING/FAIL; CI success never becomes PASS; acceptance writes rejected",
+      "four_surface_audit": "#423 already covers ART-04/05/06/EVI-06; local current-main 46+13 tests pass; frozen P0-8 register unchanged (36 cases; 18 PASS / 9 PARTIAL / 4 REPRODUCED / 5 NOT_RUN; P08-R001-R010 m1_acceptance PENDING)",
+      "note": "Not merged; pending M1 exact-head review; matrix/Gate map are evidence tooling input only; not acceptance/approval/Gate A-E PASS."
+    },
+    "pr448": {
+      "title": "CompilerRuntimeSnapshotV1 (contract stack)",
+      "state": "open",
+      "head": "1943914c20ba0549462c83305e71be7a53e92407",
+      "base_ref": "feat/contract-instantiation-freeze-v2",
+      "base_sha": "1566840de9e52388db44be9ab08be2de39daf3ff",
+      "stack_parent_pr": 447,
+      "exact_ci_run": 51388319429,
+      "exact_ci_conclusion": "success",
+      "formal_reviews": 0,
+      "merged": false,
+      "m1_snapshot_decision_comment": 7999704790,
+      "note": "OPEN; pending M1 review; #448/#449/#450 non-mergeable until M1 review/snapshot gate acceptance; #445-#453 pending snapshot review/reconciliation; base behind main; implementation submitted is not acceptance."
+    },
+    "pr461": {
+      "title": "#438 Jobs successor fix",
+      "state": "open",
+      "head": "f9c4f7a7bea4179e890a92b80e1061259538533c",
+      "base_main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+      "exact_ci_run": 51389586775,
+      "exact_ci_conclusion": "success",
+      "formal_reviews": 0,
+      "merged": false,
+      "note": "OPEN; pending M1 review; pre-#414 base; needs normal rebase + exact-head CI after #414 merges; #438 supersession only after M1 confirms; not approval/merge."
+    },
+    "pr464": {
+      "title": "Read-only OutcomeV2 and live-AI evidence audits",
+      "state": "open",
+      "head": "6feb622569fa53df1988e5d1b240b013e5dda7f7",
+      "base_main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+      "exact_ci_run": 51415357763,
+      "exact_ci_conclusion": "success",
+      "formal_reviews": 0,
+      "merged": false,
+      "note": "OPEN; pending M1 review; read-only audits only; reports actual current-main bindings and MISSING gaps for compiler runtime snapshot/guest/backend; live-AI checker treats missing request_id/response_sha256/metadata as MISSING (never backfilled); existing 2026-12-12 records remain MISSING; 7-fixture 2026-12-18 evidence NOT_RUN/MISSING in checkout; no new live run; no schema/verifier/Outcome/network changes."
+    },
+    "pr465": {
+      "title": "Read-only GitHub PR audit foundation",
+      "state": "open",
+      "head": "d38c9f261db77f32bfcc4558e5ec55f0f7706377",
+      "base_main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+      "exact_ci_run": 51415361597,
+      "exact_ci_conclusion": "success",
+      "formal_reviews": 0,
+      "merged": false,
+      "dag_snapshot": {
+        "nodes": 70,
+        "main_edges": 38,
+        "stack_edges": 32,
+        "base_behind_main": 51,
+        "broken_stack": [
+          "#416",
+          "#437",
+          "#449"
+        ],
+        "superseded": [
+          "#418<-462",
+          "#438<-461"
+        ],
+        "approval_eligible_older_parked": 17,
+        "current_requested_prs_formal_reviews": 0,
+        "pr430_mergeable": "UNKNOWN"
+      },
+      "hygiene": {
+        "report_only_findings": 156,
+        "high": 32,
+        "medium": 85,
+        "low": 36,
+        "info": 3,
+        "evidence_sha256sums": "5/5",
+        "manifest": "4/4",
+        "docs_links": "214/0 broken"
+      },
+      "note": "OPEN; pending M1 review; read-only API audit; no review/approval/merge; #414/#448/#461 heads unchanged by #465. DAG snapshot recorded 70 nodes at capture; live open PR count at this increment is 73."
+    },
+    "pr429": {
+      "title": "Replay read-only redesign (D6)",
+      "state": "open",
+      "head": "e882d284bb9936ec65b96463d06002f6872927f6",
+      "base_main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+      "exact_ci_run": 51403271160,
+      "exact_ci_conclusion": "success",
+      "formal_reviews": 0,
+      "merged": false,
+      "local_tests_jobs_passed": 114,
+      "note": "OPEN; pending M1 review + M1 confirmations on D6 interpretation/not_run rule/V2 base; read-only hash/binding replay with no candidate/manifest/Outcome/Evidence/Release writes, no model/provider/verifier calls, no verdict; states matched/not_run/unsupported/invalid/hash_mismatch; committed fixture has no historical Outcome/Evidence -> not_run; old apply-based evidence retained as historical non-Replay tests; V2 fixture/schema/CLI/observation changes documented; #430-#437 not yet adapted; not approval/merge; D-03-EX candidate."
+    },
+    "pr354": {
+      "state": "OPEN",
+      "note": "#355 CLOSED is not legacy-retirement completion; no PR in this increment closes #354."
+    },
+    "p0_8": {
+      "register_changed": false,
+      "frozen_denominator": 36,
+      "counts": {
+        "PASS": 18,
+        "PARTIAL": 9,
+        "REPRODUCED": 4,
+        "NOT_RUN": 5
+      },
+      "p08_r001_r010_m1_acceptance": "PENDING",
+      "art_04_05_06_evi_06": "PARTIAL"
+    },
+    "p0_09_acceptance": "unchanged; not accepted; no closure",
+    "p0_gate_a_e": "NOT_PASSED",
+    "d03": "temporary active; D-03-EX candidates require M1 ledger records; not approvals",
+    "adr_0019": "not effective",
+    "r1_395": "separate; R1 remains OPEN"
+  },
+  "excluded": [
+    "No raw GitHub API responses, tokens, comment bodies, or external artifacts are stored in this increment; only exact heads/CI run IDs/review counts and documented facts.",
+    "No product code, tests, schemas, register, P0-8 documents or acceptance files are modified by this archive increment.",
+    "Historical root archive files and old summaries are frozen and intentionally not re-listed or re-hashed here."
+  ],
+  "non_claims": [
+    "Not approval, merge, formal review, M1 acceptance, P0-8 acceptance, P0-09 closure, Gate A-E pass, production Trust Root, Release, production Verified, SUPPORTED or exactly-once.",
+    "PR-head observed evidence (including #414 audit tests, local 228 jobs tests, and exact-head CI) is not merged-main evidence and cannot substitute for main acceptance.",
+    "Old root archive evidence was generated on main cd8c2cd and original PR heads, not on main 4263e242.",
+    "This increment does not modify the frozen P0-8 register or its 36-case denominator/18-9-4-5 counts/P08-R001-R010 m1_acceptance=PENDING."
+  ]
+}

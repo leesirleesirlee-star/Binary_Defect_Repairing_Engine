@@ -1,0 +1,2 @@
+{"attempt_id": "control_missing_task", "details": {"argv_has_execute_s1": false}, "event": "invoke_started", "event_id": "control_missing_task:0001", "event_schema_version": "rw201-event-v1", "n": 0, "pid": 98270, "round_id": "control_missing_task", "time_ns": 1797781837442863000}
+{"attempt_id": "control_missing_task", "details": {"exit_code": 2}, "event": "result_returned", "event_id": "control_missing_task:0002", "event_schema_version": "rw201-event-v1", "n": 0, "pid": 98270, "round_id": "control_missing_task", "time_ns": 1797781837449780000}

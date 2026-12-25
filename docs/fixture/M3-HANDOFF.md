@@ -1,5 +1,9 @@
 ﻿# M3 handoff 鈥?stack-overflow-01 (x86-64)
 
+> Historical handoff written by M3 on 2026-11-20. Current ownership is M1 under
+> ADR-0017 / D-01A (2026-12-19); the M3 roles and branch notes below are history,
+> not current permission assignments.
+
 Date: 2026-11-20  
 Owner: M3 (fixture + verifier)
 

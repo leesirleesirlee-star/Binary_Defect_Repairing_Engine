@@ -1,0 +1,176 @@
+{
+  "schema_version": "rw201-transition-proposal-v1",
+  "status": "PROPOSED (awaiting M1 decision; not implemented)",
+  "states": [
+    "READY",
+    "CLAIMED",
+    "APPLYING",
+    "COMPLETED",
+    "FAILED_SAFE",
+    "OUTCOME_UNKNOWN",
+    "QUARANTINED"
+  ],
+  "transitions": [
+    {
+      "from": "READY",
+      "to": "CLAIMED",
+      "event": "claim_acquire",
+      "guard": "valid persisted approval + all bindings + immutable strategy; CAS expected state=READY/version/epoch",
+      "on_failure": "EXECUTION_BUSY or CLAIM_CONFLICT or APPROVAL_INVALID; Apply=0"
+    },
+    {
+      "from": "CLAIMED",
+      "to": "APPLYING",
+      "event": "apply_intent_persisted",
+      "guard": "pending claim token/epoch matches; approval still valid or per M1 linearization rule; apply intent durable",
+      "on_failure": "fail closed; Apply=0 or quarantine if intent ambiguous"
+    },
+    {
+      "from": "APPLYING",
+      "to": "COMPLETED",
+      "event": "apply_result_persisted",
+      "guard": "known success; candidate/manifest/result artifacts hash-bound and atomically persisted",
+      "on_failure": "OUTCOME_UNKNOWN if persistence ambiguous; no auto retry"
+    },
+    {
+      "from": "APPLYING",
+      "to": "FAILED_SAFE",
+      "event": "known_safe_failure",
+      "guard": "provably no Apply or failure before irreversible Apply frontier with explicit error code",
+      "on_failure": "retry only per M1 rule; otherwise QUARANTINED"
+    },
+    {
+      "from": "APPLYING",
+      "to": "OUTCOME_UNKNOWN",
+      "event": "crash_or_timeout_or_storage_error",
+      "guard": "cannot prove Apply absent",
+      "on_failure": "manual/deterministic reconciliation; no auto Apply"
+    },
+    {
+      "from": "OUTCOME_UNKNOWN",
+      "to": "QUARANTINED",
+      "event": "reconciliation_unresolved",
+      "guard": "manual or deterministic reconciliation cannot prove result",
+      "on_failure": "block VERIFIED/Release"
+    },
+    {
+      "from": "OUTCOME_UNKNOWN",
+      "to": "COMPLETED",
+      "event": "reconciliation_proven_completed",
+      "guard": "attempt/candidate/result/hash reconciliation proves completion",
+      "on_failure": "if proof missing remain QUARANTINED"
+    },
+    {
+      "from": "QUARANTINED",
+      "to": "COMPLETED",
+      "event": "authorized_manual_resolution",
+      "guard": "M1/authorized reconciliation decision with audit record",
+      "on_failure": "remain quarantined; no auto path"
+    },
+    {
+      "from": "COMPLETED",
+      "to": "COMPLETED",
+      "event": "replay_read",
+      "guard": "read persisted outcome only; no Apply",
+      "on_failure": "fail closed if result corrupt; no re-Apply"
+    }
+  ],
+  "claim_binding_fields": [
+    "job_id",
+    "approval_digest",
+    "review_binding_digest",
+    "strategy_sha256",
+    "contract_sha256",
+    "case_set_sha256",
+    "execution_epoch"
+  ],
+  "invariants": [
+    "only one writer READY->CLAIMED via CAS expected state/version/epoch",
+    "APPLYING is irreversible frontier; no safe retry",
+    "OUTCOME_UNKNOWN/QUARANTINED fail closed and block VERIFIED/Release",
+    "COMPLETED replay reads persisted outcome only",
+    "at-most-one Apply attempt under one execution claim; not exactly-once"
+  ],
+  "test_map": [
+    {
+      "case_id": "C01",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C02",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C03",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C04",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C05",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C06",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C07",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C08",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C09",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C10",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C11",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C12",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C13",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C14",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C15",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C16",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C17",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C18",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C19",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    },
+    {
+      "case_id": "C20",
+      "expected": "see WAVE5_RW201_FAILURE_INJECTION_PLAN.md"
+    }
+  ]
+}

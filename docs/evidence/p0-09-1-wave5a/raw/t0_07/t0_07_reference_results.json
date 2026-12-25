@@ -1,0 +1,188 @@
+{
+  "source_dir": "/Users/huageorge/Desktop",
+  "candidate_dir": "/Users/huageorge/Desktop/BDRE_Stage0_执行准备包_2026-12-19/raw/t007_v302_fix_candidate",
+  "note": "local read-only check; not independent acceptance",
+  "originals": {
+    "BDRE项目总体建设说明书_V3.0.2_2026-12-19.pdf": {
+      "present": true,
+      "sha_match": true,
+      "bytes": 15682240,
+      "sha256": "bcb0197ae9352d0a44bb216e61801c12bd3f8d874119ee721def27e11208258c",
+      "pages": 148,
+      "toc_entries": 266,
+      "pages_with_v301": [
+        101,
+        133
+      ],
+      "pages_with_v302": [
+        7,
+        11
+      ]
+    },
+    "BDRE项目总体建设说明书_V3.0.2_2026-12-19_source.md": {
+      "present": true,
+      "sha_match": true,
+      "bytes": 897995,
+      "sha256": "247c9329aaedb81887aedf20fb33c2a4a39dde88ff81aaf065c74eb30d916c6f"
+    },
+    "BDRE_V3.0.2_双人执行任务台账_2026-12-19.pdf": {
+      "present": true,
+      "sha_match": true,
+      "bytes": 1984496,
+      "sha256": "c9464ac4da29aefb68c288f3bf573c2ca86cb26f611893f5889b0aafaaee3ed8",
+      "pages": 12,
+      "toc_entries": 12,
+      "pages_with_v301": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "pages_with_v302": [
+        2,
+        3
+      ]
+    },
+    "BDRE_V3.0.2_双人执行任务台账_2026-12-19_source.md": {
+      "present": true,
+      "sha_match": true,
+      "bytes": 56804,
+      "sha256": "5908c33933007b5a7afc2cf63447a258053e2b765728664c857f67e6f5063651"
+    },
+    "BDRE项目总体建设说明书_V3.0.2_2026-12-19_provenance.json": {
+      "present": true,
+      "sha_match": true,
+      "bytes": 11441,
+      "sha256": "73cecb5949ae9a52dd978c4385f615261e6ab4c44392d60670bcc41c4944fd42"
+    }
+  },
+  "provenance": {
+    "entries": 14,
+    "physical": 16,
+    "matches": 16,
+    "all_match": true,
+    "files": [
+      {
+        "file": "BDRE项目总体建设说明书_V3.0.2_2026-12-19.pdf",
+        "present": true,
+        "match": true
+      },
+      {
+        "file": "BDRE项目总体建设说明书_V3.0.2_2026-12-19_source.md",
+        "present": true,
+        "match": true
+      },
+      {
+        "file": "BDRE_V3.0.2_双人执行任务台账_2026-12-19.pdf",
+        "present": true,
+        "match": true
+      },
+      {
+        "file": "BDRE_V3.0.2_双人执行任务台账_2026-12-19_source.md",
+        "present": true,
+        "match": true
+      },
+      {
+        "file": "BDRE_V3.0.1_T0-07验收复核报告_2026-12-19.md",
+        "present": true,
+        "match": true
+      },
+      {
+        "file": "BDRE_V3.0_独立复核报告与Stage0_ADR_2026-12-19.md",
+        "present": true,
+        "match": true
+      },
+      {
+        "file": "BDRE项目总体建设说明书_V3.0_2026-12-19.pdf",
+        "present": true,
+        "match": true
+      },
+      {
+        "file": "BDRE项目总体建设说明书_V3.0_2026-12-19_source.md",
+        "present": true,
+        "match": true
+      },
+      {
+        "file": "BDRE_V3.0_双人执行任务台账_2026-12-19.pdf",
+        "present": true,
+        "match": true
+      },
+      {
+        "file": "BDRE_V3.0_双人执行任务台账_2026-12-19_source.md",
+        "present": true,
+        "match": true
+      },
+      {
+        "file": "BDRE项目总体建设说明书_V3.0_2026-12-19_provenance.json",
+        "present": true,
+        "match": true
+      },
+      {
+        "file": "BDRE项目总体建设说明书_V3.0.1_2026-12-19.pdf",
+        "present": true,
+        "match": true
+      },
+      {
+        "file": "BDRE项目总体建设说明书_V3.0.1_2026-12-19_source.md",
+        "present": true,
+        "match": true
+      },
+      {
+        "file": "BDRE_V3.0.1_双人执行任务台账_2026-12-19.pdf",
+        "present": true,
+        "match": true
+      },
+      {
+        "file": "BDRE_V3.0.1_双人执行任务台账_2026-12-19_source.md",
+        "present": true,
+        "match": true
+      },
+      {
+        "file": "BDRE项目总体建设说明书_V3.0.1_2026-12-19_provenance.json",
+        "present": true,
+        "match": true
+      }
+    ]
+  },
+  "candidate": {
+    "pdf": {
+      "present": true,
+      "bytes": 1984503,
+      "sha256": "a28f47948c23d05978ed2a534a388363c51dcedf1eca1bd2fae01af75644bd5f",
+      "sha_matches_expected_a28f": true,
+      "pages": 12,
+      "toc_entries": 12,
+      "pages_with_v301": [],
+      "pages_with_v302": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    "provenance": {
+      "bytes": 11469,
+      "sha256": "76ded0e33cff31fb9771e9508481fce21684ede74ede831859dc4d6c523e82ee",
+      "entries": 14,
+      "physical": 16,
+      "old_ledger_hash_occurrences": 0,
+      "new_ledger_hash_occurrences": 2,
+      "old_provenance_hash_occurrences": 0,
+      "old_main_hash_occurrences": 2
+    }
+  }
+}

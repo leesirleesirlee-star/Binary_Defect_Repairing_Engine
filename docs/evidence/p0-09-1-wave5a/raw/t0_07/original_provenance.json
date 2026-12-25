@@ -1,0 +1,181 @@
+{
+  "schema_version": 2,
+  "generated_at_utc": "2026-12-19T09:21:51Z",
+  "document_set": "BDRE V3.0.2 T0-07 revision (2026-12-19)",
+  "nature": "V3.0.2 is a proposed T0-07 rectification revision of V3.0.1/V3.0; not an approved charter; not effective. V2.0.1 remains the approved technical charter; V2.1.0 remains the execution-integration baseline. No governance/permission change is made or implied. No new governed PR is authorized. P identity, D-01A disposition and module custody remain pending formal decisions; ADR-0018 PROPOSED / NOT ACCEPTED / NOT EFFECTIVE; Stage 0 BLOCKED / AWAITING_AUTHORIZATION; T0-07 PARTIAL / NOT ACCEPTED; T0-01 NOT COMPLETE.",
+  "snapshot": {
+    "baseline_live_main": "536f67364162817ea2da47d3dcf5670951a5337c",
+    "live_query_sgt": "2026-12-19 17:06:14–17:06:51 SGT",
+    "live_query_utc": "2026-12-19T09:06:14Z–09:06:51Z",
+    "open_prs": 56,
+    "open_non_pr_issues": 25,
+    "counts_query_sgt": "2026-12-19 17:00 SGT",
+    "p0": "OPEN",
+    "release": "NOT_REQUESTED",
+    "r1": "OPEN",
+    "d4": "countersigned 2026-12-19 01:25 SGT (#387 comment 7848007416) for current non-production P0 scope; #275 CLOSED; #355 P0-blocking; deferred items residual/open",
+    "r04_corrections": "V3.0.2 Appendix I (17:06 SGT query; per-PR full Head/Base SHA, reviews, suite/run IDs, individual results, UTC timestamps, combined status). Latest visible suites: #384/#385/#386/#390 test failure/modules success; #391 test failure/modules success (older attempts cancelled); #398/#399/#403/#404/#393/#397 latest suites mostly success (older attempts cancelled); #392 modules failure/test success (closed, unmerged); #393 merged to base branch only, not main; #397 Draft=true; #402 test/modules success, M2 COMMENTED only; #403 no review; all 13 combined status pending (total_count=0, legacy commit-status API); all visible runs completed before 16:35 SGT; no new runs observed; NOT a claim of current required checks green.",
+    "d01a": "#401/#402/#403 OPEN; #402 M2 COMMENTED (not APPROVED); M4 formal approval requirement unsatisfied; not merged; current Stage 0 recommendation: path D (blocked), future path B, C preparation allowed; path A not assumed",
+    "pending": "Owner written confirmation of P = @huajinyao (M2) (T0-01) remains pending; no new authority. T0-07 remains partial/not accepted; V3.0.2 provenance upload and re-review pending."
+  },
+  "documents_v3_0_2": {
+    "charter_v3_0_2": {
+      "role": "V3.0.2 T0-07 revised main document",
+      "pdf": "BDRE项目总体建设说明书_V3.0.2_2026-12-19.pdf",
+      "pdf_sha256": "bcb0197ae9352d0a44bb216e61801c12bd3f8d874119ee721def27e11208258c",
+      "pdf_bytes": 15682240,
+      "pages": 148,
+      "toc_entries": 266,
+      "title": "BDRE 项目总体升级方案 V3.0.2（2026-12-19 双人执行版 · 研究级技术宪章升级 · T0-07 整改修订）",
+      "source": "BDRE项目总体建设说明书_V3.0.2_2026-12-19_source.md",
+      "source_sha256": "247c9329aaedb81887aedf20fb33c2a4a39dde88ff81aaf065c74eb30d916c6f",
+      "source_bytes": 897995
+    },
+    "execution_ledger_v3_0_2": {
+      "role": "V3.0.2 T0-07 revised execution ledger",
+      "pdf": "BDRE_V3.0.2_双人执行任务台账_2026-12-19.pdf",
+      "pdf_sha256": "c9464ac4da29aefb68c288f3bf573c2ca86cb26f611893f5889b0aafaaee3ed8",
+      "pdf_bytes": 1984496,
+      "pages": 12,
+      "toc_entries": 12,
+      "title": "BDRE V3.0.2 双人执行任务台账（2026-12-19 T0-07 整改修订）",
+      "source": "BDRE_V3.0.2_双人执行任务台账_2026-12-19_source.md",
+      "source_sha256": "5908c33933007b5a7afc2cf63447a258053e2b765728664c857f67e6f5063651",
+      "source_bytes": 56804
+    }
+  },
+  "all_references": [
+    {
+      "role": "V3.0.2 T0-07 revised main document",
+      "pdf": "BDRE项目总体建设说明书_V3.0.2_2026-12-19.pdf",
+      "pdf_sha256": "bcb0197ae9352d0a44bb216e61801c12bd3f8d874119ee721def27e11208258c",
+      "pdf_bytes": 15682240,
+      "pages": 148,
+      "toc_entries": 266,
+      "title": "BDRE 项目总体升级方案 V3.0.2（2026-12-19 双人执行版 · 研究级技术宪章升级 · T0-07 整改修订）",
+      "source": "BDRE项目总体建设说明书_V3.0.2_2026-12-19_source.md",
+      "source_sha256": "247c9329aaedb81887aedf20fb33c2a4a39dde88ff81aaf065c74eb30d916c6f",
+      "source_bytes": 897995,
+      "note": "PDF rebuilt from the frozen source on 2026-12-19 after a prior same-content rebuild; text identical to the 18:19 build; hash updated pre-upload."
+    },
+    {
+      "role": "V3.0.2 T0-07 revised execution ledger",
+      "pdf": "BDRE_V3.0.2_双人执行任务台账_2026-12-19.pdf",
+      "pdf_sha256": "c9464ac4da29aefb68c288f3bf573c2ca86cb26f611893f5889b0aafaaee3ed8",
+      "pdf_bytes": 1984496,
+      "pages": 12,
+      "toc_entries": 12,
+      "title": "BDRE V3.0.2 双人执行任务台账（2026-12-19 T0-07 整改修订）",
+      "source": "BDRE_V3.0.2_双人执行任务台账_2026-12-19_source.md",
+      "source_sha256": "5908c33933007b5a7afc2cf63447a258053e2b765728664c857f67e6f5063651",
+      "source_bytes": 56804
+    },
+    {
+      "role": "T0-07 acceptance review report",
+      "file": "BDRE_V3.0.1_T0-07验收复核报告_2026-12-19.md",
+      "sha256": "ece7123cfa5e63348bd94e23854497f0499433e1863d952c29dd1edd3f682533",
+      "bytes": 14195,
+      "note": "ChatGPT, 2026-12-19; review of V3.0.1; conclusion partial completion, T0-07 not accepted"
+    },
+    {
+      "role": "Initial independent review report + Stage 0 ADR-0018 draft / T0-01..T0-08",
+      "file": "BDRE_V3.0_独立复核报告与Stage0_ADR_2026-12-19.md",
+      "sha256": "7a3ef8fc68cfc5f2a0bb7bc30a954f02b8ccbb00d298e58aa6477bd1c7c9667d",
+      "bytes": 43118,
+      "note": "ChatGPT, 2026-12-19"
+    },
+    {
+      "role": "V3.0 original main PDF",
+      "file": "BDRE项目总体建设说明书_V3.0_2026-12-19.pdf",
+      "sha256": "a59066514944931263fc9275de504684a5dc31622312bc717850fffca475f1ca",
+      "bytes": 14408236
+    },
+    {
+      "role": "V3.0 original main source",
+      "file": "BDRE项目总体建设说明书_V3.0_2026-12-19_source.md",
+      "sha256": "762db3a23d02e775771e4cf4fc3b3ece4b11484f063be1d33ed2ec14a50691d9",
+      "bytes": 824626
+    },
+    {
+      "role": "V3.0 original ledger PDF",
+      "file": "BDRE_V3.0_双人执行任务台账_2026-12-19.pdf",
+      "sha256": "a5e5effe3122d459fa8267bb07a67a9a7bb8f2e55fd28959680aad7438912399",
+      "bytes": 1689710
+    },
+    {
+      "role": "V3.0 original ledger source",
+      "file": "BDRE_V3.0_双人执行任务台账_2026-12-19_source.md",
+      "sha256": "ae6618404e8caadfe663cb51c4b0df0bdbea22e7d8337c3545cef36f4400c0d2",
+      "bytes": 44762
+    },
+    {
+      "role": "V3.0 original provenance",
+      "file": "BDRE项目总体建设说明书_V3.0_2026-12-19_provenance.json",
+      "sha256": "70d99228a4492bb101afc2bdaf6cc5c69272151f357274332ac88fe0b50cc889",
+      "bytes": 2972
+    },
+    {
+      "role": "V3.0.1 main PDF",
+      "file": "BDRE项目总体建设说明书_V3.0.1_2026-12-19.pdf",
+      "sha256": "051a47d9ea2c04e2c0c8e48b7be0dfe3df26f37168bffd2f5d7d2367a73950d2",
+      "bytes": 15254305
+    },
+    {
+      "role": "V3.0.1 main source",
+      "file": "BDRE项目总体建设说明书_V3.0.1_2026-12-19_source.md",
+      "sha256": "23c25211dc10f2e6563baa0228eb38f52938b3f282fe76eaff8bd7c9dbfd3395",
+      "bytes": 862701
+    },
+    {
+      "role": "V3.0.1 ledger PDF",
+      "file": "BDRE_V3.0.1_双人执行任务台账_2026-12-19.pdf",
+      "sha256": "9e770ff08bc173fdc6eacd839985cf4a57be68f1fc33238d9ed18c80c0c17c52",
+      "bytes": 1857959
+    },
+    {
+      "role": "V3.0.1 ledger source",
+      "file": "BDRE_V3.0.1_双人执行任务台账_2026-12-19_source.md",
+      "sha256": "89f1164dc2ea9faeb3469eb96450a0a6fbeb2e9f6a1e7dfca711865a0f93c80a",
+      "bytes": 53617
+    },
+    {
+      "role": "V3.0.1 provenance",
+      "file": "BDRE项目总体建设说明书_V3.0.1_2026-12-19_provenance.json",
+      "sha256": "f2ab52c16e33b93af53b34ec3680dfac5d771d4cbc9b47cbd3ba8f424dc37d7c",
+      "bytes": 6527
+    }
+  ],
+  "t0_07_rectification": {
+    "R-04": "Appendix I added; full PR/Head/Base/Draft/Review/suite/run/timestamp/combined-status record; corrections to #391/#398/#399/#403/#404/#393/#397; 16:35 table retained as historical; all runs before 16:35; no new runs; combined pending total 0; no current-green claim.",
+    "R-07": "Technical body typos fixed; wording changed to \"no uncorrected technical-body residue\"; old terms retained only in correction notes §0.8/H.1/H.2 as historical references.",
+    "R-09": "REF-26 completed with 12 authors, Findings of ACL: EMNLP 2026, pp. 50387–50402, DOI 10.18653/2026.findings-emnlp.2344; REF-28 completed with Regulation (EU) 2024/2847 full title, OJ L 2024/2847, 20.11.2024, EUR-Lex; REF-21..27 completed by source type with DOI or arXiv; REF-25/27 remain preprints (no invented venue).",
+    "R-10": "CONTRIBUTING module-owner technical review and CODEOWNERS/ruleset formal merge approval treated as two gates; module-owner review not downgraded; owner unavailable/conflict -> BLOCKED; current approval policy unchanged.",
+    "provenance": "V3.0.2 provenance generated (this JSON); original file upload to ChatGPT Library is pending due upload quota; hash/references to be verified after upload.",
+    "T0-07": "PARTIAL / NOT ACCEPTED; exit conditions: upload provenance original and verify SHA-256/references; confirm R-04/R-09/R-10/R-07 changes; re-check four V3.0.2 deliverables; then re-review."
+  },
+  "build": {
+    "pipeline": "Markdown -> markdown.py -> HTML (cover, TOC, heading anchors) -> headless Google Chrome print-to-PDF -> PyMuPDF headers/footers, bookmarks, metadata; build scripts /tmp/bdre-v302/build_v3.py, build_ledger_v3.py",
+    "tools": {
+      "python": "3.11.8",
+      "chrome": "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+      "pymupdf": "2.1"
+    },
+    "note": "All hashes are of the delivered files as present on Desktop at generation. PDF self-hash is recorded here (not embedded). Rebuilds must preserve old records."
+  },
+  "checks_at_generation": {
+    "all_referenced_files_exist": true,
+    "v3_0_2_main_no_blank_pages": true,
+    "v3_0_2_main_pages": 148,
+    "v3_0_2_main_toc": 266,
+    "v3_0_2_ledger_pages": 12,
+    "v3_0_2_ledger_toc": 12,
+    "note": "Checks performed during build/QA; no repository tests were run; no GitHub writes.",
+    "reference_entries": 14,
+    "referenced_physical_files": 16,
+    "reference_breakdown": "V3.0.2: 2 entries / 4 files; review reports: 2 entries / 2 files; V3.0 originals: 5 entries / 5 files; V3.0.1: 5 entries / 5 files; total 14 entries / 16 files; provenance itself not self-referenced"
+  },
+  "revision": "v1.2 (2026-12-19; reference-count clarification + main PDF hash update after controlled rebuild; source and ledger unchanged)",
+  "reference_count": 14,
+  "referenced_physical_file_count": 16,
+  "reference_count_note": "all_references has 14 entries covering 16 physical files: (a) 2 V3.0.2 document entries, each covering a PDF + its Markdown source = 4 files; (b) 2 review-report entries = 2 files; (c) 5 V3.0 original entries = 5 files; (d) 5 V3.0.1 historical entries = 5 files. The V3.0.2 provenance JSON itself is not self-referenced. Thus \"14 entries\" is not \"14 files\"; the count is 14 entries / 16 referenced files. The four V3.0.2 deliverables are represented by 2 entries (main PDF+MD; ledger PDF+MD)."
+}
