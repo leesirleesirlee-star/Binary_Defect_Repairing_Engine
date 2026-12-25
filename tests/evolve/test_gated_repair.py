@@ -217,6 +217,86 @@ def _strip_scope(ledger: dict) -> dict:
     return legacy
 
 
+def _canonical_proposal(value: dict) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def _enrich_gate_provenance(ledger: dict, proposal: dict) -> dict:
+    """Attach #484-shaped decision/critic/payload provenance to accepted entries.
+
+    #484 gate.apply_gate on main predates decision/critic/payload provenance;
+    # tests synthesize the same shape (including opaque raw critic output) so
+    # #490's strict provenance validation is exercised against #484-compatible
+    # ledgers.
+    """
+    enriched = copy.deepcopy(ledger)
+    payload = copy.deepcopy(proposal)
+    proposal_sha = hashlib.sha256(
+        _canonical_proposal(payload).encode("utf-8")
+    ).hexdigest()
+    for entry in reversed(enriched.get("history", [])):
+        if (
+            entry.get("accepted") is not True
+            or "gate" not in entry
+            or "decision" in entry
+        ):
+            continue
+        if entry.get("proposal_sha256") != proposal_sha:
+            raise AssertionError("test proposal does not match accepted history hash")
+        entry["payload"] = payload
+        critic = {
+            "authority": "critic_advisory_not_verifier",
+            "hidden_truth_included": False,
+            "judge_id": "evolve.strict-deterministic-judge",
+            "judge_version": "1",
+            "mode": "production",
+            "output": {"label": "approved", "reason": "critic approved"},
+            "proposal_sha256": proposal_sha,
+            "record_id": hashlib.sha256(
+                (proposal_sha + ":critic").encode("utf-8")
+            ).hexdigest(),
+            "schema_version": 1,
+            "sealed_visible": False,
+            "verdict": {"ok": True, "reason": "critic approved", "stage": "judge"},
+            "visible_inputs": ["proposal", "fit_evidence"],
+        }
+        entry["critic_record"] = critic
+        entry["decision"] = {
+            "critic_record": critic,
+            "merged_stats": {
+                "hypotheses": len(payload.get("hypotheses", [])),
+                "routes": len(payload.get("routes", [])),
+            },
+            "payload": payload,
+            "source_proposal_sha256": proposal_sha,
+            "stage": "merge",
+        }
+    return enriched
+
+
+def _apply_gate_enriched(
+    ledger: dict,
+    *,
+    gate: GateResult,
+    proposal: dict,
+    heldout_id: str = "heldout-seven",
+    participation: dict | None = None,
+    contract: str = CONTRACT,
+    binary: str = BINARY,
+) -> dict:
+    kwargs = {
+        "gate": gate,
+        "proposal": proposal,
+        "heldout_id": heldout_id,
+    }
+    if participation is not None:
+        kwargs["participation"] = participation
+    out = apply_gate(ledger, **kwargs)
+    return _scope_ledger(
+        _enrich_gate_provenance(out, proposal), contract=contract, binary=binary
+    )
+
+
 def _approved_ledger(
     specs: list[tuple[str, str]] | None = None,
     *,
@@ -228,14 +308,13 @@ def _approved_ledger(
         ("skill-double-free-a", "double-free"),
         ("skill-overread", "buffer-over-read"),
     ]
-    ledger = new_ledger("se05-test")
-    approved = apply_gate(
-        ledger,
+    return _apply_gate_enriched(
+        new_ledger("se05-test"),
         gate=_accepted_gate(),
         proposal=_proposal(specs, contract=contract, binary=binary),
-        heldout_id="heldout-seven",
+        contract=contract,
+        binary=binary,
     )
-    return _scope_ledger(approved, contract=contract, binary=binary)
 
 
 def _snapshot(
@@ -507,13 +586,10 @@ def test_ledger_revision_and_gate_revision_staleness_fail_closed() -> None:
 
     # A newer accepted gate revision with an added approved skill makes the
     # old snapshot stale; the new snapshot injects both approved skills.
-    ledger2 = _scope_ledger(
-        apply_gate(
-            _approved_ledger(),
-            gate=_accepted_gate(),
-            proposal=_proposal([("skill-new", "double-free")]),
-            heldout_id="heldout-seven",
-        )
+    ledger2 = _apply_gate_enriched(
+        _approved_ledger(),
+        gate=_accepted_gate(),
+        proposal=_proposal([("skill-new", "double-free")]),
     )
     assert ledger2["revision"] == 2
     snapshot2 = _snapshot(ledger2)
@@ -597,13 +673,10 @@ def test_retire_and_rollback_only_via_new_immutable_ledger_revision() -> None:
     ]
     snapshot1_before = copy.deepcopy(snapshot1)
 
-    ledger2 = _scope_ledger(
-        apply_gate(
-            ledger1,
-            gate=_accepted_gate(),
-            proposal=_proposal([("skill-b", "double-free")]),
-            heldout_id="heldout-seven",
-        )
+    ledger2 = _apply_gate_enriched(
+        ledger1,
+        gate=_accepted_gate(),
+        proposal=_proposal([("skill-b", "double-free")]),
     )
     snapshot2 = _snapshot(ledger2)
     assert _assemble(snapshot2)["evolve_injection_provenance"]["skill_ids"] == [
@@ -613,14 +686,11 @@ def test_retire_and_rollback_only_via_new_immutable_ledger_revision() -> None:
 
     # Roll back the newly added skill-b through a new immutable gate revision:
     # only skill-b is attributed and retired, skill-a stays active.
-    ledger3 = _scope_ledger(
-        apply_gate(
-            ledger2,
-            gate=_rejected_gate(regressions=["h-121"]),
-            proposal=_proposal([("skill-b", "double-free")]),
-            heldout_id="heldout-seven",
-            participation={"h-121": {"skills": ["skill-b"]}},
-        )
+    ledger3 = _apply_gate_enriched(
+        ledger2,
+        gate=_rejected_gate(regressions=["h-121"]),
+        proposal=_proposal([("skill-b", "double-free")]),
+        participation={"h-121": {"skills": ["skill-b"]}},
     )
     assert ledger3["revision"] == 3
     assert [s["id"] for s in ledger3["active_skills"]] == ["skill-a"]
@@ -1658,11 +1728,11 @@ def test_current_main_evidence_ledger_unscoped_fails_closed() -> None:
     )
     original_bytes = ledger_path.read_bytes()
     ledger = json.loads(original_bytes)
-    # The main evidence ledger predates #484 scope fields; F3 requires explicit
-    # synthetic scope, so unscoped evidence must fail closed, never inject.
+    # The legacy main evidence ledger predates #484 scope and full gate
+    # provenance; it must fail closed, never mint a snapshot/inject.
     assert "contract_sha256" not in ledger["active_skills"][0]
     assert "binary_sha256" not in ledger["active_skills"][0]
-    with pytest.raises(EvolveError, match="missing contract_sha256 scope"):
+    with pytest.raises(EvolveError, match="provenance|scope|gate|payload"):
         build_gate_snapshot(
             ledger,
             defect_class="uncontrolled-format-string",
@@ -1672,63 +1742,56 @@ def test_current_main_evidence_ledger_unscoped_fails_closed() -> None:
             expires_at=EXPIRES,
             now=NOW,
         )
-    # A re-sealed snapshot carrying an unscoped active skill also fails validate.
-    scoped_snapshot = build_gate_snapshot(
-        _scope_ledger(ledger),
-        defect_class="uncontrolled-format-string",
-        contract_sha256=CONTRACT,
-        binary_sha256=BINARY,
-        created_at=CREATED,
-        expires_at=EXPIRES,
-        now=NOW,
-    )
-    tampered = copy.deepcopy(scoped_snapshot)
-    for skill in tampered["ledger"]["active_skills"]:
-        skill.pop("contract_sha256", None)
-        skill.pop("binary_sha256", None)
-    tampered["snapshot_sha256"] = gate_snapshot_sha256(tampered)
-    with pytest.raises(EvolveError, match="missing contract_sha256 scope"):
-        validate_gate_snapshot(
-            tampered,
-            expected_snapshot_sha256=tampered["snapshot_sha256"],
-            now=NOW,
-        )
     assert ledger_path.read_bytes() == original_bytes
 
 
-def test_synthetic_scoped_evidence_ledger_snapshot_compatibility() -> None:
-    repo_root = Path(__file__).resolve().parents[2]
-    ledger_path = (
-        repo_root / "docs" / "plan" / "evidence" / "evolve-corpus-run-2026-12-13" / "ledger.json"
+def _golden_484_ledger() -> dict:
+    """#484-shaped fixture: pre-gate record_rejection + accepted gate provenance.
+
+    The golden fixture's active skills have different recorded binary scope
+    (aaa/bbb); for target-scoped #490 tests both active skills are synthetically
+    scoped to the test target CONTRACT/BINARY. History/provenance is unchanged.
+    """
+    fixture = (
+        Path(__file__).resolve().parent
+        / "fixtures"
+        / "ledger_memory_bridge"
+        / "se03_ledger_reject_accept.json"
     )
-    original_bytes = ledger_path.read_bytes()
-    ledger = json.loads(original_bytes)
-    scoped_ledger = _scope_ledger(ledger)
+    ledger = json.loads(fixture.read_text(encoding="utf-8"))
+    for skill in ledger["active_skills"]:
+        skill["contract_sha256"] = CONTRACT
+        skill["binary_sha256"] = BINARY
+    return ledger
+
+
+def test_synthetic_scoped_484_ledger_snapshot_compatibility() -> None:
+    ledger = _golden_484_ledger()
     snapshot = build_gate_snapshot(
-        scoped_ledger,
-        defect_class="uncontrolled-format-string",
+        ledger,
+        defect_class="cwe-121",
         contract_sha256=CONTRACT,
         binary_sha256=BINARY,
         created_at=CREATED,
         expires_at=EXPIRES,
         now=NOW,
     )
-    assert snapshot["ledger_revision"] == 6
-    assert snapshot["gate_revision"] == 4
+    assert snapshot["ledger_revision"] == 2
+    assert snapshot["gate_revision"] == 2
     validated = validate_gate_snapshot(
         snapshot,
         expected_snapshot_sha256=snapshot["snapshot_sha256"],
-        expected_ledger_revision=6,
-        expected_gate_revision=4,
+        expected_ledger_revision=2,
+        expected_gate_revision=2,
         now=NOW,
     )
-    assert validated["ledger"] == scoped_ledger
+    assert validated["ledger"] == ledger
     format_finding = {
-        "defect_class": "uncontrolled-format-string",
-        "cwe": "CWE-134",
-        "primitive": "literalize_format",
-        "error_kind": "FormatString",
-        "repair_move": "literalize_format",
+        "defect_class": "cwe-121",
+        "cwe": "CWE-121",
+        "primitive": "guard",
+        "error_kind": "HeapOverflow",
+        "repair_move": "guard",
         "sanitizer": "asan",
         "confidence": 0.9,
         "evidence": [],
@@ -1744,20 +1807,334 @@ def test_synthetic_scoped_evidence_ledger_snapshot_compatibility() -> None:
         enabled=True,
         experimental=True,
         snapshot=snapshot,
-        repair_job_id="job-format-1",
+        repair_job_id="job-golden-1",
         contract_sha256=CONTRACT,
         binary_sha256=BINARY,
         now=NOW,
     )
     payload = json.loads(assembled["user"])
-    assert [p["skill_id"] for p in payload["attention_points"]] == [
-        "mechanism-literalize-inplace-window"
-    ]
+    assert [p["skill_id"] for p in payload["attention_points"]] == ["skill-a"]
     assert assembled["prompt_sha256"] != baseline["prompt_sha256"]
-    assert assembled["evolve_injection_provenance"]["gate_revision"] == 4
+    assert assembled["evolve_injection_provenance"]["gate_revision"] == 2
     assert assembled["evolve_injection_provenance"]["snapshot_sha256"] == (
         snapshot["snapshot_sha256"]
     )
-    # Retired mechanism never leaks in, and the evidence file is untouched.
-    assert "mechanism-literalize-inplace-call-rewrite" not in assembled["user"]
-    assert ledger_path.read_bytes() == original_bytes
+
+
+def test_rejects_tampered_rejection_payload_and_hash() -> None:
+    tampered = _golden_484_ledger()
+    tampered["history"][0]["payload"]["proposal_id"] = "tampered"
+    with pytest.raises(EvolveError, match="proposal_sha256 does not bind payload"):
+        build_gate_snapshot(
+            tampered,
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    tampered = _golden_484_ledger()
+    tampered["history"][0]["proposal_sha256"] = "0" * 64
+    with pytest.raises(EvolveError, match="proposal_sha256"):
+        build_gate_snapshot(
+            tampered,
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    # Rejection revision marked accepted / missing stage / disallowed keys fail.
+    tampered = _golden_484_ledger()
+    tampered["history"][0]["accepted"] = True
+    with pytest.raises(EvolveError, match="rejection must be accepted=false"):
+        build_gate_snapshot(
+            tampered,
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    tampered = _golden_484_ledger()
+    tampered["history"][0]["stage"] = ""
+    with pytest.raises(EvolveError, match="stage"):
+        build_gate_snapshot(
+            tampered,
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    tampered = _golden_484_ledger()
+    tampered["history"][0]["extra_field"] = "x"
+    with pytest.raises(EvolveError, match="disallowed keys"):
+        build_gate_snapshot(
+            tampered,
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+
+
+def test_rejects_gate_less_accepted_history_and_rejection_approval() -> None:
+    tampered = _golden_484_ledger()
+    tampered["history"][1].pop("gate")
+    with pytest.raises(EvolveError, match="rejection must be accepted=false"):
+        build_gate_snapshot(
+            tampered,
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    tampered = _golden_484_ledger()
+    for key in ("gate", "payload", "decision", "critic_record"):
+        tampered["history"][1].pop(key, None)
+    with pytest.raises(EvolveError, match="gate-evaluated|record_rejection"):
+        build_gate_snapshot(
+            tampered,
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    # An active skill cannot be approved by a record_rejection revision.
+    tampered = _golden_484_ledger()
+    for skill in tampered["active_skills"]:
+        skill["added_revision"] = 1
+    with pytest.raises(EvolveError, match="not gate-approved"):
+        build_gate_snapshot(
+            tampered,
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+
+
+def test_rejects_hidden_truth_scoped_but_allows_raw_critic_output() -> None:
+    # Raw critic output and case-id maps may legitimately contain label/holdout
+    # tokens (MR-6); accepted as opaque fields.
+    allowed = _golden_484_ledger()
+    allowed["history"][1]["critic_record"]["output"] = {"label": "approved"}
+    allowed["history"][0]["critic_record"]["output"] = {
+        "label": "rejected",
+        "expected": "none",
+    }
+    allowed["history"][1]["participation"] = {
+        "holdout-case-1": {"skills": ["skill-a"]}
+    }
+    snapshot = build_gate_snapshot(
+        allowed,
+        defect_class="cwe-121",
+        contract_sha256=CONTRACT,
+        binary_sha256=BINARY,
+        created_at=CREATED,
+        expires_at=EXPIRES,
+        now=NOW,
+    )
+    assert snapshot["gate_revision"] == 2
+    # Top-level/active-skill hidden-truth keys and explicit truth flags reject.
+    bad = _golden_484_ledger()
+    bad["truth_defect_site"] = "0xdeadbeef"
+    with pytest.raises(EvolveError, match="hidden truth forbidden"):
+        build_gate_snapshot(
+            bad,
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    bad = _golden_484_ledger()
+    bad["active_skills"][0]["hidden_truth"] = "secret"
+    with pytest.raises(EvolveError, match="hidden truth forbidden"):
+        build_gate_snapshot(
+            bad,
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    bad = _golden_484_ledger()
+    bad["history"][1]["critic_record"]["sealed_visible"] = True
+    with pytest.raises(EvolveError, match="hidden truth forbidden"):
+        build_gate_snapshot(
+            bad,
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    bad = _golden_484_ledger()
+    bad["hidden_truth_included"] = True
+    with pytest.raises(EvolveError, match="hidden truth forbidden"):
+        build_gate_snapshot(
+            bad,
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+
+
+def test_rejects_missing_skill_fields_and_provenance() -> None:
+    for field in ("precondition", "behavior_change"):
+        bad = _golden_484_ledger()
+        bad["active_skills"][0].pop(field)
+        with pytest.raises(EvolveError, match=field):
+            build_gate_snapshot(
+                bad,
+                defect_class="cwe-121",
+                contract_sha256=CONTRACT,
+                binary_sha256=BINARY,
+                created_at=CREATED,
+                expires_at=EXPIRES,
+                now=NOW,
+            )
+    for field in ("payload", "decision", "critic_record"):
+        bad = _golden_484_ledger()
+        bad["history"][1].pop(field)
+        with pytest.raises(EvolveError, match=field):
+            build_gate_snapshot(
+                bad,
+                defect_class="cwe-121",
+                contract_sha256=CONTRACT,
+                binary_sha256=BINARY,
+                created_at=CREATED,
+                expires_at=EXPIRES,
+                now=NOW,
+            )
+    bad = _golden_484_ledger()
+    bad["history"][1].pop("accepted_changes")
+    with pytest.raises(EvolveError, match="accepted_changes"):
+        build_gate_snapshot(
+            bad,
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    bad = _golden_484_ledger()
+    bad["history"][1]["decision"]["payload"]["proposal_id"] = "tampered-decision"
+    with pytest.raises(EvolveError, match="decision.payload mismatch"):
+        build_gate_snapshot(
+            bad,
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    bad = _golden_484_ledger()
+    bad["history"][1]["decision"]["critic_record"]["record_id"] = "f" * 64
+    with pytest.raises(EvolveError, match="decision.critic_record mismatch"):
+        build_gate_snapshot(
+            bad,
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    bad = _golden_484_ledger()
+    bad["active_skills"][0]["source_ids"] = "not-a-list"
+    with pytest.raises(EvolveError, match="source_ids"):
+        build_gate_snapshot(
+            bad,
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+
+
+def test_created_at_must_be_present_not_future_at_build_and_validate() -> None:
+    ledger = _approved_ledger()
+    with pytest.raises(EvolveError, match="created_at is in the future"):
+        build_gate_snapshot(
+            ledger,
+            defect_class="double-free",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at="2026-12-31T00:00:00Z",
+            expires_at="2027-01-01T00:00:00Z",
+            now=NOW,
+        )
+    with pytest.raises(EvolveError, match="created_at is required"):
+        build_gate_snapshot(
+            ledger,
+            defect_class="double-free",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=None,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    snapshot = _snapshot()
+    tampered = copy.deepcopy(snapshot)
+    tampered["created_at"] = "2026-12-31T00:00:00Z"
+    tampered["expires_at"] = "2027-01-01T00:00:00Z"
+    tampered["snapshot_sha256"] = gate_snapshot_sha256(tampered)
+    with pytest.raises(EvolveError, match="created_at is in the future"):
+        validate_gate_snapshot(
+            tampered,
+            expected_snapshot_sha256=tampered["snapshot_sha256"],
+            now=NOW,
+        )
+    tampered = copy.deepcopy(snapshot)
+    tampered.pop("created_at")
+    tampered["snapshot_sha256"] = gate_snapshot_sha256(tampered)
+    with pytest.raises(EvolveError, match="created_at is required"):
+        validate_gate_snapshot(
+            tampered,
+            expected_snapshot_sha256=tampered["snapshot_sha256"],
+            now=NOW,
+        )
+    tampered = copy.deepcopy(snapshot)
+    tampered["expires_at"] = tampered["created_at"]
+    tampered["snapshot_sha256"] = gate_snapshot_sha256(tampered)
+    with pytest.raises(EvolveError, match="expires_at must be after created_at"):
+        validate_gate_snapshot(
+            tampered,
+            expected_snapshot_sha256=tampered["snapshot_sha256"],
+            now=NOW,
+        )
+    # Snapshot top-level hidden-truth key also rejects even when re-sealed.
+    tampered = copy.deepcopy(snapshot)
+    tampered["truth_address"] = "0x401000"
+    tampered["snapshot_sha256"] = gate_snapshot_sha256(tampered)
+    with pytest.raises(EvolveError, match="hidden truth forbidden"):
+        validate_gate_snapshot(
+            tampered,
+            expected_snapshot_sha256=tampered["snapshot_sha256"],
+            now=NOW,
+        )
