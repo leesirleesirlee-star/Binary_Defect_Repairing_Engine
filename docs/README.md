@@ -20,6 +20,12 @@ documents disagree, follow the order below.
 | 9 | [../START-HERE.md](../START-HERE.md) and [../README.md](../README.md) | Onboarding and the one-page front door |
 | 10 | [acceptance/p0-final-acceptance-2026-12-18/00-executive-summary.md](acceptance/p0-final-acceptance-2026-12-18/00-executive-summary.md) | **P0 final acceptance package (in progress):** issue closure matrix, PR heads/CI, charter publication, GUI/evidence, 7-fixture matrix, provider/cloud provenance, verifier/failure/redline audits and claim boundary; pending items are marked explicitly. |
 
+## Benchmark run records
+
+| Document | Purpose |
+|---|---|
+| [plan/42-ws6-run-record.md](plan/42-ws6-run-record.md) | WS6 benchmark run-record validation contract and computed summaries (issue #326 follow-up) |
+
 ## Frozen baseline (historical, still executable)
 
 These documents record the signed G0–G4 chain and the controlled seven-class
