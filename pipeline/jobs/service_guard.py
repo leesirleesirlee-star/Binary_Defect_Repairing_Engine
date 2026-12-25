@@ -25,6 +25,7 @@ from pipeline.jobs.service_guard_store import (
     ClaimConflict,
     ServiceGuardStoreError,
     SQLiteClaimStore,
+    read_store_snapshot_readonly,
 )
 
 PURPOSE = "execute_s1"
@@ -34,7 +35,13 @@ INTENT_DOMAIN = "Rw2ApplyIntentV1"
 DEFAULT_LEASE_TTL_S = 300
 _HEX64 = re.compile(r"^[a-f0-9]{64}$")
 _JOB_ID = re.compile(r"^tsk_[a-f0-9]{16,24}$")
-_ALLOWED_OPERATOR_ACTIONS = {"manual_reconcile", "revoke_approval"}
+_ALLOWED_OPERATOR_ACTIONS = {
+    "manual_reconcile",
+    "revoke_approval",
+    "register_approval",
+    "migrate_approval",
+    "supersede_approval",
+}
 _MAX_OPERATOR_FILE_BYTES = 256 * 1024
 
 
@@ -460,7 +467,13 @@ def resolve_operator_authorization(
     job_id: str,
     now: int | None = None,
 ) -> dict[str, Any]:
-    """Resolve an owner-provisioned operator authorization; absent denies all."""
+    """Resolve an owner-provisioned operator authorization; absent denies all.
+
+    T1-D1 strict mode: every entry is shape/time/id validated, exactly one
+    matching entry is required for the requested actor/action/job scope, and
+    multiple matches fail closed as operator_authorization_ambiguous. There is
+    no first-valid fallback.
+    """
     root_path = Path(root).resolve()
     if (
         not isinstance(actor, str)
@@ -476,6 +489,10 @@ def resolve_operator_authorization(
             "operator_unauthorized", reason_codes=["operator_action_invalid"]
         )
     now = int(time.time()) if now is None else now
+    if not isinstance(now, int) or isinstance(now, bool):
+        raise GuardAuthorizationError(
+            "operator_authorization_invalid", reason_codes=["operator_time_invalid"]
+        )
     path = root_path / "var" / "jobs" / "operator-authorizations.json"
     document = _read_small_regular_json(path, root=root_path, max_bytes=_MAX_OPERATOR_FILE_BYTES)
     if document is None:
@@ -488,31 +505,26 @@ def resolve_operator_authorization(
         raise GuardAuthorizationError(
             "operator_authorization_invalid", reason_codes=["operator_file_invalid"]
         )
-    matches: list[dict[str, Any]] = []
+    matches: list[tuple[dict[str, Any], int | None, int, str]] = []
     for entry in document["authorizations"]:
         if not isinstance(entry, dict):
             raise GuardAuthorizationError(
                 "operator_authorization_invalid", reason_codes=["operator_entry_invalid"]
             )
-        if entry.get("actor") != actor.strip():
-            continue
+        entry_actor = entry.get("actor")
         actions = entry.get("actions")
         job_ids = entry.get("job_ids")
-        if not isinstance(actions, list) or not isinstance(job_ids, list):
+        if (
+            not isinstance(entry_actor, str)
+            or not entry_actor.strip()
+            or not isinstance(actions, list)
+            or not all(isinstance(item, str) for item in actions)
+            or not isinstance(job_ids, list)
+            or not all(isinstance(item, str) for item in job_ids)
+        ):
             raise GuardAuthorizationError(
                 "operator_authorization_invalid", reason_codes=["operator_entry_invalid"]
             )
-        if action not in actions:
-            continue
-        if job_id not in job_ids and "*" not in job_ids:
-            continue
-        matches.append(entry)
-    if not matches:
-        raise GuardAuthorizationError(
-            "operator_unauthorized", reason_codes=["operator_not_authorized"]
-        )
-    # Multiple matching entries require all to be valid; pick the first after validation.
-    for entry in matches:
         try:
             not_before = (
                 _parse_ts(entry.get("not_before_utc"))
@@ -524,25 +536,42 @@ def resolve_operator_authorization(
             raise GuardAuthorizationError(
                 "operator_authorization_invalid", reason_codes=["operator_time_invalid"]
             ) from exc
-        if valid_until is None or now >= valid_until:
-            continue
-        if not_before is not None and now < not_before:
-            continue
+        if valid_until is None:
+            raise GuardAuthorizationError(
+                "operator_authorization_invalid", reason_codes=["operator_time_invalid"]
+            )
         auth_id = entry.get("authorization_id")
         if not isinstance(auth_id, str) or not auth_id.strip():
             raise GuardAuthorizationError(
                 "operator_authorization_invalid", reason_codes=["operator_id_invalid"]
             )
-        return {
-            "authorization_id": auth_id.strip(),
-            "authorization_ref": "op_" + sha256_hex(canonical_json(entry)),
-            "actor": actor.strip(),
-            "action": action,
-            "entry": entry,
-        }
-    raise GuardAuthorizationError(
-        "operator_unauthorized", reason_codes=["operator_authorization_expired"]
-    )
+        if entry_actor.strip() != actor.strip():
+            continue
+        if action not in actions:
+            continue
+        if job_id not in job_ids and "*" not in job_ids:
+            continue
+        matches.append((entry, not_before, valid_until, auth_id.strip()))
+    if not matches:
+        raise GuardAuthorizationError(
+            "operator_unauthorized", reason_codes=["operator_not_authorized"]
+        )
+    if len(matches) > 1:
+        raise GuardAuthorizationError(
+            "operator_authorization_ambiguous", reason_codes=["operator_multiple_matches"]
+        )
+    entry, not_before, valid_until, auth_id = matches[0]
+    if now >= valid_until or (not_before is not None and now < not_before):
+        raise GuardAuthorizationError(
+            "operator_unauthorized", reason_codes=["operator_authorization_expired"]
+        )
+    return {
+        "authorization_id": auth_id,
+        "authorization_ref": "op_" + sha256_hex(canonical_json(entry)),
+        "actor": actor.strip(),
+        "action": action,
+        "entry": entry,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -1243,3 +1272,820 @@ def revoke_approval(
         "revocation_epoch": epoch,
         "authorization_ref": authorization["authorization_ref"],
     }
+# ---------------------------------------------------------------------------
+# T1 explicit approval registration / legacy migration / read-only status
+# ---------------------------------------------------------------------------
+_T1_CHANNELS = {
+    "cli_register_approval",
+    "cli_migrate_approval",
+    "jobs_api_register_approval",
+    "jobs_api_migrate_approval",
+}
+_T1_MAX_TASK_BYTES = 1024 * 1024
+
+
+def _t1_service_error(exc: ServiceGuardStoreError) -> ServiceGuardError:
+    return ServiceGuardError(exc.code, reason_codes=[exc.code], detail=exc.detail)
+
+
+def _t1_iso_utc(now: int) -> str:
+    return datetime.fromtimestamp(now, UTC).replace(microsecond=0).isoformat().replace(
+        "+00:00", "Z"
+    )
+
+
+def _t1_check_channel(channel: Any) -> str:
+    if channel not in _T1_CHANNELS:
+        raise GuardAuthorizationError(
+            "invalid_request", reason_codes=["registration_channel_invalid"]
+        )
+    return str(channel)
+
+
+def _t1_validate_reason_evidence(reason: Any, evidence_digest: Any) -> tuple[str, str]:
+    if not isinstance(reason, str) or not reason.strip():
+        raise GuardAuthorizationError("invalid_request", reason_codes=["reason_required"])
+    if not _is_sha(evidence_digest):
+        raise GuardAuthorizationError(
+            "invalid_request", reason_codes=["evidence_digest_invalid"]
+        )
+    return reason.strip(), evidence_digest
+
+
+def _t1_validate_now(now: Any) -> int:
+    if now is None:
+        return int(time.time())
+    if not isinstance(now, int) or isinstance(now, bool):
+        raise GuardAuthorizationError("invalid_request", reason_codes=["now_invalid"])
+    return now
+
+
+def _t1_audit_meta(
+    source: str,
+    *,
+    actor: str,
+    authorization: dict[str, Any],
+    evidence_digest: str,
+    reason: str,
+    registration_channel: str,
+) -> dict[str, str]:
+    return {
+        "source": source,
+        "actor": actor.strip(),
+        "authorization_ref": authorization["authorization_ref"],
+        "authorization_id": authorization["authorization_id"],
+        "evidence_digest": evidence_digest,
+        "reason": reason,
+        "registration_channel": registration_channel,
+    }
+
+
+def _t1_read_task_record(
+    root: str | Path, job_id: Any
+) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], str]:
+    """Read and shape-check var/tasks/<job_id>.json without writing anything."""
+    root_path = Path(root).resolve()
+    if not isinstance(job_id, str) or not _JOB_ID.fullmatch(job_id):
+        raise GuardAuthorizationError(
+            "approval_task_invalid", reason_codes=["approval_task_invalid"]
+        )
+    tasks_dir = root_path / "var" / "tasks"
+    try:
+        tasks_info = tasks_dir.lstat()
+    except FileNotFoundError as exc:
+        raise GuardAuthorizationError(
+            "approval_task_missing", reason_codes=["approval_task_missing"]
+        ) from exc
+    except OSError as exc:
+        raise GuardAuthorizationError(
+            "approval_task_invalid", reason_codes=["approval_task_invalid"]
+        ) from exc
+    if stat.S_ISLNK(tasks_info.st_mode) or not stat.S_ISDIR(tasks_info.st_mode):
+        raise GuardAuthorizationError(
+            "approval_task_invalid", reason_codes=["approval_task_invalid"]
+        )
+    path = tasks_dir / (job_id + ".json")
+    try:
+        info = path.lstat()
+    except FileNotFoundError as exc:
+        raise GuardAuthorizationError(
+            "approval_task_missing", reason_codes=["approval_task_missing"]
+        ) from exc
+    except OSError as exc:
+        raise GuardAuthorizationError(
+            "approval_task_invalid", reason_codes=["approval_task_invalid"]
+        ) from exc
+    if (
+        stat.S_ISLNK(info.st_mode)
+        or not stat.S_ISREG(info.st_mode)
+        or info.st_size > _T1_MAX_TASK_BYTES
+    ):
+        raise GuardAuthorizationError(
+            "approval_task_invalid", reason_codes=["approval_task_invalid"]
+        )
+    try:
+        resolved = path.resolve(strict=True)
+        if tasks_dir.resolve() not in resolved.parents:
+            raise GuardAuthorizationError(
+                "approval_task_invalid", reason_codes=["approval_task_invalid"]
+            )
+        raw = resolved.read_text(encoding="utf-8")
+        after = path.lstat()
+    except GuardAuthorizationError:
+        raise
+    except (OSError, UnicodeDecodeError) as exc:
+        raise GuardAuthorizationError(
+            "approval_task_invalid", reason_codes=["approval_task_invalid"]
+        ) from exc
+    if (after.st_ino, after.st_dev, after.st_size, after.st_mtime_ns) != (
+        info.st_ino,
+        info.st_dev,
+        info.st_size,
+        info.st_mtime_ns,
+    ):
+        raise GuardAuthorizationError(
+            "approval_task_changed", reason_codes=["approval_task_changed"]
+        )
+    try:
+        task = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise GuardAuthorizationError(
+            "approval_task_invalid", reason_codes=["approval_task_invalid"]
+        ) from exc
+    if not isinstance(task, dict) or task.get("id") != job_id:
+        raise GuardAuthorizationError(
+            "approval_task_invalid", reason_codes=["approval_task_invalid"]
+        )
+    job = task.get("repair_job")
+    strategy = task.get("strategy_artifact")
+    approval = task.get("approval")
+    digest = task.get("review_binding_digest")
+    if (
+        not isinstance(job, dict)
+        or not isinstance(strategy, dict)
+        or not isinstance(approval, dict)
+        or not isinstance(digest, str)
+        or not _is_sha(digest)
+    ):
+        raise GuardAuthorizationError(
+            "approval_task_invalid", reason_codes=["approval_task_invalid"]
+        )
+    if job.get("job_id") != job_id or approval.get("job_id") != job_id:
+        raise GuardAuthorizationError(
+            "approval_task_invalid", reason_codes=["approval_task_job_mismatch"]
+        )
+    if approval.get("approved") is not True:
+        raise GuardAuthorizationError(
+            "approval_required", reason_codes=["approval_required"]
+        )
+    if "purpose" in approval and approval.get("purpose") != PURPOSE:
+        raise GuardAuthorizationError(
+            "approval_invalid", reason_codes=["approval_purpose_mismatch"]
+        )
+    if "binding_digest" in approval and approval.get("binding_digest") != digest:
+        raise GuardAuthorizationError(
+            "approval_invalid", reason_codes=["approval_binding_mismatch"]
+        )
+    if (
+        "strategy_sha256" in approval
+        and approval.get("strategy_sha256") != strategy.get("sha256")
+    ):
+        raise GuardAuthorizationError(
+            "approval_invalid", reason_codes=["approval_strategy_mismatch"]
+        )
+    fingerprint = (job.get("provenance") or {}).get("request_fingerprint")
+    if (
+        "job_request_fingerprint" in approval
+        and approval.get("job_request_fingerprint") != fingerprint
+    ):
+        raise GuardAuthorizationError(
+            "approval_invalid", reason_codes=["approval_fingerprint_mismatch"]
+        )
+    return job, strategy, approval, digest
+
+
+def _t1_validate_task_approval(
+    root: str | Path,
+    job: dict[str, Any],
+    strategy: dict[str, Any],
+    approval: dict[str, Any],
+    digest: str,
+) -> list[str]:
+    decision = execution_approval.validate_execute_approval(root, job, strategy, approval, digest)
+    errors: list[str] = []
+    if not isinstance(decision, dict) or decision.get("valid") is not True:
+        raw_errors = decision.get("errors") if isinstance(decision, dict) else None
+        if isinstance(raw_errors, list):
+            errors.extend(str(item) for item in raw_errors)
+        if not errors:
+            errors.append("approval_invalid")
+    elif decision.get("binding_digest") != digest:
+        errors.append("approval_binding_digest_mismatch")
+    strategy_bytes, strategy_errors = execution_approval.read_verified_strategy(root, strategy)
+    if strategy_bytes is None or strategy_errors:
+        errors.extend(strategy_errors or ["strategy_cas_invalid"])
+        if "strategy_cas_missing" not in errors:
+            errors.append("strategy_cas_missing")
+    return list(dict.fromkeys(errors))
+
+
+def _t1_task_binding(
+    root: str | Path, job_id: Any, now: int
+) -> tuple[
+    dict[str, Any],
+    dict[str, Any],
+    dict[str, Any],
+    str,
+    dict[str, Any],
+    dict[str, Any],
+    int,
+    int,
+]:
+    root_path = Path(root).resolve()
+    job, strategy, approval, digest = _t1_read_task_record(root_path, job_id)
+    errors = _t1_validate_task_approval(root_path, job, strategy, approval, digest)
+    if errors:
+        if any(item in {"approval_task_missing", "approval_task_invalid"} for item in errors):
+            code = "approval_task_invalid"
+        elif "approval_required" in errors:
+            code = "approval_required"
+        elif any(item.startswith("strategy_cas") for item in errors):
+            code = "strategy_cas_missing"
+        else:
+            code = "approval_invalid"
+        raise GuardAuthorizationError(code, reason_codes=errors)
+    raw_expiry = approval.get("expires_at_utc", approval.get("expires_at"))
+    if raw_expiry is None:
+        raise GuardAuthorizationError(
+            "approval_invalid", reason_codes=["approval_expiry_missing"]
+        )
+    try:
+        expiry = _parse_ts(raw_expiry)
+    except (TypeError, ValueError) as exc:
+        raise GuardAuthorizationError(
+            "approval_invalid", reason_codes=["approval_expiry_invalid"]
+        ) from exc
+    if expiry is None:
+        raise GuardAuthorizationError(
+            "approval_invalid", reason_codes=["approval_expiry_invalid"]
+        )
+    if now >= expiry:
+        raise GuardAuthorizationError("approval_expired", reason_codes=["approval_expired"])
+    try:
+        snapshot = read_store_snapshot_readonly(root_path, job_id)
+    except ServiceGuardStoreError as exc:
+        raise _t1_service_error(exc) from exc
+    epoch = int(snapshot["epoch"])
+    try:
+        binding = build_execution_binding(
+            job, strategy, approval, digest, revocation_epoch=epoch
+        )
+    except GuardAuthorizationError as exc:
+        raise GuardAuthorizationError(
+            "approval_invalid", reason_codes=exc.reason_codes or ["binding_invalid"]
+        ) from exc
+    return job, strategy, approval, digest, binding, snapshot, epoch, expiry
+
+
+def _t1_row_fields(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "approval_record_sha256": row["approval_record_sha256"],
+        "approval_binding_sha256": row["approval_binding_sha256"],
+        "binding_sha256": row["binding_sha256"],
+        "approval_version": row["approval_version"],
+        "revision": row["revision"],
+        "expires_at": row["expires_at"],
+    }
+
+
+def _register_approval_entry(
+    root: str | Path,
+    *,
+    actor: str,
+    job_id: str,
+    reason: str,
+    evidence_digest: str,
+    now: int | None = None,
+    registration_channel: str,
+) -> dict[str, Any]:
+    channel = _t1_check_channel(registration_channel)
+    effective_now = _t1_validate_now(now)
+    reason, evidence_digest = _t1_validate_reason_evidence(reason, evidence_digest)
+    (
+        job,
+        strategy,
+        approval,
+        digest,
+        binding,
+        snapshot,
+        _epoch,
+        _expiry,
+    ) = _t1_task_binding(root, job_id, effective_now)
+    authorization = resolve_operator_authorization(
+        root,
+        actor=actor,
+        action="register_approval",
+        job_id=job_id,
+        now=effective_now,
+    )
+    existing_rows = [
+        row
+        for row in snapshot["approvals"]
+        if row["approval_binding_sha256"] == binding["approval_binding_sha256"]
+        and row["approval_record_sha256"] == binding["approval_record_sha256"]
+    ]
+    if existing_rows:
+        row = existing_rows[0]
+        if row["status"] == "REVOKED":
+            raise GuardAuthorizationError("approval_revoked", reason_codes=["approval_revoked"])
+        if row["status"] == "SUPERSEDED":
+            raise GuardAuthorizationError(
+                "approval_superseded", reason_codes=["approval_superseded"]
+            )
+        if row["status"] == "APPROVED" and (
+            row["binding_sha256"] != binding["binding_sha256"]
+            or row["approval_version"] != binding["approval_version"]
+        ):
+            raise GuardAuthorizationError(
+                "approval_invalid", reason_codes=["approval_binding_mismatch"]
+            )
+    if any(
+        item["approval_binding_sha256"] == binding["approval_binding_sha256"]
+        and item["approval_record_sha256"] == binding["approval_record_sha256"]
+        for item in snapshot["revocations"]
+    ):
+        raise GuardAuthorizationError("approval_revoked", reason_codes=["approval_revoked"])
+    active_rows = [row for row in snapshot["approvals"] if row["status"] == "APPROVED"]
+    if len(active_rows) > 1:
+        raise GuardAuthorizationError("store_corrupt", reason_codes=["store_corrupt"])
+    supersede_authorization: dict[str, Any] | None = None
+    if active_rows:
+        # Any surviving active row that is not the exact record handled above is a
+        # different active approval: explicit supersede_approval authorization is
+        # required in addition to register_approval.
+        if not existing_rows:
+            try:
+                supersede_authorization = resolve_operator_authorization(
+                    root,
+                    actor=actor,
+                    action="supersede_approval",
+                    job_id=job_id,
+                    now=effective_now,
+                )
+            except GuardAuthorizationError as exc:
+                raise GuardAuthorizationError(
+                    exc.code,
+                    reason_codes=list(
+                        dict.fromkeys([*exc.reason_codes, "supersede_approval_required"])
+                    ),
+                ) from exc
+    audit = _t1_audit_meta(
+        "explicit_registration",
+        actor=authorization["actor"],
+        authorization=authorization,
+        evidence_digest=evidence_digest,
+        reason=reason,
+        registration_channel=channel,
+    )
+    supersede_audit = (
+        _t1_audit_meta(
+            "explicit_registration",
+            actor=supersede_authorization["actor"],
+            authorization=supersede_authorization,
+            evidence_digest=evidence_digest,
+            reason=reason,
+            registration_channel=channel,
+        )
+        if supersede_authorization is not None
+        else None
+    )
+    store = SQLiteClaimStore(root)
+    try:
+        outcome = store.register_approval_t1(
+            binding,
+            approval,
+            audit=audit,
+            now=effective_now,
+            supersede_audit=supersede_audit,
+        )
+    except ServiceGuardStoreError as exc:
+        if exc.code == "approval_supersede_required":
+            raise GuardAuthorizationError(
+                "operator_unauthorized",
+                reason_codes=["operator_not_authorized", "supersede_approval_required"],
+            ) from exc
+        raise _t1_service_error(exc) from exc
+    row = outcome["row"]
+    result: dict[str, Any] = {
+        "status": outcome["status"],
+        "job_id": job_id,
+        "actor": authorization["actor"],
+        "authorization_ref": authorization["authorization_ref"],
+        "authorization_id": authorization["authorization_id"],
+        "source": "explicit_registration",
+        **_t1_row_fields(row),
+        "superseded_record_sha256": outcome.get("superseded_record_sha256"),
+    }
+    return result
+
+
+def register_approval(
+    root: str | Path,
+    *,
+    actor: str,
+    job_id: str,
+    reason: str,
+    evidence_digest: str,
+) -> dict[str, Any]:
+    """Public Jobs API: explicitly register the canonical persisted Task approval.
+
+    T1-D4: no caller-injected now. Production time comes from the Jobs runtime;
+    deterministic tests use the private _register_approval_entry seam.
+    """
+    return _register_approval_entry(
+        root,
+        actor=actor,
+        job_id=job_id,
+        reason=reason,
+        evidence_digest=evidence_digest,
+        now=None,
+        registration_channel="jobs_api_register_approval",
+    )
+
+
+def _migration_exact_active(
+    snapshot: dict[str, Any], binding: dict[str, Any]
+) -> dict[str, Any] | None:
+    if len(snapshot["approvals"]) != 1:
+        return None
+    if snapshot["revocations"] or snapshot["epoch_row"] is not None:
+        return None
+    row = snapshot["approvals"][0]
+    if (
+        row["status"] == "APPROVED"
+        and row["approval_record_sha256"] == binding["approval_record_sha256"]
+        and row["approval_binding_sha256"] == binding["approval_binding_sha256"]
+        and row["approval_version"] == binding["approval_version"]
+        and row["binding_sha256"] == binding["binding_sha256"]
+    ):
+        return row
+    return None
+
+
+def _migrate_approval_entry(
+    root: str | Path,
+    *,
+    actor: str,
+    job_id: str,
+    reason: str,
+    evidence_digest: str,
+    dry_run: bool,
+    now: int | None = None,
+    registration_channel: str,
+) -> dict[str, Any]:
+    channel = _t1_check_channel(registration_channel)
+    if not isinstance(dry_run, bool):
+        raise GuardAuthorizationError("invalid_request", reason_codes=["dry_run_invalid"])
+    effective_now = _t1_validate_now(now)
+    reason, evidence_digest = _t1_validate_reason_evidence(reason, evidence_digest)
+    (
+        _job,
+        _strategy,
+        approval,
+        _digest,
+        binding,
+        snapshot,
+        _epoch,
+        expiry,
+    ) = _t1_task_binding(root, job_id, effective_now)
+    authorization = resolve_operator_authorization(
+        root,
+        actor=actor,
+        action="migrate_approval",
+        job_id=job_id,
+        now=effective_now,
+    )
+    exact_active = _migration_exact_active(snapshot, binding)
+    if exact_active is not None:
+        result: dict[str, Any] = {
+            "status": "dry_run" if dry_run else "already_active",
+            "dry_run": dry_run,
+            "would_write": False,
+            "already_active": True,
+            "job_id": job_id,
+            "actor": authorization["actor"],
+            "authorization_ref": authorization["authorization_ref"],
+            "authorization_id": authorization["authorization_id"],
+            "source": "legacy_migration",
+            **_t1_row_fields(exact_active),
+        }
+        return result
+    if snapshot["approvals"] or snapshot["revocations"] or snapshot["epoch_row"] is not None:
+        raise GuardAuthorizationError(
+            "migration_conflict", reason_codes=["migration_conflict"]
+        )
+    base_result: dict[str, Any] = {
+        "job_id": job_id,
+        "actor": authorization["actor"],
+        "authorization_ref": authorization["authorization_ref"],
+        "authorization_id": authorization["authorization_id"],
+        "source": "legacy_migration",
+        "approval_record_sha256": binding["approval_record_sha256"],
+        "approval_binding_sha256": binding["approval_binding_sha256"],
+        "binding_sha256": binding["binding_sha256"],
+        "approval_version": binding["approval_version"],
+        "revision": 1,
+        "expires_at": expiry,
+        "already_active": False,
+    }
+    if dry_run:
+        return {
+            **base_result,
+            "status": "dry_run",
+            "dry_run": True,
+            "would_write": True,
+        }
+    audit = _t1_audit_meta(
+        "legacy_migration",
+        actor=authorization["actor"],
+        authorization=authorization,
+        evidence_digest=evidence_digest,
+        reason=reason,
+        registration_channel=channel,
+    )
+    store = SQLiteClaimStore(root)
+    try:
+        outcome = store.migrate_approval_t1(
+            binding, approval, audit=audit, now=effective_now
+        )
+    except ServiceGuardStoreError as exc:
+        if exc.code == "migration_conflict":
+            raise GuardAuthorizationError(
+                "migration_conflict", reason_codes=["migration_conflict"]
+            ) from exc
+        raise _t1_service_error(exc) from exc
+    row = outcome["row"]
+    return {
+        "status": outcome["status"],
+        "dry_run": False,
+        "would_write": bool(outcome.get("would_write")),
+        "already_active": outcome["status"] == "already_active",
+        "job_id": job_id,
+        "actor": authorization["actor"],
+        "authorization_ref": authorization["authorization_ref"],
+        "authorization_id": authorization["authorization_id"],
+        "source": "legacy_migration",
+        **_t1_row_fields(row),
+    }
+
+
+def migrate_approval(
+    root: str | Path,
+    *,
+    actor: str,
+    job_id: str,
+    reason: str,
+    evidence_digest: str,
+    dry_run: bool,
+) -> dict[str, Any]:
+    """Public Jobs API: per-job legacy migration (dry_run required boolean).
+
+    T1-D4: no caller-injected now; deterministic tests use the private
+    _migrate_approval_entry seam.
+    """
+    return _migrate_approval_entry(
+        root,
+        actor=actor,
+        job_id=job_id,
+        reason=reason,
+        evidence_digest=evidence_digest,
+        dry_run=dry_run,
+        now=None,
+        registration_channel="jobs_api_migrate_approval",
+    )
+
+
+def _approval_status_impl(root: str | Path, job_id: Any, *, now: int) -> dict[str, Any]:
+    if not isinstance(job_id, str) or not _JOB_ID.fullmatch(job_id):
+        raise GuardAuthorizationError("invalid_request", reason_codes=["job_id_invalid"])
+    root_path = Path(root).resolve()
+    try:
+        snapshot = read_store_snapshot_readonly(root_path, job_id)
+    except ServiceGuardStoreError as exc:
+        raise _t1_service_error(exc) from exc
+    approvals = snapshot["approvals"]
+    revocations = snapshot["revocations"]
+    epoch = int(snapshot["epoch"])
+    active_rows = [row for row in approvals if row["status"] == "APPROVED"]
+    if len(active_rows) > 1:
+        raise ServiceGuardError("store_corrupt", reason_codes=["store_corrupt"])
+    evaluated_at = _t1_iso_utc(now)
+    if approvals:
+        raw_status = str(approvals[-1]["status"])
+    elif revocations or snapshot["epoch_row"] is not None:
+        raw_status = "REVOKED"
+    else:
+        raw_status = "NONE"
+    has_approval = bool(approvals or revocations or snapshot["epoch_row"] is not None)
+    base: dict[str, Any] = {
+        "job_id": job_id,
+        "has_approval": has_approval,
+        "raw_status": raw_status,
+        "persistent_status": raw_status,
+        "active": active_rows[0] if active_rows else None,
+        "approvals": approvals,
+        "revocations": revocations,
+        "current_epoch": epoch,
+        "schema_version": snapshot["schema_version"],
+        "evaluated_at": evaluated_at,
+        "evaluated_at_epoch": now,
+        "read_only": True,
+        "checks": {
+            "job": {"ok": True},
+            "approval_row": {"ok": False, "status": raw_status},
+            "binding": {"ok": False},
+            "epoch": {"ok": True, "epoch": epoch},
+            "expiry": {"ok": False},
+            "strategy_cas": {"ok": False},
+            "task_validation": {"ok": False},
+            "clock": {"ok": True},
+        },
+    }
+    if not approvals and not revocations and snapshot["epoch_row"] is None:
+        base.update(
+            {
+                "status": "MISSING",
+                "effective_status": "MISSING",
+                "reason_codes": ["approval_not_registered"],
+            }
+        )
+        return base
+    if not active_rows:
+        if revocations or any(row["status"] == "REVOKED" for row in approvals):
+            effective = "REVOKED"
+        elif any(row["status"] == "SUPERSEDED" for row in approvals):
+            effective = "SUPERSEDED"
+        else:
+            effective = "MISSING"
+        base.update(
+            {
+                "status": effective,
+                "effective_status": effective,
+                "reason_codes": [effective.lower()],
+            }
+        )
+        return base
+    active = active_rows[0]
+    clock_ok = not (
+        now < int(active["issued_at"])
+        or now < int(active["updated_at"])
+        or (
+            active["expires_at"] is not None
+            and int(active["expires_at"]) < int(active["issued_at"])
+        )
+    )
+    clock_reasons: list[str] = []
+    if not clock_ok:
+        clock_reasons.append("clock_anomaly")
+    task_errors: list[str] = []
+    strategy_errors: list[str] = []
+    fields: tuple[dict[str, Any], dict[str, Any], dict[str, Any], str] | None = None
+    try:
+        fields = _t1_read_task_record(root_path, job_id)
+    except GuardAuthorizationError as exc:
+        task_errors = list(exc.reason_codes or [exc.code])
+    strategy_ok = False
+    binding_errors: list[str] = []
+    binding_ok = False
+    epoch_ok = False
+    expiry_ok = active["expires_at"] is None or now < int(active["expires_at"])
+    expiry_invalid = False
+    approval_expiry: int | None = None
+    if active["expires_at"] is not None and not expiry_ok:
+        clock_reasons.append("approval_expired")
+    if fields is not None:
+        job, strategy, approval, digest = fields
+        decision = execution_approval.validate_execute_approval(
+            root_path, job, strategy, approval, digest
+        )
+        if not isinstance(decision, dict) or decision.get("valid") is not True:
+            raw_errors = decision.get("errors") if isinstance(decision, dict) else None
+            if isinstance(raw_errors, list):
+                task_errors.extend(str(item) for item in raw_errors)
+            if not task_errors:
+                task_errors.append("approval_invalid")
+        elif decision.get("binding_digest") != digest:
+            task_errors.append("approval_binding_digest_mismatch")
+        strategy_bytes, strategy_errs = execution_approval.read_verified_strategy(root, strategy)
+        strategy_errors.extend(strategy_errs or [])
+        if strategy_bytes is None and not strategy_errors:
+            strategy_errors.append("strategy_cas_invalid")
+        strategy_ok = strategy_bytes is not None and not strategy_errors
+        raw_expiry = approval.get("expires_at_utc", approval.get("expires_at"))
+        if raw_expiry is not None:
+            try:
+                approval_expiry = _parse_ts(raw_expiry)
+            except (TypeError, ValueError):
+                approval_expiry = None
+                expiry_invalid = True
+            if approval_expiry is None:
+                expiry_invalid = True
+            else:
+                if (
+                    active["expires_at"] is not None
+                    and int(active["expires_at"]) != approval_expiry
+                ):
+                    expiry_ok = False
+                    binding_errors.append("approval_expiry_mismatch")
+                if now >= approval_expiry:
+                    expiry_ok = False
+        try:
+            binding = build_execution_binding(
+                job, strategy, approval, digest, revocation_epoch=epoch
+            )
+        except GuardAuthorizationError as exc:
+            binding_errors.extend(exc.reason_codes or ["binding_invalid"])
+        else:
+            epoch_ok = binding.get("revocation_epoch") == epoch
+            if (
+                active["binding_sha256"] == binding["binding_sha256"]
+                and active["approval_record_sha256"] == binding["approval_record_sha256"]
+                and active["approval_binding_sha256"] == binding["approval_binding_sha256"]
+                and active["approval_version"] == binding["approval_version"]
+            ):
+                binding_ok = True
+            else:
+                binding_errors.append("approval_binding_mismatch")
+    task_ok = fields is not None and not task_errors
+    exact_tombstone = any(
+        item["approval_binding_sha256"] == active["approval_binding_sha256"]
+        and item["approval_record_sha256"] == active["approval_record_sha256"]
+        for item in revocations
+    )
+    checks = {
+        "job": {
+            "ok": fields is not None,
+            "job_id": job_id,
+            "errors": task_errors if fields is None else [],
+        },
+        "approval_row": {
+            "ok": True,
+            "status": "APPROVED",
+            "revision": active["revision"],
+        },
+        "binding": {
+            "ok": binding_ok,
+            "errors": binding_errors,
+            "approval_record_sha256": active["approval_record_sha256"],
+            "binding_sha256": active["binding_sha256"],
+        },
+        "epoch": {"ok": epoch_ok, "epoch": epoch},
+        "expiry": {
+            "ok": expiry_ok and not expiry_invalid,
+            "expires_at": active["expires_at"],
+            "approval_expiry_epoch": approval_expiry,
+            "evaluated_at_epoch": now,
+        },
+        "strategy_cas": {"ok": strategy_ok, "errors": strategy_errors},
+        "task_validation": {"ok": task_ok, "errors": task_errors},
+        "clock": {
+            "ok": clock_ok,
+            "evaluated_at_epoch": now,
+            "issued_at": active["issued_at"],
+            "updated_at": active["updated_at"],
+        },
+    }
+    base["checks"] = checks
+    reasons = list(dict.fromkeys([*clock_reasons, *binding_errors, *task_errors, *strategy_errors]))
+    if not clock_ok:
+        effective = "UNKNOWN"
+        reasons.append("clock_anomaly")
+    elif expiry_invalid:
+        effective = "UNKNOWN"
+        reasons.append("approval_expiry_invalid")
+    elif exact_tombstone:
+        effective = "REVOKED"
+        reasons.append("approval_revoked")
+    elif not expiry_ok:
+        effective = "EXPIRED"
+        reasons.append("approval_expired")
+    elif not task_ok or not strategy_ok or not binding_ok or not epoch_ok:
+        effective = "MISMATCH"
+        if not reasons:
+            reasons.append("approval_binding_mismatch")
+    else:
+        effective = "ACTIVE"
+        reasons = []
+    base.update(
+        {
+            "status": effective,
+            "effective_status": effective,
+            "reason_codes": list(dict.fromkeys(reasons)),
+        }
+    )
+    return base
+
+
+def approval_status(root: str | Path, job_id: str) -> dict[str, Any]:
+    """Read-only Jobs-derived effective approval status (no caller now)."""
+    return _approval_status_impl(root, job_id, now=int(time.time()))

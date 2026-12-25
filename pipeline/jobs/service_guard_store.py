@@ -14,6 +14,7 @@ import os
 import re
 import sqlite3
 import stat
+import tempfile
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -2399,3 +2400,514 @@ class SQLiteClaimStore:
                 now=now,
             )
             return new
+
+    # -- T1 explicit registration / legacy migration (authority rows) -------
+    def register_approval_t1(
+        self,
+        binding: dict[str, Any],
+        approval: dict[str, Any],
+        *,
+        audit: dict[str, Any],
+        now: int | None = None,
+        supersede_audit: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """T1 explicit registration: one atomic approval/audit transaction.
+
+        The service_guard public boundary resolves operator authorization and
+        canonical Task/strategy bindings; this store method independently
+        re-validates the binding/approval, current epoch, no-resurrection rules
+        and explicit supersede authorization, then writes approval rows/audit.
+        Legacy Option B callers keep using register_approval() unchanged.
+        """
+        now = _now_int() if now is None else now
+        if not isinstance(now, int) or isinstance(now, bool):
+            raise ServiceGuardStoreError("invalid_request", "invalid now")
+        audit = _validate_t1_audit(audit, expected_source="explicit_registration")
+        if supersede_audit is not None:
+            supersede_audit = _validate_t1_audit(
+                supersede_audit, expected_source="explicit_registration"
+            )
+        approval, approval_json, approval_version, expires_at = (
+            self._validate_approval_binding(binding, approval)
+        )
+        if expires_at is None:
+            raise ServiceGuardStoreError("approval_invalid", "approval expiry is required")
+        if now >= expires_at:
+            raise ServiceGuardStoreError("approval_expired", "approval is expired")
+        job_id = binding["job_id"]
+        with self._tx() as conn:
+            epoch = self._epoch_in_tx(conn, job_id)
+            if epoch != binding["revocation_epoch"]:
+                raise ServiceGuardStoreError(
+                    "approval_binding_mismatch", "revocation epoch changed before registration"
+                )
+            existing = conn.execute(
+                "SELECT * FROM approvals WHERE job_id = ? "
+                "AND approval_binding_sha256 = ? AND approval_record_sha256 = ?",
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                ),
+            ).fetchone()
+            if existing is not None:
+                row = _approval_record(existing)
+                if row["status"] == "APPROVED":
+                    if (
+                        row["binding_sha256"] != binding["binding_sha256"]
+                        or row["approval_version"] != approval_version
+                    ):
+                        raise ServiceGuardStoreError(
+                            "approval_invalid", "approval record already registered differently"
+                        )
+                    return {
+                        "status": "already_active",
+                        "row": row,
+                        "superseded_record_sha256": None,
+                    }
+                if row["status"] == "REVOKED":
+                    raise ServiceGuardStoreError("approval_revoked", "approval was revoked")
+                raise ServiceGuardStoreError(
+                    "approval_superseded", "approval record was superseded"
+                )
+            revoked = conn.execute(
+                "SELECT 1 FROM revoked_approvals WHERE job_id = ? "
+                "AND approval_binding_sha256 = ? AND approval_record_sha256 = ?",
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                ),
+            ).fetchone()
+            if revoked is not None:
+                raise ServiceGuardStoreError(
+                    "approval_revoked", "revoked approval record cannot be resurrected"
+                )
+            active_rows = conn.execute(
+                "SELECT * FROM approvals WHERE job_id = ? AND status = 'APPROVED'",
+                (job_id,),
+            ).fetchall()
+            if len(active_rows) > 1:
+                raise ServiceGuardStoreError("store_corrupt", "multiple active approvals")
+            superseded_record_sha256: str | None = None
+            if active_rows:
+                if supersede_audit is None:
+                    raise ServiceGuardStoreError(
+                        "approval_supersede_required",
+                        "replacing an active approval requires explicit supersede_approval "
+                        "authorization",
+                    )
+                old = _approval_record(active_rows[0])
+                cursor = conn.execute(
+                    "UPDATE approvals SET status = 'SUPERSEDED', updated_at = ? "
+                    "WHERE job_id = ? AND approval_binding_sha256 = ? "
+                    "AND approval_record_sha256 = ? AND status = 'APPROVED'",
+                    (
+                        now,
+                        job_id,
+                        old["approval_binding_sha256"],
+                        old["approval_record_sha256"],
+                    ),
+                )
+                if cursor.rowcount != 1:
+                    raise ServiceGuardStoreError(
+                        "approval_supersedes_conflict", "active approval supersede CAS failed"
+                    )
+                superseded_record_sha256 = old["approval_record_sha256"]
+                self._audit(
+                    conn,
+                    job_id=job_id,
+                    claim_id=None,
+                    event_type="approval_superseded",
+                    from_state=None,
+                    to_state=None,
+                    version=None,
+                    fencing_token=None,
+                    actor=supersede_audit["actor"],
+                    owner_id=None,
+                    operation_id=None,
+                    payload={
+                        "approval_record_sha256": old["approval_record_sha256"],
+                        "approval_binding_sha256": old["approval_binding_sha256"],
+                        "revision": old["revision"],
+                        "superseded_by_record_sha256": binding["approval_record_sha256"],
+                        "superseded_by_binding_sha256": binding["approval_binding_sha256"],
+                        "source": "explicit_registration",
+                        "actor": supersede_audit["actor"],
+                        "authorization_ref": supersede_audit["authorization_ref"],
+                        "authorization_id": supersede_audit["authorization_id"],
+                        "evidence_digest": supersede_audit["evidence_digest"],
+                        "reason": supersede_audit["reason"],
+                        "registration_channel": supersede_audit["registration_channel"],
+                    },
+                    now=now,
+                )
+            revision = int(
+                conn.execute(
+                    "SELECT COALESCE(MAX(revision), 0) AS r FROM approvals WHERE job_id = ?",
+                    (job_id,),
+                ).fetchone()["r"]
+            ) + 1
+            conn.execute(
+                """
+                INSERT INTO approvals(
+                    job_id, approval_binding_sha256, approval_record_sha256,
+                    binding_sha256, approval_json, approval_version, revision,
+                    status, issued_at, expires_at, updated_at, revoked_at,
+                    revocation_epoch
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 'APPROVED', ?, ?, ?, NULL, 0)
+                """,
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                    binding["binding_sha256"],
+                    approval_json,
+                    approval_version,
+                    revision,
+                    now,
+                    expires_at,
+                    now,
+                ),
+            )
+            row = conn.execute(
+                "SELECT * FROM approvals WHERE job_id = ? "
+                "AND approval_binding_sha256 = ? AND approval_record_sha256 = ?",
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                ),
+            ).fetchone()
+            if row is None:
+                raise ServiceGuardStoreError("store_unavailable", "approval registration failed")
+            registered = _approval_record(row)
+            self._audit(
+                conn,
+                job_id=job_id,
+                claim_id=None,
+                event_type="approval_registered",
+                from_state=None,
+                to_state=None,
+                version=None,
+                fencing_token=None,
+                actor=audit["actor"],
+                owner_id=None,
+                operation_id=None,
+                payload=_t1_approval_registered_payload(registered, audit),
+                now=now,
+            )
+            return {
+                "status": "registered",
+                "row": registered,
+                "superseded_record_sha256": superseded_record_sha256,
+            }
+
+    def migrate_approval_t1(
+        self,
+        binding: dict[str, Any],
+        approval: dict[str, Any],
+        *,
+        audit: dict[str, Any],
+        now: int | None = None,
+    ) -> dict[str, Any]:
+        """T1 per-job legacy migration: only no-history jobs or exact active."""
+        now = _now_int() if now is None else now
+        if not isinstance(now, int) or isinstance(now, bool):
+            raise ServiceGuardStoreError("invalid_request", "invalid now")
+        audit = _validate_t1_audit(audit, expected_source="legacy_migration")
+        approval, approval_json, approval_version, expires_at = (
+            self._validate_approval_binding(binding, approval)
+        )
+        if expires_at is None:
+            raise ServiceGuardStoreError("approval_invalid", "approval expiry is required")
+        if now >= expires_at:
+            raise ServiceGuardStoreError("approval_expired", "approval is expired")
+        job_id = binding["job_id"]
+        with self._tx() as conn:
+            epoch = self._epoch_in_tx(conn, job_id)
+            if epoch != binding["revocation_epoch"]:
+                raise ServiceGuardStoreError(
+                    "approval_binding_mismatch", "revocation epoch changed before migration"
+                )
+            existing = conn.execute(
+                "SELECT * FROM approvals WHERE job_id = ? "
+                "AND approval_binding_sha256 = ? AND approval_record_sha256 = ?",
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                ),
+            ).fetchone()
+            if existing is not None:
+                row = _approval_record(existing)
+                if (
+                    row["status"] == "APPROVED"
+                    and row["binding_sha256"] == binding["binding_sha256"]
+                    and row["approval_version"] == approval_version
+                ):
+                    return {"status": "already_active", "row": row, "would_write": False}
+                raise ServiceGuardStoreError(
+                    "migration_conflict",
+                    "existing approval row/history is not the exact active record",
+                )
+            any_row = conn.execute(
+                "SELECT 1 FROM approvals WHERE job_id = ? LIMIT 1", (job_id,)
+            ).fetchone()
+            if any_row is not None:
+                raise ServiceGuardStoreError(
+                    "migration_conflict", "job already has approval history"
+                )
+            tombstone = conn.execute(
+                "SELECT 1 FROM revoked_approvals WHERE job_id = ? LIMIT 1", (job_id,)
+            ).fetchone()
+            if tombstone is not None:
+                raise ServiceGuardStoreError(
+                    "migration_conflict", "job has a revocation tombstone"
+                )
+            epoch_row = conn.execute(
+                "SELECT 1 FROM approval_epochs WHERE job_id = ? LIMIT 1", (job_id,)
+            ).fetchone()
+            if epoch_row is not None:
+                raise ServiceGuardStoreError(
+                    "migration_conflict", "job has approval epoch history"
+                )
+            conn.execute(
+                """
+                INSERT INTO approvals(
+                    job_id, approval_binding_sha256, approval_record_sha256,
+                    binding_sha256, approval_json, approval_version, revision,
+                    status, issued_at, expires_at, updated_at, revoked_at,
+                    revocation_epoch
+                ) VALUES (?, ?, ?, ?, ?, ?, 1, 'APPROVED', ?, ?, ?, NULL, 0)
+                """,
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                    binding["binding_sha256"],
+                    approval_json,
+                    approval_version,
+                    now,
+                    expires_at,
+                    now,
+                ),
+            )
+            row = conn.execute(
+                "SELECT * FROM approvals WHERE job_id = ? "
+                "AND approval_binding_sha256 = ? AND approval_record_sha256 = ?",
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                ),
+            ).fetchone()
+            if row is None:
+                raise ServiceGuardStoreError("store_unavailable", "approval migration failed")
+            registered = _approval_record(row)
+            self._audit(
+                conn,
+                job_id=job_id,
+                claim_id=None,
+                event_type="approval_registered",
+                from_state=None,
+                to_state=None,
+                version=None,
+                fencing_token=None,
+                actor=audit["actor"],
+                owner_id=None,
+                operation_id=None,
+                payload=_t1_approval_registered_payload(registered, audit),
+                now=now,
+            )
+            return {"status": "migrated", "row": registered, "would_write": True}
+T1_SOURCES = ("explicit_registration", "legacy_migration")
+T1_CHANNELS = {
+    "cli_register_approval",
+    "cli_migrate_approval",
+    "jobs_api_register_approval",
+    "jobs_api_migrate_approval",
+}
+
+
+def _validate_t1_audit(audit: Any, *, expected_source: str) -> dict[str, str]:
+    if not isinstance(audit, dict):
+        raise ServiceGuardStoreError("invalid_request", "audit metadata must be an object")
+    actor = audit.get("actor")
+    auth_ref = audit.get("authorization_ref")
+    auth_id = audit.get("authorization_id")
+    evidence = audit.get("evidence_digest")
+    reason = audit.get("reason")
+    channel = audit.get("registration_channel")
+    source = audit.get("source")
+    if source not in T1_SOURCES or source != expected_source:
+        raise ServiceGuardStoreError("invalid_request", "invalid audit source")
+    if not isinstance(actor, str) or not actor.strip():
+        raise ServiceGuardStoreError("invalid_request", "audit actor is required")
+    if not isinstance(auth_ref, str) or not auth_ref.startswith("op_"):
+        raise ServiceGuardStoreError("invalid_request", "audit authorization_ref is invalid")
+    if not isinstance(auth_id, str) or not auth_id.strip():
+        raise ServiceGuardStoreError("invalid_request", "audit authorization_id is invalid")
+    if not _is_sha(evidence):
+        raise ServiceGuardStoreError("invalid_request", "audit evidence_digest is invalid")
+    if not isinstance(reason, str) or not reason.strip():
+        raise ServiceGuardStoreError("invalid_request", "audit reason is required")
+    if channel not in T1_CHANNELS:
+        raise ServiceGuardStoreError("invalid_request", "audit registration_channel is invalid")
+    return {
+        "source": source,
+        "actor": actor.strip(),
+        "authorization_ref": auth_ref,
+        "authorization_id": auth_id.strip(),
+        "evidence_digest": evidence,
+        "reason": reason.strip(),
+        "registration_channel": channel,
+    }
+
+
+def _t1_approval_registered_payload(
+    registered: dict[str, Any], audit: dict[str, str]
+) -> dict[str, Any]:
+    return {
+        "approval_record_sha256": registered["approval_record_sha256"],
+        "approval_binding_sha256": registered["approval_binding_sha256"],
+        "binding_sha256": registered["binding_sha256"],
+        "approval_version": registered["approval_version"],
+        "revision": registered["revision"],
+        "expires_at": registered["expires_at"],
+        "source": audit["source"],
+        "actor": audit["actor"],
+        "authorization_ref": audit["authorization_ref"],
+        "authorization_id": audit["authorization_id"],
+        "evidence_digest": audit["evidence_digest"],
+        "reason": audit["reason"],
+        "registration_channel": audit["registration_channel"],
+    }
+
+
+def read_store_snapshot_readonly(root: str | Path, job_id: str) -> dict[str, Any]:
+    """Read SQLite approval authority without creating/writing any file under root.
+
+    The database (and optional WAL) bytes are read and inspected in a private
+    temporary directory outside the guard root. No initialize/_open/_tx call is
+    made on the guard store, so absent DB/dirs stay absent and existing files
+    keep their inode/size/mtime/mode.
+    """
+    if not _JOB_ID.fullmatch(str(job_id or "")):
+        raise ServiceGuardStoreError("invalid_request", "invalid job_id")
+    root_path = Path(root).resolve()
+    var_dir = root_path / "var"
+    jobs_dir = var_dir / "jobs"
+    path = jobs_dir / "service_guard.sqlite3"
+    for directory in (var_dir, jobs_dir):
+        try:
+            info = directory.lstat()
+        except FileNotFoundError:
+            return {
+                "exists": False,
+                "schema_version": None,
+                "approvals": [],
+                "revocations": [],
+                "epoch": 0,
+                "epoch_row": None,
+            }
+        except OSError as exc:
+            raise ServiceGuardStoreError("store_unavailable", str(exc)) from exc
+        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+            raise ServiceGuardStoreError("store_corrupt", "guard directory is not a real directory")
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return {
+            "exists": False,
+            "schema_version": None,
+            "approvals": [],
+            "revocations": [],
+            "epoch": 0,
+            "epoch_row": None,
+        }
+    except OSError as exc:
+        raise ServiceGuardStoreError("store_unavailable", str(exc)) from exc
+    if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+        raise ServiceGuardStoreError("store_corrupt", "guard database is not a regular file")
+    wal_path = Path(str(path) + "-wal")
+    wal_bytes: bytes | None = None
+    try:
+        wal_info = wal_path.lstat()
+    except FileNotFoundError:
+        wal_info = None
+    except OSError as exc:
+        raise ServiceGuardStoreError("store_unavailable", str(exc)) from exc
+    if wal_info is not None:
+        if stat.S_ISLNK(wal_info.st_mode) or not stat.S_ISREG(wal_info.st_mode):
+            raise ServiceGuardStoreError("store_corrupt", "guard WAL is not a regular file")
+        try:
+            wal_bytes = wal_path.read_bytes()
+        except OSError as exc:
+            raise ServiceGuardStoreError("store_unavailable", str(exc)) from exc
+    try:
+        db_bytes = path.read_bytes()
+    except OSError as exc:
+        raise ServiceGuardStoreError("store_unavailable", str(exc)) from exc
+    try:
+        with tempfile.TemporaryDirectory(prefix="jobs-t1-ro-") as temp_dir:
+            temp_path = Path(temp_dir)
+            temp_db = temp_path / "service_guard.sqlite3"
+            temp_db.write_bytes(db_bytes)
+            if wal_bytes is not None:
+                (temp_path / "service_guard.sqlite3-wal").write_bytes(wal_bytes)
+            conn = sqlite3.connect(str(temp_db), timeout=5.0, isolation_level=None)
+            conn.row_factory = sqlite3.Row
+            try:
+                versions = [
+                    int(row["version"])
+                    for row in conn.execute(
+                        "SELECT version FROM schema_migrations ORDER BY version"
+                    ).fetchall()
+                ]
+                if versions not in ([1], [2], [1, 2]):
+                    raise ServiceGuardStoreError(
+                        "store_corrupt", "unsupported guard schema versions"
+                    )
+                tables = {
+                    str(row["name"])
+                    for row in conn.execute(
+                        "SELECT name FROM sqlite_master WHERE type = 'table'"
+                    ).fetchall()
+                }
+                approvals: list[dict[str, Any]] = []
+                if "approvals" in tables:
+                    rows = conn.execute(
+                        "SELECT * FROM approvals WHERE job_id = ? ORDER BY revision",
+                        (job_id,),
+                    ).fetchall()
+                    approvals = [_approval_record(row) for row in rows]
+                revocations: list[dict[str, Any]] = []
+                if "revoked_approvals" in tables:
+                    rows = conn.execute(
+                        "SELECT * FROM revoked_approvals WHERE job_id = ? "
+                        "ORDER BY revocation_epoch, revoked_at",
+                        (job_id,),
+                    ).fetchall()
+                    revocations = [dict(row) for row in rows]
+                epoch_row: dict[str, Any] | None = None
+                if "approval_epochs" in tables:
+                    row = conn.execute(
+                        "SELECT * FROM approval_epochs WHERE job_id = ?", (job_id,)
+                    ).fetchone()
+                    epoch_row = dict(row) if row is not None else None
+                epoch = int(epoch_row["revocation_epoch"]) if epoch_row is not None else 0
+                return {
+                    "exists": True,
+                    "schema_version": max(versions),
+                    "approvals": approvals,
+                    "revocations": revocations,
+                    "epoch": epoch,
+                    "epoch_row": epoch_row,
+                }
+            except sqlite3.Error as exc:
+                raise ServiceGuardStoreError("store_corrupt", str(exc)) from exc
+            finally:
+                conn.close()
+    except OSError as exc:
+        raise ServiceGuardStoreError("store_unavailable", str(exc)) from exc
