@@ -2244,3 +2244,196 @@ def test_raw_output_semantics_reject_non_judge_or_contradictory_output(
     result = _run_bridge(loop_result=_loop_result(record=no_stage))
     assert result["gate"]["accepted"] is True
     assert result["manifest"]["bridge"]["critic_output_verified"] is True
+
+
+# ---------------------------------------------------------------------------
+# Round-8 D2/D3: canonical accepted-history provenance + #490/#495 contract
+# ---------------------------------------------------------------------------
+
+
+_CANONICAL_STAGE = "gate"
+_GATE_ONLY_AUTHORITY = "gate_decision_record_not_critic"
+
+
+def _assert_canonical_accepted_history(result: dict[str, Any]) -> dict[str, Any]:
+    """Assert the D2/D3 canonical contract on the accepted ledger entry."""
+    ledger = result["ledger"]
+    history = ledger["history"]
+    entry = history[-1]
+    assert entry["accepted"] is True
+    gate_proposal = result["gate_proposal"]
+    payload = entry["payload"]
+    assert payload == gate_proposal
+    assert _canon(payload) == entry["proposal_sha256"]
+    hypotheses = entry["accepted_changes"]["hypotheses"]
+    assert hypotheses == [item["id"] for item in payload["hypotheses"]]
+    assert hypotheses
+    assert len(set(hypotheses)) == len(hypotheses)
+    gate = entry["gate"]
+    assert gate["accepted"] is True
+    assert entry["baseline_rate"] == gate["baseline_rate"]
+    assert entry["candidate_rate"] == gate["candidate_rate"]
+
+    critic = entry["critic_record"]
+    assert isinstance(critic, dict)
+    assert critic["proposal_sha256"] == entry["proposal_sha256"]
+    assert critic["proposal_id"] == payload["proposal_id"]
+    assert critic.get("record_id")
+    assert isinstance(critic.get("verdict"), dict)
+    assert critic["sealed_visible"] is False
+    assert critic["hidden_truth_included"] is False
+    envelope_body = {
+        key: value for key, value in critic.items() if key not in ("record_id", "output")
+    }
+    assert critic["record_id"] == _canon(envelope_body)
+    assert _canon(critic["output"]) == critic["output_sha256"]
+
+    decision = entry["decision"]
+    assert decision["stage"] == _CANONICAL_STAGE
+    assert decision["accepted"] is True
+    assert decision["reasons"] == entry["reasons"]
+    assert decision["gate"] == gate
+    assert decision["payload"] == payload
+    assert decision["payload_sha256"] == entry["proposal_sha256"]
+    assert decision["critic_record"] == critic
+    assert decision["critic_record_id"] == critic["record_id"]
+    assert decision["critic_record_sha256"] == _canon(critic)
+    assert decision["source_proposal_sha256"] == entry["proposal_sha256"]
+    assert isinstance(decision["merged_stats"], dict)
+    assert decision["merged_stats"] == {
+        "hypotheses": len(payload["hypotheses"]),
+        "routes": len(payload.get("routes", [])),
+    }
+    evidence = decision["evidence"]
+    assert evidence["gate_accepted"] is True
+    assert evidence["gate_sha256"] == _canon(gate)
+    assert evidence["payload_sha256"] == entry["proposal_sha256"]
+    assert evidence["proposal_sha256"] == entry["proposal_sha256"]
+    assert evidence["critic_record_sha256"] == _canon(critic)
+    assert evidence["source_proposal_sha256"] == critic["source_proposal_sha256"]
+    proof = evidence["verifier_evidence"]
+    assert proof["verifier_id"] == "verifier:evolve-test-verifier"
+    assert proof["mandatory_results"] == {MANDATORY_ID: True}
+    assert proof["verdict_sha256"]
+
+    # Mirrors updated #495 MR-7 decision/payload/critic binding checks.
+    if "payload_sha256" in decision:
+        assert _canon(payload) == decision["payload_sha256"]
+    if "critic_record_sha256" in decision:
+        assert _canon(critic) == decision["critic_record_sha256"]
+    if "critic_record_id" in decision:
+        assert decision["critic_record_id"] == critic["record_id"]
+    if "accepted" in decision:
+        assert decision["accepted"] is entry["accepted"]
+    return entry
+
+
+def test_accepted_bridge_ledger_emits_canonical_payload_critic_decision() -> None:
+    proposal = _proposal()
+    fit = _fit_evidence()
+    record = _critic_record(proposal=proposal, fit_evidence=fit)
+    result = _run_bridge(
+        loop_result=_loop_result(proposal=proposal, fit_evidence=fit, record=record)
+    )
+    entry = _assert_canonical_accepted_history(result)
+    critic = entry["critic_record"]
+    assert critic["source_proposal_sha256"] == _canon(proposal)
+    assert critic["source_proposal_id"] == proposal["proposal_id"]
+    assert critic["source_critic_record_id"] == record["record_id"]
+    assert critic["source_critic_record_sha256"] == _canon(record)
+    assert critic["mode"] == record["mode"] == "production"
+    assert critic["authority"] == record["authority"] == "critic_advisory_not_verifier"
+    assert critic["judge_id"] == record["judge_id"]
+    assert critic["judge_version"] == record["judge_version"]
+    assert critic["judge_called"] is True
+    assert critic["verdict"] == record["verdict"]
+    assert critic["output"] == record["output"]
+    assert critic["output_sha256"] == record["output_sha256"]
+    # Bridge manifest still reports the actual critic record; the ledger
+    # envelope binds it through source_* fields and raw output.
+    bridge = result["manifest"]["bridge"]
+    assert bridge["critic_record"] == record
+    assert bridge["critic_record_id"] == record["record_id"]
+    assert bridge["critic_record_sha256"] == _canon(record)
+    accepted_proof = result["manifest"]["accepted_provenance"]
+    assert accepted_proof["decision_stage"] == "gate"
+    assert accepted_proof["critic_record_id"] == critic["record_id"]
+    assert accepted_proof["critic_record_sha256"] == _canon(critic)
+    assert accepted_proof["payload_sha256"] == entry["proposal_sha256"]
+    assert accepted_proof["source_proposal_sha256"] == _canon(proposal)
+    assert accepted_proof["source_critic_record_id"] == record["record_id"]
+    assert accepted_proof["source_critic_record_sha256"] == _canon(record)
+
+
+def test_accepted_bridge_ledger_provenance_preserves_raw_output_aliases() -> None:
+    proposal = _proposal()
+    fit = _fit_evidence()
+    record = _critic_record(proposal=proposal, fit_evidence=fit)
+    raw = copy.deepcopy(record["output"])
+    # Alias record: raw output under raw_verdict instead of output.
+    alias = copy.deepcopy(record)
+    alias.pop("output")
+    alias["raw_verdict"] = raw
+    result = _run_bridge(
+        loop_result=_loop_result(proposal=proposal, fit_evidence=fit, record=alias)
+    )
+    entry = _assert_canonical_accepted_history(result)
+    critic = entry["critic_record"]
+    assert critic["output"] == raw
+    assert critic["output_sha256"] == _canon(raw)
+    assert critic["source_critic_record_id"] == alias["record_id"]
+    assert critic["source_critic_record_sha256"] == _canon(alias)
+    # Record without output, raw output supplied at bridge top level.
+    no_raw = copy.deepcopy(record)
+    no_raw.pop("output")
+    result = _run_bridge(
+        loop_result=_loop_result(proposal=proposal, fit_evidence=fit, record=no_raw),
+        critic_output=raw,
+    )
+    entry = _assert_canonical_accepted_history(result)
+    critic = entry["critic_record"]
+    assert critic["output"] == raw
+    assert critic["output_sha256"] == _canon(raw)
+    assert critic["source_critic_record_id"] == no_raw["record_id"]
+    assert critic["source_critic_record_sha256"] == _canon(no_raw)
+
+
+def test_accepted_bridge_ledger_passes_updated_490_and_495_when_available() -> None:
+    """Cross-PR regression: #497 bridge ledger -> updated #490/#495 validators.
+
+    On the #489 base, #490/#495 modules are absent; the always-on canonical
+    assertions above/first run. When the updated modules are present (round-8
+    integration), the real validators must accept the ledger.
+    """
+    proposal = _proposal()
+    fit = _fit_evidence()
+    record = _critic_record(proposal=proposal, fit_evidence=fit)
+    result = _run_bridge(
+        loop_result=_loop_result(proposal=proposal, fit_evidence=fit, record=record)
+    )
+    entry = _assert_canonical_accepted_history(result)
+    ledger = result["ledger"]
+    try:
+        from pipeline.evolve import gated_repair as gated_repair_mod
+    except ImportError:
+        gated_repair_mod = None
+    if gated_repair_mod is not None:
+        approval = getattr(gated_repair_mod, "_ledger_gate_approval", None)
+        if approval is not None:
+            approved = approval(ledger)
+            assert isinstance(approved, dict)
+            assert approved["ledger_revision"] == ledger["revision"]
+            assert approved["gate_revision"] == entry["revision"]
+            assert entry["accepted_changes"]["hypotheses"][0] in approved["active_ids"]
+    try:
+        from pipeline.evolve import ledger_memory_bridge as memory_mod
+    except ImportError:
+        memory_mod = None
+    if memory_mod is not None:
+        validator = getattr(memory_mod, "_validate_ledger", None)
+        if validator is not None:
+            validated = validator(ledger)
+            assert isinstance(validated, dict)
+            semantics = getattr(memory_mod, "_validate_gate_entry_semantics", None)
+            if semantics is not None:
+                semantics(entry, len(ledger["history"]) - 1)

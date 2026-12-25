@@ -641,6 +641,7 @@ def _validate_critic_record(
         "input_sha256": expected_input_sha,
         "output_sha256": output_sha,
         "raw_output_sha256": raw_output_sha,
+        "raw_output": copy.deepcopy(raw_checked[1]),
         "output_verified": output_verified,
         "judge_id": judge_id,
         "judge_version": judge_version,
@@ -1579,6 +1580,8 @@ def bridge_gate(
         raw_inputs=raw_inputs,
         participation=participation,
         manifest_extras=bridge_metadata,
+        critic_record=critic["record"],
+        critic_raw_output=critic["raw_output"],
     )
     return {
         **result,

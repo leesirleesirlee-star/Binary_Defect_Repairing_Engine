@@ -1508,12 +1508,9 @@ def orchestrate_gate(
     out_dir: str | Path | None = None,
     raw_inputs: dict[str, bytes] | None = None,
     critic_record: dict[str, Any] | None = None,
-<<<<<<< HEAD
     critic_raw_output: Any | None = None,
-=======
     participation: dict[str, Any] | None = None,
     manifest_extras: dict[str, Any] | None = None,
->>>>>>> 229fdbb (feat(evolve): add SE-01B single live gate/ledger bridge with critic record)
 ) -> dict[str, Any]:
     """Validate hard gate inputs, evaluate gate, and let the gate write the ledger.
 
