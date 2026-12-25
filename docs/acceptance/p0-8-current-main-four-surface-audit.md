@@ -1,10 +1,10 @@
-# P0-8 current-main four-surface coverage audit (2026-12-24, M2 read-only verification)
+# P0-8 current-main four-surface coverage audit (2026-12-24; current-main refresh 2026-12-25, M2 read-only verification)
 
 Status: M2 evidence/audit only. This document does not change P0-8 residual status, does not mark ART-04/05/06/EVI-06 PASS, and does not claim P0-8 acceptance. The frozen register from #419 remains authoritative for status; M1/Owner acceptance and a merged-main RUN_MAIN rerun are still required.
 
 ## 1. Baseline
 
-- main: 4263e242be7c7a8a7ded3658debcb56c81701d6f.
+- main: `dd6bc071ea53e41655a2b101689dbd044362df0a` (current main for the 2026-12-25 refresh; this audit was originally recorded on 4263e242 at head 1943914c/423-era main). Merged since: #414 `1cc2139` (Service Guard + AUTH-04 SQLite approval authority), #461 `dd6bc07`, #460 `3e85fa1` (#354 CLOSED). Current main push run `51604096640` has test success and modules skipped; P0-8 real main capture remains BLOCKED (no p0-8-evidence.yml on main, M2 lacks workflow scope).
 - #423 is merged and added tests/app/test_p0_8_residual_four_surface.py plus test_verified_outcome_cas_revalidation.py coverage.
 - P0-8 register (docs/acceptance/p0-8-residual-register.json, frozen from #419): 36 cases total, 18 PASS / 9 PARTIAL / 4 REPRODUCED / 5 NOT_RUN; ART-04, ART-05, ART-06, EVI-06 remain PARTIAL; P08-R001–R010 m1_acceptance remain PENDING. This audit does not alter those values or the 36-case denominator.
 

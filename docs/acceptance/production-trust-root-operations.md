@@ -1,8 +1,10 @@
-# Production trust root operations design (P0-10, 2026-12-24)
+# Production trust root operations design (P0-10, 2026-12-24; current-main refresh 2026-12-25)
 
 **Status:** M2 design/operations proposal for M1/Owner review only. **No production keys have been generated, no production Trust Root exists, no production policy-approval purpose/key/custody/revocation source has been provisioned, and no production Release, Verified or trusted claim is made.** This document is not an implementation, not an authorization, not M1 acceptance and not Owner approval. It does not change scripts, schemas, tests or any PR.
 
 ## 1. Scope and current baseline
+
+Current-main refresh (2026-12-25): current main `dd6bc071ea53e41655a2b101689dbd044362df0a`; #414 merged at `1cc2139` (Service Guard + AUTH-04 SQLite approval authority) and #461 at `dd6bc07`, #460 at `3e85fa1`, but **P0-10 remains BLOCKED**—no production Trust Root/policy-approval purpose/key custody exists, and `trusted_capture_attested` stays pending P0-10. This refresh changes no design, key or acceptance status.
 
 P0-10 is the production trust chain for authority and evidence. The repository already contains non-production/main building blocks for the evidence/release half: Ed25519 KeyRegistry, detached signatures, RepairVerificationEvidenceBundleV1, RepairReleaseEnvelopeV1, release approval, rotation/revocation/expiry checks and release package verification (see [docs/release/README.md](../../docs/release/README.md), [scripts/evidence_release.py](../../scripts/evidence_release.py), [adversarial release tests](../../tests/release/test_release_flow_adversarial.py)). Those tools are not a production policy-approval trust root: the policy-approval purpose, Owner-provisioned root, production custody/ceremony, authoritative revocation distribution and production operational evidence are missing. Existing release/verification keys and test keys are not production trust material.
 

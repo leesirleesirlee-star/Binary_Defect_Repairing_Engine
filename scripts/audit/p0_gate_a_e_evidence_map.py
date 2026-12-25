@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gate A-E evidence map builder (module:infra, 2026-12-24).
+"""Gate A-E evidence map builder (module:infra, 2026-12-25 current-main refresh).
 
 Reads the Gate A-E definitions verbatim from
 docs/plan/37-project-closeout-execution-backlog.md (never invents requirements),
@@ -37,7 +37,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PLAN_REL = "docs/plan/37-project-closeout-execution-backlog.md"
 DEFAULT_REGISTER_REL = "docs/acceptance/p0-8-residual-register.json"
-DEFAULT_MAIN_COMMIT = "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+DEFAULT_MAIN_COMMIT = "dd6bc071ea53e41655a2b101689dbd044362df0a"
 SCHEMA_VERSION = "p0-gate-a-e-evidence-map-v1"
 STATUSES = ("UNKNOWN", "PENDING", "FAIL")
 GATE_LETTERS = ("A", "B", "C", "D", "E")
@@ -825,7 +825,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--main-commit",
         default=DEFAULT_MAIN_COMMIT,
-        help="required main commit SHA for evidence (default: base main 4263e242)",
+        help="required main commit SHA for evidence (default: current main dd6bc071)",
     )
     parser.add_argument("--format", choices=("json", "md"), default="json")
     parser.add_argument(

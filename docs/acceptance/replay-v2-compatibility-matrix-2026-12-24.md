@@ -1,6 +1,6 @@
 # Replay V2 compatibility and state matrix (2026-12-24, M2 read-only audit of #429 head e882d284)
 
-**Status:** M2 read-only audit/evidence only; no #429 head, code or PR was changed. #429 remains OPEN at head e882d284bb9936ec65b96463d06002f6872927f6 (base main 4263e242be7c7a8a7ded3658debcb56c81701d6f); M1 D6 confirmations are PENDING and no D6 decision is asserted here. This document is not an approval, acceptance, merge recommendation, verifier verdict or P0 acceptance. No P0-09/P0-4 closure, Release, production Verified or trusted claim is made.
+**Status:** M2 read-only audit/evidence only; no #429 head, code or PR was changed. #429 remains OPEN at head e882d284bb9936ec65b96463d06002f6872927f6 (current main dd6bc071ea53e41655a2b101689dbd044362df0a; audit snapshot base was 4263e242); current-main refresh 2026-12-25: #414 merged at `1cc2139`, #461 at `dd6bc07`, #460 at `3e85fa1` (#354 CLOSED), #445–#453 open; M1 D6 confirmations are PENDING and no D6 decision is asserted here. This document is not an approval, acceptance, merge recommendation, verifier verdict or P0 acceptance. No P0-09/P0-4 closure, Release, production Verified or trusted claim is made.
 
 ## 1. Scope and baseline
 

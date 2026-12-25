@@ -98,14 +98,17 @@ def test_cross_stage_register_has_no_acceptance_or_closure_claims() -> None:
     text = REGISTER_DOC.read_text(encoding="utf-8")
     assert "Explicit non-claims" in text
     assert "does **not** accept, approve, merge, close, or upgrade" in text
-    assert "#354 remains OPEN" in text
+    assert "#354 is CLOSED" in text
     assert "ADR-0019 is not effective" in text
     assert "m1_acceptance" in text and "PENDING" in text
     assert "P0 Gate A–E remain unaccepted" in text
     assert "**P0-09 is not closed**" in text
-    # Only the cited non-claim/rules lines may say PASS; ensure no status cell does.
-    assert "| PASS |" not in text
+    # No CSR residual row may carry a forbidden acceptance status; the DEFECT
+    # table may record main_status PASS as current-main test evidence only.
     assert "| ACCEPTED |" not in text
+    for row in [line for line in text.splitlines() if line.startswith("| CSR-")]:
+        cells = [cell.strip() for cell in row.strip("|").split("|")]
+        assert cells[7] not in {"PASS", "ACCEPTED", "APPROVED", "VERIFIED", "RELEASED"}, row
     assert "**Status:** M2-authored cross-stage residual register; **not acceptance**" in text
 
 
@@ -114,26 +117,31 @@ def test_cross_stage_register_a414_defects_fixed_vs_residuals_open() -> None:
     for defect in ("DEFECT-1", "DEFECT-2", "DEFECT-3", "DEFECT-4", "OBS-1", "OBS-2"):
         assert defect in text, defect
     for token in (
+        "1cc2139",
         "0c69af42ed0218a59213f72ae73e4ab23dc9c124",
         "PR_HEAD_OBSERVED",
         "main_status",
+        "PASS",
         "NOT_RUN",
         "acceptance_status",
         "PENDING",
         "FIXED_ON_PR_HEAD",
+        "FIXED_ON_MAIN",
+        "IMPLEMENTED_PENDING_M1_REREVIEW",
+        "6492448066",
         "test_g01_concurrent_duplicate_must_not_quarantine_inflight_claim",
         "test_g05_previously_revoked_approval_binding_must_not_be_resurrected",
         "test_g05_fresh_approval_record_same_binding_is_a_new_authorization",
         "test_g08_schema_reopen_must_detect_missing_immutability_triggers",
         "test_crash_malformed_executor_result_must_quarantine",
-        "test_g12_residual_approval_file_replaced_after_preintent_check",
+        "test_auth04_a_formal_revoke_before_record_intent_applies_zero",
         "test_g09_record_intent_must_reject_mismatched_embedded_intent_identity",
         "test_g13_guard_rejects_provider_binding_mismatch_and_change",
         "test_g13_guard_should_reject_provider_binding_for_different_strategy",
     ):
         assert token in text, token
     a414_topics = {
-        "A414-01": ("Approval/SQLite race", "OPEN"),
+        "A414-01": ("Approval/SQLite", "IMPLEMENTED_PENDING_M1_REREVIEW"),
         "A414-02": ("issuer unsigned", "OPEN"),
         "A414-03": ("raw SQLite tamper", "OPEN"),
         "A414-04": ("E03 engine primitive", "OPEN"),
@@ -171,11 +179,14 @@ def test_cross_stage_register_auth04_residual_classification() -> None:
         "NOT a safe rejection",
         "NOT remediation",
         "NOT a fix",
+        "apply_count_required=0",
+        "test_auth04_a_formal_revoke_before_record_intent_applies_zero",
     ):
         assert token in text, token
     for forbidden in ("AUTH-04 is fixed", "AUTH-04 fixed", "A414-01 resolved", "A414-01 FIXED"):
         assert forbidden not in text, forbidden
-    # A414-01 row carries the residual classification and remains OPEN.
+    # A414-01 row records the current-main fix pending M1 re-review and the
+    # historical old-PR residual-reproduction classification as history only.
     row = next(line for line in text.splitlines() if line.startswith("| A414-01 "))
     cells = [cell.strip() for cell in row.strip("|").split("|")]
     assert "EXPECTED_RESIDUAL_REPRODUCTION" in cells[1]
@@ -183,14 +194,30 @@ def test_cross_stage_register_auth04_residual_classification() -> None:
     assert "residual_ref=A414-01" in cells[1]
     assert "residual_status=OPEN" in cells[1]
     assert "apply_count_required=1" in cells[1]
-    assert cells[7] == "OPEN"
+    assert "EXPECTED_SAFE_REJECTION" in cells[1]
+    assert cells[7] == "IMPLEMENTED_PENDING_M1_REREVIEW"
+    tooling = next(line for line in text.splitlines() if line.startswith("- Result classes:"))
+    assert "AUTH-04 on current main is `EXPECTED_SAFE_REJECTION`" in tooling
+    assert "apply_count_required=0" in tooling
 
 
-def test_legacy_retirement_checklist_references_prs_and_keeps_354_open() -> None:
+def test_legacy_retirement_checklist_references_current_main_and_354_closure() -> None:
     text = LEGACY_DOC.read_text(encoding="utf-8")
-    for token in ("#460", "#462", "#354", "#355", "OPEN", "not acceptance"):
+    for token in (
+        "#460",
+        "#462",
+        "#354",
+        "#355",
+        "OPEN",
+        "CLOSED",
+        "MERGED",
+        "not acceptance",
+        "dd6bc071",
+    ):
         assert token in text, token
-    assert "#354 is OPEN" in text
+    assert "#354 is CLOSED" in text
+    assert "#460 is MERGED" in text
+    assert "#462 is OPEN" in text
     assert "#355 is CLOSED" in text
     assert "not completion" in text
     assert "preview=1" in text
@@ -198,19 +225,14 @@ def test_legacy_retirement_checklist_references_prs_and_keeps_354_open() -> None
     assert "9ea835d3" in text
     assert "be46f55295b7e288bf63456c71adbaf8795eebce" in text
     assert "8003483761" in text
-    assert "#460 extension pending" in text
     assert "17 tests" in text
     assert "evidence-only" in text
-    assert "docs/acceptance/legacy-retirement-current-main-audit.md" in text
-    assert "legacy-retirement-current-main-audit.md" in text
     assert (
         "[legacy-retirement-current-main-audit.md]"
         "(legacy-retirement-current-main-audit.md)"
     ) in text
-    assert "future #460 acceptance package" in text.lower()
-    assert "not present in this base" in text
-    assert "no acceptance change" in text
-    assert "**OPEN**" in text
+    assert "present on main" in text
+    assert "not P0 Gate A–E/P0-8/P0-09 acceptance" in text
     assert "Explicit non-claims" in text
     assert "does **not** approve, accept, merge, or close" in text
     assert "Gate A–E PASS" in text
@@ -228,3 +250,39 @@ def test_p0_attack_matrix_evidence_refs_exist_and_reference_new_register() -> No
         assert (ROOT / ref).is_file(), ref
     assert "docs/acceptance/cross-stage-residual-risk-register.md" in refs
     assert "docs/acceptance/p0-8-residual-register.md" in refs
+
+
+def test_current_main_live_facts_and_36_case_boundary_recorded() -> None:
+    text = REGISTER_DOC.read_text(encoding="utf-8")
+    for token in (
+        "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "77 open PRs",
+        "27 open non-PR issues",
+        "P0 37 / P1 24 / P2 7",
+        "Batch 2A: 13 PRs, 0 formal reviews",
+        "#414 `1cc2139`",
+        "#461 `dd6bc07`",
+        "#460 `3e85fa1`",
+        "#354 issue CLOSED",
+        "#445–#453",
+        "0 formal reviews",
+        "#288–#299",
+        "#360/#361/#364/#366",
+        "#469/#470/#471",
+        "8024303940",
+        "P0-8 register unchanged",
+        "36 cases",
+        "18 PASS / 9 PARTIAL / 4 REPRODUCED / 5 NOT_RUN",
+        "P08-R001–R010",
+        "P0-10 remains BLOCKED",
+    ):
+        assert token in text, token
+    legacy = LEGACY_DOC.read_text(encoding="utf-8")
+    for token in (
+        "#354 is CLOSED",
+        "#460 is MERGED",
+        "#462 is OPEN",
+        "current main dd6bc071",
+        "17 tests evidence-only",
+    ):
+        assert token in legacy, token

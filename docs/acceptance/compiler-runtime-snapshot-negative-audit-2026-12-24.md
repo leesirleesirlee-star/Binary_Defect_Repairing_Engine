@@ -1,5 +1,7 @@
 # CompilerRuntimeSnapshotV1 negative audit (2026-12-24, M2 read-only audit of #448 head 1943914c)
 
+**Current-main refresh (2026-12-25):** current main is `dd6bc071ea53e41655a2b101689dbd044362df0a`; #414 merged at `1cc2139`, #461 at `dd6bc07`, #460 at `3e85fa1` (#354 CLOSED); #448 remains OPEN with live head `1da5dd05` (the audited snapshot head 1943914c is retained below as historical audit input) and #448 M1 exact-head review remains PENDING, gate not cleared; #448 has no file change from this refresh.
+
 **Status:** M2 read-only audit/evidence only. This document does not modify #448 files, #448 head or any PR; it does not approve, accept or merge #448. **#448 M1 exact-head review is PENDING and the #448 gate is not cleared.** The 2026-12-24 M1 decision on #448 (comment 7999704790) adopts the versioned snapshot direction and requires no mutation of historical V1/V2 canonical hash inputs; it is not approval of the current head. No production trust root, Guest proof, signature attestation, P0-5/P0-7/P0-10 completion or trusted-capture claim is made here.
 
 ## 1. Scope, baseline and non-claims

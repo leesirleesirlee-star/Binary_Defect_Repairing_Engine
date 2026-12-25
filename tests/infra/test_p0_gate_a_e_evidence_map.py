@@ -31,7 +31,7 @@ REQUIRED_EVIDENCE_FIELDS = (
     "missing_evidence",
     "status",
 )
-DEFAULT_MAIN_COMMIT = "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+DEFAULT_MAIN_COMMIT = "dd6bc071ea53e41655a2b101689dbd044362df0a"
 REF_NUMBERS = list(range(268, 275)) + [
     284, 288, 289, 291, 292, 293, 294, 295, 296, 297, 298,
 ]

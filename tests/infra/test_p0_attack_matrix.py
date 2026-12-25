@@ -57,38 +57,34 @@ FAST_NODES = (NODE_RELEASE, NODE_IMPORT, NODE_SCOPE_A)
 PR_HEAD_SHA = "0c69af42ed0218a59213f72ae73e4ab23dc9c124"
 SG_ADVERSARIAL = "tests/jobs/test_service_guard_adversarial.py"
 SG_CRASH = "tests/jobs/test_service_guard_crash_matrix.py"
+SG_AUTH04 = "tests/jobs/test_service_guard_auth04_atomic.py"
 SG_RECOVERY_NODE = (
     SG_ADVERSARIAL
     + "::test_g01_concurrent_duplicate_must_not_quarantine_inflight_claim"
 )
 EXPECTED_414 = {
     "REC-03": (
-        SG_ADVERSARIAL
-        + "::test_g01_concurrent_duplicate_must_not_quarantine_inflight_claim",
+        SG_ADVERSARIAL + "::test_g01_concurrent_duplicate_must_not_quarantine_inflight_claim",
         "Recovery",
         1,
     ),
     "REC-04": (
-        SG_ADVERSARIAL
-        + "::test_g01_unauthorized_execute_must_not_quarantine_inflight_claim",
+        SG_ADVERSARIAL + "::test_g01_unauthorized_execute_must_not_quarantine_inflight_claim",
         "Recovery",
         1,
     ),
     "AUTH-02": (
-        SG_ADVERSARIAL
-        + "::test_g05_previously_revoked_approval_binding_must_not_be_resurrected",
+        SG_ADVERSARIAL + "::test_g05_previously_revoked_approval_binding_must_not_be_resurrected",
         "Authorization",
         0,
     ),
     "AUTH-03": (
-        SG_ADVERSARIAL
-        + "::test_g05_fresh_approval_record_same_binding_is_a_new_authorization",
+        SG_ADVERSARIAL + "::test_g05_fresh_approval_record_same_binding_is_a_new_authorization",
         "Authorization",
         1,
     ),
     "CAS-02": (
-        SG_ADVERSARIAL
-        + "::test_g08_schema_reopen_must_detect_missing_immutability_triggers",
+        SG_ADVERSARIAL + "::test_g08_schema_reopen_must_detect_missing_immutability_triggers",
         "CAS",
         0,
     ),
@@ -98,31 +94,31 @@ EXPECTED_414 = {
         1,
     ),
     "AUTH-04": (
-        SG_ADVERSARIAL
-        + "::test_g12_residual_approval_file_replaced_after_preintent_check"
-        + "_not_reread_before_intent",
+        SG_AUTH04 + "::test_auth04_a_formal_revoke_before_record_intent_applies_zero",
         "Authorization",
-        1,
+        0,
     ),
     "CAS-03": (
-        SG_ADVERSARIAL
-        + "::test_g09_record_intent_must_reject_mismatched_embedded_intent_identity",
+        SG_ADVERSARIAL + "::test_g09_record_intent_must_reject_mismatched_embedded_intent_identity",
         "CAS",
         0,
     ),
     "AUTH-05": (
-        SG_ADVERSARIAL
-        + "::test_g13_guard_rejects_provider_binding_mismatch_and_change",
+        SG_ADVERSARIAL + "::test_g13_guard_rejects_provider_binding_mismatch_and_change",
         "Authorization",
         0,
     ),
     "AUTH-06": (
-        SG_ADVERSARIAL
-        + "::test_g13_guard_should_reject_provider_binding_for_different_strategy",
+        SG_ADVERSARIAL + "::test_g13_guard_should_reject_provider_binding_for_different_strategy",
         "Authorization",
         0,
     ),
 }
+EXPECTED_REC02 = (
+    SG_CRASH + "::test_crash_during_executor_real_process_exit_quarantines_no_retry",
+    "Recovery",
+    1,
+)
 
 
 EXPECTED_RESULT_CLASSES = {
@@ -139,7 +135,7 @@ EXPECTED_RESULT_CLASSES = {
     "REC-01": "POSITIVE_CONTROL",
     "SUP-01": "EXPECTED_SAFE_REJECTION",
     "GST-02": "NOT_RUN",
-    "REC-02": "NOT_RUN",
+    "REC-02": "POSITIVE_CONTROL",
     "REL-02": "NOT_RUN",
     "REC-03": "POSITIVE_CONTROL",
     "REC-04": "EXPECTED_SAFE_REJECTION",
@@ -147,20 +143,11 @@ EXPECTED_RESULT_CLASSES = {
     "AUTH-03": "POSITIVE_CONTROL",
     "CAS-02": "EXPECTED_SAFE_REJECTION",
     "REC-05": "EXPECTED_SAFE_REJECTION",
-    "AUTH-04": "EXPECTED_RESIDUAL_REPRODUCTION",
+    "AUTH-04": "EXPECTED_SAFE_REJECTION",
     "CAS-03": "EXPECTED_SAFE_REJECTION",
     "AUTH-05": "EXPECTED_SAFE_REJECTION",
     "AUTH-06": "EXPECTED_SAFE_REJECTION",
 }
-EXPECTED_AUTH04 = {
-    "result_class": "EXPECTED_RESIDUAL_REPRODUCTION",
-    "residual_ref": "A414-01",
-    "residual_status": "OPEN",
-    "apply_count_required": 1,
-    "security_interpretation": "RESIDUAL_REPRODUCED",
-}
-
-
 def _case(**overrides: Any) -> dict[str, Any]:
     base: dict[str, Any] = {
         "case_id": "TST-01",
@@ -193,7 +180,7 @@ def _case(**overrides: Any) -> dict[str, Any]:
 def _matrix(cases: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "schema_version": "p0-attack-matrix-v1",
-        "base_main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+        "base_main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
         "cases": cases,
     }
 
@@ -225,7 +212,7 @@ def test_committed_matrix_is_valid_and_covers_all_categories() -> None:
     data = _committed()
     assert am.validate_attack_matrix(data) == []
     assert data["schema_version"] == "p0-attack-matrix-v1"
-    assert data["base_main_sha"] == "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+    assert data["base_main_sha"] == "dd6bc071ea53e41655a2b101689dbd044362df0a"
     cases = data["cases"]
     assert len(cases) == 25
     ids = [case["case_id"] for case in cases]
@@ -243,43 +230,46 @@ def test_committed_matrix_is_valid_and_covers_all_categories() -> None:
         result_class = case["result_class"]
         assert result_class in am.RESULT_CLASSES
         assert case["security_interpretation"] == am.RESULT_CLASS_SECURITY[result_class]
-        if result_class == "EXPECTED_RESIDUAL_REPRODUCTION":
-            assert case_id == "AUTH-04"
-            for key, value in EXPECTED_AUTH04.items():
-                assert case[key] == value, (key, case[key], value)
-            assert "NOT a safe rejection" in data["rules"][-2]
-        else:
-            assert case["residual_ref"] is None, case_id
-            assert case["residual_status"] is None, case_id
-            assert case["security_interpretation"] != "RESIDUAL_REPRODUCED", case_id
+        assert case["residual_ref"] is None, case_id
+        assert case["residual_status"] is None, case_id
+        assert case["security_interpretation"] != "RESIDUAL_REPRODUCED", case_id
         if result_class == "NOT_RUN":
             assert case["test_node"] == "NOT_RUN", case_id
         if case["test_node"] == "NOT_RUN":
             assert result_class == "NOT_RUN", case_id
-    assert sum(1 for c in cases if c["result_class"] == "EXPECTED_SAFE_REJECTION") == 16
-    assert sum(1 for c in cases if c["result_class"] == "POSITIVE_CONTROL") == 5
-    assert sum(1 for c in cases if c["result_class"] == "EXPECTED_RESIDUAL_REPRODUCTION") == 1
-    assert sum(1 for c in cases if c["result_class"] == "NOT_RUN") == 3
-    assert set(EXPECTED_414).issubset(by_id)
+    assert sum(1 for c in cases if c["result_class"] == "EXPECTED_SAFE_REJECTION") == 17
+    assert sum(1 for c in cases if c["result_class"] == "POSITIVE_CONTROL") == 6
+    assert sum(1 for c in cases if c["result_class"] == "EXPECTED_RESIDUAL_REPRODUCTION") == 0
+    assert sum(1 for c in cases if c["result_class"] == "NOT_RUN") == 2
+    assert any("NOT a safe rejection" in rule for rule in data["rules"])
     for case_id, (node, category, apply_count) in EXPECTED_414.items():
         case = by_id[case_id]
         assert case["test_node"] == node
         assert case["category"] == category
         assert case["apply_count_required"] == apply_count
-        assert case["pr_head_status"] == "PR_HEAD_OBSERVED"
-        assert case["pr_head_sha"] == PR_HEAD_SHA
-        assert case["main_status"] == "NOT_RUN"
+        assert case["pr_head_status"] == "NOT_RUN"
+        assert case["main_status"] == "PASS"
         assert case["acceptance_status"] == "PENDING"
-        assert case["test_node"] in (SG_ADVERSARIAL, SG_CRASH) or case["test_node"].startswith(
-            (SG_ADVERSARIAL + "::", SG_CRASH + "::")
-        )
         path_part, _, test_name = case["test_node"].partition("::")
-        assert path_part in {SG_ADVERSARIAL, SG_CRASH}
-        assert test_name.startswith("test_")
-        # PR-head-only nodes are absent on main 4263e242; they can never PASS here.
-        assert not (ROOT / path_part).exists(), path_part
+        assert path_part in {SG_ADVERSARIAL, SG_CRASH, SG_AUTH04}
+        assert (ROOT / path_part).is_file(), path_part
+        assert f"def {test_name}(" in (ROOT / path_part).read_text(encoding="utf-8"), case_id
+    rec02 = by_id["REC-02"]
+    node, category, apply_count = EXPECTED_REC02
+    assert rec02["test_node"] == node and rec02["category"] == category
+    assert rec02["apply_count_required"] == apply_count
+    assert rec02["pr_head_status"] == "NOT_RUN"
+    assert rec02["main_status"] == "PASS"
+    assert rec02["acceptance_status"] == "PENDING"
+    assert rec02["result_class"] == "POSITIVE_CONTROL"
+    auth04 = by_id["AUTH-04"]
+    assert auth04["result_class"] == "EXPECTED_SAFE_REJECTION"
+    assert auth04["security_interpretation"] == "SAFE_REJECTION_CONFIRMED"
+    assert auth04["apply_count_required"] == 0
+    assert auth04["residual_ref"] is None and auth04["residual_status"] is None
+    assert "test_auth04_a_formal_revoke_before_record_intent_applies_zero" in auth04["test_node"]
     for case_id, case in by_id.items():
-        if case_id in EXPECTED_414:
+        if case_id in EXPECTED_414 or case_id == "REC-02":
             continue
         assert case["pr_head_status"] == "NOT_RUN"
         assert case["acceptance_status"] == "PENDING"
@@ -302,6 +292,19 @@ def test_committed_matrix_is_valid_and_covers_all_categories() -> None:
         test_file = ROOT / path_part
         assert test_file.is_file(), node
         assert f"def {test_name}(" in test_file.read_text(encoding="utf-8"), node
+
+def _add_residual_case(d: dict[str, Any], **overrides: Any) -> None:
+    case = copy.deepcopy(d["cases"][0])
+    case.update(
+        case_id="TST-01",
+        result_class="EXPECTED_RESIDUAL_REPRODUCTION",
+        residual_ref="R-TEST-01",
+        residual_status="OPEN",
+        security_interpretation="RESIDUAL_REPRODUCED",
+        apply_count_required=1,
+    )
+    case.update(overrides)
+    d["cases"].append(case)
 
 
 @pytest.mark.parametrize(
@@ -387,27 +390,19 @@ def test_committed_matrix_is_valid_and_covers_all_categories() -> None:
             "residual_status_only_allowed_for_residual_reproduction",
         ),
         (
-            lambda d: next(
-                c for c in d["cases"] if c["case_id"] == "AUTH-04"
-            ).update(security_interpretation="SAFE_REJECTION_CONFIRMED"),
+            lambda d: _add_residual_case(d, security_interpretation="SAFE_REJECTION_CONFIRMED"),
             "residual_reproduction_must_not_be_marked_safe_rejection",
         ),
         (
-            lambda d: next(
-                c for c in d["cases"] if c["case_id"] == "AUTH-04"
-            ).update(security_interpretation="REMEDIATION_CLOSED"),
+            lambda d: _add_residual_case(d, security_interpretation="REMEDIATION_CLOSED"),
             "residual_reproduction_must_not_be_marked_safe_rejection",
         ),
         (
-            lambda d: next(
-                c for c in d["cases"] if c["case_id"] == "AUTH-04"
-            ).update(residual_status="FIXED"),
+            lambda d: _add_residual_case(d, residual_status="FIXED"),
             "residual_status_must_be_open_for_residual_reproduction",
         ),
         (
-            lambda d: next(
-                c for c in d["cases"] if c["case_id"] == "AUTH-04"
-            ).update(residual_status="CLOSED"),
+            lambda d: _add_residual_case(d, residual_status="CLOSED"),
             "residual_status_must_be_open_for_residual_reproduction",
         ),
         (
@@ -417,21 +412,19 @@ def test_committed_matrix_is_valid_and_covers_all_categories() -> None:
             "acceptance_status_must_be_pending",
         ),
         (
-            lambda d: next(
-                c for c in d["cases"] if c["case_id"] == "AUTH-04"
-            ).update(result_class="EXPECTED_SAFE_REJECTION"),
+            lambda d: _add_residual_case(
+                d,
+                result_class="EXPECTED_SAFE_REJECTION",
+                security_interpretation="SAFE_REJECTION_CONFIRMED",
+            ),
             "residual_ref_only_allowed_for_residual_reproduction",
         ),
         (
-            lambda d: next(
-                c for c in d["cases"] if c["case_id"] == "AUTH-04"
-            ).update(apply_count_required=0),
+            lambda d: _add_residual_case(d, apply_count_required=0),
             "residual_reproduction_requires_apply_count_at_least_one",
         ),
         (
-            lambda d: next(
-                c for c in d["cases"] if c["case_id"] == "AUTH-04"
-            ).update(residual_ref=""),
+            lambda d: _add_residual_case(d, residual_ref=""),
             "residual_ref_required_for_residual_reproduction",
         ),
         (
@@ -669,13 +662,13 @@ def test_committed_matrix_with_fake_runner_marks_not_run_placeholders() -> None:
         {node: am.NodeResult(status="PASS", exit_code=0) for node in main_nodes}
     )
     report = am.run_attack_matrix(MATRIX_PATH, root=ROOT, node_runner=fake)
-    # PR-head-only #414 nodes and NOT_RUN placeholders are never executed on main.
+    # 23 main-runnable nodes execute; GST-02/REL-02 NOT_RUN placeholders never execute.
     assert [call[0] for call in fake.calls] == main_nodes
-    assert len(fake.calls) == 12
-    assert report["counts"] == {"PASS": 12, "FAIL": 0, "NOT_RUN": 13, "UNKNOWN": 0}
+    assert len(fake.calls) == 23
+    assert report["counts"] == {"PASS": 23, "FAIL": 0, "NOT_RUN": 2, "UNKNOWN": 0}
     assert report["aggregate_status"] == "NOT_RUN"
     rows = {row["case_id"]: row for row in report["cases"]}
-    for placeholder in ("GST-02", "REC-02", "REL-02"):
+    for placeholder in ("GST-02", "REL-02"):
         assert rows[placeholder]["status"] == "NOT_RUN"
         assert rows[placeholder]["main_status"] == "NOT_RUN"
         assert rows[placeholder]["pr_head_status"] == "NOT_RUN"
@@ -683,27 +676,24 @@ def test_committed_matrix_with_fake_runner_marks_not_run_placeholders() -> None:
         assert rows[placeholder]["result_class"] == "NOT_RUN"
         assert rows[placeholder]["security_interpretation"] == "NOT_RUN"
         assert rows[placeholder]["residual_ref"] is None
-    for case_id in EXPECTED_414:
+    for case_id, (_node, _category, apply_count) in EXPECTED_414.items():
         row = rows[case_id]
-        assert row["status"] == "NOT_RUN", row
-        assert row["main_status"] == "NOT_RUN", row
-        assert row["pr_head_status"] == "PR_HEAD_OBSERVED", row
-        assert row["pr_head_sha"] == PR_HEAD_SHA
+        assert row["status"] == "PASS", row
+        assert row["main_status"] == "PASS", row
+        assert row["pr_head_status"] == "NOT_RUN", row
         assert row["acceptance_status"] == "PENDING"
-        assert row["apply_count"] is None
-        assert "node_absent_on_main" in row["reason"]
+        assert row["apply_count"] == apply_count
         assert row["result_class"] == EXPECTED_RESULT_CLASSES[case_id]
         assert row["security_interpretation"] in am.SECURITY_INTERPRETATIONS
+        assert row["residual_ref"] is None
     auth04 = rows["AUTH-04"]
-    assert auth04["status"] == "NOT_RUN"
-    assert auth04["main_status"] == "NOT_RUN"
-    assert auth04["acceptance_status"] == "PENDING"
-    assert auth04["result_class"] == "EXPECTED_RESIDUAL_REPRODUCTION"
-    assert auth04["residual_ref"] == "A414-01"
-    assert auth04["residual_status"] == "OPEN"
-    assert auth04["security_interpretation"] == "RESIDUAL_REPRODUCED"
-    assert auth04["apply_count_required"] == 1
-    assert auth04["apply_count"] is None
+    assert auth04["result_class"] == "EXPECTED_SAFE_REJECTION"
+    assert auth04["residual_ref"] is None and auth04["residual_status"] is None
+    assert auth04["security_interpretation"] == "SAFE_REJECTION_CONFIRMED"
+    assert auth04["apply_count_required"] == 0 and auth04["apply_count"] == 0
+    rec02 = rows["REC-02"]
+    assert rec02["status"] == "PASS" and rec02["result_class"] == "POSITIVE_CONTROL"
+    assert rec02["apply_count_required"] == 1 and rec02["apply_count"] == 1
     assert {row["category"] for row in report["cases"]} == set(am.CATEGORIES)
     for row in report["cases"]:
         for field in REQUIRED_OUTPUT_FIELDS:
@@ -718,61 +708,51 @@ def test_committed_matrix_with_fake_runner_marks_not_run_placeholders() -> None:
         assert field in md, field
     assert "not M1 acceptance" in md
     assert "GST-02 — Guest — NOT_RUN" in md
-    assert "REC-03 — Recovery — NOT_RUN" in md
-    assert "PR_HEAD_OBSERVED" in md
-    assert "EXPECTED_RESIDUAL_REPRODUCTION" in md
-    assert "RESIDUAL_REPRODUCED" in md
-    assert "A414-01" in md
+    assert "REC-03 — Recovery — PASS" in md
+    assert "AUTH-04 — Authorization — PASS" in md
     assert report["result_class_vocabulary"] == list(am.RESULT_CLASSES)
     assert report["security_interpretation_vocabulary"] == list(
         am.SECURITY_INTERPRETATIONS
     )
 
-
-def test_414_pr_head_cases_are_not_run_on_main_and_never_pass(tmp_path: Path) -> None:
+def test_current_main_service_guard_cases_run_and_never_claim_acceptance(
+    tmp_path: Path,
+) -> None:
     data = _committed()
-    cases = [case for case in data["cases"] if case["case_id"] in EXPECTED_414]
-    assert len(cases) == 10
+    cases = [
+        case
+        for case in data["cases"]
+        if case["case_id"] in EXPECTED_414 or case["case_id"] == "REC-02"
+    ]
+    assert len(cases) == 11
     path = _write(tmp_path, _matrix(cases))
-    # Real runner: the #414 nodes are absent on main, so no pytest subprocess is
-    # needed and every case must be NOT_RUN (never PASS) on main.
-    report = am.run_attack_matrix(path, root=ROOT)
-    assert report["counts"] == {"PASS": 0, "FAIL": 0, "NOT_RUN": 10, "UNKNOWN": 0}
-    assert report["aggregate_status"] == "NOT_RUN"
+    fake = FakeRunner(
+        {case["test_node"]: am.NodeResult(status="PASS", exit_code=0) for case in cases}
+    )
+    report = am.run_attack_matrix(path, root=ROOT, node_runner=fake)
+    assert report["counts"] == {"PASS": 11, "FAIL": 0, "NOT_RUN": 0, "UNKNOWN": 0}
+    assert report["aggregate_status"] == "PASS"
     for row in report["cases"]:
-        assert row["status"] == "NOT_RUN", row
-        assert row["main_status"] == "NOT_RUN", row
-        assert row["pr_head_status"] == "PR_HEAD_OBSERVED", row
-        assert row["pr_head_sha"] == PR_HEAD_SHA
+        assert row["status"] == "PASS", row
+        assert row["main_status"] == "PASS", row
+        assert row["pr_head_status"] == "NOT_RUN", row
         assert row["acceptance_status"] == "PENDING"
-        assert row["apply_count"] is None
-        assert "node_absent_on_main" in row["reason"]
-        assert row["status"] != "PASS"
-        assert row["result_class"] == EXPECTED_RESULT_CLASSES[row["case_id"]]
+        assert row["apply_count"] == row["apply_count_required"]
+        assert row["result_class"] != "EXPECTED_RESIDUAL_REPRODUCTION"
+        assert row["residual_ref"] is None
         for field in REQUIRED_OUTPUT_FIELDS:
             assert field in row, field
     auth04 = next(row for row in report["cases"] if row["case_id"] == "AUTH-04")
-    assert auth04["result_class"] == "EXPECTED_RESIDUAL_REPRODUCTION"
-    assert auth04["residual_ref"] == "A414-01"
-    assert auth04["residual_status"] == "OPEN"
-    assert auth04["security_interpretation"] == "RESIDUAL_REPRODUCED"
-    assert auth04["apply_count_required"] == 1
-    assert auth04["status"] == "NOT_RUN"
-    assert auth04["main_status"] == "NOT_RUN"
-    assert auth04["acceptance_status"] == "PENDING"
-    md = am.render_markdown(report)
-    assert "PR_HEAD_OBSERVED" in md
-    assert "acceptance_status" in md
-    assert "EXPECTED_RESIDUAL_REPRODUCTION" in md
-    assert "RESIDUAL_REPRODUCED" in md
-
+    assert auth04["result_class"] == "EXPECTED_SAFE_REJECTION"
+    assert auth04["security_interpretation"] == "SAFE_REJECTION_CONFIRMED"
+    assert auth04["apply_count_required"] == 0 and auth04["apply_count"] == 0
 
 def test_residual_reproduction_case_output_and_apply_count(tmp_path: Path) -> None:
     case = _case(
         case_id="TST-04",
         test_node=NODE_RELEASE,
         result_class="EXPECTED_RESIDUAL_REPRODUCTION",
-        residual_ref="A414-01",
+        residual_ref="R-TEST-01",
         residual_status="OPEN",
         apply_count_required=1,
         security_interpretation="RESIDUAL_REPRODUCED",
@@ -790,7 +770,7 @@ def test_residual_reproduction_case_output_and_apply_count(tmp_path: Path) -> No
     row = report["cases"][0]
     assert row["status"] == "PASS"
     assert row["result_class"] == "EXPECTED_RESIDUAL_REPRODUCTION"
-    assert row["residual_ref"] == "A414-01"
+    assert row["residual_ref"] == "R-TEST-01"
     assert row["residual_status"] == "OPEN"
     assert row["security_interpretation"] == "RESIDUAL_REPRODUCED"
     assert row["apply_count"] == 1

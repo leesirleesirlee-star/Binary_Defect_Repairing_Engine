@@ -1,6 +1,6 @@
 # GUI preview=1 policy decision brief (2026-12-24, M2 read-only brief on #462 head be46f552)
 
-**Status:** M2 decision brief for M1; it is not a decision, approval, acceptance or merge recommendation. **M1 decision on preview=1 semantics is PENDING** (request comment 8003483761). This brief changes no #462 file, no #462 head and no routing code; #462 remains OPEN at head be46f55295b7e288bf63456c71adbaf8795eebce (base main 4263e242be7c7a8a7ded3658debcb56c81701d6f), module:gui, 0 formal reviews observed, M1 exact-head review pending. No #418 branch edit is made or implied. No production Verified, P0 acceptance, Release or trusted claim is made.
+**Status:** M2 decision brief for M1; it is not a decision, approval, acceptance or merge recommendation. **M1 decision on preview=1 semantics is PENDING** (request comment 8003483761). This brief changes no #462 file, no #462 head and no routing code; #462 remains OPEN at head be46f55295b7e288bf63456c71adbaf8795eebce (current main dd6bc071ea53e41655a2b101689dbd044362df0a; audit snapshot base was 4263e242), module:gui, 0 formal reviews observed, M1 exact-head review pending. Current-main refresh 2026-12-25: #414 merged at `1cc2139`, #461 at `dd6bc07`, #460 at `3e85fa1` (#354 CLOSED); #462 and #418 remain open; preview=1 decision remains PENDING M1. No #418 branch edit is made or implied. No production Verified, P0 acceptance, Release or trusted claim is made.
 
 ## 1. Why M1 must decide
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P0 attack-matrix evidence runner (module:infra, 2026-12-24).
+"""P0 attack-matrix evidence runner (module:infra, 2026-12-25 current-main refresh).
 
 The declarative cases live in docs/acceptance/p0-attack-matrix.json. Each case
 names one whitelisted pytest node under tests/ that asserts the attack's
@@ -18,12 +18,17 @@ fail-closed expected state. This runner:
   result_class (EXPECTED_SAFE_REJECTION/EXPECTED_RESIDUAL_REPRODUCTION/
   POSITIVE_CONTROL/NOT_RUN/UNKNOWN), residual_ref, residual_status and
   security_interpretation. EXPECTED_RESIDUAL_REPRODUCTION means a passing
-  test reproduces an OPEN residual (for example AUTH-04 / A414-01) and is not
-  a safe rejection or remediation; such cases require residual_status OPEN,
-  security_interpretation RESIDUAL_REPRODUCED and apply_count_required >= 1;
-* never executes a test node that is absent on main: PR-head-only nodes are
-  reported NOT_RUN (never PASS) with main_status NOT_RUN; case JSON declaring
-  main_status NOT_RUN is likewise never executed on main;
+  test reproduces a genuinely OPEN residual and is not a safe rejection or
+  remediation; such cases require residual_status OPEN,
+  security_interpretation RESIDUAL_REPRODUCED and apply_count_required >= 1.
+  The current main matrix has no residual-reproduction case: #414 merged at
+  1cc2139 and AUTH-04 on current main is the SQLite formal-revoke safe
+  rejection (A414-01 fixed on main, pending M1 re-review; old raw-JSON
+  reproduction is historical non-collected evidence);
+* never executes a test node that is absent on main or a case declaring
+  main_status NOT_RUN: such cases are reported NOT_RUN (never PASS) with
+  main_status NOT_RUN; PR_HEAD_OBSERVED remains supported only for historical
+  or synthetic PR-head-only cases, never as current main evidence;
 * never writes acceptance files or acceptance state. Stdout is the default
   output; --out is rejected inside docs/acceptance.
 

@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Content and boundary checks for Wave B-2 W4 read-only audit docs (module:infra, 2026-12-24)."""
+"""Content and boundary checks for Wave B-2 W4 read-only audit docs (module:infra, 2026-12-24; current-main refresh 2026-12-25)."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ DOCS = {
 P08_JSON = ACCEPTANCE / "p0-8-residual-register.json"
 P08_MD = ACCEPTANCE / "p0-8-residual-register.md"
 # Frozen hashes of the authoritative P0-8 register at the Wave B-2 baseline
-# (same bytes as origin/main 4263e242). This wave must not modify the register.
+# (same bytes as origin/main dd6bc071). This wave must not modify the register.
 P08_JSON_SHA256 = "29110a58455f569efcec85fe0049612b20402b432c60d0a7d46d3aadcbdca9b7"
 P08_MD_SHA256 = "ae913cbf503661a4aab5eb7c2006435fd7e41f7500b7e6d804850e15d5cb1cea"
 
