@@ -22,7 +22,7 @@ HEX_PROMPT = "3" * 64
 VERIFY_BYTES = b"verified repair proof bytes"
 VERIFY_SHA = hashlib.sha256(VERIFY_BYTES).hexdigest()
 CREATED = "2026-12-25T00:00:00Z"
-EXPIRES = "2026-12-26T00:00:00Z"
+EXPIRES = "2099-12-26T00:00:00Z"
 NOW = "2026-12-25T12:00:00Z"
 SOURCE_EVIDENCE = {"ev-a": b"evidence a", "ev-b": b"evidence b"}
 PROVENANCE = {
@@ -553,6 +553,7 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
     assert result["claims"]["s3_complete"] is False
     assert result["claims"]["v2_claim"] is False
     assert result["claims"]["legacy_authority"] is False
+    prompt_sha = hashlib.sha256(result["prompt_block"].encode("utf-8")).hexdigest()
     # Defect scope is strict: same binary/contract episode of another defect class is filtered out.
     other_defect = bridge.retrieve_repair_memory_hints(
         snapshot,
@@ -580,7 +581,7 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
         target_id="ep-a",
         case_id="eval-case-1",
         run_id="run-1",
-        prompt_sha256=HEX_PROMPT,
+        prompt_sha256=prompt_sha,
         entered_prompt=True,
         referenced=True,
         affected_plan=True,
@@ -600,7 +601,7 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
         target_id="ep-a",
         case_id="eval-case-1",
         run_id="run-2",
-        prompt_sha256=HEX_PROMPT,
+        prompt_sha256=prompt_sha,
         applied=False,
         verified=False,
         created_at=NOW,
@@ -613,7 +614,7 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
         target_id="ep-a",
         case_id="eval-case-1",
         run_id="run-3",
-        prompt_sha256=HEX_PROMPT,
+        prompt_sha256=prompt_sha,
         entered_prompt=False,
         created_at=NOW,
     )
@@ -626,7 +627,7 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
             target_id="ep-a",
             case_id="eval-case-1",
             run_id="run-4",
-            prompt_sha256=HEX_PROMPT,
+            prompt_sha256=prompt_sha,
             entered_prompt=False,
             verified=True,
             verification_proof={"proof_ref": "v", "proof_sha256": VERIFY_SHA},
@@ -640,7 +641,7 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
             target_id="ep-b",
             case_id="eval-case-1",
             run_id="run-5",
-            prompt_sha256=HEX_PROMPT,
+            prompt_sha256=prompt_sha,
             entered_prompt=True,
             created_at=NOW,
         )
@@ -652,7 +653,7 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
             target_id="ep-a",
             case_id="eval-case-1",
             run_id="run-6",
-            prompt_sha256=HEX_PROMPT,
+            prompt_sha256=prompt_sha,
             entered_prompt=True,
             applied=True,
             verified=True,
@@ -667,15 +668,47 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
         target_id="skill-a",
         case_id="eval-case-1",
         run_id="run-skill",
-        prompt_sha256=HEX_PROMPT,
+        prompt_sha256=prompt_sha,
         entered_prompt=True,
         applied=True,
         verified=True,
         verification_proof={"proof_ref": "verdict-skill", "proof_sha256": VERIFY_SHA},
+        verification_proof_bytes=VERIFY_BYTES,
         created_at=NOW,
     )
     assert skill_record["skill_library_sha256"] == library["library_sha256"]
     assert skill_record["success"] is True
+    with pytest.raises(canonical.ExperienceMemoryError) as exc:
+        bridge.record_repair_memory_participation(
+            result,
+            target_kind="episode",
+            target_id="ep-a",
+            case_id="eval-case-1",
+            run_id="run-no-bytes",
+            prompt_sha256=prompt_sha,
+            entered_prompt=True,
+            applied=True,
+            verified=True,
+            verification_proof={"proof_ref": "arbitrary-ref", "proof_sha256": "0" * 64},
+            created_at=NOW,
+        )
+    assert exc.value.code == "verification_proof_bytes_required"
+    with pytest.raises(canonical.ExperienceMemoryError) as exc:
+        bridge.record_repair_memory_participation(
+            result,
+            target_kind="episode",
+            target_id="ep-a",
+            case_id="eval-case-1",
+            run_id="run-wrong-prompt",
+            prompt_sha256=HEX_PROMPT,
+            entered_prompt=True,
+            applied=True,
+            verified=True,
+            verification_proof={"proof_ref": "verdict-1", "proof_sha256": VERIFY_SHA},
+            verification_proof_bytes=VERIFY_BYTES,
+            created_at=NOW,
+        )
+    assert exc.value.code == "prompt_hash_mismatch"
 
     # Stale/mismatched gate binding and tampered/legacy inputs fail closed on retrieval.
     with pytest.raises(bridge.BridgeError) as exc:
@@ -814,6 +847,24 @@ def test_store_retrieval_blocks_stale_revoked_expired_and_ledger_mismatch(tmp_pa
             expired_report["snapshot_sha256"],
             query=_query(),
             now=NOW,
+        )
+    assert exc.value.code == "memory_expired"
+    # MR-5: expiry enforced when now is omitted (default current UTC) for store and direct.
+    with pytest.raises(canonical.ExperienceMemoryError) as exc:
+        bridge.retrieve_repair_hints_from_store(
+            expired_store,
+            expired_report["snapshot_sha256"],
+            query=_query(),
+        )
+    assert exc.value.code == "memory_expired"
+    expired_evidence, expired_skill_evidence = _report_evidence(expired_report)
+    with pytest.raises(canonical.ExperienceMemoryError) as exc:
+        bridge.retrieve_repair_memory_hints(
+            expired_report["snapshot"],
+            evidence=expired_evidence,
+            query=_query(),
+            skill_library=expired_report["skill_library"],
+            skill_evidence=expired_skill_evidence,
         )
     assert exc.value.code == "memory_expired"
 
@@ -1048,19 +1099,13 @@ def test_se03_golden_decision_critic_payload_and_provenance_tamper() -> None:
     base_prov = base_report["skill_provenance_sha256"]
     base_snapshot_hex = base_report["snapshot_sha256"]
     base_library_hex = base_report["library_sha256"]
-    # Accepted history decision/critic_record/payload tamper changes the full-entry hash.
-    decision_mutators = [
-        lambda d: d["history"][1]["decision"]["critic_record"]["verdict"].__setitem__(
-            "reason", "tampered critic reason"
-        ),
+    # Hash-bound metadata tamper that remains semantically valid changes the full-entry
+    # hash and fails expected pins while still building with new hashes.
+    neutral_mutators = [
         lambda d: d["history"][1]["decision"].__setitem__("merged_stats", {"hypotheses": 99}),
-        lambda d: d["history"][1]["critic_record"].__setitem__("output_sha256", "0" * 64),
-        lambda d: d["history"][1]["payload"]["hypotheses"][0].__setitem__(
-            "behavior_change", "tampered behavior change"
-        ),
         lambda d: d["history"][1].__setitem__("heldout_id", "heldout-tampered"),
     ]
-    for mutate in decision_mutators:
+    for mutate in neutral_mutators:
         tampered = copy.deepcopy(ledger)
         mutate(tampered)
         assert bridge.gate_decision_sha256(tampered, 2) != base_gate
@@ -1080,12 +1125,75 @@ def test_se03_golden_decision_critic_payload_and_provenance_tamper() -> None:
         changed = _build(tampered, source)
         assert changed["snapshot_sha256"] != base_snapshot_hex
         assert changed["library_sha256"] != base_library_hex
+
+    # MR-7: contradictory accepted decision/payload/proposal/critic metadata fails closed,
+    # even with no expected hash pins (and before any hash pin check).
+    semantic_mutators = [
+        lambda d: d["history"][1]["decision"].__setitem__("accepted", False),
+        lambda d: d["history"][1]["decision"].__setitem__("gate", {"accepted": False}),
+        lambda d: d["history"][1]["decision"].__setitem__("revision", 9),
+        lambda d: d["history"][1]["decision"].__setitem__("stage", "critic"),
+        lambda d: d["history"][1]["decision"].__setitem__("payload_sha256", "0" * 64),
+        lambda d: d["history"][1]["decision"].__setitem__(
+            "accepted_changes", {"hypotheses": ["skill-a"], "routes": []}
+        ),
+        lambda d: d["history"][1]["decision"]["payload"]["hypotheses"][0].__setitem__(
+            "behavior_change", "tampered behavior change"
+        ),
+        lambda d: d["history"][1]["payload"]["hypotheses"][0].__setitem__(
+            "behavior_change", "tampered entry payload"
+        ),
+        lambda d: d["history"][1].__setitem__("proposal_sha256", "0" * 64),
+        lambda d: d["history"][1]["decision"]["critic_record"]["verdict"].__setitem__(
+            "reason", "tampered critic reason"
+        ),
+        lambda d: d["history"][1]["critic_record"].__setitem__("output_sha256", "0" * 64),
+        lambda d: d["history"][1]["decision"].__setitem__("critic_record_id", "f" * 64),
+        lambda d: d["history"][1]["decision"].__setitem__("critic_record_sha256", "0" * 64),
+        lambda d: d["history"][1]["decision"].__setitem__("source_proposal_sha256", HEX_P),
+    ]
+    for mutate in semantic_mutators:
+        tampered = copy.deepcopy(ledger)
+        mutate(tampered)
+        with pytest.raises(bridge.BridgeError) as exc:
+            _build(tampered, source)
+        assert exc.value.code == "ledger_inconsistent"
+        with pytest.raises(bridge.BridgeError) as exc:
+            _build(
+                tampered,
+                source,
+                expected_gate_decision_sha256_by_skill={
+                    "skill-a": base_gate,
+                    "skill-b": base_gate,
+                },
+            )
+        assert exc.value.code == "ledger_inconsistent"
     # Dropping an approved hypothesis from accepted_changes makes that active skill unapproved.
     dropped = copy.deepcopy(ledger)
     dropped["history"][1]["accepted_changes"]["hypotheses"] = ["skill-a"]
     with pytest.raises(bridge.BridgeError) as exc:
         _build(dropped, source)
     assert exc.value.code == "unapproved_skill"
+    # MR-6: legitimate raw critic output keys (label) and participation case names
+    # (holdout-case-1) are allowed; actual hidden/truth markers remain forbidden.
+    raw_metadata = copy.deepcopy(ledger)
+    raw_output = {"label": "approved", "ok": True}
+    raw_output_sha = _canonical_sha(raw_output)
+    raw_metadata["history"][0]["critic_record"]["output"] = raw_output
+    raw_metadata["history"][0]["critic_record"]["output_sha256"] = raw_output_sha
+    raw_metadata["history"][1]["critic_record"]["output"] = raw_output
+    raw_metadata["history"][1]["critic_record"]["output_sha256"] = raw_output_sha
+    raw_metadata["history"][1]["decision"]["critic_record"]["output"] = raw_output
+    raw_metadata["history"][1]["decision"]["critic_record"]["output_sha256"] = raw_output_sha
+    raw_metadata["history"][1]["participation"] = {"holdout-case-1": {"skills": ["skill-a"]}}
+    raw_report = _build(raw_metadata, source)
+    assert raw_report["accepted_skill_ids"] == ["skill-a", "skill-b"]
+    assert raw_report["ledger_sha256"] != base_ledger_sha
+    hidden_skill = copy.deepcopy(ledger)
+    hidden_skill["active_skills"][0]["label"] = "ground-truth-label"
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(hidden_skill, source)
+    assert exc.value.code == "hidden_truth_forbidden"
     # Merged-skill provenance tamper changes gate hash + provenance digest + build outputs.
     provenance_mutators = [
         lambda d: d["active_skills"][0].__setitem__("source_ids", ["hyp-tampered"]),
@@ -1104,11 +1212,7 @@ def test_se03_golden_decision_critic_payload_and_provenance_tamper() -> None:
         tampered_builder = _build(tampered, source)
         assert tampered_builder["skill_provenance_sha256"] != base_prov
         with pytest.raises(bridge.BridgeError) as exc:
-            _build(
-                tampered,
-                source,
-                expected_skill_provenance_sha256=base_prov,
-            )
+            _build(tampered, source, expected_skill_provenance_sha256=base_prov)
         assert exc.value.code == "skill_provenance_mismatch"
         with pytest.raises(bridge.BridgeError) as exc:
             _build(
