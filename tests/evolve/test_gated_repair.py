@@ -155,7 +155,19 @@ def _rejected_gate(*, regressions: list[str]) -> GateResult:
     )
 
 
-def _proposal(specs: list[tuple[str, str]]) -> dict:
+def _proposal(
+    specs: list[tuple[str, str]],
+    *,
+    contract: str = CONTRACT,
+    binary: str = BINARY,
+) -> dict:
+    """Build a proposal with scoped hypotheses (compatible with current main
+    gate.apply_gate and with #484's scope-requiring apply_gate).
+
+    Current main gate ignores extra hypothesis fields; #484 validates and
+    copies binary_sha256/contract_sha256 onto active skills. Tests still call
+    _scope_ledger after apply_gate so they run on both bases.
+    """
     return {
         "hypotheses": [
             {
@@ -163,6 +175,8 @@ def _proposal(specs: list[tuple[str, str]]) -> dict:
                 "defect_class": defect_class,
                 "precondition": f"precondition {skill_id}",
                 "behavior_change": f"behavior change {skill_id}",
+                "contract_sha256": contract,
+                "binary_sha256": binary,
             }
             for skill_id, defect_class in specs
         ],
@@ -189,6 +203,20 @@ def _scope_ledger(
     return scoped
 
 
+def _strip_scope(ledger: dict) -> dict:
+    """Build a legacy unscoped active-skill ledger for fail-closed tests.
+
+    A #484 apply_gate accepted call can never create an unscoped active skill,
+    so intentionally-unscoped fixtures copy a scoped accepted ledger and delete
+    both scope fields from its active skills.
+    """
+    legacy = copy.deepcopy(ledger)
+    for skill in legacy.get("active_skills", []):
+        skill.pop("contract_sha256", None)
+        skill.pop("binary_sha256", None)
+    return legacy
+
+
 def _approved_ledger(
     specs: list[tuple[str, str]] | None = None,
     *,
@@ -204,7 +232,7 @@ def _approved_ledger(
     approved = apply_gate(
         ledger,
         gate=_accepted_gate(),
-        proposal=_proposal(specs),
+        proposal=_proposal(specs, contract=contract, binary=binary),
         heldout_id="heldout-seven",
     )
     return _scope_ledger(approved, contract=contract, binary=binary)
@@ -512,6 +540,8 @@ def test_unapproved_skill_cannot_inject_even_with_recomputed_hash() -> None:
             "behavior_change": "rogue behavior",
             "status": "active",
             "added_revision": 1,
+            "contract_sha256": CONTRACT,
+            "binary_sha256": BINARY,
         }
     )
     tampered["snapshot_sha256"] = gate_snapshot_sha256(tampered)
@@ -533,6 +563,8 @@ def test_unapproved_skill_cannot_inject_even_with_recomputed_hash() -> None:
             "behavior_change": "b",
             "status": "active",
             "added_revision": 1,
+            "contract_sha256": CONTRACT,
+            "binary_sha256": BINARY,
         }
     )
     with pytest.raises(EvolveError, match="not gate-approved"):
@@ -1430,15 +1462,30 @@ def test_invalid_snapshot_metadata_and_resign_checks() -> None:
 # --- F3 scope fail-closed tests --------------------------------------------
 
 
+def test_proposal_hypotheses_carry_scope_for_post_484_gate() -> None:
+    hypotheses = _proposal([("skill-scope-a", "double-free")])["hypotheses"]
+    assert hypotheses[0]["contract_sha256"] == CONTRACT
+    assert hypotheses[0]["binary_sha256"] == BINARY
+    other = _proposal(
+        [("skill-scope-b", "double-free")],
+        contract="d" * 64,
+        binary="e" * 64,
+    )["hypotheses"][0]
+    assert other["contract_sha256"] == "d" * 64
+    assert other["binary_sha256"] == "e" * 64
+    # Accepted proposals carry scope, so an intentionally-unscoped legacy
+    # active skill is built by stripping scope from a scoped accepted ledger.
+    unscoped = _strip_scope(_approved_ledger([("skill-scope-a", "double-free")]))
+    assert "contract_sha256" not in unscoped["active_skills"][0]
+    assert "binary_sha256" not in unscoped["active_skills"][0]
+
+
 def test_unscoped_and_malformed_skill_scope_fail_closed() -> None:
-    # Unscoped ledger (main apply_gate shape, no contract/binary fields) cannot
-    # mint a snapshot: missing scope is never match-any.
-    unscoped = apply_gate(
-        new_ledger("se05-unscoped"),
-        gate=_accepted_gate(),
-        proposal=_proposal([("skill-unscoped", "double-free")]),
-        heldout_id="heldout-seven",
-    )
+    # Unscoped ledger (hand-built legacy shape; a scoped accepted ledger with
+    # active-skill scope stripped) cannot mint a snapshot: missing scope is
+    # never match-any. Building it by stripping keeps this fail-closed test
+    # meaningful on both current main and #484's scope-requiring apply_gate.
+    unscoped = _strip_scope(_approved_ledger([("skill-unscoped", "double-free")]))
     assert "contract_sha256" not in unscoped["active_skills"][0]
     assert "binary_sha256" not in unscoped["active_skills"][0]
     with pytest.raises(EvolveError, match="missing contract_sha256 scope"):
