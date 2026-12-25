@@ -1,5 +1,81 @@
 # Unified four-workspace GUI (issue #283)
 
+> **2026-12-20 UI integration:** Chat (`/ui/chat/`) is the single main entry.
+> Its default general-S1 mode keeps the old conversation layout (collapsible
+> rail, transcript + composer) and a compact, non-technical execution summary
+> on the right. The full four-stage technical record and the approval/Start
+> controls live on the dedicated `/workspaces?job=<id>` details page, opened
+> from Chat. The page reuses the same persisted workspace projection and polls
+> while execution is active. The former G4/v1–v4 conversation engine is loaded
+> only from the explicit `/ui/chat/?mode=legacy` compatibility route.
+
+> **Interaction-performance pass (2026-12-20):** default Chat now loads only
+> its core styles; guided/events/route-activity/pet styles are injected by the
+> explicit legacy boot. `chat/smooth.css` replaces live backdrop blur with
+> static layered surfaces, removes paint-heavy looping animations, contains
+> the large panes and marks off-screen transcript rows with
+> `content-visibility:auto`. Legacy's four-node repair progress is a compact
+> vertical timeline; its collapsed details column uses
+> `clamp(11.5rem, 15.5vw, 14rem)` while the conversation column takes the
+> remaining width. The general workspace uses a similarly slim right column.
+
+> **Chat focus pass (2026-12-20 later):** the standalone `/workspaces?job=<id>`
+> details page is now read-only detail content at full width; its redundant
+> job/upload sidebar is gone. A task is owned by its conversation, so Chat no
+> longer renders a second task picker in the execution pane. Chat's right pane
+> defaults to the compact milestone card and opens the inline facts / full
+> details link from its own "详情" toggle. The general rail is closed by default
+> and lives in a real grid track behind the header logo; see the rail push
+> choreography note below for the final motion. The rail toggles `inert` so its
+> links are unreachable while hidden. Settings live behind the bottom-left
+> three-line menu. The redundant "上传 → 准入 → 发现 → … → 证据" header hint
+> was removed.
+
+> **Collapsed details width (2026-12-20):** the general Chat details pane now
+> collapses to `clamp(6.25rem, 6.6vw, 7.25rem)` (about 104 px in the 1610 px
+> review window) as a 331 px-tall top card, with its heading hidden and the
+> five milestones in compact two-line rows. Opening "详情" restores the 360 px
+> columns with facts and the link to the full details page.
+
+> **Details motion (2026-12-20, simplified):** the details toggle does not use
+> View Transitions, page snapshots or shared-element names. It animates the
+> real grid track (`grid-template-columns`) and the execution pane height with
+> WAAPI (440 ms, `cubic-bezier(.32,.72,0,1)`), so no thumbnail of the page can
+> be painted. Both states use the same 28 px milestone badges, 44.2 px row
+> pitch and node positions; only the pane frame and row grid template change.
+> Collapsing switches to the compact rows first (details hidden with
+> `summary-transitioning`) and shrinks the frame to its 331 px card height.
+> Expanding grows the frame while still showing compact rows, then swaps in the
+> detailed rows and fades the heading, facts and actions in afterwards.
+> Connector lines are separate `.pipeline-link` elements drawn only in the gap
+> between two node edges (1.5 px wide, 2 px clearance), so they never overlap
+> a badge. Reduced-motion users get the instant state change.
+
+> **Milestone progress section (2026-12-20):** the five general milestones are
+> integrated directly into the execution pane (no second border or card
+> background) with a "修复进度" heading, completion count, gradient number
+> badges, per-stage descriptions, currentColor status pills and a
+> progress-coloured spine. The same borderless section compresses into the
+> 104 px collapsed card (heading hidden, names and states stacked next to the
+> same 28 px badges), so both states share one visual language.
+
+> **Rail push + logo choreography (2026-12-20 final):** the rail is a real grid
+> column, not an overlay. Its closed track is `0px`; clicking the header logo
+> animates `grid-template-columns` to `clamp(14rem, 16.2vw, 16rem) minmax(0,1fr)`
+> via WAAPI (`460ms`, `cubic-bezier(.32,.72,0,1)`). The fixed-width rail content
+> is clipped by the growing track, so it reveals left-to-right without any
+> reflow; the workspace in column 2 shifts right and narrows at the same time.
+> The logo is handed off through a fixed-position WAAPI ghost (no snapshots):
+> the header logo is hidden immediately (visibility, not a 240ms opacity fade),
+> the rail logo slot keeps its layout but is hidden (`rail-logo-pending`) while
+> the rail grows, and at the shared end time the ghost is removed and the real
+> rail logo appears in the same frame. Closing reverses the same choreography
+> (`420ms`) with `rail-closing` keeping the header slot empty until the ghost
+> lands. Both motions are gated by `railToken`; content is `inert` and
+> `aria-hidden` until the open motion finishes. The rail-open frames and a
+> 90ms DOM probe confirmed only the ghost is visible in flight and the rail
+> logo slot is truly empty until handoff.
+
 Owner: M2 (`module:gui`). Gate: G4. Status: implementation for review
 (2026-12-16); this document does not claim general repair capability or a
 verified outcome.
