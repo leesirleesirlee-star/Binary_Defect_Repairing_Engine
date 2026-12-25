@@ -445,6 +445,46 @@ def test_accepted_gate_provenance_binds_supplied_critic_and_source_hashes() -> N
     assert manifest_proof["source_critic_record_sha256"] == _canon_sha(critic_record)
 
 
+def test_accepted_gate_provenance_accepts_explicit_raw_output_without_record_output() -> None:
+    docs = _base_docs()
+    raw_output = {"ok": True, "reason": "critic approved", "stage": "judge"}
+    record_without_output = {
+        "schema_version": 1,
+        "record_id": _canon_sha({"source": "critic-body"}),
+        "proposal_id": "source-proposal",
+        "proposal_sha256": "b" * 64,
+        "judge_id": "evolve.strict-deterministic-judge",
+        "judge_version": "1",
+        "mode": "production",
+        "authority": "critic_advisory_not_verifier",
+        "judge_called": True,
+        "verdict": raw_output,
+        "visible_inputs": ["proposal", "fit_evidence"],
+        "output_sha256": _canon_sha(raw_output),
+    }
+    result = _run(
+        docs,
+        _verdict_evidence("verified"),
+        critic_record=record_without_output,
+        critic_raw_output=raw_output,
+    )
+    entry = result["ledger"]["history"][-1]
+    critic = entry["critic_record"]
+    assert critic["output"] == raw_output
+    assert critic["output_sha256"] == _canon_sha(raw_output)
+    assert critic["source_critic_record_id"] == record_without_output["record_id"]
+    assert critic["source_critic_record_sha256"] == _canon_sha(record_without_output)
+    assert critic["proposal_sha256"] == entry["proposal_sha256"]
+    assert critic["source_proposal_sha256"] == "b" * 64
+    with pytest.raises(EvolveError, match="critic_raw_output_invalid"):
+        _run(
+            docs,
+            _verdict_evidence("verified"),
+            critic_record=record_without_output,
+            critic_raw_output=["not", "an", "object"],
+        )
+
+
 def test_rejected_gate_entry_keeps_no_accepted_provenance() -> None:
     docs = _base_docs()
     result = _run(docs, _verdict_evidence("not_run"))
