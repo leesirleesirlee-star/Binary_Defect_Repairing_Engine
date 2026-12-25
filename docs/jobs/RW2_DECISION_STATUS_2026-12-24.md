@@ -1,4 +1,8 @@
-# R-W2 decision and implementation status (2026-12-24)
+# R-W2 decision and implementation status (2026-12-24; Wave 2B addendum 2026-12-25)
+
+## Wave 2B addendum (2026-12-25): T1/T2 formal tasks and T1 contract design
+
+**T1 (Bootstrap Option A strict + explicit registration/migration) and T2 (GUI writer integration via Jobs public API) are formal required/mandatory work per M1 review 6497344569.** T1 contract design is a separate docs-only module:jobs PR (T1_APPROVAL_REGISTRATION_MIGRATION_CONTRACT.md; [PR #468](https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/pull/468)); **no T1/T2 production code is implemented now**; T1 implementation starts only after M1 confirms the contract; T2 is blocked on T1 public API and remains a separate module:gui PR. T3/T5 remain conditional. R-W2-03 remains an audit-proposed candidate label, pending M1 naming; its GUI/bootstrap scope is the M1-required residual. Current main dd6bc071; #416 execute-s1 docs refresh in progress; #420 remains open/superseded awaiting M1 disposition. Verified main dd6bc071 locations: ServiceGuard.execute 648, implicit store.register_approval call 704, _deny_if_approval_revoked 591, operator resolver 455; SQLiteClaimStore.register_approval 988, revoke 1255, active_approval 1182; CLI main 285, _manual_reconcile 177, _revoke_approval 224; s1_service._execute_s1_core 1020/execute_s1_job 1053; app/tasks.py approve 310/begin_start 333; app/workspaces.py _revoke_approval 743/invalidate_for_integrity 800/approve 3043; app/api.py approve_task 603/start_task 671. No P0-09 closure/Trust Root/Release/exactly-once claim; T1/T2 implementation pending M1 contract review.
 
 Status: **D1–D7 DECIDED (minimum Jobs Service Guard); implementation submitted, pending review.** This dated addendum records the post-decision state. It does not rewrite the historical decision/reference documents, which retain their pre-decision wording (`WAIT_M1_DECISION`) as history.
 
