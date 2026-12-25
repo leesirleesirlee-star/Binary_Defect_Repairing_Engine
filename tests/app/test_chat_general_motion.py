@@ -67,7 +67,10 @@ def test_rail_push_overlay_and_summary_motion_contract() -> None:
     general = (UI / "chat" / "general.css").read_text(encoding="utf-8")
     assert ".general-chat.summary-transitioning .general-progress-head" in general
     assert ".general-chat.summary-transitioning .general-milestones .pipeline-where" in general
-    assert ".general-chat.summary-transitioning .general-milestones .pipeline-status { display: none; }" in general
+    assert (
+        ".general-chat.summary-transitioning .general-milestones .pipeline-status "
+        "{ display: none; }"
+    ) in general
     assert ".general-chat.summary-transitioning .general-run-foot" in general
     assert "transition: grid-template-columns" not in general
     assert "transition: height" not in general

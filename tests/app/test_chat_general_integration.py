@@ -123,7 +123,10 @@ def test_general_chat_composer_tray_glass_and_no_persistent_hint() -> None:
     assert "right pane only renders persisted verifier results" not in source
     assert "else if (hasTask) feedback.textContent = '';" in source
     # Attachment choices moved from composer-tools into the peek/spring tray.
-    old_tools = "binaryInput, casesInput, contractInput,\n    attachBinary, attachCases, attachContract,"
+    old_tools = (
+        "binaryInput, casesInput, contractInput,\n"
+        "    attachBinary, attachCases, attachContract,"
+    )
     assert old_tools not in source
     for marker in (
         "class: 'general-attach-tray'",
@@ -154,8 +157,14 @@ def test_general_chat_composer_tray_glass_and_no_persistent_hint() -> None:
         "--chat-aurora-a: rgba(88, 75, 232, .60);",
         "backdrop-filter: var(--chat-pane-blur) !important;",
         "backdrop-filter: blur(22px) saturate(145%) !important;",
-        ".general-chat:is(.rail-logo-pending, .rail-closing, .summary-transitioning) .chat-main.glass,",
-        "@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)",
+        (
+            ".general-chat:is(.rail-logo-pending, .rail-closing, .summary-transitioning) "
+            ".chat-main.glass,"
+        ),
+        (
+            "@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), "
+            "(forced-colors: active)"
+        ),
         ".general-attach-tray {",
         "grid-template-rows: auto 0fr;",
         ".general-attach-tray[data-open=\"true\"] {",

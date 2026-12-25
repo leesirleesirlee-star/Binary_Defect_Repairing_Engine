@@ -59,9 +59,18 @@ def test_general_chat_reuses_full_settings_dialog_and_preferences() -> None:
 
 def test_general_chat_settings_trigger_opens_shared_dialog_directly() -> None:
     source = (CHAT / "chat-general.mjs").read_text(encoding="utf-8")
-    assert "settingsTrigger.addEventListener('click', () => openGeneralSettings('general'))" in source
+    assert (
+        "settingsTrigger.addEventListener('click', () => openGeneralSettings('general'))"
+        in source
+    )
     assert "'aria-haspopup': 'dialog'" in source
-    for removed in ("general-settings-menu", "settingsMenu", "Settings…", "AI model", "GitHub cloud"):
+    for removed in (
+        "general-settings-menu",
+        "settingsMenu",
+        "Settings…",
+        "AI model",
+        "GitHub cloud",
+    ):
         assert removed not in source, removed
 
 
@@ -121,9 +130,15 @@ def test_settings_about_describes_general_s1_architecture() -> None:
         '"aboutVersionValue": "BinaryRepair · 通用 S1"',
         '"aboutStageValue": "开放策略编写 · S1.2"',
         '"aboutVerificationValue": "双证明门"',
-        '"aboutVerificationDesc": "行为预言机与独立合规检查必须在同一冻结输入与哈希上同时通过；缺少任一证明都保持未验证。"',
+        (
+            '"aboutVerificationDesc": "行为预言机与独立合规检查必须在同一冻结输入与哈希上'
+            '同时通过；缺少任一证明都保持未验证。"'
+        ),
         '"aboutLegacyValue": "G0–G4 · 历史"',
-        '"aboutLegacyDesc": "带签名的 G0–G4 与冻结样例仅作兼容与回归证据，不代表当前通用 S1 的能力范围。"',
+        (
+            '"aboutLegacyDesc": "带签名的 G0–G4 与冻结样例仅作兼容与回归证据，'
+            '不代表当前通用 S1 的能力范围。"'
+        ),
     ):
         assert marker in copy, marker
     assert "version: t('aboutVersionValue')" in dialog

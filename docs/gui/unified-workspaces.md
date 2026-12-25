@@ -129,6 +129,14 @@
 > authoring/CI callers and is never overridden by `auto_contract`. Invalid or
 > unsupported ELFs and uploads without valid cases still fail closed without a
 > fabricated usable contract.
+>
+> **Strict `auto_contract` validation (2026-12-25, M2 GUI successor):** the GUI
+> upload API accepts only a JSON boolean for `auto_contract` (`true`/`false`;
+> omitted defaults to `false`). Strings, numbers, null, arrays and objects fail
+> closed with HTTP 422 `invalid_request` before any upload side effect. This
+> replaces #438's `auto_contract=bool(payload.get(...))` truthiness coercion in
+> the GUI route; the separate main CLI coercion in `pipeline/jobs/__main__.py`
+> belongs to the module:jobs successor and is not changed by this GUI-only PR.
 
 Owner: M2 (`module:gui`). Gate: G4. Status: implementation for review
 (2026-12-16); this document does not claim general repair capability or a
