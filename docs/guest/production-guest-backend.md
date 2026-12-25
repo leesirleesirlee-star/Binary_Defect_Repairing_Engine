@@ -1,6 +1,6 @@
 # Production disposable GuestBackend and execution attestation (#281)
 
-**Module:** guest (M3). **Status:** implemented and verified on the available
+**Module:** guest (M1; formerly M3 before ADR-0017). **Status:** implemented and verified on the available
 macOS + Lima host (2026-12-16). **Not yet wired into Verify:** #282 must call
 `guest.lima_backend.resolve_guest_backend()` from
 `pipeline.verify.behaviour._resolve_backend()` and validate
