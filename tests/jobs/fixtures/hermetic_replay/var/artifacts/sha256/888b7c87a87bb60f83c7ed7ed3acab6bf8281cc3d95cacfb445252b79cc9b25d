@@ -1,0 +1,1 @@
+{"case_id": "case-invalid", "expectation": {"exit_code": 0}, "input": {"argv": ["guard", "null"], "env": {}, "stdin_artifact_ref": null, "stdin_sha256": null}, "kind": "invalid_poc"}

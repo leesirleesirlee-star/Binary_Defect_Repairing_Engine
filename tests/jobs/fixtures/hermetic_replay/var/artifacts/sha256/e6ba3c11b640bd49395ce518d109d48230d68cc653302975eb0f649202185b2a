@@ -1,0 +1,57 @@
+{
+  "schema_version": "RepairContractV1",
+  "contract_id": "rc_0123456789abcdef",
+  "defect_class": "null-pointer-dereference",
+  "binary_sha256": "81a92b59767181aa5837cb66d4b91099173aa25550bf719cdd5e6460382a2759",
+  "case_set_sha256": "41020b39af7eac74224bd6257e3284b67b35b81df6daa313b25f4b3cc9c078e1",
+  "allowed_edits": {
+    "mode": "bounded_patch",
+    "edit_names": [
+      "patch_site",
+      "stub_code"
+    ],
+    "min_edits": 2,
+    "max_edits": 2
+  },
+  "repair_policy": {
+    "stub": {
+      "arch": "x86-64",
+      "max_bytes": 128,
+      "relocation": "rip_relative"
+    },
+    "injection": {
+      "target": "existing_executable_segment_tail",
+      "max_bytes": 256
+    },
+    "segment_permissions": {
+      "forbid_wx": true,
+      "forbid_new_segments": true,
+      "forbid_new_imports": true,
+      "forbid_text_relocation": true
+    }
+  },
+  "stated_criteria": {
+    "valid_behavior": "valid path exits 0",
+    "invalid_behavior": "invalid path exits 0 without crashing",
+    "expected_valid_exit_code": 0,
+    "expected_invalid_exit_code": 0,
+    "expected_invalid_stderr": "NULL-CHECK: skipped\n"
+  },
+  "site_binding": {
+    "address": "0x401194",
+    "instruction_hex": "488b00",
+    "target": "memory_load",
+    "function": "main",
+    "source": "analysis_fact",
+    "evidence": [
+      "WS2b-3 synthetic ELF test"
+    ],
+    "operand_map": {
+      "destination": "rax"
+    }
+  },
+  "criteria_source": {
+    "kind": "documented_process",
+    "reference": "WS2b-3 test fixture contract"
+  }
+}
