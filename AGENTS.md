@@ -22,6 +22,7 @@
   and `docs/plan/32-independent-verification-redline.md` (binding verification
   rule). Where an older roadmap or `FINAL-2026-12-14.md` conflicts with them,
   the current documents win within their scope.
+- **Current state (2026-12-25):** [`docs/plan/45-current-project-state-2026-12-25.md`](docs/plan/45-current-project-state-2026-12-25.md) is the live-verified entry snapshot (main `dd6bc071`, open PR/issue counts, Batch2A, P0-A…H, M1 decision queue, governance/D-03, non-claims). The dated 2026-12-16 status below is preserved as history; re-check GitHub for live heads, CI and approvals before acting.
 - **Status (2026-12-16 18:39 SGT; main `63264f1e50c6a5a05835848edde3289eaa5063d4`):**
   S1 open strategy (one composed strategy verified + compliant), S1.1
   contract-aware injection and evidence integrity (8 contracts revised; 7
