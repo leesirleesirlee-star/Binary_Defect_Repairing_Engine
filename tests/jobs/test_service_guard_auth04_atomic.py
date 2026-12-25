@@ -33,6 +33,7 @@ from tests.jobs.service_guard_test_support import (
     make_world,
     operator_entry,
     patch_prepare_and_execute,
+    register_persisted_approval,
     write_operator_file,
     write_persisted_task,
 )
@@ -191,6 +192,7 @@ def test_auth04_a_formal_revoke_before_record_intent_applies_zero(
     job, descriptor, root = make_world(tmp_path)
     _make_task_json(root, job, descriptor)
     _write_operator(root)
+    register_persisted_approval(root, job, descriptor)
     calls = patch_prepare_and_execute(monkeypatch)
 
     class RevokeBeforeIntentStore(SQLiteClaimStore):
@@ -272,6 +274,7 @@ def test_auth04_b_post_intent_revoke_does_not_cancel_durable_intent(
     job, descriptor, root = make_world(tmp_path)
     _make_task_json(root, job, descriptor)
     _write_operator(root)
+    register_persisted_approval(root, job, descriptor)
     calls = patch_prepare_and_execute(monkeypatch)
 
     class RevokeAfterIntentStore(SQLiteClaimStore):
@@ -348,6 +351,7 @@ def test_auth04_b_post_intent_revoke_executor_failure_quarantines_once(
     job, descriptor, root = make_world(tmp_path)
     _make_task_json(root, job, descriptor)
     _write_operator(root)
+    register_persisted_approval(root, job, descriptor)
     calls = {"apply": 0}
 
     def prepare_context(job_arg, strategy_artifact, *, root, strategy_bytes=None):
@@ -1076,6 +1080,7 @@ def test_auth04_g_two_process_revoke_vs_intent_deterministic_order(
     job, descriptor, root = make_world(tmp_path / order)
     _make_task_json(root, job, descriptor)
     _write_operator(root)
+    register_persisted_approval(root, job, descriptor)
     ctx = multiprocessing.get_context("fork")
     entered = ctx.Event()
     proceed = ctx.Event()
@@ -1192,6 +1197,7 @@ def test_auth04_h_expired_approval_applies_zero(
         descriptor3,
         approval=approval_for(job3["job_id"], expires_at_utc="1970-01-01T00:00:10Z"),
     )
+    SQLiteClaimStore(root3).register_approval(provider3.binding, provider3.approval, now=5)
     calls3 = patch_prepare_and_execute(monkeypatch)
     guard3 = service_guard.ServiceGuard(
         root3, provider=provider3, owner_id="owner-exp3", clock=lambda: 100
@@ -1239,6 +1245,7 @@ def test_auth04_h_approval_revision_mismatch_applies_zero(
     job, descriptor, root = make_world(tmp_path / "guard-rev")
     _make_task_json(root, job, descriptor)
     _write_operator(root)
+    register_persisted_approval(root, job, descriptor)
     calls = patch_prepare_and_execute(monkeypatch)
 
     class StaleRevisionStore(SQLiteClaimStore):
@@ -1446,6 +1453,7 @@ def test_auth04_quarantine_formal_revoke_manual_reconcile_restart_no_dispatch(
     job, descriptor, root = make_world(tmp_path)
     _make_task_json(root, job, descriptor)
     _write_operator(root)
+    register_persisted_approval(root, job, descriptor)
     calls = {"apply": 0}
 
     def prepare_context(job_arg, strategy_artifact, *, root, strategy_bytes=None):

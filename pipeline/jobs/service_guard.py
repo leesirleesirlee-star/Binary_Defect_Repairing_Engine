@@ -727,10 +727,13 @@ class ServiceGuard:
             )
         self._deny_if_approval_revoked(job_id, binding)
 
-        # Register the provider-validated approval in the SQLite authority before
-        # any claim exists. A revoked/superseded/expired record fails Apply=0.
+        # T1 Option A strict: a pre-existing SQLite APPROVED record matching this
+        # exact binding/record/version/expiry/current epoch must already exist
+        # before recovery/claim/intent/Apply. No implicit bootstrap/registration
+        # occurs in execute; missing/expired/revoked/superseded/mismatched rows
+        # fail closed with Apply=0.
         try:
-            self.store.register_approval(binding, decision.get("approval"), now=now)
+            self.store.require_active_approval(binding, now=now)
         except ServiceGuardStoreError as exc:
             if exc.code in {
                 "authorization_revoked",
@@ -739,6 +742,9 @@ class ServiceGuard:
                 "approval_superseded",
                 "approval_not_registered",
                 "approval_invalid",
+                "approval_binding_mismatch",
+                "approval_revision_mismatch",
+                "binding_mismatch",
             }:
                 code = {
                     "approval_expired": "approval_expired",

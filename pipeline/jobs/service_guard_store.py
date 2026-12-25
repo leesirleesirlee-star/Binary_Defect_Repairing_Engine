@@ -1204,6 +1204,14 @@ class SQLiteClaimStore:
             ).fetchall()
             return [_approval_record(row) for row in rows]
 
+    def require_active_approval(
+        self, binding: dict[str, Any], *, now: int | None = None
+    ) -> dict[str, Any]:
+        """T1-CUTOVER read check: require a pre-existing active approval matching binding."""
+        now = _now_int() if now is None else now
+        with self._read() as conn:
+            return self._require_active_approval(conn, binding, now=now)
+
     def _require_active_approval(
         self,
         conn: sqlite3.Connection,

@@ -26,6 +26,8 @@ from tests.jobs.service_guard_test_support import (
     make_world,
     operator_entry,
     patch_prepare_and_execute,
+    register_persisted_approval,
+    register_provider_approval,
     synthetic_binding,
     write_operator_file,
     write_persisted_task,
@@ -122,6 +124,7 @@ def test_guard_authorized_execution_exactly_once_and_terminal_audit(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     provider = FakeAuthorizationProvider(job, descriptor)
+    register_provider_approval(root, provider)
     calls = patch_prepare_and_execute(monkeypatch)
     guard = service_guard.ServiceGuard(root, provider=provider, owner_id="owner-a")
     result = guard.execute(job, descriptor)
@@ -155,6 +158,7 @@ def test_authorization_loss_before_intent_releases_claim_without_apply(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     provider = FakeAuthorizationProvider(job, descriptor, fail_on_call=2)
+    register_provider_approval(root, provider)
     calls = patch_prepare_and_execute(monkeypatch)
     guard = service_guard.ServiceGuard(root, provider=provider, owner_id="owner-a")
     with pytest.raises(service_guard.GuardAuthorizationError):
@@ -179,6 +183,7 @@ def test_intent_write_failure_does_not_call_executor(tmp_path: Path, monkeypatch
             raise ServiceGuardStoreError("store_unavailable", "intent write failed")
 
     calls = patch_prepare_and_execute(monkeypatch)
+    SQLiteClaimStore(root).register_approval(provider.binding, provider.approval, now=100)
     guard = service_guard.ServiceGuard(
         root, provider=provider, store=FailingIntentStore(root), owner_id="owner-a"
     )
@@ -197,6 +202,7 @@ def test_post_intent_exception_quarantines_and_manual_reconcile_requires_operato
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     provider = FakeAuthorizationProvider(job, descriptor)
+    register_provider_approval(root, provider)
     calls = patch_prepare_and_execute(monkeypatch)
 
     def boom(job_arg, context, root_path, *, out_dir=None, strategy_bytes=None):
@@ -474,6 +480,7 @@ def test_persisted_canonical_provider_and_cli_guarded_execution(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     provider = service_guard.PersistedTaskAuthorizationProvider(root)
     decision = provider.authorize(job, descriptor, revocation_epoch=0)
     binding = decision["binding"]

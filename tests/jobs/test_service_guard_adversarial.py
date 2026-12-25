@@ -49,6 +49,8 @@ from tests.jobs.service_guard_test_support import (
     completed_result,
     make_world,
     operator_entry,
+    register_persisted_approval,
+    register_provider_approval,
     synthetic_binding,
     write_operator_file,
     write_persisted_task,
@@ -154,6 +156,11 @@ def _run_g01_race(
     # contention rather than concurrent first-open journal_mode switching
     # (see the G08 journal_mode contention observation).
     SQLiteClaimStore(root).initialize()
+    if provider_mode == "real":
+        register_persisted_approval(root, job, descriptor)
+    else:
+        seed = FakeAuthorizationProvider(job, descriptor)
+        SQLiteClaimStore(root).register_approval(seed.binding, seed.approval, now=1000)
     start = ctx.Event()
     applied = ctx.Event()
     release = ctx.Event()
@@ -273,6 +280,8 @@ def test_g01_real_persisted_provider_multiprocess_at_most_one_executor(
 def test_g01_concurrent_duplicate_must_not_quarantine_inflight_claim(tmp_path: Path) -> None:
     ctx = _fork_context()
     job, descriptor, root = make_world(tmp_path)
+    seed = FakeAuthorizationProvider(job, descriptor)
+    SQLiteClaimStore(root).register_approval(seed.binding, seed.approval, now=1000)
     start = ctx.Event()
     applied = ctx.Event()
     release = ctx.Event()
@@ -335,6 +344,7 @@ def test_g01_unauthorized_execute_must_not_quarantine_inflight_claim(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     provider = FakeAuthorizationProvider(job, descriptor)
+    register_provider_approval(root, provider)
     entered = threading.Event()
     release = threading.Event()
     calls = {"apply": 0}
@@ -403,6 +413,7 @@ def test_g01_concurrent_request_must_not_quarantine_between_intent_and_applying(
 
     calls = install_guard_spies(monkeypatch)
     provider = FakeAuthorizationProvider(job, descriptor)
+    register_provider_approval(root, provider)
     guard = service_guard.ServiceGuard(
         root,
         store=BlockingMarkApplyingStore(root),
@@ -1365,6 +1376,7 @@ def test_g05_revoked_during_prepare_before_intent_releases_claim_zero_apply(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     write_operator_file(root, [operator_entry(actor="m1")])
     seen: dict[str, int] = {"revoked": 0}
 
@@ -1405,6 +1417,7 @@ def test_g05_revoked_after_revalidation_before_intent_blocks_at_sqlite(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     write_operator_file(root, [operator_entry(actor="m1")])
     calls = install_guard_spies(monkeypatch)
 
@@ -1486,6 +1499,7 @@ def test_g05_fresh_approval_record_same_binding_is_a_new_authorization(
     store = SQLiteClaimStore(root)
     assert store.approval_is_revoked(job["job_id"], binding_sha, old_record_sha) is True
     assert store.approval_is_revoked(job["job_id"], binding_sha, new_record_sha) is False
+    register_persisted_approval(root, job, descriptor, epoch=1)
     calls = install_guard_spies(monkeypatch)
     result = s1_service.execute_s1_job(job, descriptor, root=root)
     assert result["execution"]["status"] == "completed"
@@ -1539,6 +1553,7 @@ def test_g06_revoked_after_intent_does_not_rollback_or_auto_retry(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     write_operator_file(root, [operator_entry(actor="m1")])
     revoked_epochs: list[int] = []
 
@@ -1592,6 +1607,7 @@ def test_g06_revoked_after_intent_executor_failure_quarantines_no_retry(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     write_operator_file(root, [operator_entry(actor="m1")])
 
     def revoke_and_fail(job_arg, context, root_path, *, out_dir=None, strategy_bytes=None):
@@ -1642,6 +1658,7 @@ def test_g06_revoked_between_intent_and_applying_still_completes_once(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     write_operator_file(root, [operator_entry(actor="m1")])
     calls = install_guard_spies(monkeypatch)
 
@@ -1701,6 +1718,7 @@ def test_g07_claims_trigger_intent_write_failure_zero_apply_then_retry(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     provider = FakeAuthorizationProvider(job, descriptor)
+    register_provider_approval(root, provider)
     add_trigger(
         root,
         "fail_intent_update",
@@ -1742,6 +1760,7 @@ def test_g07_audit_trigger_intent_failure_rolls_back_intent_zero_apply(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     provider = FakeAuthorizationProvider(job, descriptor)
+    register_provider_approval(root, provider)
     add_trigger(
         root,
         "fail_intent_audit",
@@ -1946,10 +1965,13 @@ def test_g08_read_only_connection_reads_but_writes_fail_closed_zero_apply(
     job, descriptor, root = make_world(tmp_path)
     SQLiteClaimStore(root).initialize()
     provider = FakeAuthorizationProvider(job, descriptor)
+    SQLiteClaimStore(root).register_approval(provider.binding, provider.approval, now=100)
     calls = install_guard_spies(monkeypatch)
     read_only = _ReadOnlyStore(root)
     assert read_only.get(job["job_id"]) is None
-    assert read_only.audit_events(job["job_id"]) == []
+    assert [e["event_type"] for e in read_only.audit_events(job["job_id"])] == [
+        "approval_registered"
+    ]
     guard = service_guard.ServiceGuard(root, store=read_only, provider=provider, owner_id="owner-a")
     with pytest.raises(service_guard.ServiceGuardError) as exc:
         guard.execute(job, descriptor)
@@ -1995,6 +2017,8 @@ def test_g08_corrupt_database_row_and_schema_fail_closed_zero_apply(
     store2 = SQLiteClaimStore(root2)
     binding2 = _store_binding(job_id=job2["job_id"], tag="b")
     acquire_test(store2, binding2, owner_id="seed", lease_ttl_s=60, now=100)
+    provider2 = FakeAuthorizationProvider(job2, descriptor2)
+    store2.register_approval(provider2.binding, provider2.approval, now=101)
     conn = sqlite3.connect(store2.path)
     try:
         conn.execute("UPDATE claims SET state = 'BOGUS' WHERE job_id = ?", (job2["job_id"],))
@@ -2008,7 +2032,7 @@ def test_g08_corrupt_database_row_and_schema_fail_closed_zero_apply(
     with pytest.raises(service_guard.ServiceGuardError) as row_guard:
         service_guard.ServiceGuard(
             root2,
-            provider=FakeAuthorizationProvider(job2, descriptor2),
+            provider=provider2,
             owner_id="owner-a",
         ).execute(job2, descriptor2)
     assert row_guard.value.code == "store_corrupt"
@@ -2377,6 +2401,7 @@ def _make_terminal_via_guard(
 ) -> tuple[dict[str, Any], dict[str, Any], Path, dict[str, int]]:
     job, descriptor, root = make_world(tmp_path)
     provider = FakeAuthorizationProvider(job, descriptor)
+    register_provider_approval(root, provider)
     calls = install_guard_spies(monkeypatch)
     result = service_guard.ServiceGuard(root, provider=provider, owner_id="owner-a").execute(
         job, descriptor
@@ -2522,6 +2547,7 @@ def _quarantined_world(
 ) -> tuple[dict[str, Any], dict[str, Any], Path, dict[str, Any], dict[str, int]]:
     job, descriptor, root = make_world(tmp_path)
     provider = FakeAuthorizationProvider(job, descriptor)
+    register_provider_approval(root, provider)
 
     def boom(job_arg, context, root_path, *, out_dir=None, strategy_bytes=None):
         raise RuntimeError("executor failed")
@@ -2831,6 +2857,7 @@ def test_g12_replaced_approval_after_claim_blocks_before_intent(
     job, descriptor, root = make_world(tmp_path)
     descriptor_b = second_strategy_descriptor(root, descriptor)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
 
     def prepare_and_mutate(job_arg, strategy_arg, root_arg):
         task_path = root_arg / "var" / "tasks" / (job_arg["job_id"] + ".json")
@@ -2900,6 +2927,7 @@ def test_g13_different_strategy_than_persisted_approval_rejected_zero_apply(
     store = SQLiteClaimStore(root)
     assert store.get(job["job_id"]) is None
     assert store.audit_events(job["job_id"]) == []
+    register_persisted_approval(root, job, descriptor)
 
     # Positive control: the approved strategy still executes once.
     result = s1_service.execute_s1_job(job, descriptor, root=root)
@@ -3024,6 +3052,8 @@ def test_g13_guard_rejects_provider_binding_mismatch_and_change(
     ) -> None:
         job, descriptor, root = make_world(tmp_path / case)
         inner = FakeAuthorizationProvider(job, descriptor)
+        if expect_claim:
+            register_provider_approval(root, inner)
         calls = install_guard_spies(monkeypatch)
 
         class WrappingProvider:
@@ -3316,6 +3346,8 @@ def test_g15_real_process_crash_after_dispatch_recovery_no_reexecute(
 ) -> None:
     ctx = _fork_context()
     job, descriptor, root = make_world(tmp_path)
+    seed = FakeAuthorizationProvider(job, descriptor)
+    SQLiteClaimStore(root).register_approval(seed.binding, seed.approval, now=100)
     marker = tmp_path / "dispatch-marker.txt"
     child = ctx.Process(
         target=_g15_executor_crash_worker,

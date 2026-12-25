@@ -29,6 +29,7 @@ from pipeline.repair import s1_engine
 from tests.jobs.service_guard_test_support import (
     completed_result,
     make_world,
+    register_persisted_approval,
     write_persisted_task,
 )
 
@@ -507,6 +508,7 @@ def test_runtime_cli_authorized_path_walks_cli_guard_executor_chain(
 ) -> None:
     job, descriptor, root = make_world(tmp_path)
     write_persisted_task(root, job, descriptor)
+    register_persisted_approval(root, job, descriptor)
     calls: list[str] = []
     applied = {"count": 0}
 
