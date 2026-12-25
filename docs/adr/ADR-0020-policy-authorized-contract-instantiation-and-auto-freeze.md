@@ -3,8 +3,8 @@
 - **Status:** proposed, 2026-12-21 (M2 draft; not effective until formal Code Owner approval)
 - **Date:** 2026-12-21
 - **Deciders:** approval pool M1 (@leesirleesirlee-star), M3 (@chenfanaichifan), M4 (@hxw64), M5 (@lyz200807); any ONE APPROVED review satisfies the formal gate for module:contract PRs. M2 (@huajinyao) is implementer/ordinary reviewer, not a code owner.
-- **Related:** ADR-0012 (RepairJobV1), ADR-0013 (RepairContractV1 / S1InputContextV1), ADR-0014 (RepairContract/CaseSet/Oracle lifecycle), ADR-0015 (Outcome/Evidence naming), P0-5, P0-10.
-- **Companions:** schemas/RepairPolicyPackV1.schema.json, schemas/PolicyApprovalRecordV1.schema.json, schemas/RepairIntentV1.schema.json, schemas/ContractInstantiationRecordV1.schema.json, schemas/RepairContractFreezeV2.schema.json, schemas/CaseSetV3.schema.json, reference semantics and compiler under schemas/, jobs integration under pipeline/jobs/, interface document docs/interfaces/policy-contract-instantiation-v1.md.
+- **Related:** [ADR-0012](ADR-0012-repair-job-v1.md) (RepairJobV1), [ADR-0013](ADR-0013-repair-contract-v1-and-s1-job-context.md) (RepairContractV1 / S1InputContextV1), [ADR-0014](ADR-0014-repair-contract-caseset-oracle-lifecycle.md) (RepairContract/CaseSet/Oracle lifecycle), [ADR-0015](ADR-0015-repair-job-outcome-v2-and-evidence-naming.md) (Outcome/Evidence naming), P0-5, P0-10.
+- **Companions:** schemas/RepairPolicyPackV1.schema.json, schemas/PolicyApprovalRecordV1.schema.json, schemas/RepairIntentV1.schema.json, schemas/ContractInstantiationRecordV1.schema.json, schemas/RepairContractFreezeV2.schema.json, schemas/CaseSetV3.schema.json, reference semantics and compiler under schemas/, jobs integration under pipeline/jobs/, interface document [policy-contract-instantiation-v1.md](../interfaces/policy-contract-instantiation-v1.md).
 
 ## Context
 
@@ -59,7 +59,10 @@ instantiation and adds an independent verification handoff.
    contract_lifecycle references/status. Jobs Service calls the public compiler, stores
    artifacts in the CAS, writes refs/hashes back and enforces the lifecycle gate before
    S1 execution. Old Job fingerprints/canonical vectors and the human path remain
-   unchanged. auto_frozen is not execution approval and is not VERIFIED.
+   unchanged. auto_frozen is not execution approval and is not VERIFIED. This ADR does
+   not change RepairJobV1 schema or reinterpret any existing RepairJobV1 field; the
+   optional fields are introduced by the implementation PR as additive fields with old
+   canonical vectors unchanged.
 9. **Independent Verify and domain policy remain owned elsewhere.** M1 must independently
    recompute policy approval, bindings, allowed edits and Oracle precheck in
    pipeline/verify/ and guest/; M4 (#324 Feature Lead) must supply the first domain
@@ -70,6 +73,33 @@ instantiation and adds an independent verification handoff.
     trust/Oracle precheck, tampering or scope expansion map to
     needs_requirements/manual_review_required/unsupported/stale/revoked/invalid; AI
     suggestions never bind or widen scope.
+11. **Authority boundary.** Only a PolicyApprovalRecord bound to the exact policy
+    content hash and verified by a TrustContext under the P0-10 trust root authorizes
+    policy-layer auto-freeze. Policy JSON cannot self-certify approval; user intent,
+    deterministic facts, request.policy_hint, AI suggestions/model output, execution
+    environment/host/toolchain, wall clock, registry order and policy version number
+    are inputs or context only, never approval authority. Callers cannot supply
+    approval, approved=true or TrustContext JSON; M4 supplies policy content and M1
+    independently verifies it.
+12. **Applicability, priority and rejection.** A policy is applicable only by
+    deterministic scope match against the job, binary-bound facts, intent and required
+    bindings (formats, architectures, binary types, OS ABIs, defect classes, required
+    facts, risk tier, allowed backends, Oracle profile and execution policy). No
+    implicit priority exists from registry order, recency, display name, version number
+    or specificity; policy_version and supersedes_policy_sha256 are integrity/lineage
+    bindings, not precedence. Exactly one applicable authorized policy is required;
+    zero match, multiple/conflicting matches, unorderable/ambiguous/rollback/superseded
+    policies, expired/not-yet-valid/revoked approvals and unknown/invalid policy
+    versions fail closed
+    (needs_requirements/manual_review_required/unsupported/stale/revoked/invalid),
+    never auto-freeze and never "best effort".
+13. **Schema and version fail-closed.** Policy pack, approval record, intent, case
+    templates and compiler artifacts carry exact schema_version/version tags; missing,
+    unknown or extra fields, unsupported schema/version/tag values, invalid timestamps
+    or conflicting hashes are rejected, not defaulted or guessed. Policy content is
+    immutable and content-addressed; an approval binds the exact policy hash, never a
+    caller-supplied string. New versions are explicit successors; old artifacts and
+    canonical vectors are not mutated.
 
 ## Consequences
 
