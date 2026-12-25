@@ -269,7 +269,7 @@ def _enrich_gate_provenance(ledger: dict, proposal: dict) -> dict:
             },
             "payload": payload,
             "source_proposal_sha256": proposal_sha,
-            "stage": "merge",
+            "stage": "gate",
         }
     return enriched
 
@@ -1998,6 +1998,36 @@ def test_rejects_hidden_truth_scoped_but_allows_raw_critic_output() -> None:
             expires_at=EXPIRES,
             now=NOW,
         )
+
+
+def test_rejects_noncanonical_or_missing_decision_stage() -> None:
+    for stage in ("merge", "", None):
+        bad = _golden_484_ledger()
+        if stage is None:
+            bad["history"][1]["decision"].pop("stage", None)
+        else:
+            bad["history"][1]["decision"]["stage"] = stage
+        with pytest.raises(EvolveError, match="decision.stage"):
+            build_gate_snapshot(
+                bad,
+                defect_class="cwe-121",
+                contract_sha256=CONTRACT,
+                binary_sha256=BINARY,
+                created_at=CREATED,
+                expires_at=EXPIRES,
+                now=NOW,
+            )
+    # Canonical stage='gate' remains accepted (golden fixture).
+    snapshot = build_gate_snapshot(
+        _golden_484_ledger(),
+        defect_class="cwe-121",
+        contract_sha256=CONTRACT,
+        binary_sha256=BINARY,
+        created_at=CREATED,
+        expires_at=EXPIRES,
+        now=NOW,
+    )
+    assert snapshot["gate_revision"] == 2
 
 
 def test_rejects_missing_skill_fields_and_provenance() -> None:
