@@ -1,7 +1,12 @@
 # MVP2 planning package
 
 > **HISTORICAL planning package, not the current index.** The authoritative
-> index is [docs/README.md](../README.md). Start with
+> index is [docs/README.md](../README.md). **Current state (2026-12-25):**
+> [45 — current project state](45-current-project-state-2026-12-25.md) is the
+> live-verified entry snapshot (main `dd6bc071`; open PR/issue counts, Batch2A,
+> P0-A…H, M1 decision queue, governance/D-03, non-claims); plan 40–44 are
+> occupied by open PRs (#327/#339/#341/#344/#342/#396), so 45 is used and noted.
+> Start with
 > [34 — approved generality delivery plan](34-generality-delivery-plan.md),
 > [35 — current evidence ledger](35-evidence-ledger.md),
 > [33 — generality progress reset](33-generality-progress-reset.md),
@@ -52,6 +57,7 @@ from `../../START-HERE.md`.
 | [`33-generality-progress-reset.md`](33-generality-progress-reset.md) | **Current state reset:** denominators, blockers, upgrade sequence |
 | [`34-generality-delivery-plan.md`](34-generality-delivery-plan.md) | **Approved delivery plan:** one upload/task path, S1 core, two-proof gate, Scribe second backend, workstreams |
 | [`35-evidence-ledger.md`](35-evidence-ledger.md) | **Current evidence ledger:** canonical paths, 17/19/8 denominators, checksum status, claim wording |
+| [`45-current-project-state-2026-12-25.md`](45-current-project-state-2026-12-25.md) | **Current state (2026-12-25 live-verified snapshot):** main `dd6bc071`, open PRs/issues, Batch2A, P0-A…H, M1 decision queue, governance/D-03, non-claims; entry pointer (plan 40–44 occupied by open PRs; 45 used) |
 | [`../FINAL-2026-12-14.md`](../FINAL-2026-12-14.md) | Historical morning local delivery record (frozen baseline only; not current generality state) |
 
 ## The one-paragraph version

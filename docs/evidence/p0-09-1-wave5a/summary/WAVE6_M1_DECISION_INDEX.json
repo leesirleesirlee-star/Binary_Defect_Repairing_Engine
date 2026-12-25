@@ -1,0 +1,37 @@
+{
+  "schema_version": "wave6-m1-decision-index-v1",
+  "generated_at_utc": "2026-12-20T16:20:00Z",
+  "pr_414": {
+    "head": "0028c38d52dae7a6b8b07e7df403fbc73a83a519",
+    "decision_comment_id": 7889749384,
+    "decision_comment_url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/pull/414#issuecomment-7889749384",
+    "m1_reply_observed": false,
+    "comment_count": 2
+  },
+  "source_files": [
+    "wave5/WAVE5_M1_DECISION_PACKET.md",
+    "wave5/WAVE5_RW201_TRANSITION_TABLE.md",
+    "wave5/WAVE5_RW201_TRANSITION_TABLE.json",
+    "wave5/WAVE5_RW201_FAILURE_INJECTION_PLAN.md",
+    "wave5/rw201_recompute_telemetry.json",
+    "wave5/p0_8_execution/p0_8_execution_records_v1.json"
+  ],
+  "discrepancies": [],
+  "decision_status": {
+    "D1": "BLOCKED_PENDING_M1",
+    "D2": "BLOCKED_PENDING_M1",
+    "D3": "BLOCKED_PENDING_M1",
+    "D4": "BLOCKED_PENDING_M1",
+    "D5": "BLOCKED_PENDING_M1",
+    "D6": "BLOCKED_PENDING_M1",
+    "D7": "BLOCKED_PENDING_M1"
+  },
+  "blocked_tasks": [
+    "6B R-W2-02 service boundary implementation",
+    "6C R-W2-01 claim/state machine implementation",
+    "C01-C20 runtime tests",
+    "#414 merge decision",
+    "#416 rebase",
+    "#415 fact update if dependent"
+  ]
+}

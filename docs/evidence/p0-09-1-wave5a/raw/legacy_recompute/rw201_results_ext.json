@@ -1,0 +1,1215 @@
+{
+  "generated_at_unix": 1797780754.590782,
+  "sizes": [
+    32
+  ],
+  "rounds": 5,
+  "groups": [
+    {
+      "n": 32,
+      "rounds": [
+        {
+          "round": 0,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave4/rw201_ext/rw201_logs/n32_r0",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 32,
+          "apply_exit_count": 32,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave4/rw201_ext/rw201_logs/n32_r0/apply-events.jsonl"
+        },
+        {
+          "round": 1,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave4/rw201_ext/rw201_logs/n32_r1",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 32,
+          "apply_exit_count": 32,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave4/rw201_ext/rw201_logs/n32_r1/apply-events.jsonl"
+        },
+        {
+          "round": 2,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave4/rw201_ext/rw201_logs/n32_r2",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 32,
+          "apply_exit_count": 32,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave4/rw201_ext/rw201_logs/n32_r2/apply-events.jsonl"
+        },
+        {
+          "round": 3,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave4/rw201_ext/rw201_logs/n32_r3",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 32,
+          "apply_exit_count": 32,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave4/rw201_ext/rw201_logs/n32_r3/apply-events.jsonl"
+        },
+        {
+          "round": 4,
+          "job_id": "tsk_0123456789abcdef",
+          "root": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave4/rw201_ext/rw201_logs/n32_r4",
+          "returncodes": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "apply_enter_count": 32,
+          "apply_exit_count": 32,
+          "apply_error_count": 0,
+          "parsed": [
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            },
+            {
+              "returncode": 0,
+              "error": null,
+              "execution_status": "completed",
+              "claim_status": "unverified"
+            }
+          ],
+          "apply_event_log": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/wave4/rw201_ext/rw201_logs/n32_r4/apply-events.jsonl"
+        }
+      ],
+      "apply_enter_counts": [
+        32,
+        32,
+        32,
+        32,
+        32
+      ],
+      "max_apply_enters": 32,
+      "min_apply_enters": 32,
+      "duplicate_apply_rounds": 5
+    }
+  ],
+  "control": {
+    "returncode": 2,
+    "stdout": "{\"error\": \"approval_task_missing\"}\n",
+    "stderr": "",
+    "apply_enter_count": 0
+  }
+}

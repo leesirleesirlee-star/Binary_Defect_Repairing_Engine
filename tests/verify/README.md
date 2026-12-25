@@ -1,6 +1,6 @@
 # Verify tests
 
-Owner: M3. Tests for the deterministic V0-V5 verifier and the verdict writer.
+Owner: M1 (current; formerly M3 before ADR-0017). Tests for the deterministic V0-V5 verifier and the verdict writer.
 
 `test_verifier.py` uses the frozen fixture bytes and synthetic
 `ObservationV1`/`EditManifestV1` documents (the manifest is applied in memory;

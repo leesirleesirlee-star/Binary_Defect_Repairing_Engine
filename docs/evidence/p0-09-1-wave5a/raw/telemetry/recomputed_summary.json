@@ -1,0 +1,1041 @@
+{
+  "evidence_root": "rw201_telemetry",
+  "results_sha256": "908c0112eaa912c12e09d547ef5ec746b4672bc366af53eb9f1178b2a27919d2",
+  "event_schema": "rw201-event-v1",
+  "status": "OK",
+  "problems": [],
+  "rounds": 25,
+  "process_calls": 310,
+  "unique_attempt_ids": 310,
+  "unique_event_ids": 1860,
+  "apply_enter_total": 310,
+  "apply_exit_total": 310,
+  "apply_error_total": 0,
+  "result_returned_total": 310,
+  "duplicate_apply_round_count": 25,
+  "concurrent_overlap": {
+    "n2_r0": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n2_r1": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n2_r2": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n2_r3": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n2_r4": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n4_r0": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n4_r1": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n4_r2": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n4_r3": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n4_r4": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n8_r0": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n8_r1": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n8_r2": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n8_r3": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n8_r4": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n16_r0": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n16_r1": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n16_r2": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n16_r3": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n16_r4": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n32_r0": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n32_r1": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n32_r2": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n32_r3": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    },
+    "n32_r4": {
+      "max_concurrent_apply": 1,
+      "overlap_attempt_count": 0
+    }
+  },
+  "rounds_with_overlap": 0,
+  "max_concurrent_apply_any_round": 1,
+  "control": {
+    "events": 2,
+    "apply_enter": 0,
+    "apply_exit": 0,
+    "result_returned": [
+      2
+    ],
+    "problems": []
+  },
+  "rounds_detail": [
+    {
+      "round_id": "n2_r0",
+      "n": 2,
+      "events": 12,
+      "attempts": 2,
+      "apply_enter": 2,
+      "apply_exit": 2,
+      "apply_error": 0,
+      "result_returned": 2,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0
+      ],
+      "declared_apply_enter": 2,
+      "declared_apply_exit": 2,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n2_r1",
+      "n": 2,
+      "events": 12,
+      "attempts": 2,
+      "apply_enter": 2,
+      "apply_exit": 2,
+      "apply_error": 0,
+      "result_returned": 2,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0
+      ],
+      "declared_apply_enter": 2,
+      "declared_apply_exit": 2,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n2_r2",
+      "n": 2,
+      "events": 12,
+      "attempts": 2,
+      "apply_enter": 2,
+      "apply_exit": 2,
+      "apply_error": 0,
+      "result_returned": 2,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0
+      ],
+      "declared_apply_enter": 2,
+      "declared_apply_exit": 2,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n2_r3",
+      "n": 2,
+      "events": 12,
+      "attempts": 2,
+      "apply_enter": 2,
+      "apply_exit": 2,
+      "apply_error": 0,
+      "result_returned": 2,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0
+      ],
+      "declared_apply_enter": 2,
+      "declared_apply_exit": 2,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n2_r4",
+      "n": 2,
+      "events": 12,
+      "attempts": 2,
+      "apply_enter": 2,
+      "apply_exit": 2,
+      "apply_error": 0,
+      "result_returned": 2,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0
+      ],
+      "declared_apply_enter": 2,
+      "declared_apply_exit": 2,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n4_r0",
+      "n": 4,
+      "events": 24,
+      "attempts": 4,
+      "apply_enter": 4,
+      "apply_exit": 4,
+      "apply_error": 0,
+      "result_returned": 4,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 4,
+      "declared_apply_exit": 4,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n4_r1",
+      "n": 4,
+      "events": 24,
+      "attempts": 4,
+      "apply_enter": 4,
+      "apply_exit": 4,
+      "apply_error": 0,
+      "result_returned": 4,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 4,
+      "declared_apply_exit": 4,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n4_r2",
+      "n": 4,
+      "events": 24,
+      "attempts": 4,
+      "apply_enter": 4,
+      "apply_exit": 4,
+      "apply_error": 0,
+      "result_returned": 4,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 4,
+      "declared_apply_exit": 4,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n4_r3",
+      "n": 4,
+      "events": 24,
+      "attempts": 4,
+      "apply_enter": 4,
+      "apply_exit": 4,
+      "apply_error": 0,
+      "result_returned": 4,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 4,
+      "declared_apply_exit": 4,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n4_r4",
+      "n": 4,
+      "events": 24,
+      "attempts": 4,
+      "apply_enter": 4,
+      "apply_exit": 4,
+      "apply_error": 0,
+      "result_returned": 4,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 4,
+      "declared_apply_exit": 4,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n8_r0",
+      "n": 8,
+      "events": 48,
+      "attempts": 8,
+      "apply_enter": 8,
+      "apply_exit": 8,
+      "apply_error": 0,
+      "result_returned": 8,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 8,
+      "declared_apply_exit": 8,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n8_r1",
+      "n": 8,
+      "events": 48,
+      "attempts": 8,
+      "apply_enter": 8,
+      "apply_exit": 8,
+      "apply_error": 0,
+      "result_returned": 8,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 8,
+      "declared_apply_exit": 8,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n8_r2",
+      "n": 8,
+      "events": 48,
+      "attempts": 8,
+      "apply_enter": 8,
+      "apply_exit": 8,
+      "apply_error": 0,
+      "result_returned": 8,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 8,
+      "declared_apply_exit": 8,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n8_r3",
+      "n": 8,
+      "events": 48,
+      "attempts": 8,
+      "apply_enter": 8,
+      "apply_exit": 8,
+      "apply_error": 0,
+      "result_returned": 8,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 8,
+      "declared_apply_exit": 8,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n8_r4",
+      "n": 8,
+      "events": 48,
+      "attempts": 8,
+      "apply_enter": 8,
+      "apply_exit": 8,
+      "apply_error": 0,
+      "result_returned": 8,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 8,
+      "declared_apply_exit": 8,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n16_r0",
+      "n": 16,
+      "events": 96,
+      "attempts": 16,
+      "apply_enter": 16,
+      "apply_exit": 16,
+      "apply_error": 0,
+      "result_returned": 16,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 16,
+      "declared_apply_exit": 16,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n16_r1",
+      "n": 16,
+      "events": 96,
+      "attempts": 16,
+      "apply_enter": 16,
+      "apply_exit": 16,
+      "apply_error": 0,
+      "result_returned": 16,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 16,
+      "declared_apply_exit": 16,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n16_r2",
+      "n": 16,
+      "events": 96,
+      "attempts": 16,
+      "apply_enter": 16,
+      "apply_exit": 16,
+      "apply_error": 0,
+      "result_returned": 16,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 16,
+      "declared_apply_exit": 16,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n16_r3",
+      "n": 16,
+      "events": 96,
+      "attempts": 16,
+      "apply_enter": 16,
+      "apply_exit": 16,
+      "apply_error": 0,
+      "result_returned": 16,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 16,
+      "declared_apply_exit": 16,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n16_r4",
+      "n": 16,
+      "events": 96,
+      "attempts": 16,
+      "apply_enter": 16,
+      "apply_exit": 16,
+      "apply_error": 0,
+      "result_returned": 16,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 16,
+      "declared_apply_exit": 16,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n32_r0",
+      "n": 32,
+      "events": 192,
+      "attempts": 32,
+      "apply_enter": 32,
+      "apply_exit": 32,
+      "apply_error": 0,
+      "result_returned": 32,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 32,
+      "declared_apply_exit": 32,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n32_r1",
+      "n": 32,
+      "events": 192,
+      "attempts": 32,
+      "apply_enter": 32,
+      "apply_exit": 32,
+      "apply_error": 0,
+      "result_returned": 32,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 32,
+      "declared_apply_exit": 32,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n32_r2",
+      "n": 32,
+      "events": 192,
+      "attempts": 32,
+      "apply_enter": 32,
+      "apply_exit": 32,
+      "apply_error": 0,
+      "result_returned": 32,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 32,
+      "declared_apply_exit": 32,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n32_r3",
+      "n": 32,
+      "events": 192,
+      "attempts": 32,
+      "apply_enter": 32,
+      "apply_exit": 32,
+      "apply_error": 0,
+      "result_returned": 32,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 32,
+      "declared_apply_exit": 32,
+      "declared_apply_error": 0
+    },
+    {
+      "round_id": "n32_r4",
+      "n": 32,
+      "events": 192,
+      "attempts": 32,
+      "apply_enter": 32,
+      "apply_exit": 32,
+      "apply_error": 0,
+      "result_returned": 32,
+      "event_names": [
+        "apply_enter",
+        "apply_exit",
+        "approval_validation_returned",
+        "approval_validation_started",
+        "invoke_started",
+        "result_returned"
+      ],
+      "problems": [],
+      "declared_returncodes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "declared_apply_enter": 32,
+      "declared_apply_exit": 32,
+      "declared_apply_error": 0
+    }
+  ]
+}

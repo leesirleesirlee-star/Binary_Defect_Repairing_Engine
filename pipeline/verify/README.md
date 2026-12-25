@@ -1,6 +1,6 @@
 # `pipeline/verify` - deterministic checks and verdict writer
 
-Owner: M3 (`verify` module). Gate: G3.
+Current owner: M1 (`verify` module, after ADR-0017 / D-01A; formerly M3). Gate: G3.
 
 This package is the **only writer of `VerdictV1`**. It reads the frozen contract,
 the frozen corpus, the guest observations, the `EditManifestV1` and the original
@@ -285,7 +285,7 @@ guest result is claimed.
 
 ## WS3 executable two-proof gate (`two_proof_gate.py`)
 
-`pipeline.verify.two_proof_gate` is the M3 verifier-side gate for generic S1
+`pipeline.verify.two_proof_gate` is the verifier-side gate for generic S1
 claims (Charter V2.0.1 §3.4/§3.5/§7.1/§7.9, Plan 37 P0-9). It independently
 validates the frozen S1 context and V2 artifacts, the independent compliance
 record and the `BehaviourProofV1` record, recomputes the Oracle validation
@@ -625,19 +625,19 @@ the manifest kind/primitive must be authorized by those declared primitives:
   checks so legacy check order is preserved. Each check's evidence records
   `registry_version`, the declared/authorized primitives and the manifest kind.
 
-M3 independence is hard: this module imports only `pipeline.verify.elf64`
+Verifier independence is hard: this module imports only `pipeline.verify.elf64`
 (plus stdlib and `jsonschema`). It does not import `pipeline.repair`,
 `pipeline.ai`, `pipeline.audit`, any legacy wrapper tool, `importlib` or
 `subprocess`.
 
 ### Rebuild diagnostic boundary
 
-`rebuild=True` is diagnostic only. M3 never invokes or imports the M5 repair
+`rebuild=True` is diagnostic only. The verifier never invokes or imports the repair
 engine. With `rebuild=True`, the checker still decides `compliant` solely from
 its own derivation, returns `rebuilt: null`, and records a
 `rebuild_diagnostic` object (`requested=true`, `performed=false`,
 `affects_compliance=false`, facade owner). The M2 compatibility facade may
-invoke M5's public CLI as a separate subprocess and append `rebuilt` fields;
+invoke the repair package's public CLI as a separate subprocess and append `rebuilt` fields;
 rebuild equality (or a forged `rebuilt` record) can never change `compliant`.
 The checker also rejects forged manifest `checks`/`rebuilt` claims because they
 are ignored for the verdict.

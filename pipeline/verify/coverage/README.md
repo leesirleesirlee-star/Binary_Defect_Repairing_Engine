@@ -1,6 +1,6 @@
 # Generic two-proof coverage snapshot
 
-Owner: M3 (verify). Published by `pipeline.verify.two_proof_coverage`; do
+Current owner: M1 (verify, after ADR-0017 / D-01A; formerly M3). Published by `pipeline.verify.two_proof_coverage`; do
 not hand-edit the JSON snapshot.
 
 Files:
