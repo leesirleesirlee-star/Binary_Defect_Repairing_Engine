@@ -145,7 +145,15 @@ def main(argv: list[str] | None = None) -> int:
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     rows = []
+    skipped_fixtures: list[str] = []
     for fixture_id, entry in sorted(_registry().items()):
+        if (
+            entry.get("evidence") == "static_only"
+            or not entry.get("primitives")
+            or fixture_id not in DYNAMIC
+        ):
+            skipped_fixtures.append(fixture_id)
+            continue
         fixture = ROOT / "fixtures" / fixture_id
         manifest = json.loads((fixture / "fixture-manifest.json").read_text(encoding="utf-8"))
         binary_sha = manifest.get("binary", {}).get("sha256") or manifest.get("sha256", "")
@@ -172,6 +180,7 @@ def main(argv: list[str] | None = None) -> int:
         "schema_version": 1,
         "generated_from": "fixtures/registry.json + committed evidence",
         "fixtures": rows,
+        "skipped_fixtures": skipped_fixtures,
         "summary": {
             "fixtures": len(rows),
             "classes_with_dynamic_evidence": len(rows),
@@ -258,6 +267,12 @@ def main(argv: list[str] | None = None) -> int:
         + " use-site documented, not forced).",
         "",
         "**Formal guard certificates: " + str(formal_proved) + "/" + str(len(rows)) + " proved.**",
+        "",
+        "Excluded analysis-only/unsupported fixtures: "
+        + (", ".join(skipped_fixtures) if skipped_fixtures else "none")
+        + ".",
+        "",
+        "Legacy offline evaluation snapshot only; NOT general acceptance and NOT a Gate.",
         "",
         "Scope and limits: docs/FINAL-2026-12-14.md; dynamic evidence sources:",
         "docs/plan/evidence/G5-RECORD.md, G5-OVER-READ.md, G5-LIVE-OVER-READ.md,",

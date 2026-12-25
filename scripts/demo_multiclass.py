@@ -23,7 +23,11 @@ path can be re-run offline. A live run replaces it with a provider-authored plan
 The verifier has no guest observations on this host, so the expected verdict for
 the multi-class fixtures is ``unverified`` with the dynamic criteria ``not_run``
 and the static certificate passing. A static pass is never reported as a repair
-proof. No ELF is executed by this script.
+proof. No ELF is executed by this script. This is a legacy demonstration entry,
+not an acceptance Gate: ``summary.json`` records ``legacy_demo=true``,
+``acceptance_gate=false``, ``model_output=false`` and
+``verification_scope="legacy_template_only"``; there is no Guest or dynamic
+behaviour proof.
 
 Usage::
 
@@ -533,6 +537,10 @@ def main(argv: list[str] | None = None) -> int:
     _print_table(rows)
     summary = {
         "generated_by": "scripts/demo_multiclass.py",
+        "legacy_demo": True,
+        "acceptance_gate": False,
+        "model_output": False,
+        "verification_scope": "legacy_template_only",
         "note": (
             "Deterministic template plans, not model output. dsl_site_guard "
             "fixtures use a human-authored FixPlanV3 guard template, which is also "
