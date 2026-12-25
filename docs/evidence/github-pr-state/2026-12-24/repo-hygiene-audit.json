@@ -1,0 +1,2005 @@
+{
+  "accepted": false,
+  "generated_at": "2026-12-23T18:56:51Z",
+  "inputs": {
+    "docs": {
+      "files_scanned": 198,
+      "files_total": 198,
+      "files_truncated": false,
+      "links_checked": 214,
+      "links_truncated": false,
+      "root": "docs"
+    },
+    "manifests": [
+      {
+        "base_dir": ".",
+        "checked": 4,
+        "entries": 4,
+        "kind": "manifest",
+        "path": "docs/evidence/github-pr-state/2026-12-24/evidence-manifest.json",
+        "sha256": "48cd68069518fd973ff284cbea16439a35a02c129471ea0ebe8709efa9919596"
+      }
+    ],
+    "sha256sums": [
+      {
+        "entries": 5,
+        "kind": "sha256sums",
+        "path": "docs/evidence/github-pr-state/2026-12-24/SHA256SUMS",
+        "sha256": "35b438c9df60e2b1bff3971eca2515b663a14279cfedb16de87958fb8945222d"
+      }
+    ]
+  },
+  "issues": [
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0001",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 311,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0002",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 311,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "644a820cd34e093e2074fb9f2f0200c44137feb1",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0003",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 311,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "p1/binary-facts",
+        "base_sha": "644a820cd34e093e2074fb9f2f0200c44137feb1",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0004",
+      "message": "base p1/binary-facts is behind current main: base_sha=644a820cd34e main_sha=4263e242be7c",
+      "pr": 312,
+      "ref": "p1/binary-facts",
+      "severity": "medium"
+    },
+    {
+      "check": "review_on_old_head",
+      "evidence": {
+        "approval_eligible": false,
+        "commit_id": "e6872b37f76859ee3680e9d8603f79828f3b00d1",
+        "head_sha": "eb980f5527a5c1cb1c6b12a182e14963f0d01d70",
+        "state": "APPROVED"
+      },
+      "id": "HYG-0005",
+      "message": "APPROVED review by hxw64 is on old head e6872b37f768; current head is eb980f5527a5; not counted",
+      "pr": 312,
+      "ref": "hxw64",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "p1/site-facts",
+        "base_sha": "337f13583bc1770c79ee2156ba623080e25e5f93",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0006",
+      "message": "base p1/site-facts is behind current main: base_sha=337f13583bc1 main_sha=4263e242be7c",
+      "pr": 313,
+      "ref": "p1/site-facts",
+      "severity": "medium"
+    },
+    {
+      "check": "review_on_old_head",
+      "evidence": {
+        "approval_eligible": false,
+        "commit_id": "b62932195dc791ad0b9e8e673e9b72f0172409cb",
+        "head_sha": "2ad5130466408c4e5254607446f02f46f5aeea8b",
+        "state": "APPROVED"
+      },
+      "id": "HYG-0007",
+      "message": "APPROVED review by hxw64 is on old head b62932195dc7; current head is 2ad513046640; not counted",
+      "pr": 313,
+      "ref": "hxw64",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "p1/elf-symbols",
+        "base_sha": "eb980f5527a5c1cb1c6b12a182e14963f0d01d70",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0008",
+      "message": "base p1/elf-symbols is behind current main: base_sha=eb980f5527a5 main_sha=4263e242be7c",
+      "pr": 314,
+      "ref": "p1/elf-symbols",
+      "severity": "medium"
+    },
+    {
+      "check": "review_on_old_head",
+      "evidence": {
+        "approval_eligible": false,
+        "commit_id": "f18d46bd8fe80e148af694b33b16ba22b8834d1c",
+        "head_sha": "9c566e100993bc54dcc9a44522b119d504b32853",
+        "state": "APPROVED"
+      },
+      "id": "HYG-0009",
+      "message": "APPROVED review by hxw64 is on old head f18d46bd8fe8; current head is 9c566e100993; not counted",
+      "pr": 314,
+      "ref": "hxw64",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "p1/unified-binary-facts",
+        "base_sha": "9c566e100993bc54dcc9a44522b119d504b32853",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0010",
+      "message": "base p1/unified-binary-facts is behind current main: base_sha=9c566e100993 main_sha=4263e242be7c",
+      "pr": 315,
+      "ref": "p1/unified-binary-facts",
+      "severity": "medium"
+    },
+    {
+      "check": "review_on_old_head",
+      "evidence": {
+        "approval_eligible": false,
+        "commit_id": "61ba889702d8dbd8c391462ab44dd0139a2f9b09",
+        "head_sha": "387dbe5a80f62e18fc58fdbd4569696d05de94e2",
+        "state": "APPROVED"
+      },
+      "id": "HYG-0011",
+      "message": "APPROVED review by hxw64 is on old head 61ba889702d8; current head is 387dbe5a80f6; not counted",
+      "pr": 315,
+      "ref": "hxw64",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "p1/abi-facts",
+        "base_sha": "387dbe5a80f62e18fc58fdbd4569696d05de94e2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0012",
+      "message": "base p1/abi-facts is behind current main: base_sha=387dbe5a80f6 main_sha=4263e242be7c",
+      "pr": 316,
+      "ref": "p1/abi-facts",
+      "severity": "medium"
+    },
+    {
+      "check": "review_on_old_head",
+      "evidence": {
+        "approval_eligible": false,
+        "commit_id": "07887b8cfed1cad8b641811e79878425835bae7b",
+        "head_sha": "47e80bb21a009d6303f4dd8342640230e603fac5",
+        "state": "APPROVED"
+      },
+      "id": "HYG-0013",
+      "message": "APPROVED review by hxw64 is on old head 07887b8cfed1; current head is 47e80bb21a00; not counted",
+      "pr": 316,
+      "ref": "hxw64",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "p1/function-boundaries",
+        "base_sha": "47e80bb21a009d6303f4dd8342640230e603fac5",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0014",
+      "message": "base p1/function-boundaries is behind current main: base_sha=47e80bb21a00 main_sha=4263e242be7c",
+      "pr": 317,
+      "ref": "p1/function-boundaries",
+      "severity": "medium"
+    },
+    {
+      "check": "review_on_old_head",
+      "evidence": {
+        "approval_eligible": false,
+        "commit_id": "fd486814d374e459daac0ddfa1d956d3b5611e27",
+        "head_sha": "337f13583bc1770c79ee2156ba623080e25e5f93",
+        "state": "APPROVED"
+      },
+      "id": "HYG-0015",
+      "message": "APPROVED review by hxw64 is on old head fd486814d374; current head is 337f13583bc1; not counted",
+      "pr": 317,
+      "ref": "hxw64",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "p1/elf-relocations",
+        "base_sha": "2ad5130466408c4e5254607446f02f46f5aeea8b",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0016",
+      "message": "base p1/elf-relocations is behind current main: base_sha=2ad513046640 main_sha=4263e242be7c",
+      "pr": 318,
+      "ref": "p1/elf-relocations",
+      "severity": "medium"
+    },
+    {
+      "check": "review_on_old_head",
+      "evidence": {
+        "approval_eligible": false,
+        "commit_id": "a3ae7cfe9143a6ee2fe5b50b434f9aea037e842d",
+        "head_sha": "45a2055fc52ce3f7c72659edef49bfc32b063f41",
+        "state": "APPROVED"
+      },
+      "id": "HYG-0017",
+      "message": "APPROVED review by hxw64 is on old head a3ae7cfe9143; current head is 45a2055fc52c; not counted",
+      "pr": 318,
+      "ref": "hxw64",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0018",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 320,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0019",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 320,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "f3e441aa0ece7e90518e9ca64fba934d49587aa4",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0020",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 320,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0021",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 322,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0022",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 322,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "e4616a1a4204689e8be42d2328c720bf11000538",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0023",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 322,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0024",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 327,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0025",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 327,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "15090cc7099553a8a539b7b5d600618d1cd610d7",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0026",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 327,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0027",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 328,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0028",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 328,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "c602e90cf562d53ec4eb32c8e425bbce26d343b0",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0029",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 328,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0030",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 329,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0031",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 329,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "81d8515b1467176989f0f3f7d579a530ca64ca99",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0032",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 329,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0033",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 330,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0034",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 330,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "9ea0f4fc13c66a8a9f1fe4ae2f193877b4468606",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0035",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 330,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0036",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 336,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0037",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 336,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "985d9116af513a56210a03f009e5c2aba4edb40d",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0038",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 336,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0039",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 337,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0040",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 337,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "8cac7eb7fbfbfa16c03cc605bbfb8868064c107e",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0041",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 337,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0042",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 338,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0043",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 338,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "515774b18bdf767d8d1294f77dbc1fc7f474a97e",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0044",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 338,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0045",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 339,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0046",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 339,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "406343eece4c7517da99289dc58726b641227066",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0047",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 339,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0048",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 340,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0049",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 340,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "c4b0ec1bce3b6d6d01bfe132e8a63195c5ab42af",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0050",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 340,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0051",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 341,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0052",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 341,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "48d580296789be14e350f6c367993e8a42c7bec6",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0053",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 341,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0054",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 343,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0055",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 343,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "e58912a8029f4879ab93ab501b329efcc8005516",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0056",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 343,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0057",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 344,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0058",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 344,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "d09e2a1ee9328077a32c620bf11ec145afd5f2fb",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0059",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 344,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0060",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 345,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0061",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 345,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "e879c851a4d72fa6797054b2460d5dae4b5a4017",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0062",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 345,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "p1/unified-facts-all",
+        "base_sha": "45a2055fc52ce3f7c72659edef49bfc32b063f41",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0063",
+      "message": "base p1/unified-facts-all is behind current main: base_sha=45a2055fc52c main_sha=4263e242be7c",
+      "pr": 351,
+      "ref": "p1/unified-facts-all",
+      "severity": "medium"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0064",
+      "message": "base main is behind current main: base_sha=db8c259dc290 main_sha=4263e242be7c",
+      "pr": 373,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0065",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 373,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "92bdf50550bcb282924a97416637901fa9b25200",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0066",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 373,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0067",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 376,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0068",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 376,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "db14143d1d6196afb967e9dfb56082894aedf0a4",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0069",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 376,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "p1/unified-facts-all",
+        "base_sha": "45a2055fc52ce3f7c72659edef49bfc32b063f41",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0070",
+      "message": "base p1/unified-facts-all is behind current main: base_sha=45a2055fc52c main_sha=4263e242be7c",
+      "pr": 377,
+      "ref": "p1/unified-facts-all",
+      "severity": "medium"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0071",
+      "message": "base main is behind current main: base_sha=db8c259dc290 main_sha=4263e242be7c",
+      "pr": 378,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0072",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 378,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "9c439916a171bc69537059b6dd07ac4dd300ce8d",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0073",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 378,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0074",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=4263e242be7c",
+      "pr": 380,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0075",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 380,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "c30edeb832fbf611ea5dd9866f4875a98aa56751",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0076",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 380,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "536f67364162817ea2da47d3dcf5670951a5337c",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0077",
+      "message": "base main is behind current main: base_sha=536f67364162 main_sha=4263e242be7c",
+      "pr": 395,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0078",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 395,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "0ba16afe5b053d003ab33c588148c3a7cee783e1",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0079",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 395,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "docs(infra): add R1 linearizable authorization design and D4 decision input"
+      },
+      "id": "HYG-0080",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 395,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "536f67364162817ea2da47d3dcf5670951a5337c",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0081",
+      "message": "base main is behind current main: base_sha=536f67364162 main_sha=4263e242be7c",
+      "pr": 396,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0082",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 396,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "397b47a36362db235ac7d7aeb8d30862341e9dbd",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0083",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 396,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "docs(plan): integrate Plan 44 P0/P1/P2 execution supplement with M2 status map"
+      },
+      "id": "HYG-0084",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 396,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0085",
+      "message": "base main is behind current main: base_sha=d38101c3eda1 main_sha=4263e242be7c",
+      "pr": 405,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0086",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 405,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "0f7186d2a6763c83c19fc13e448d2527fae3014a",
+        "modules": "failure",
+        "test": "success"
+      },
+      "id": "HYG-0087",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 405,
+      "ref": "modules",
+      "severity": "high"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "docs(contract): add ADR-0019 temporary two-person P0 execution delegation"
+      },
+      "id": "HYG-0088",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 405,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "fix(jobs): enforce persisted approval at execute-s1 boundary (P0-09-1)"
+      },
+      "id": "HYG-0089",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 414,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "broken_stack",
+      "evidence": {
+        "base_ref": "p0/jobs-optiona-post-d01a",
+        "base_sha": "fe4ec3cb766d71aa49ae6094c90286b2cc64032b",
+        "stack_parent_head_sha": "5db5ab71016564a56c2bea99f5ec5724c959d808",
+        "stack_parent_pr": 414
+      },
+      "id": "HYG-0090",
+      "message": "stack base_sha fe4ec3cb766d does not match parent PR #414 head_sha 5db5ab710165",
+      "pr": 416,
+      "ref": "pr#414",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "docs(jobs): document execute-s1 approval boundary and API contract"
+      },
+      "id": "HYG-0091",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 416,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "merge_conflict",
+      "evidence": {
+        "mergeable_state": "dirty"
+      },
+      "id": "HYG-0092",
+      "message": "GitHub mergeable_state is 'dirty' (merge conflict)",
+      "pr": 416,
+      "ref": "mergeable_state",
+      "severity": "high"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "docs(infra): archive P0-09-1 Wave 5A execution-safety evidence"
+      },
+      "id": "HYG-0093",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 417,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0094",
+      "message": "base main is behind current main: base_sha=cd8c2cdcf984 main_sha=4263e242be7c",
+      "pr": 418,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0095",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 418,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "feat(gui): redesign general chat and execution details"
+      },
+      "id": "HYG-0096",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 418,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "superseded_open",
+      "evidence": {
+        "superseded_by": [
+          462
+        ],
+        "superseded_markers": []
+      },
+      "id": "HYG-0097",
+      "message": "open PR is marked superseded (superseded by open PR(s) #462); report-only, no close/merge/label action is taken",
+      "pr": 418,
+      "ref": "#462",
+      "severity": "medium"
+    },
+    {
+      "check": "pr_cross_reference",
+      "evidence": {
+        "open_pr_refs": [
+          414
+        ],
+        "title_refs": [
+          414
+        ]
+      },
+      "id": "HYG-0098",
+      "message": "PR title references open PR(s): #414",
+      "pr": 420,
+      "ref": "#414",
+      "severity": "info"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "feat/ui/redesign-2026-12-20",
+        "base_sha": "bbf5c8af273511e88967455fe387dbbebbbd8915",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0099",
+      "message": "base feat/ui/redesign-2026-12-20 is behind current main: base_sha=bbf5c8af2735 main_sha=4263e242be7c",
+      "pr": 424,
+      "ref": "feat/ui/redesign-2026-12-20",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "feat(gui): restore full shared Settings in General Chat (Wave 6C-5)"
+      },
+      "id": "HYG-0100",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 424,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "feat/gui-settings-parity",
+        "base_sha": "86f495ee5acad37e05035174063beb4cdfba7a33",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0101",
+      "message": "base feat/gui-settings-parity is behind current main: base_sha=86f495ee5aca main_sha=4263e242be7c",
+      "pr": 425,
+      "ref": "feat/gui-settings-parity",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "perf(gui): keep rail and details motion on transform layers (Wave 6C-6)"
+      },
+      "id": "HYG-0102",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 425,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "perf/gui-motion-compositor",
+        "base_sha": "883bb168ac3ba6de8572aaf208b129732d08dc34",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0103",
+      "message": "base perf/gui-motion-compositor is behind current main: base_sha=883bb168ac3b main_sha=4263e242be7c",
+      "pr": 426,
+      "ref": "perf/gui-motion-compositor",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "fix(gui): add responsive drawer and accessibility contract (Wave 6C-7)"
+      },
+      "id": "HYG-0104",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 426,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "fix/gui-responsive-accessibility",
+        "base_sha": "b5e541148f55d7c03a329d83b98edccb47bf3b1c",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0105",
+      "message": "base fix/gui-responsive-accessibility is behind current main: base_sha=b5e541148f55 main_sha=4263e242be7c",
+      "pr": 427,
+      "ref": "fix/gui-responsive-accessibility",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "perf(gui): guard stale views and reuse transcript rows (Wave 6C-8)"
+      },
+      "id": "HYG-0106",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 427,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "perf/gui-state-rendering",
+        "base_sha": "d8b5336aa44fa358060d802bc07a23f2f536edd1",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0107",
+      "message": "base perf/gui-state-rendering is behind current main: base_sha=d8b5336aa44f main_sha=4263e242be7c",
+      "pr": 428,
+      "ref": "perf/gui-state-rendering",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "test(gui): add browser acceptance probe and keep Settings singleton (Wave 6C-9)"
+      },
+      "id": "HYG-0108",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 428,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "feat(jobs): add frozen-fixture hermetic replay core (Wave 6D-1)"
+      },
+      "id": "HYG-0109",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 429,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "feat(infra): add hermetic replay runner with OS isolation and guard (Wave 6D-2)"
+      },
+      "id": "HYG-0110",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 430,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "feat(infra): add hermetic credential and filesystem boundary (Wave 6D-3A)"
+      },
+      "id": "HYG-0111",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 431,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "feat(infra): add hermetic resource and process-tree containment (Wave 6D-3B)"
+      },
+      "id": "HYG-0112",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 432,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "feat(infra): add hermetic network coverage matrix and trace parser (Wave 6D-3C)"
+      },
+      "id": "HYG-0113",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 433,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "feat(jobs): add hermetic replay observation and manifest V2 provenance (Wave 6D-3D)"
+      },
+      "id": "HYG-0114",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 434,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "feat(infra): emit hermetic replay manifest V2 provenance (Wave 6D-3D)"
+      },
+      "id": "HYG-0115",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 435,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "feat(infra): Linux strict filesystem/resource acceptance (Wave 6D-3E)"
+      },
+      "id": "HYG-0116",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 436,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "broken_stack",
+      "evidence": {
+        "base_ref": "feat/infra-hermetic-strict-acceptance",
+        "base_sha": "176b891fcc56624ac01adae83681a763abee4cba",
+        "stack_parent_head_sha": "81999a2effbc5720d48438b9bcc08ebe17c46527",
+        "stack_parent_pr": 436
+      },
+      "id": "HYG-0117",
+      "message": "stack base_sha 176b891fcc56 does not match parent PR #436 head_sha 81999a2effbc",
+      "pr": 437,
+      "ref": "pr#436",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "feat(infra): close network matrix evidence dimensions and trace parsing (Wave 6D-3F)"
+      },
+      "id": "HYG-0118",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 437,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "test/gui-performance-accessibility",
+        "base_sha": "c65f6a52456394644ad2919795d4ca9f191612e6",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0119",
+      "message": "base test/gui-performance-accessibility is behind current main: base_sha=c65f6a524563 main_sha=4263e242be7c",
+      "pr": 438,
+      "ref": "test/gui-performance-accessibility",
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "evidence": {
+        "ci_head_sha": "9bb3c0bbff81354bdcd1337ad9e2199fb59e941e",
+        "modules": "failure",
+        "test": "failure"
+      },
+      "id": "HYG-0120",
+      "message": "CI checks not successful: test=failure, modules=failure",
+      "pr": 438,
+      "ref": "test,modules",
+      "severity": "high"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "fix(gui): Wave 6C review follow-ups for settings, details slide and composer"
+      },
+      "id": "HYG-0121",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 438,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "module_label_multiple",
+      "evidence": {
+        "module_labels": [
+          "module:gui",
+          "module:jobs"
+        ]
+      },
+      "id": "HYG-0122",
+      "message": "PR has multiple module labels: module:gui, module:jobs",
+      "pr": 438,
+      "ref": "module:gui,module:jobs",
+      "severity": "medium"
+    },
+    {
+      "check": "superseded_open",
+      "evidence": {
+        "superseded_by": [
+          461
+        ],
+        "superseded_markers": []
+      },
+      "id": "HYG-0123",
+      "message": "open PR is marked superseded (superseded by open PR(s) #461); report-only, no close/merge/label action is taken",
+      "pr": 438,
+      "ref": "#461",
+      "severity": "medium"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0124",
+      "message": "base main is behind current main: base_sha=cd8c2cdcf984 main_sha=4263e242be7c",
+      "pr": 442,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0125",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 442,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "docs(fixture): update current-owner wording after D-01A"
+      },
+      "id": "HYG-0126",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 442,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0127",
+      "message": "base main is behind current main: base_sha=cd8c2cdcf984 main_sha=4263e242be7c",
+      "pr": 443,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0128",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 443,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "docs(guest): update current-owner wording after D-01A"
+      },
+      "id": "HYG-0129",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 443,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0130",
+      "message": "base main is behind current main: base_sha=cd8c2cdcf984 main_sha=4263e242be7c",
+      "pr": 444,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0131",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 444,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "docs(verify): update current-owner wording after D-01A"
+      },
+      "id": "HYG-0132",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 444,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "main",
+        "base_sha": "505f19150bdd4e3be09a1f439fe643ffe2d06170",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0133",
+      "message": "base main is behind current main: base_sha=505f19150bdd main_sha=4263e242be7c",
+      "pr": 445,
+      "ref": "main",
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "id": "HYG-0134",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 445,
+      "ref": "mergeable_state",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "docs(contract): add ADR-0020 and policy contract instantiation interface"
+      },
+      "id": "HYG-0135",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 445,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "docs/contract-policy-adr",
+        "base_sha": "775fcb03d3313029ee7eb3dccba034c3904bb504",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0136",
+      "message": "base docs/contract-policy-adr is behind current main: base_sha=775fcb03d331 main_sha=4263e242be7c",
+      "pr": 446,
+      "ref": "docs/contract-policy-adr",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "feat(contract): add policy pack, approval record and repair intent v1 (CL1)"
+      },
+      "id": "HYG-0137",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 446,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "feat/contract-policy-pack-v1",
+        "base_sha": "ce1039150df9a2d7069da1d03e8857bb3186549c",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0138",
+      "message": "base feat/contract-policy-pack-v1 is behind current main: base_sha=ce1039150df9 main_sha=4263e242be7c",
+      "pr": 447,
+      "ref": "feat/contract-policy-pack-v1",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "feat(contract): add instantiation record and freeze v2 (CL2)"
+      },
+      "id": "HYG-0139",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 447,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "feat/contract-instantiation-freeze-v2",
+        "base_sha": "1566840de9e52388db44be9ab08be2de39daf3ff",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0140",
+      "message": "base feat/contract-instantiation-freeze-v2 is behind current main: base_sha=1566840de9e5 main_sha=4263e242be7c",
+      "pr": 448,
+      "ref": "feat/contract-instantiation-freeze-v2",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "feat(contract): add CaseSetV3 and deterministic contract compiler (CL3)"
+      },
+      "id": "HYG-0141",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 448,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "feat/contract-caseset-v3-compiler",
+        "base_sha": "36410187ef72433ed8499ae0bc8def1345e64499",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0142",
+      "message": "base feat/contract-caseset-v3-compiler is behind current main: base_sha=36410187ef72 main_sha=4263e242be7c",
+      "pr": 449,
+      "ref": "feat/contract-caseset-v3-compiler",
+      "severity": "medium"
+    },
+    {
+      "check": "broken_stack",
+      "evidence": {
+        "base_ref": "feat/contract-caseset-v3-compiler",
+        "base_sha": "36410187ef72433ed8499ae0bc8def1345e64499",
+        "stack_parent_head_sha": "1943914c20ba0549462c83305e71be7a53e92407",
+        "stack_parent_pr": 448
+      },
+      "id": "HYG-0143",
+      "message": "stack base_sha 36410187ef72 does not match parent PR #448 head_sha 1943914c20ba",
+      "pr": 449,
+      "ref": "pr#448",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "feat(contract): add optional RepairJobV1 lifecycle fields (CL4)"
+      },
+      "id": "HYG-0144",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 449,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "feat/contract-job-lifecycle-fields",
+        "base_sha": "0455188e453f559a73e6d03f202e7c938b8709f6",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0145",
+      "message": "base feat/contract-job-lifecycle-fields is behind current main: base_sha=0455188e453f main_sha=4263e242be7c",
+      "pr": 450,
+      "ref": "feat/contract-job-lifecycle-fields",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "feat(jobs): add policy contract lifecycle resolution and S1 gate (J1)"
+      },
+      "id": "HYG-0146",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 450,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "feat/jobs-policy-contract-lifecycle",
+        "base_sha": "ec7669fa21441d3118f4cf9f4d9c0f6d0fdc4cbc",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0147",
+      "message": "base feat/jobs-policy-contract-lifecycle is behind current main: base_sha=ec7669fa2144 main_sha=4263e242be7c",
+      "pr": 451,
+      "ref": "feat/jobs-policy-contract-lifecycle",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "fix(contract): close CLJ1 policy and compiler security gaps (S1)"
+      },
+      "id": "HYG-0148",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 451,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "fix/contract-policy-security",
+        "base_sha": "90a7431ca453c12cb0cf792839f83498ff0b440c",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0149",
+      "message": "base fix/contract-policy-security is behind current main: base_sha=90a7431ca453 main_sha=4263e242be7c",
+      "pr": 452,
+      "ref": "fix/contract-policy-security",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "fix(jobs): close CLJ1 lifecycle gate and CAS security gaps (S2)"
+      },
+      "id": "HYG-0150",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 452,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "evidence": {
+        "base_ref": "fix/jobs-policy-lifecycle-security",
+        "base_sha": "fd191e0c6237837018bd9d19509575ab515fa33d",
+        "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+      },
+      "id": "HYG-0151",
+      "message": "base fix/jobs-policy-lifecycle-security is behind current main: base_sha=fd191e0c6237 main_sha=4263e242be7c",
+      "pr": 453,
+      "ref": "fix/jobs-policy-lifecycle-security",
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "fix(contract): enforce strict lifecycle schemas and oracle bundle (S3)"
+      },
+      "id": "HYG-0152",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 453,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "feat(infra): add P0-8 clean-main acceptance aggregator and mapping"
+      },
+      "id": "HYG-0153",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 454,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "evidence": {
+        "title": "design(jobs): define R-W2 durable claim/apply boundary and reference model"
+      },
+      "id": "HYG-0154",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 455,
+      "ref": "title",
+      "severity": "low"
+    },
+    {
+      "check": "pr_cross_reference",
+      "evidence": {
+        "open_pr_refs": [
+          438
+        ],
+        "title_refs": [
+          438
+        ]
+      },
+      "id": "HYG-0155",
+      "message": "PR title references open PR(s): #438",
+      "pr": 461,
+      "ref": "#438",
+      "severity": "info"
+    },
+    {
+      "check": "pr_cross_reference",
+      "evidence": {
+        "open_pr_refs": [
+          418
+        ],
+        "title_refs": [
+          418
+        ]
+      },
+      "id": "HYG-0156",
+      "message": "PR title references open PR(s): #418",
+      "pr": 462,
+      "ref": "#418",
+      "severity": "info"
+    }
+  ],
+  "policy": {
+    "accepted": false,
+    "auto_approve": false,
+    "auto_fix": false,
+    "auto_label": false,
+    "auto_merge": false,
+    "report_only": true
+  },
+  "schema": "repo-hygiene-audit-v1",
+  "snapshot": {
+    "accepted": false,
+    "generated_at": "2026-12-23T18:54:56Z",
+    "main_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+    "open_pr_count": 70,
+    "path": "docs/evidence/github-pr-state/2026-12-24/github-pr-state-audit.json",
+    "pr_count": 70,
+    "repo": "leesirleesirlee-star/Binary_Defect_Repairing_Engine",
+    "schema": "github-pr-state-audit-v1",
+    "sha256": "adfc1e568a84b6b01b0736ee76e6aec63e5aad4e569df7208fc4c8144f9dfc68"
+  },
+  "summary": {
+    "by_check": {
+      "base_behind_main": 51,
+      "behind_main": 28,
+      "broken_stack": 3,
+      "ci_not_success": 24,
+      "issue_mapping_missing": 36,
+      "merge_conflict": 1,
+      "module_label_multiple": 1,
+      "pr_cross_reference": 3,
+      "review_on_old_head": 7,
+      "superseded_open": 2
+    },
+    "by_severity": {
+      "high": 32,
+      "info": 3,
+      "low": 36,
+      "medium": 85
+    },
+    "docs_files_scanned": 198,
+    "docs_links_checked": 214,
+    "evidence_refs_checked": 9,
+    "issues_total": 156,
+    "prs_audited": 70,
+    "sha256_entries_checked": 9,
+    "sha256_mismatches": 0,
+    "unknown_count": 1
+  },
+  "unknowns": [
+    "pr#430:mergeable_state"
+  ]
+}
