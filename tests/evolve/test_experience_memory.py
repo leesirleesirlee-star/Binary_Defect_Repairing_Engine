@@ -45,7 +45,7 @@ PROVENANCE = {
 }
 EVAL_CASES = ["case-eval-1", "case-eval-2"]
 CREATED_AT = "2026-12-25T00:00:00Z"
-EXPIRES_AT = "2026-12-26T00:00:00Z"
+EXPIRES_AT = "2099-12-26T00:00:00Z"
 NOW_OK = "2026-12-25T12:00:00Z"
 PREREG = {"experiment_id": "exp-cross-1", "ref": "prereg-cross-1", "sha256": HEX_PREREG}
 
@@ -202,6 +202,10 @@ def _query(**overrides: object) -> dict:
     }
     query.update(overrides)
     return query
+
+
+def _prompt_sha(retrieval: dict) -> str:
+    return hashlib.sha256(retrieval["prompt_block"].encode("utf-8")).hexdigest()
 
 
 def _wide_snapshot() -> tuple[dict, dict[str, bytes]]:
@@ -884,6 +888,7 @@ def test_participation_stages_unused_not_success_and_revoked_proof(tmp_path: Pat
     snapshot = _snapshot()
     retrieval = em.retrieve_memory_hints(snapshot, evidence=EVIDENCE, query=_query())
     assert retrieval["prompt_hint_ids"] == ["ep-case-1"]
+    prompt_sha = _prompt_sha(retrieval)
     proof = {"proof_ref": "verdict-1", "proof_sha256": VERIFY_PROOF_SHA}
     record = em.record_participation(
         snapshot_sha256=snapshot["snapshot_sha256"],
@@ -891,7 +896,7 @@ def test_participation_stages_unused_not_success_and_revoked_proof(tmp_path: Pat
         target_id="ep-case-1",
         case_id="case-eval-1",
         run_id="run-1",
-        prompt_sha256=HEX_PROMPT,
+        prompt_sha256=prompt_sha,
         entered_prompt=True,
         referenced=True,
         affected_plan=True,
@@ -916,7 +921,7 @@ def test_participation_stages_unused_not_success_and_revoked_proof(tmp_path: Pat
         target_id="ep-case-1",
         case_id="case-eval-1",
         run_id="run-1",
-        prompt_sha256=HEX_PROMPT,
+        prompt_sha256=prompt_sha,
         entered_prompt=True,
         referenced=True,
         affected_plan=True,
@@ -935,7 +940,7 @@ def test_participation_stages_unused_not_success_and_revoked_proof(tmp_path: Pat
         target_id="ep-case-1",
         case_id="case-eval-1",
         run_id="run-2",
-        prompt_sha256=HEX_PROMPT,
+        prompt_sha256=prompt_sha,
         entered_prompt=True,
         referenced=False,
         affected_plan=False,
@@ -952,7 +957,7 @@ def test_participation_stages_unused_not_success_and_revoked_proof(tmp_path: Pat
         target_id="ep-case-1",
         case_id="case-eval-1",
         run_id="run-3",
-        prompt_sha256=HEX_PROMPT,
+        prompt_sha256=prompt_sha,
         entered_prompt=False,
         created_at=NOW_OK,
     )
@@ -965,7 +970,7 @@ def test_participation_stages_unused_not_success_and_revoked_proof(tmp_path: Pat
             target_id="ep-case-1",
             case_id="case-eval-1",
             run_id="run-4",
-            prompt_sha256=HEX_PROMPT,
+            prompt_sha256=prompt_sha,
             entered_prompt=False,
             verified=True,
             verification_proof=proof,
@@ -979,7 +984,7 @@ def test_participation_stages_unused_not_success_and_revoked_proof(tmp_path: Pat
             target_id="ep-case-1",
             case_id="case-eval-1",
             run_id="run-5",
-            prompt_sha256=HEX_PROMPT,
+            prompt_sha256=prompt_sha,
             entered_prompt=True,
             applied=False,
             verified=True,
@@ -994,7 +999,7 @@ def test_participation_stages_unused_not_success_and_revoked_proof(tmp_path: Pat
             target_id="ep-case-1",
             case_id="case-eval-1",
             run_id="run-6",
-            prompt_sha256=HEX_PROMPT,
+            prompt_sha256=prompt_sha,
             entered_prompt=True,
             applied=True,
             verified=True,
@@ -1008,7 +1013,7 @@ def test_participation_stages_unused_not_success_and_revoked_proof(tmp_path: Pat
             target_id="ep-case-1",
             case_id="case-eval-1",
             run_id="run-7",
-            prompt_sha256=HEX_PROMPT,
+            prompt_sha256=prompt_sha,
             entered_prompt=True,
             applied=True,
             verified=True,
@@ -1024,7 +1029,7 @@ def test_participation_stages_unused_not_success_and_revoked_proof(tmp_path: Pat
             target_id="ep-case-1",
             case_id="case-eval-1",
             run_id="run-8",
-            prompt_sha256=HEX_PROMPT,
+            prompt_sha256=prompt_sha,
             entered_prompt=True,
             applied=True,
             verified=True,
@@ -1040,22 +1045,117 @@ def test_participation_stages_unused_not_success_and_revoked_proof(tmp_path: Pat
             target_id="ep-case-2",
             case_id="case-eval-1",
             run_id="run-9",
-            prompt_sha256=HEX_PROMPT,
+            prompt_sha256=prompt_sha,
             entered_prompt=True,
             created_at=NOW_OK,
             retrieval=retrieval,
         )
     assert exc.value.code == "hint_not_entered_prompt"
 
+    # MR-4: verified requires proof bytes matching proof_sha256 and retrieval binding.
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        em.record_participation(
+            snapshot_sha256=snapshot["snapshot_sha256"],
+            target_kind="episode",
+            target_id="ep-case-1",
+            case_id="case-eval-1",
+            run_id="run-no-bytes",
+            prompt_sha256=prompt_sha,
+            entered_prompt=True,
+            applied=True,
+            verified=True,
+            verification_proof=proof,
+            created_at=NOW_OK,
+            retrieval=retrieval,
+        )
+    assert exc.value.code == "verification_proof_bytes_required"
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        em.record_participation(
+            snapshot_sha256=snapshot["snapshot_sha256"],
+            target_kind="episode",
+            target_id="ep-case-1",
+            case_id="case-eval-1",
+            run_id="run-arbitrary-proof",
+            prompt_sha256=prompt_sha,
+            entered_prompt=True,
+            applied=True,
+            verified=True,
+            verification_proof={"proof_ref": "arbitrary-ref", "proof_sha256": "0" * 64},
+            created_at=NOW_OK,
+            retrieval=retrieval,
+        )
+    assert exc.value.code == "verification_proof_bytes_required"
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        em.record_participation(
+            snapshot_sha256=snapshot["snapshot_sha256"],
+            target_kind="episode",
+            target_id="ep-case-1",
+            case_id="case-eval-1",
+            run_id="run-no-retrieval",
+            prompt_sha256=prompt_sha,
+            entered_prompt=True,
+            applied=True,
+            verified=True,
+            verification_proof=proof,
+            verification_proof_bytes=VERIFY_PROOF_BYTES,
+            created_at=NOW_OK,
+        )
+    assert exc.value.code == "retrieval_binding_required"
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        em.record_participation(
+            snapshot_sha256=snapshot["snapshot_sha256"],
+            target_kind="episode",
+            target_id="ep-case-1",
+            case_id="case-eval-1",
+            run_id="run-wrong-prompt",
+            prompt_sha256="0" * 64,
+            entered_prompt=True,
+            applied=True,
+            verified=True,
+            verification_proof=proof,
+            verification_proof_bytes=VERIFY_PROOF_BYTES,
+            created_at=NOW_OK,
+            retrieval=retrieval,
+        )
+    assert exc.value.code == "prompt_hash_mismatch"
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        em.record_participation(
+            snapshot_sha256=snapshot["snapshot_sha256"],
+            target_kind="episode",
+            target_id="ep-case-1",
+            case_id="case-eval-2",
+            run_id="run-wrong-case",
+            prompt_sha256=prompt_sha,
+            entered_prompt=True,
+            applied=True,
+            verified=True,
+            verification_proof=proof,
+            verification_proof_bytes=VERIFY_PROOF_BYTES,
+            created_at=NOW_OK,
+            retrieval=retrieval,
+        )
+    assert exc.value.code == "case_binding_mismatch"
+
     store = em.ExperienceMemoryStore(tmp_path)
     store.append_snapshot(snapshot, evidence=EVIDENCE)
-    appended = store.append_participation(record)
-    assert appended["record_type"] == "participation"
-    assert appended["success"] is True
-    assert store.load_participation(record["participation_id"]) == record
-    assert len(store.list_participations()) == 1
     with pytest.raises(em.ExperienceMemoryError) as exc:
         store.append_participation(record)
+    assert exc.value.code == "verification_proof_bytes_required"
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.append_participation(record, verification_proof_bytes=b"wrong bytes")
+    assert exc.value.code == "proof_hash_mismatch"
+    appended = store.append_participation(record, verification_proof_bytes=VERIFY_PROOF_BYTES)
+    assert appended["record_type"] == "participation"
+    assert appended["success"] is True
+    entries = store.list_participations()
+    assert entries[0]["verification_proof_sha256"] == VERIFY_PROOF_SHA
+    proof_meta = entries[0]["verification_proof_file"]
+    assert proof_meta is not None
+    assert (tmp_path / proof_meta["path"]).read_bytes() == VERIFY_PROOF_BYTES
+    assert store.load_participation(record["participation_id"]) == record
+    assert len(entries) == 1
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.append_participation(record, verification_proof_bytes=VERIFY_PROOF_BYTES)
     assert exc.value.code == "duplicate_participation"
     with pytest.raises(em.ExperienceMemoryError) as exc:
         store.load_participation("part-unknown")
@@ -1078,7 +1178,7 @@ def test_participation_stages_unused_not_success_and_revoked_proof(tmp_path: Pat
             target_id="ep-case-1",
             case_id="case-eval-1",
             run_id="run-10",
-            prompt_sha256=HEX_PROMPT,
+            prompt_sha256=prompt_sha,
             entered_prompt=True,
             applied=True,
             verified=True,
@@ -1093,20 +1193,22 @@ def test_participation_stages_unused_not_success_and_revoked_proof(tmp_path: Pat
         target_id="ep-case-1",
         case_id="case-eval-1",
         run_id="run-11",
-        prompt_sha256=HEX_PROMPT,
+        prompt_sha256=prompt_sha,
         entered_prompt=True,
         applied=True,
         verified=True,
         verification_proof=proof,
+        verification_proof_bytes=VERIFY_PROOF_BYTES,
         created_at=NOW_OK,
+        retrieval=retrieval,
         participation_id="part-after-revoke",
     )
     with pytest.raises(em.ExperienceMemoryError) as exc:
-        store.append_participation(new_record)
+        store.append_participation(new_record, verification_proof_bytes=VERIFY_PROOF_BYTES)
     assert exc.value.code == "revoked_proof"
 
 
-def test_lifecycle_stale_expiry_quarantine_and_retrieval_block() -> None:
+def test_lifecycle_stale_expiry_quarantine_and_retrieval_block(tmp_path: Path) -> None:
     snapshot = _snapshot()
     cases = snapshot["train_cases"]
     contracts = {case["case_id"]: case["contract_sha256"] for case in cases}
@@ -1202,6 +1304,27 @@ def test_lifecycle_stale_expiry_quarantine_and_retrieval_block() -> None:
     with pytest.raises(em.ExperienceMemoryError) as exc:
         em.retrieve_memory_hints(snapshot, evidence=EVIDENCE, query=_query(), now=EXPIRES_AT)
     assert exc.value.code == "memory_expired"
+    # MR-5: expiry is enforced even when now is omitted (default current UTC).
+    expired_now = _snapshot(
+        snapshot_id="expired-now",
+        created_at="2026-12-24T00:00:00Z",
+        expires_at="2026-12-24T12:00:00Z",
+    )
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        em.retrieve_memory_hints(expired_now, evidence=EVIDENCE, query=_query())
+    assert exc.value.code == "memory_expired"
+    early = em.retrieve_memory_hints(
+        expired_now, evidence=EVIDENCE, query=_query(), now="2026-12-24T06:00:00Z"
+    )
+    assert early["episode_ids"] == ["ep-case-1"]
+    expired_store = em.ExperienceMemoryStore(tmp_path / "expired-now")
+    expired_store.append_snapshot(expired_now, evidence=EVIDENCE)
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        expired_store.retrieve(expired_now["snapshot_sha256"], query=_query())
+    assert exc.value.code == "memory_expired"
+    status = expired_store.memory_lifecycle_status(snapshot_sha256=expired_now["snapshot_sha256"])
+    assert status["status"] == "expired"
+    assert any(item["reason_code"] == "memory_expired" for item in status["reasons"])
     ok = em.retrieve_memory_hints(
         snapshot, evidence=EVIDENCE, query=_query(), lifecycle=active, now=NOW_OK
     )
@@ -1365,6 +1488,7 @@ def test_store_lifecycle_events_revoked_proof_files_and_retrieval(tmp_path: Path
     )
     assert retrieved["episode_ids"] == ["ep-case-1"]
     assert retrieved["skill_ids"] == ["skill-1", "skill-2"]
+    skill_prompt_sha = _prompt_sha(retrieved)
     skill_record = em.record_participation(
         snapshot_sha256=snap["snapshot_sha256"],
         skill_library_sha256=lib["library_sha256"],
@@ -1372,18 +1496,22 @@ def test_store_lifecycle_events_revoked_proof_files_and_retrieval(tmp_path: Path
         target_id="skill-1",
         case_id="case-eval-1",
         run_id="run-skill",
-        prompt_sha256=HEX_PROMPT,
+        prompt_sha256=skill_prompt_sha,
         entered_prompt=True,
         referenced=True,
         affected_plan=True,
         applied=True,
         verified=True,
         verification_proof={"proof_ref": "verdict-skill", "proof_sha256": VERIFY_PROOF_SHA},
+        verification_proof_bytes=VERIFY_PROOF_BYTES,
         created_at=NOW_OK,
         retrieval=retrieved,
     )
-    clean.append_participation(skill_record)
+    clean.append_participation(skill_record, verification_proof_bytes=VERIFY_PROOF_BYTES)
     assert clean.load_participation(skill_record["participation_id"]) == skill_record
+    clean_entries = clean.list_participations()
+    assert clean_entries[0]["verification_proof_sha256"] == VERIFY_PROOF_SHA
+    assert clean_entries[0]["verification_proof_file"] is not None
     bad_target = em.record_participation(
         snapshot_sha256=snap["snapshot_sha256"],
         skill_library_sha256=lib["library_sha256"],
