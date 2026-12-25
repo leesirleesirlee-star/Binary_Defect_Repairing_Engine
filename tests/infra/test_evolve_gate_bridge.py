@@ -42,6 +42,69 @@ def _sha_text(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
+VERIFIER_ID = "verifier:evolve-test-verifier"
+VERIFIER_VERSION = "1.0.0"
+RAW_VERDICT_KIND = "EvolveVerifierRawVerdictV1"
+
+
+def _raw_verifier_case(verdict: str = "verified") -> dict[str, Any]:
+    return {
+        "case_id": MANDATORY_ID,
+        "candidate_sha256": CANDIDATE,
+        "verdict": verdict,
+        "verifier_id": VERIFIER_ID,
+        "verifier_version": VERIFIER_VERSION,
+        "commit": COMMIT,
+        "oracle_version": ORACLE,
+        "input_sha256": INPUT_S,
+        "evidence_refs": ["evidence/mandatory-s-1/verdict.json"],
+    }
+
+
+def _verifier_evidence(verdict: str = "verified") -> dict[str, Any]:
+    raw_case = _raw_verifier_case(verdict)
+    raw_cases = [raw_case]
+    artifact = {
+        "schema_version": 1,
+        "kind": RAW_VERDICT_KIND,
+        "verifier_id": VERIFIER_ID,
+        "verifier_version": VERIFIER_VERSION,
+        "candidate_sha256": CANDIDATE,
+        "commit": COMMIT,
+        "oracle_version": ORACLE,
+        "cases": raw_cases,
+    }
+    counts = {"verified": 0, "rejected": 0, "unsupported": 0, "unmeasured": 0, "no_verdict": 0}
+    category = {
+        "verified": "verified",
+        "rejected": "rejected",
+        "unsupported": "unsupported",
+        "unmeasured": "unmeasured",
+        "no_verdict": "no_verdict",
+        "not_run": "no_verdict",
+    }
+    counts[category[verdict]] += 1
+    return {
+        "schema_version": 1,
+        "candidate_sha256": CANDIDATE,
+        "verifier_id": VERIFIER_ID,
+        "verifier_version": VERIFIER_VERSION,
+        "verdict_sha256": _canon(artifact),
+        "raw_verdict": artifact,
+        "total": 1,
+        **counts,
+        "cases": [
+            {
+                "case_id": MANDATORY_ID,
+                "candidate_sha256": CANDIDATE,
+                "verdict": verdict,
+                "verdict_sha256": _canon(raw_case),
+                "raw_verdict": raw_case,
+            }
+        ],
+    }
+
+
 def _gate_docs() -> dict[str, Any]:
     held = [
         {
@@ -121,24 +184,7 @@ def _gate_docs() -> dict[str, Any]:
                 }
             ],
         },
-        "verifier": {
-            "schema_version": 1,
-            "candidate_sha256": CANDIDATE,
-            "total": 1,
-            "verified": 1,
-            "rejected": 0,
-            "unsupported": 0,
-            "unmeasured": 0,
-            "no_verdict": 0,
-            "cases": [
-                {
-                    "case_id": MANDATORY_ID,
-                    "candidate_sha256": CANDIDATE,
-                    "verdict": "verified",
-                    "verdict_sha256": VERDICT_SHA,
-                }
-            ],
-        },
+        "verifier": _verifier_evidence("verified"),
     }
 
 
@@ -1330,8 +1376,7 @@ def test_gate_input_and_verifier_evidence_errors_happen_before_write(tmp_path: P
         _run_bridge(loop_result=loop, docs=docs, out_dir=out)
     assert not out.exists()
     docs = _gate_docs()
-    docs["verifier"]["cases"][0]["verdict"] = "not_run"
-    docs["verifier"].update({"verified": 0, "no_verdict": 1})
+    docs["verifier"] = _verifier_evidence("not_run")
     result = _run_bridge(loop_result=loop, docs=docs, out_dir=tmp_path / "rejected-out")
     assert result["gate"]["accepted"] is False
     assert result["gate"]["mandatory_failed"] == [MANDATORY_ID]
