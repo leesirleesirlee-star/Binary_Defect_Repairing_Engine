@@ -69,6 +69,7 @@ import importlib.util
 import json
 import re
 from collections.abc import Mapping, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -86,6 +87,17 @@ LEGACY_TOOL_RELPATH = "benchmark/b-line/tools/experience_memory.py"
 LEGACY_KIND = canonical.LEGACY_SNAPSHOT_KIND
 LEGACY_ADAPTER_ROLE = "evaluation_adapter_only_not_authority"
 EXACT_BINARY_POLICY = canonical.DEFAULT_RETRIEVAL_MODE
+A1_BASELINE_ARM_ID = "A0-baseline"
+A1_MEMORY_ARM_ID = "A1-binary-only"
+A1_ARM_MODE = "binary_only"
+A1_PARTICIPATION_FILE = "participation.json"
+_A1_BINDING_KEYS = frozenset(
+    {"arm", "mode", "snapshot_sha256", "source_manifest_sha256", "participation_sha256"}
+)
+_A1_PARTICIPATION_KEYS = frozenset(
+    {"schema_version", "arm", "mode", "snapshot_sha256", "source_manifest_sha256", "entries"}
+)
+_A1_PARTICIPATION_ENTRY_KEYS = frozenset({"case_id", "skill_ids", "hint_ids"})
 
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _LEGACY_MODULE: ModuleType | None = None
@@ -905,19 +917,23 @@ def _read_arm_summary(arm_dir: str | Path) -> tuple[dict[str, Any], list[str], l
     return summary, loc_ids, rep_ids
 
 
+def _now_utc() -> str:
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def _ensure_active(
     snapshot: Mapping[str, Any],
     lifecycle: Mapping[str, Any] | None,
     now: str | None,
-) -> None:
-    if now is not None:
-        if not isinstance(now, str) or not re.fullmatch(
-            r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", now
-        ):
-            raise AdapterError("invalid_timestamp", "now must be UTC YYYY-MM-DDTHH:MM:SSZ")
-        expires = snapshot.get("expires_at")
-        if isinstance(expires, str) and now >= expires:
-            raise canonical.ExperienceMemoryError("memory_expired", f"expired at {expires}")
+) -> str:
+    effective_now = _now_utc() if now is None else now
+    if not isinstance(effective_now, str) or not re.fullmatch(
+        r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", effective_now
+    ):
+        raise AdapterError("invalid_timestamp", "now must be UTC YYYY-MM-DDTHH:MM:SSZ")
+    expires = snapshot.get("expires_at")
+    if isinstance(expires, str) and effective_now >= expires:
+        raise canonical.ExperienceMemoryError("memory_expired", f"expired at {expires}")
     if lifecycle is not None:
         if not isinstance(lifecycle, Mapping):
             raise AdapterError("invalid_lifecycle", "lifecycle must be an object")
@@ -930,6 +946,147 @@ def _ensure_active(
                 "memory_not_active",
                 f"status={lifecycle.get('status')} reasons={lifecycle.get('reason_codes')}",
             )
+    return effective_now
+
+
+def _a1_arm_binding(
+    arm_dir: Path,
+    summary: Mapping[str, Any],
+    *,
+    expected_arm: str,
+    expected_snapshot_sha256: str | None,
+    case_ids: Sequence[str],
+    memory_arm: bool,
+) -> dict[str, Any]:
+    """Validate and bind A1 arm identity/snapshot/source-lineage/participation metadata."""
+    binding = summary.get("a1_binding")
+    if not isinstance(binding, Mapping):
+        raise AdapterError("a1_arm_identity_invalid", f"{arm_dir}: missing a1_binding metadata")
+    if set(binding) != _A1_BINDING_KEYS:
+        raise AdapterError(
+            "a1_arm_identity_invalid",
+            f"{arm_dir}: a1_binding must have keys {sorted(_A1_BINDING_KEYS)}",
+        )
+    if binding.get("arm") != expected_arm:
+        raise AdapterError(
+            "a1_arm_identity_invalid",
+            f"{arm_dir}: arm identity {binding.get('arm')!r} != {expected_arm!r}",
+        )
+    if binding.get("mode") != A1_ARM_MODE:
+        raise AdapterError("a1_arm_identity_invalid", f"{arm_dir}: mode must be {A1_ARM_MODE!r}")
+    bound_snapshot = binding.get("snapshot_sha256")
+    if memory_arm:
+        if bound_snapshot != expected_snapshot_sha256:
+            raise AdapterError(
+                "a1_arm_identity_invalid",
+                f"{arm_dir}: memory arm snapshot_sha256 does not match canonical snapshot",
+            )
+    elif bound_snapshot is not None:
+        raise AdapterError(
+            "a1_arm_identity_invalid",
+            f"{arm_dir}: baseline arm must not bind a memory snapshot",
+        )
+    source_manifest = _require_hex64(
+        binding.get("source_manifest_sha256"),
+        f"{arm_dir}.a1_binding.source_manifest_sha256",
+        "a1_arm_identity_invalid",
+    )
+    participation_bound = _require_hex64(
+        binding.get("participation_sha256"),
+        f"{arm_dir}.a1_binding.participation_sha256",
+        "a1_arm_identity_invalid",
+    )
+    participation_path = arm_dir / A1_PARTICIPATION_FILE
+    if not participation_path.is_file():
+        raise AdapterError(
+            "a1_participation_invalid",
+            f"{arm_dir}: missing {A1_PARTICIPATION_FILE}",
+        )
+    try:
+        participation_doc = json.loads(participation_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise AdapterError(
+            "a1_participation_invalid", f"{arm_dir}: invalid {A1_PARTICIPATION_FILE}"
+        ) from exc
+    if not isinstance(participation_doc, Mapping):
+        raise AdapterError(
+            "a1_participation_invalid", f"{arm_dir}: participation must be an object"
+        )
+    if set(participation_doc) != _A1_PARTICIPATION_KEYS:
+        raise AdapterError(
+            "a1_participation_invalid",
+            f"{arm_dir}: participation must have keys {sorted(_A1_PARTICIPATION_KEYS)}",
+        )
+    if (
+        type(participation_doc.get("schema_version")) is not int
+        or participation_doc.get("schema_version") != 1
+    ):
+        raise AdapterError("a1_participation_invalid", "participation schema_version must be 1")
+    if participation_doc.get("arm") != expected_arm:
+        raise AdapterError("a1_participation_invalid", "participation arm mismatch")
+    if participation_doc.get("mode") != A1_ARM_MODE:
+        raise AdapterError("a1_participation_invalid", "participation mode mismatch")
+    if participation_doc.get("snapshot_sha256") != bound_snapshot:
+        raise AdapterError("a1_participation_invalid", "participation snapshot mismatch")
+    if participation_doc.get("source_manifest_sha256") != source_manifest:
+        raise AdapterError("a1_participation_invalid", "participation source lineage mismatch")
+    entries = participation_doc.get("entries")
+    if not isinstance(entries, list):
+        raise AdapterError("a1_participation_invalid", "participation entries must be a list")
+    case_set = set(case_ids)
+    clean_entries: list[dict[str, Any]] = []
+    for index, entry in enumerate(entries):
+        if not isinstance(entry, Mapping) or set(entry) != _A1_PARTICIPATION_ENTRY_KEYS:
+            raise AdapterError(
+                "a1_participation_invalid",
+                f"participation entries[{index}] must have keys "
+                f"{sorted(_A1_PARTICIPATION_ENTRY_KEYS)}",
+            )
+        case_id = entry.get("case_id")
+        if not isinstance(case_id, str) or case_id not in case_set:
+            raise AdapterError(
+                "a1_participation_invalid",
+                f"participation entries[{index}].case_id is not an arm case",
+            )
+        clean_lists: dict[str, list[str]] = {}
+        for key in ("skill_ids", "hint_ids"):
+            value = entry.get(key)
+            if not isinstance(value, list) or not all(
+                isinstance(item, str) and item for item in value
+            ):
+                raise AdapterError(
+                    "a1_participation_invalid",
+                    f"participation entries[{index}].{key} must be a string list",
+                )
+            clean_lists[key] = list(value)
+        if not clean_lists["skill_ids"] and not clean_lists["hint_ids"]:
+            raise AdapterError(
+                "a1_participation_invalid",
+                f"participation entries[{index}] has no skill/hint participation",
+            )
+        clean_entries.append({"case_id": case_id, **clean_lists})
+    if memory_arm and not clean_entries:
+        raise AdapterError(
+            "a1_participation_invalid",
+            "A1 memory arm participation entries must be non-empty (no false A1)",
+        )
+    if not memory_arm and clean_entries:
+        raise AdapterError(
+            "a1_participation_invalid",
+            "A0 baseline arm participation entries must be empty",
+        )
+    participation_sha = _sha256_json(participation_doc)
+    if participation_sha != participation_bound:
+        raise AdapterError(
+            "a1_participation_invalid",
+            "participation_sha256 does not bind participation.json",
+        )
+    return {
+        "binding": dict(binding),
+        "source_manifest_sha256": source_manifest,
+        "participation_sha256": participation_sha,
+        "participation_entries": len(clean_entries),
+    }
 
 
 def report_a1_binary_only_comparison(
@@ -941,7 +1098,18 @@ def report_a1_binary_only_comparison(
     lifecycle: Mapping[str, Any] | None = None,
     now: str | None = None,
 ) -> dict[str, Any]:
-    """Read-only A0 baseline vs A1 binary-only memory arm report."""
+    """Read-only A0 baseline vs A1 binary-only memory arm report.
+
+    Requires distinct resolved arm directories, an A1 arm-identity binding in
+    each summary (a1_binding: arm/mode/snapshot_sha256/source_manifest_sha256/
+    participation_sha256), and a participation.json in each arm whose canonical
+    JSON hash equals participation_sha256. A0 baseline must bind no memory
+    snapshot and have empty participation; A1-binary-only must bind the exact
+    canonical snapshot (memory snapshot) and non-empty skill/hint participation
+    entries on arm cases. Both arms must declare the same source_manifest_sha256
+    lineage. No false A1: missing, mismatched, swapped or empty memory
+    participation metadata fails closed.
+    """
     require_canonical_authority(canonical_snapshot, evidence=evidence)
     policy = canonical_snapshot.get("retrieval_policy") or {}
     if (
@@ -954,12 +1122,46 @@ def report_a1_binary_only_comparison(
             "A1 arm requires default exact-binary/same-contract policy with cross-binary disabled",
         )
     _ensure_active(canonical_snapshot, lifecycle, now)
-    baseline_summary, base_cases, base_repair = _read_arm_summary(baseline_dir)
-    memory_summary, mem_cases, mem_repair = _read_arm_summary(memory_arm_dir)
+    baseline_path = Path(baseline_dir).resolve()
+    memory_path = Path(memory_arm_dir).resolve()
+    if baseline_path == memory_path:
+        raise AdapterError(
+            "a1_arm_identity_invalid",
+            "baseline_dir and memory_arm_dir must be distinct resolved directories",
+        )
+    canonical_sha = _require_hex64(
+        canonical_snapshot.get("snapshot_sha256"),
+        "canonical_snapshot.snapshot_sha256",
+        "a1_arm_identity_invalid",
+    )
+    baseline_summary, base_cases, base_repair = _read_arm_summary(baseline_path)
+    memory_summary, mem_cases, mem_repair = _read_arm_summary(memory_path)
     if set(base_cases) != set(mem_cases) or len(base_cases) != len(mem_cases):
         raise AdapterError("arm_fairness_failed", "baseline/memory localisation case sets differ")
     if set(base_repair) != set(mem_repair) or len(base_repair) != len(mem_repair):
         raise AdapterError("arm_fairness_failed", "baseline/memory repair case sets differ")
+    baseline_identity = _a1_arm_binding(
+        baseline_path,
+        baseline_summary,
+        expected_arm=A1_BASELINE_ARM_ID,
+        expected_snapshot_sha256=None,
+        case_ids=base_cases,
+        memory_arm=False,
+    )
+    memory_identity = _a1_arm_binding(
+        memory_path,
+        memory_summary,
+        expected_arm=A1_MEMORY_ARM_ID,
+        expected_snapshot_sha256=canonical_sha,
+        case_ids=mem_cases,
+        memory_arm=True,
+    )
+    if baseline_identity["source_manifest_sha256"] != memory_identity["source_manifest_sha256"]:
+        raise AdapterError(
+            "a1_source_lineage_invalid",
+            "baseline/memory arms must bind the same source_manifest_sha256 lineage",
+        )
+    source_manifest_sha = baseline_identity["source_manifest_sha256"]
     metadata_keys = ("model", "budget", "max_localise_attempts", "max_repair_attempts")
     checked_metadata: dict[str, Any] = {}
     unmeasured_metadata: list[str] = []
@@ -976,7 +1178,7 @@ def report_a1_binary_only_comparison(
             unmeasured_metadata.append(key)
     legacy_mod = legacy_adapter_module()
     try:
-        comparison = legacy_mod.compare_arms(baseline_dir, memory_arm_dir)
+        comparison = legacy_mod.compare_arms(baseline_path, memory_path)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         raise AdapterError("arm_report_invalid", str(exc)) from exc
     fairness = {
@@ -991,29 +1193,50 @@ def report_a1_binary_only_comparison(
         "metadata_consistency": "verified" if checked_metadata else "unmeasured",
         "fairness_ok": True,
     }
+    arm_identity = {
+        "baseline": dict(baseline_identity["binding"]),
+        "memory": dict(memory_identity["binding"]),
+        "source_manifest_sha256": source_manifest_sha,
+        "source_lineage_verified": True,
+        "snapshot_bound": True,
+        "participation_bound": True,
+        "distinct_arms": True,
+        "participation_entries": {
+            "baseline": baseline_identity["participation_entries"],
+            "memory": memory_identity["participation_entries"],
+        },
+        "arm_identity_sha256": _sha256_json(
+            {
+                "baseline": baseline_identity["binding"],
+                "memory": memory_identity["binding"],
+            }
+        ),
+    }
     summary_hashes = {
-        "baseline_summary_sha256": _sha256_bytes(
-            (Path(baseline_dir) / "summary.json").read_bytes()
-        ),
-        "memory_summary_sha256": _sha256_bytes(
-            (Path(memory_arm_dir) / "summary.json").read_bytes()
-        ),
+        "baseline_summary_sha256": _sha256_bytes((baseline_path / "summary.json").read_bytes()),
+        "memory_summary_sha256": _sha256_bytes((memory_path / "summary.json").read_bytes()),
+        "baseline_participation_sha256": baseline_identity["participation_sha256"],
+        "memory_participation_sha256": memory_identity["participation_sha256"],
     }
     return {
         "kind": A1_REPORT_KIND,
         "adapter": ADAPTER_KIND,
         "authority": AUTHORITY_MODULE,
         "legacy_adapter_role": LEGACY_ADAPTER_ROLE,
-        "canonical_snapshot_sha256": canonical_snapshot.get("snapshot_sha256"),
+        "canonical_snapshot_sha256": canonical_sha,
         "legacy_sha256": None,
         "arm_setup": {
-            "baseline": "A0-baseline",
-            "memory": "A1-binary-only",
+            "baseline": A1_BASELINE_ARM_ID,
+            "memory": A1_MEMORY_ARM_ID,
             "retrieval_mode": EXACT_BINARY_POLICY,
             "cross_binary_similarity_enabled": False,
             "preregistration": None,
-            "snapshot_sha256": canonical_snapshot.get("snapshot_sha256"),
+            "snapshot_sha256": canonical_sha,
+            "baseline_snapshot_sha256": None,
+            "memory_snapshot_sha256": canonical_sha,
+            "source_manifest_sha256": source_manifest_sha,
         },
+        "arm_identity": arm_identity,
         "fairness": fairness,
         "comparison": comparison,
         "comparison_sha256": _sha256_json(comparison),
@@ -1028,12 +1251,20 @@ def report_a1_binary_only_comparison(
             "promotion_authorized": False,
             "read_only": True,
             "arm_report_is_decision": False,
+            "arm_identity_bound": True,
+            "source_lineage_bound": True,
+            "participation_bound": True,
+            "false_a1_rejected": True,
         },
         "limitations": [
             "Read-only comparison of supplied arm directories; no benchmark/model/guest "
             "run is executed here.",
             "A1 arm is exact-binary/same-contract memory only; cross-binary similarity and "
             "preregistration are excluded.",
+            "A1 report requires distinct resolved arm directories plus a1_binding and "
+            "participation.json identity/snapshot/source-lineage/participation metadata; "
+            "identical dirs, swapped arms, missing/empty memory participation, snapshot or "
+            "source-lineage mismatches, and false A1 declarations fail closed.",
             "Fairness checks compare case sets and declared metadata when present; missing "
             "metadata is reported unmeasured.",
             "Arm metrics are computed by the legacy evaluation adapter (read-only) from "

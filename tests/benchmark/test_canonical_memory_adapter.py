@@ -26,10 +26,11 @@ HEX_GATE = "1" * 64
 HEX_PROOF = "2" * 64
 HEX_PROMPT = "3" * 64
 HEX_SKILL = "4" * 64
+HEX_SOURCE = "5" * 64
 VERIFY_BYTES = b"verified proof bytes"
 VERIFY_SHA = hashlib.sha256(VERIFY_BYTES).hexdigest()
 CREATED = "2026-12-25T00:00:00Z"
-EXPIRES = "2026-12-26T00:00:00Z"
+EXPIRES = "2099-12-26T00:00:00Z"
 NOW = "2026-12-25T12:00:00Z"
 EVAL_CASES = ["case-eval-1"]
 EVIDENCE = {"ev-a": b"evidence a", "ev-b": b"evidence b", "ev-c": b"evidence c"}
@@ -50,6 +51,12 @@ def _load_adapter():
 @pytest.fixture(scope="module")
 def adapter():
     return _load_adapter()
+
+
+def _canonical_sha(value: object) -> str:
+    return hashlib.sha256(
+        json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
 
 
 def _legacy_memory() -> dict:
@@ -207,6 +214,8 @@ def _write_arm(
     attempts_by_case: list[list[dict]],
     *,
     metadata: dict | None = None,
+    a1_binding: dict | None = None,
+    participation: dict | None = None,
 ) -> None:
     root.mkdir(parents=True, exist_ok=True)
     summary = {
@@ -215,7 +224,11 @@ def _write_arm(
     }
     if metadata:
         summary.update(metadata)
+    if a1_binding is not None:
+        summary["a1_binding"] = a1_binding
     (root / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    if participation is not None:
+        (root / "participation.json").write_text(json.dumps(participation), encoding="utf-8")
     for row, attempts in zip(repair_rows, attempts_by_case, strict=True):
         case_dir = root / "cases" / row["case_id"]
         case_dir.mkdir(parents=True, exist_ok=True)
@@ -224,7 +237,7 @@ def _write_arm(
         )
 
 
-def _arm_fixtures(tmp_path: Path) -> tuple[Path, Path]:
+def _arm_fixtures(tmp_path: Path, snapshot_sha256: str) -> tuple[Path, Path]:
     base = tmp_path / "baseline"
     mem = tmp_path / "memory"
     metadata = {"model": "test-model", "budget": {"tokens": 1000}}
@@ -309,8 +322,60 @@ def _arm_fixtures(tmp_path: Path) -> tuple[Path, Path]:
             {"attempt": 2, "valid": False, "error": "engine rejected", "guest_executed": False},
         ],
     ]
-    _write_arm(base, b_locs, b_rep, base_attempts, metadata=metadata)
-    _write_arm(mem, m_locs, m_rep, mem_attempts, metadata=metadata)
+    baseline_participation = {
+        "schema_version": 1,
+        "arm": "A0-baseline",
+        "mode": "binary_only",
+        "snapshot_sha256": None,
+        "source_manifest_sha256": HEX_SOURCE,
+        "entries": [],
+    }
+    memory_participation = {
+        "schema_version": 1,
+        "arm": "A1-binary-only",
+        "mode": "binary_only",
+        "snapshot_sha256": snapshot_sha256,
+        "source_manifest_sha256": HEX_SOURCE,
+        "entries": [
+            {
+                "case_id": "A",
+                "skill_ids": ["skill-a"],
+                "hint_ids": ["ep-a--verified"],
+            }
+        ],
+    }
+    baseline_binding = {
+        "arm": "A0-baseline",
+        "mode": "binary_only",
+        "snapshot_sha256": None,
+        "source_manifest_sha256": HEX_SOURCE,
+        "participation_sha256": _canonical_sha(baseline_participation),
+    }
+    memory_binding = {
+        "arm": "A1-binary-only",
+        "mode": "binary_only",
+        "snapshot_sha256": snapshot_sha256,
+        "source_manifest_sha256": HEX_SOURCE,
+        "participation_sha256": _canonical_sha(memory_participation),
+    }
+    _write_arm(
+        base,
+        b_locs,
+        b_rep,
+        base_attempts,
+        metadata=metadata,
+        a1_binding=baseline_binding,
+        participation=baseline_participation,
+    )
+    _write_arm(
+        mem,
+        m_locs,
+        m_rep,
+        mem_attempts,
+        metadata=metadata,
+        a1_binding=memory_binding,
+        participation=memory_participation,
+    )
     return base, mem
 
 
@@ -518,13 +583,14 @@ def test_canonical_retrieval_adapter_maps_hints_proofs_and_participation(adapter
     assert result["claims"]["adapter_wrote_legacy"] is False
 
     # Participation proof/record: entered prompt, unused not success, verified requires proof.
+    prompt_sha = hashlib.sha256(result["prompt_block"].encode("utf-8")).hexdigest()
     record = adapter.record_adapter_participation(
         result,
         target_kind="episode",
         target_id="ep-a--verified",
         case_id="case-eval-1",
         run_id="run-1",
-        prompt_sha256=HEX_PROMPT,
+        prompt_sha256=prompt_sha,
         entered_prompt=True,
         referenced=True,
         affected_plan=True,
@@ -544,7 +610,7 @@ def test_canonical_retrieval_adapter_maps_hints_proofs_and_participation(adapter
         target_id="ep-a--verified",
         case_id="case-eval-1",
         run_id="run-2",
-        prompt_sha256=HEX_PROMPT,
+        prompt_sha256=prompt_sha,
         applied=False,
         verified=False,
         created_at=NOW,
@@ -557,7 +623,7 @@ def test_canonical_retrieval_adapter_maps_hints_proofs_and_participation(adapter
         target_id="ep-a--verified",
         case_id="case-eval-1",
         run_id="run-3",
-        prompt_sha256=HEX_PROMPT,
+        prompt_sha256=prompt_sha,
         entered_prompt=False,
         created_at=NOW,
     )
@@ -570,7 +636,7 @@ def test_canonical_retrieval_adapter_maps_hints_proofs_and_participation(adapter
             target_id="ep-a--verified",
             case_id="case-eval-1",
             run_id="run-4",
-            prompt_sha256=HEX_PROMPT,
+            prompt_sha256=prompt_sha,
             entered_prompt=False,
             verified=True,
             verification_proof={"proof_ref": "v", "proof_sha256": VERIFY_SHA},
@@ -584,7 +650,7 @@ def test_canonical_retrieval_adapter_maps_hints_proofs_and_participation(adapter
             target_id="ep-b--rejected",
             case_id="case-eval-1",
             run_id="run-5",
-            prompt_sha256=HEX_PROMPT,
+            prompt_sha256=prompt_sha,
             entered_prompt=True,
             created_at=NOW,
         )
@@ -596,7 +662,7 @@ def test_canonical_retrieval_adapter_maps_hints_proofs_and_participation(adapter
             target_id="ep-a--verified",
             case_id="case-eval-1",
             run_id="run-6",
-            prompt_sha256=HEX_PROMPT,
+            prompt_sha256=prompt_sha,
             entered_prompt=True,
             applied=True,
             verified=True,
@@ -605,6 +671,53 @@ def test_canonical_retrieval_adapter_maps_hints_proofs_and_participation(adapter
             created_at=NOW,
         )
     assert exc.value.code == "revoked_proof"
+    with pytest.raises(canonical.ExperienceMemoryError) as exc:
+        adapter.record_adapter_participation(
+            result,
+            target_kind="episode",
+            target_id="ep-a--verified",
+            case_id="case-eval-1",
+            run_id="run-no-bytes",
+            prompt_sha256=prompt_sha,
+            entered_prompt=True,
+            applied=True,
+            verified=True,
+            verification_proof={"proof_ref": "arbitrary-ref", "proof_sha256": "0" * 64},
+            created_at=NOW,
+        )
+    assert exc.value.code == "verification_proof_bytes_required"
+    with pytest.raises(canonical.ExperienceMemoryError) as exc:
+        adapter.record_adapter_participation(
+            result,
+            target_kind="episode",
+            target_id="ep-a--verified",
+            case_id="case-eval-1",
+            run_id="run-wrong-prompt",
+            prompt_sha256=HEX_PROMPT,
+            entered_prompt=True,
+            applied=True,
+            verified=True,
+            verification_proof={"proof_ref": "verdict-1", "proof_sha256": VERIFY_SHA},
+            verification_proof_bytes=VERIFY_BYTES,
+            created_at=NOW,
+        )
+    assert exc.value.code == "prompt_hash_mismatch"
+    with pytest.raises(canonical.ExperienceMemoryError) as exc:
+        adapter.record_adapter_participation(
+            result,
+            target_kind="episode",
+            target_id="ep-a--verified",
+            case_id="case-eval-2",
+            run_id="run-wrong-case",
+            prompt_sha256=prompt_sha,
+            entered_prompt=True,
+            applied=True,
+            verified=True,
+            verification_proof={"proof_ref": "verdict-1", "proof_sha256": VERIFY_SHA},
+            verification_proof_bytes=VERIFY_BYTES,
+            created_at=NOW,
+        )
+    assert exc.value.code == "case_binding_mismatch"
 
 
 def test_adapter_consumes_canonical_skill_library_and_store(adapter, tmp_path: Path) -> None:
@@ -640,17 +753,19 @@ def test_adapter_consumes_canonical_skill_library_and_store(adapter, tmp_path: P
     )
     assert from_store["episode_ids"] == ["ep-a--verified"]
     assert from_store["skill_ids"] == ["skill-a"]
+    skill_prompt_sha = hashlib.sha256(from_store["prompt_block"].encode("utf-8")).hexdigest()
     skill_record = adapter.record_adapter_participation(
         from_store,
         target_kind="skill",
         target_id="skill-a",
         case_id="case-eval-1",
         run_id="run-skill",
-        prompt_sha256=HEX_PROMPT,
+        prompt_sha256=skill_prompt_sha,
         entered_prompt=True,
         applied=True,
         verified=True,
         verification_proof={"proof_ref": "verdict-skill", "proof_sha256": VERIFY_SHA},
+        verification_proof_bytes=VERIFY_BYTES,
         created_at=NOW,
     )
     assert skill_record["skill_library_sha256"] == library["library_sha256"]
@@ -682,7 +797,11 @@ def test_store_retrieval_blocks_stale_revoked_and_expired(adapter, tmp_path: Pat
             )
         assert exc.value.code == "memory_not_active"
     # Expired snapshot/time blocks both store and direct canonical retrieval.
-    expired = _migrate(adapter, snapshot_id="expired-snap", expires_at="2026-12-25T06:00:00Z")
+    expired = _migrate(
+        adapter,
+        snapshot_id="expired-snap",
+        expires_at="2026-12-25T00:00:01Z",
+    )
     expired_store = canonical.ExperienceMemoryStore(tmp_path / "expired")
     expired_store.append_snapshot(expired["canonical_snapshot"], evidence=EVIDENCE)
     with pytest.raises(canonical.ExperienceMemoryError) as exc:
@@ -693,6 +812,26 @@ def test_store_retrieval_blocks_stale_revoked_and_expired(adapter, tmp_path: Pat
             now=NOW,
         )
     assert exc.value.code == "memory_expired"
+    # MR-5: expiry enforced with now omitted (default current UTC), direct and store.
+    with pytest.raises(canonical.ExperienceMemoryError) as exc:
+        adapter.retrieve_canonical_from_store(
+            expired_store,
+            expired["canonical_snapshot"]["snapshot_sha256"],
+            query=_query(),
+        )
+    assert exc.value.code == "memory_expired"
+    with pytest.raises(canonical.ExperienceMemoryError) as exc:
+        adapter.retrieve_canonical_memory(
+            expired["canonical_snapshot"], evidence=EVIDENCE, query=_query()
+        )
+    assert exc.value.code == "memory_expired"
+    early = adapter.retrieve_canonical_memory(
+        expired["canonical_snapshot"],
+        evidence=EVIDENCE,
+        query=_query(),
+        now="2026-12-25T00:00:00Z",
+    )
+    assert early["episode_ids"] == ["ep-a--verified"]
     stale_lifecycle = canonical.evaluate_memory_lifecycle(
         snapshot,
         now=NOW,
@@ -751,7 +890,7 @@ def test_a1_binary_only_arm_report_read_only_and_fairness(adapter, tmp_path: Pat
     migrated = _migrate(adapter)
     snapshot = migrated["canonical_snapshot"]
     snapshot_before = copy.deepcopy(snapshot)
-    base, mem = _arm_fixtures(tmp_path)
+    base, mem = _arm_fixtures(tmp_path, snapshot["snapshot_sha256"])
     base_before = _tree_digest(base)
     mem_before = _tree_digest(mem)
     report = adapter.report_a1_binary_only_comparison(
@@ -765,6 +904,28 @@ def test_a1_binary_only_arm_report_read_only_and_fairness(adapter, tmp_path: Pat
     assert report["arm_setup"]["retrieval_mode"] == canonical.DEFAULT_RETRIEVAL_MODE
     assert report["arm_setup"]["cross_binary_similarity_enabled"] is False
     assert report["arm_setup"]["preregistration"] is None
+    assert report["arm_setup"]["baseline_snapshot_sha256"] is None
+    assert report["arm_setup"]["memory_snapshot_sha256"] == snapshot["snapshot_sha256"]
+    assert report["arm_setup"]["source_manifest_sha256"] == HEX_SOURCE
+    identity = report["arm_identity"]
+    assert identity["baseline"]["arm"] == "A0-baseline"
+    assert identity["baseline"]["snapshot_sha256"] is None
+    assert identity["memory"]["arm"] == "A1-binary-only"
+    assert identity["memory"]["snapshot_sha256"] == snapshot["snapshot_sha256"]
+    assert identity["source_manifest_sha256"] == HEX_SOURCE
+    assert identity["source_lineage_verified"] is True
+    assert identity["snapshot_bound"] is True
+    assert identity["participation_bound"] is True
+    assert identity["distinct_arms"] is True
+    assert identity["participation_entries"] == {"baseline": 0, "memory": 1}
+    assert (
+        identity["baseline"]["participation_sha256"]
+        == report["summary_hashes"]["baseline_participation_sha256"]
+    )
+    assert (
+        identity["memory"]["participation_sha256"]
+        == report["summary_hashes"]["memory_participation_sha256"]
+    )
     assert report["fairness"]["fairness_ok"] is True
     assert report["fairness"]["same_case_ids"] is True
     assert report["fairness"]["same_repair_case_ids"] is True
@@ -796,6 +957,10 @@ def test_a1_binary_only_arm_report_read_only_and_fairness(adapter, tmp_path: Pat
         "promotion_authorized": False,
         "read_only": True,
         "arm_report_is_decision": False,
+        "arm_identity_bound": True,
+        "source_lineage_bound": True,
+        "participation_bound": True,
+        "false_a1_rejected": True,
     }
     # Read-only: arms and canonical snapshot unchanged.
     assert _tree_digest(base) == base_before
@@ -806,7 +971,8 @@ def test_a1_binary_only_arm_report_read_only_and_fairness(adapter, tmp_path: Pat
 def test_a1_report_blocks_non_binary_policy_stale_and_unfair_arms(adapter, tmp_path: Path) -> None:
     migrated = _migrate(adapter)
     snapshot = migrated["canonical_snapshot"]
-    base, mem = _arm_fixtures(tmp_path)
+    snapshot_sha = snapshot["snapshot_sha256"]
+    base, mem = _arm_fixtures(tmp_path, snapshot_sha)
     with pytest.raises(adapter.AdapterError) as exc:
         adapter.report_a1_binary_only_comparison(
             _legacy_memory(), evidence=EVIDENCE, baseline_dir=base, memory_arm_dir=mem
@@ -866,6 +1032,90 @@ def test_a1_report_blocks_non_binary_policy_stale_and_unfair_arms(adapter, tmp_p
         )
     assert exc.value.code == "memory_expired"
 
+    # MR-9: A1 identity binding rejects identical dirs, swapped arms, missing/wrong
+    # arm identity, snapshot/source-lineage mismatches, participation tamper and false A1.
+    import shutil
+
+    with pytest.raises(adapter.AdapterError) as exc:
+        adapter.report_a1_binary_only_comparison(
+            snapshot, evidence=EVIDENCE, baseline_dir=base, memory_arm_dir=base
+        )
+    assert exc.value.code == "a1_arm_identity_invalid"
+    with pytest.raises(adapter.AdapterError) as exc:
+        adapter.report_a1_binary_only_comparison(
+            snapshot, evidence=EVIDENCE, baseline_dir=mem, memory_arm_dir=base
+        )
+    assert exc.value.code == "a1_arm_identity_invalid"
+
+    no_binding = tmp_path / "no-binding"
+    shutil.copytree(mem, no_binding)
+    summary = json.loads((no_binding / "summary.json").read_text(encoding="utf-8"))
+    summary.pop("a1_binding")
+    (no_binding / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    with pytest.raises(adapter.AdapterError) as exc:
+        adapter.report_a1_binary_only_comparison(
+            snapshot, evidence=EVIDENCE, baseline_dir=base, memory_arm_dir=no_binding
+        )
+    assert exc.value.code == "a1_arm_identity_invalid"
+
+    wrong_snapshot = tmp_path / "wrong-snapshot"
+    shutil.copytree(mem, wrong_snapshot)
+    summary = json.loads((wrong_snapshot / "summary.json").read_text(encoding="utf-8"))
+    summary["a1_binding"]["snapshot_sha256"] = HEX_B
+    (wrong_snapshot / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    with pytest.raises(adapter.AdapterError) as exc:
+        adapter.report_a1_binary_only_comparison(
+            snapshot, evidence=EVIDENCE, baseline_dir=base, memory_arm_dir=wrong_snapshot
+        )
+    assert exc.value.code == "a1_arm_identity_invalid"
+
+    tampered_participation = tmp_path / "tampered-participation"
+    shutil.copytree(mem, tampered_participation)
+    participation = json.loads(
+        (tampered_participation / "participation.json").read_text(encoding="utf-8")
+    )
+    participation["entries"][0]["skill_ids"] = ["skill-tampered"]
+    (tampered_participation / "participation.json").write_text(
+        json.dumps(participation), encoding="utf-8"
+    )
+    with pytest.raises(adapter.AdapterError) as exc:
+        adapter.report_a1_binary_only_comparison(
+            snapshot,
+            evidence=EVIDENCE,
+            baseline_dir=base,
+            memory_arm_dir=tampered_participation,
+        )
+    assert exc.value.code == "a1_participation_invalid"
+
+    false_a1 = tmp_path / "false-a1"
+    shutil.copytree(mem, false_a1)
+    summary = json.loads((false_a1 / "summary.json").read_text(encoding="utf-8"))
+    participation = json.loads((false_a1 / "participation.json").read_text(encoding="utf-8"))
+    participation["entries"] = []
+    (false_a1 / "participation.json").write_text(json.dumps(participation), encoding="utf-8")
+    summary["a1_binding"]["participation_sha256"] = _canonical_sha(participation)
+    (false_a1 / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    with pytest.raises(adapter.AdapterError) as exc:
+        adapter.report_a1_binary_only_comparison(
+            snapshot, evidence=EVIDENCE, baseline_dir=base, memory_arm_dir=false_a1
+        )
+    assert exc.value.code == "a1_participation_invalid"
+
+    other_lineage = tmp_path / "other-lineage"
+    shutil.copytree(mem, other_lineage)
+    summary = json.loads((other_lineage / "summary.json").read_text(encoding="utf-8"))
+    participation = json.loads((other_lineage / "participation.json").read_text(encoding="utf-8"))
+    summary["a1_binding"]["source_manifest_sha256"] = HEX_B
+    participation["source_manifest_sha256"] = HEX_B
+    (other_lineage / "participation.json").write_text(json.dumps(participation), encoding="utf-8")
+    summary["a1_binding"]["participation_sha256"] = _canonical_sha(participation)
+    (other_lineage / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    with pytest.raises(adapter.AdapterError) as exc:
+        adapter.report_a1_binary_only_comparison(
+            snapshot, evidence=EVIDENCE, baseline_dir=base, memory_arm_dir=other_lineage
+        )
+    assert exc.value.code == "a1_source_lineage_invalid"
+
     # Case-set mismatch fails fairness closed.
     mem_summary = mem / "summary.json"
     summary = json.loads(mem_summary.read_text(encoding="utf-8"))
@@ -879,7 +1129,7 @@ def test_a1_report_blocks_non_binary_policy_stale_and_unfair_arms(adapter, tmp_p
     assert exc.value.code == "arm_fairness_failed"
 
     # Metadata mismatch and repair-case mismatch also fail fairness closed.
-    base2, mem2 = _arm_fixtures(tmp_path / "case2")
+    base2, mem2 = _arm_fixtures(tmp_path / "case2", snapshot_sha)
     summary = json.loads((mem2 / "summary.json").read_text(encoding="utf-8"))
     summary["model"] = "other-model"
     (mem2 / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
@@ -889,7 +1139,7 @@ def test_a1_report_blocks_non_binary_policy_stale_and_unfair_arms(adapter, tmp_p
         )
     assert exc.value.code == "arm_fairness_failed"
 
-    base3, mem3 = _arm_fixtures(tmp_path / "case3")
+    base3, mem3 = _arm_fixtures(tmp_path / "case3", snapshot_sha)
     summary = json.loads((mem3 / "summary.json").read_text(encoding="utf-8"))
     summary["repair"]["cases"] = summary["repair"]["cases"][:1]
     (mem3 / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
