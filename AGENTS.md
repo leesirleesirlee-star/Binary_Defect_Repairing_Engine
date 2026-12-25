@@ -22,6 +22,7 @@
   and `docs/plan/32-independent-verification-redline.md` (binding verification
   rule). Where an older roadmap or `FINAL-2026-12-14.md` conflicts with them,
   the current documents win within their scope.
+- **Current status update (2026-12-19; authoritative over the dated 2026-12-16 snapshot immediately below):** main dff3cf90c59b183649ccfae55c1ff0dbe14b0a93 (merged #372/#394/#389/#362/#387/#381/#383); P0 OPEN; D1-D4 countersigned by M1 for current non-production P0 scope (D4: #387 comment 7848007416; #275 CLOSED completed; 30 record); R1 OPEN as production residual accepted only for current non-production P0 (no strong real-time revocation claim; production Verified/Release require atomic authorization/permit); #355 remains P0-blocking; #383 audit merged but findings OPEN; production sandbox NOT_CONFIRMED; production Verified/Release blocked; Release NOT_REQUESTED. The 2026-12-19 execution supplement is docs/plan/44-p0-p1-p2-final-execution-plan-2026-12-19.md (DRAFT pending M1/M3 review; official P0-0..P0-10/P1-1..P1-8/P2-1..P2-5 numbering; not a charter amendment). Current acceptance evidence: docs/acceptance/p0-final-acceptance-2026-12-18/23 and 30. Re-check GitHub for live PR heads/CI/approvals; old approvals/CI on old heads are not inherited.
 - **Status (2026-12-16 18:39 SGT; main `63264f1e50c6a5a05835848edde3289eaa5063d4`):**
   S1 open strategy (one composed strategy verified + compliant), S1.1
   contract-aware injection and evidence integrity (8 contracts revised; 7
