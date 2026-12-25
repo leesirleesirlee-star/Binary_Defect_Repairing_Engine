@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bdre.local/schemas/PolicyApprovalRecordV1.schema.json",
+  "title": "PolicyApprovalRecordV1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "approval_id",
+    "policy_id",
+    "policy_version",
+    "policy_sha256",
+    "approved_by",
+    "approver_role",
+    "approval_scope",
+    "approved_at",
+    "valid_until",
+    "review_record_sha256",
+    "trust_root_id",
+    "signature_algorithm",
+    "signature",
+    "revocation_seq",
+    "approval_version_tag"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "PolicyApprovalRecordV1"
+    },
+    "approval_id": {
+      "type": "string",
+      "pattern": "^par_[a-f0-9]{16}$"
+    },
+    "policy_id": {
+      "type": "string",
+      "pattern": "^rpp_[a-f0-9]{16}$"
+    },
+    "policy_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "policy_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "approved_by": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "approver_role": {
+      "type": "string",
+      "minLength": 1
+    },
+    "approval_scope": {
+      "const": "policy_pack_version"
+    },
+    "approved_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "valid_until": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "review_record_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "trust_root_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "signature_algorithm": {
+      "enum": [
+        "ed25519",
+        "ecdsa-p256-sha256",
+        "rsa-pss-sha256"
+      ]
+    },
+    "signature": {
+      "type": "string",
+      "minLength": 8
+    },
+    "revocation_seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "approval_version_tag": {
+      "const": "PolicyApprovalLifecycleV1"
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}
