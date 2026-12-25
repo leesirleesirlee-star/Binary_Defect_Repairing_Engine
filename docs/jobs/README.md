@@ -1,5 +1,7 @@
 # WS2a: RepairJobV1 admission (one front door)
 
+> **T1 design contract (DESIGN — PENDING M1 DECISION; docs-only, no production change):** [T1_APPROVAL_REGISTRATION_MIGRATION_CONTRACT.md](T1_APPROVAL_REGISTRATION_MIGRATION_CONTRACT.md) defines the Option A strict approval-registration/migration API, CLI, operator authorization, audit payload, 12-scenario test contract, T2 module:gui contract and M1 decision checklist on current main `dd6bc071`. T1 is required before P0-09 acceptance/production; T2 is mandatory before P0-09 acceptance/closure. No P0-09 closure, Trust Root/IAM, Release/Verified or exactly-once claim.
+
 This module implements ADR-0012 (merged in #260): a generic admission model for
 arbitrary uploaded ELFs, cases, evidence and contracts, replacing registry-SHA
 matching and filename heuristics on the general upload path.
