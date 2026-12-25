@@ -7,6 +7,14 @@ ledger (sole ledger writer) -> emit deterministic ledger, gate-result and
 run-manifest. The historical replay demo is a separate script
 (scripts/evolve_history_demo.py) and is never used as a live default.
 
+Mandatory override caveat (#483 standalone): the parent PR #483 head still
+exposes operator --mandatory/--mandatory-results flags (an empty mandatory
+list can bypass sweep fail-to-pass evidence at that standalone head) and must
+merge with #489 (or be rebased onto it). This #489 live path accepts no
+operator mandatory override: mandatory cases are always derived from sweep
+failures (and optional prereg binding to the same set); legacy --mandatory
+and --mandatory-results flags are undefined and rejected by argparse.
+
 Schema (all files are JSON; SHA-256 hex strings are lowercase 64-hex; commit is
 lowercase 40-hex; schema_version is integer 1):
 
@@ -47,22 +55,53 @@ Prereg (optional, binds sweep-derived mandatory cases):
 Every prereg mandatory case must match a failing sweep case and the canonical
 sweep-derived mandatory set exactly (no missing/extra rows).
 
-Verifier evidence (mandatory results only; all rows must be mandatory cases):
+Verifier evidence (mandatory results only; raw-artifact content bound):
   {"schema_version": 1, "candidate_sha256": 64hex,
    "commit": 40hex (optional, must match), "oracle_version": "..." (optional),
+   "verifier_id": "<non-empty verifier identity, no demo/offline/permissive/
+                     dummy/placeholder/fake/self-declared markers>",
+   "verifier_version": "<non-empty verifier version>",
+   "verdict_sha256": 64hex NON-DEGENERATE canonical SHA-256 of raw_verdict,
+   "raw_verdict": {
+     "schema_version": 1, "kind": "EvolveVerifierRawVerdictV1" (optional),
+     "verifier_id": same, "verifier_version": same,
+     "candidate_sha256": 64hex (same as candidate), "commit"/"oracle_version"
+       optional and must match when present,
+     "cases": [raw verdict per mandatory case, each REQUIRED to contain
+       case_id, candidate_sha256, verdict, verifier_id, verifier_version,
+       evidence_refs (non-empty list of non-empty strings); optional commit/
+       oracle_version/input_sha256 are validated when present],
+   },
    "total": N, "verified": n, "rejected": n, "unsupported": n,
    "unmeasured": n, "no_verdict": n,
    "cases": [
      {"case_id": "mandatory-...", "candidate_sha256": 64hex,
       "verdict": "verified|rejected|unsupported|unmeasured|no_verdict|not_run",
-      "verdict_sha256": 64hex, "verified": bool (optional, must match verdict)}
+      "verdict_sha256": 64hex NON-DEGENERATE canonical SHA-256 of this row's
+        raw_verdict, "raw_verdict": the same raw verdict object as in the
+        artifact cases, "verified": bool (optional, must match verdict),
+      optional verifier_id/verifier_version must match top-level}
    ]}
+  Self-declared-only rows (no raw_verdict / missing top-level verdict_sha256 /
+  degenerate or mismatched hashes / missing raw case fields, identity or
+  evidence_refs) fail closed. Top-level raw_verdict canonical content hash
+  must equal verdict_sha256; per-row raw_verdict canonical hash must equal
+  row verdict_sha256 and the per-row raw object must equal the corresponding
+  raw artifact case; raw artifact cases must exactly match mandatory cases.
   not_run is normalized to the no_verdict denominator category. Denominator
   accounting must satisfy verified+rejected+unsupported+unmeasured+no_verdict
   == total == len(cases), and declared counts must equal actual row counts.
   Only verdict == "verified" maps to a True mandatory result; every other
   verdict maps to False so the gate rejects (not_run/unsupported/unmeasured
   are never treated as success and never dropped).
+
+Verifier attestation residual (M1-owned decision): raw-artifact content
+binding (canonical SHA-256 over raw verdict content plus verifier identity,
+per-case raw fields and evidence references) is the strongest binding
+implemented here without a production verifier attestation/key trust root.
+It is NOT cryptographic attestation and does not establish verifier honesty
+or an M1-owned trust root; the signed/attested verifier-artifact requirement
+remains an M1/verify decision. No fake attestation is emitted.
 
 Gate/ledger/manifest orchestration is deterministic: no timestamps or absolute
 paths are written into artifacts; same inputs and prior ledger produce
@@ -72,6 +111,7 @@ byte-identical gate-result.json, ledger.json and gate-manifest.json.
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import math
@@ -109,6 +149,26 @@ VERDICT_CATEGORY = {
     "not_run": "no_verdict",
 }
 DENOMINATOR_KEYS = ("verified", "rejected", "unsupported", "unmeasured", "no_verdict")
+RAW_VERDICT_KIND = "EvolveVerifierRawVerdictV1"
+RAW_VERDICT_KINDS = (RAW_VERDICT_KIND, "evolve-verifier-raw-verdict")
+RAW_CASE_REQUIRED_FIELDS = (
+    "case_id",
+    "candidate_sha256",
+    "verdict",
+    "verifier_id",
+    "verifier_version",
+    "evidence_refs",
+)
+VERIFIER_IDENTITY_FORBIDDEN_MARKERS = (
+    "demo",
+    "offline",
+    "permissive",
+    "dummy",
+    "placeholder",
+    "fake",
+    "self-declared",
+    "self_declared",
+)
 ROLE_NAMES = ("baseline", "candidate", "heldout", "sweep", "validation", "sealed")
 GATE_MANIFEST_KIND = "evolve-gate-manifest"
 LIVE_MODE = "live-gate"
@@ -117,6 +177,12 @@ NONCLAIMS = (
     "no model self-training, reward model, or autonomous promotion",
     "no SUPPORTED/Release/Trust Root/Verified/P0-09/P0-10/Gate claim",
     "historical demo replay is separate and not valid live gate evidence",
+    (
+        "verifier evidence is raw-artifact content-hash bound (raw_verdict + "
+        "per-case raw_verdict + verifier identity + evidence references); this is "
+        "not cryptographic attestation or an M1-owned trust root, whose decision "
+        "remains open"
+    ),
 )
 
 
@@ -205,6 +271,162 @@ def _require_int(value: Any, label: str, *, minimum: int = 0) -> int:
     if type(value) is not int or value < minimum:
         _fail(f"{label}_invalid")
     return value
+
+
+def _is_degenerate_hex(value: str) -> bool:
+    if len(set(value)) == 1:
+        return True
+    for period in (2, 4, 8, 16, 32):
+        if len(value) % period == 0 and value == value[:period] * (len(value) // period):
+            return True
+    return False
+
+
+def _require_nondegenerate_sha256(value: Any, label: str, length: int = 64) -> str:
+    digest = _require_hex(value, label, length)
+    if _is_degenerate_hex(digest):
+        _fail(f"{label}_degenerate")
+    return digest
+
+
+def _require_verifier_identity(value: Any, label: str) -> str:
+    identity = _require_nonempty_str(value, label)
+    lowered = identity.lower()
+    for marker in VERIFIER_IDENTITY_FORBIDDEN_MARKERS:
+        if marker in lowered:
+            _fail(f"{label}_forbidden_marker:{marker}")
+    return identity
+
+
+def _validate_evidence_refs(value: Any, label: str) -> list[str]:
+    if not isinstance(value, list) or not value:
+        _fail(f"{label}_invalid")
+    refs: list[str] = []
+    for index, ref in enumerate(value):
+        if not isinstance(ref, str) or not ref.strip():
+            _fail(f"{label}_invalid:{index}")
+        if len(ref) > 512:
+            _fail(f"{label}_too_long:{index}")
+        if HEX64.fullmatch(ref) and _is_degenerate_hex(ref):
+            _fail(f"{label}_degenerate_hash:{index}")
+        refs.append(ref)
+    return refs
+
+
+def _validate_raw_verdict_case(
+    raw_case: Any,
+    label: str,
+    *,
+    expected_candidate: str,
+    verifier_id: str,
+    verifier_version: str,
+    expected_commit: str | None,
+    expected_oracle_version: str | None,
+    evidence_commit: str | None,
+    evidence_oracle_version: str | None,
+) -> dict[str, Any]:
+    if not isinstance(raw_case, dict):
+        _fail(f"{label}_not_an_object")
+    for field in RAW_CASE_REQUIRED_FIELDS:
+        if field not in raw_case:
+            _fail(f"{label}_missing_field:{field}")
+    _require_nonempty_str(raw_case.get("case_id"), f"{label}_case_id")
+    candidate = _require_hex(raw_case.get("candidate_sha256"), f"{label}_candidate_sha256")
+    if candidate != expected_candidate:
+        _fail(f"candidate_sha256_mismatch:{label}")
+    verdict = raw_case.get("verdict")
+    if not isinstance(verdict, str) or verdict not in VERDICTS:
+        _fail(f"{label}_verdict_invalid:{verdict!r}")
+    raw_vid = _require_verifier_identity(raw_case.get("verifier_id"), f"{label}_verifier_id")
+    raw_vver = _require_verifier_identity(
+        raw_case.get("verifier_version"), f"{label}_verifier_version"
+    )
+    if raw_vid != verifier_id or raw_vver != verifier_version:
+        _fail(f"{label}_identity_mismatch")
+    _validate_evidence_refs(raw_case.get("evidence_refs"), f"{label}_evidence_refs")
+    if "commit" in raw_case:
+        raw_commit = _require_hex(raw_case.get("commit"), f"{label}_commit", 40)
+        if expected_commit is not None and raw_commit != expected_commit:
+            _fail(f"commit_mismatch:{label}")
+        if evidence_commit is not None and raw_commit != evidence_commit:
+            _fail(f"commit_mismatch:{label}")
+    if "oracle_version" in raw_case:
+        raw_oracle = _require_nonempty_str(
+            raw_case.get("oracle_version"), f"{label}_oracle_version"
+        )
+        if expected_oracle_version is not None and raw_oracle != expected_oracle_version:
+            _fail(f"oracle_version_mismatch:{label}")
+        if evidence_oracle_version is not None and raw_oracle != evidence_oracle_version:
+            _fail(f"oracle_version_mismatch:{label}")
+    if "input_sha256" in raw_case:
+        _require_hex(raw_case.get("input_sha256"), f"{label}_input_sha256")
+    return copy.deepcopy(raw_case)
+
+
+def _validate_raw_verdict_artifact(
+    raw: Any,
+    *,
+    expected_candidate: str,
+    verifier_id: str,
+    verifier_version: str,
+    expected_commit: str | None,
+    expected_oracle_version: str | None,
+    evidence_commit: str | None,
+    evidence_oracle_version: str | None,
+) -> dict[str, Any]:
+    label = "verifier_raw_verdict"
+    if not isinstance(raw, dict):
+        _fail(f"{label}_not_an_object")
+    if type(raw.get("schema_version")) is not int or raw.get("schema_version") != SCHEMA_VERSION:
+        _fail(f"{label}_schema_version_invalid")
+    if "kind" in raw and raw.get("kind") not in RAW_VERDICT_KINDS:
+        _fail(f"{label}_kind_invalid:{raw.get('kind')}")
+    raw_vid = _require_verifier_identity(raw.get("verifier_id"), f"{label}_verifier_id")
+    raw_vver = _require_verifier_identity(raw.get("verifier_version"), f"{label}_verifier_version")
+    if raw_vid != verifier_id or raw_vver != verifier_version:
+        _fail(f"{label}_identity_mismatch")
+    raw_candidate = _require_hex(raw.get("candidate_sha256"), f"{label}_candidate_sha256")
+    if raw_candidate != expected_candidate:
+        _fail(f"candidate_sha256_mismatch:{label}")
+    if "commit" in raw:
+        raw_commit = _require_hex(raw.get("commit"), f"{label}_commit", 40)
+        if expected_commit is not None and raw_commit != expected_commit:
+            _fail(f"commit_mismatch:{label}")
+        if evidence_commit is not None and raw_commit != evidence_commit:
+            _fail(f"commit_mismatch:{label}")
+    if "oracle_version" in raw:
+        raw_oracle = _require_nonempty_str(raw.get("oracle_version"), f"{label}_oracle_version")
+        if expected_oracle_version is not None and raw_oracle != expected_oracle_version:
+            _fail(f"oracle_version_mismatch:{label}")
+        if evidence_oracle_version is not None and raw_oracle != evidence_oracle_version:
+            _fail(f"oracle_version_mismatch:{label}")
+    cases = raw.get("cases")
+    if not isinstance(cases, list):
+        _fail(f"{label}_cases_not_a_list")
+    raw_cases: dict[str, dict[str, Any]] = {}
+    for index, raw_case in enumerate(cases):
+        clean = _validate_raw_verdict_case(
+            raw_case,
+            f"{label}.cases[{index}]",
+            expected_candidate=expected_candidate,
+            verifier_id=verifier_id,
+            verifier_version=verifier_version,
+            expected_commit=expected_commit,
+            expected_oracle_version=expected_oracle_version,
+            evidence_commit=evidence_commit,
+            evidence_oracle_version=evidence_oracle_version,
+        )
+        case_id = clean["case_id"]
+        if case_id in raw_cases:
+            _fail(f"{label}_duplicate_case_id:{case_id}")
+        raw_cases[case_id] = clean
+    return {
+        "cases": raw_cases,
+        "verifier_id": raw_vid,
+        "verifier_version": raw_vver,
+        "candidate_sha256": raw_candidate,
+        "sha256": _sha256_document(raw),
+    }
 
 
 def _validate_result_document(document: Any, role: str) -> dict[str, Any]:
@@ -563,7 +785,19 @@ def validate_verifier_evidence(
     expected_commit: str | None = None,
     expected_oracle_version: str | None = None,
 ) -> dict[str, Any]:
-    """Validate mandatory verifier evidence and return boolean mandatory results."""
+    """Validate mandatory verifier evidence bound to a raw verdict artifact.
+
+    Self-declared rows are not accepted: evidence must include verifier
+    identity, a raw verdict artifact (raw_verdict) whose canonical content
+    SHA-256 equals the required top-level verdict_sha256, and per-case raw
+    verdict objects whose canonical SHA-256 equals each row's verdict_sha256.
+    Per-case raw verdicts must carry the mandatory case id, candidate hash,
+    verdict, verifier identity and non-empty evidence references. Zero or
+    degenerate SHA-256 values are rejected. This is raw-artifact content
+    binding, not cryptographic attestation or an M1-owned trust root; the
+    attestation/trust-root decision remains M1-owned and is documented as a
+    residual open decision (no fake attestation is emitted).
+    """
     mandatory_ids: list[str] = []
     for row in mandatory:
         if not isinstance(row, dict) or not isinstance(row.get("id"), str) or not row["id"]:
@@ -586,6 +820,10 @@ def validate_verifier_evidence(
             "mandatory_results": {},
             "denominator": zero,
             "candidate_sha256": expected_candidate,
+            "verifier_id": None,
+            "verifier_version": None,
+            "verdict_sha256": None,
+            "raw_verdict_sha256": None,
             "raw": None,
         }
     if not isinstance(evidence, dict):
@@ -606,18 +844,53 @@ def validate_verifier_evidence(
     )
     if top_candidate != expected_candidate:
         _fail(f"candidate_sha256_mismatch:verifier_evidence:{top_candidate}")
+    evidence_commit: str | None = None
     if "commit" in evidence:
-        commit = _require_hex(evidence.get("commit"), "verifier_evidence_commit", 40)
-        if expected_commit is not None and commit != expected_commit:
-            _fail(f"commit_mismatch:verifier_evidence:{commit}")
+        evidence_commit = _require_hex(evidence.get("commit"), "verifier_evidence_commit", 40)
+        if expected_commit is not None and evidence_commit != expected_commit:
+            _fail(f"commit_mismatch:verifier_evidence:{evidence_commit}")
+    evidence_oracle: str | None = None
     if "oracle_version" in evidence:
-        oracle = _require_nonempty_str(
+        evidence_oracle = _require_nonempty_str(
             evidence.get("oracle_version"), "verifier_evidence_oracle_version"
         )
-        if expected_oracle_version is not None and oracle != expected_oracle_version:
-            _fail(f"oracle_version_mismatch:verifier_evidence:{oracle}")
-    if "verdict_sha256" in evidence:
-        _require_hex(evidence.get("verdict_sha256"), "verifier_evidence_verdict_sha256")
+        if expected_oracle_version is not None and evidence_oracle != expected_oracle_version:
+            _fail(f"oracle_version_mismatch:verifier_evidence:{evidence_oracle}")
+    verifier_id = _require_verifier_identity(
+        evidence.get("verifier_id"), "verifier_evidence_verifier_id"
+    )
+    verifier_version = _require_verifier_identity(
+        evidence.get("verifier_version"), "verifier_evidence_verifier_version"
+    )
+    if evidence.get("verdict_sha256") is None:
+        _fail(
+            "verifier_evidence_verdict_sha256_missing: top-level verdict_sha256 over the "
+            "raw_verdict artifact content is required"
+        )
+    top_verdict_sha = _require_nondegenerate_sha256(
+        evidence.get("verdict_sha256"), "verifier_evidence_verdict_sha256"
+    )
+    if "raw_verdict" not in evidence or evidence.get("raw_verdict") is None:
+        _fail(
+            "verifier_raw_verdict_required: self-declared verifier rows are not accepted; "
+            "raw_verdict artifact content is required"
+        )
+    raw_artifact = evidence.get("raw_verdict")
+    raw_info = _validate_raw_verdict_artifact(
+        raw_artifact,
+        expected_candidate=expected_candidate,
+        verifier_id=verifier_id,
+        verifier_version=verifier_version,
+        expected_commit=expected_commit,
+        expected_oracle_version=expected_oracle_version,
+        evidence_commit=evidence_commit,
+        evidence_oracle_version=evidence_oracle,
+    )
+    if raw_info["sha256"] != top_verdict_sha:
+        _fail(
+            "verifier_verdict_sha256_mismatch:top_level: verdict_sha256 does not match "
+            "raw_verdict canonical content"
+        )
     declared: dict[str, int] = {}
     for key in ("total",) + DENOMINATOR_KEYS:
         if key not in evidence:
@@ -644,7 +917,52 @@ def validate_verifier_evidence(
         verdict = raw_row.get("verdict")
         if not isinstance(verdict, str) or verdict not in VERDICTS:
             _fail(f"verifier_verdict_invalid:{case_id}:{verdict!r}")
-        _require_hex(raw_row.get("verdict_sha256"), f"verifier_evidence_verdict_sha256:{case_id}")
+        row_verdict_sha = _require_nondegenerate_sha256(
+            raw_row.get("verdict_sha256"), f"verifier_evidence_verdict_sha256:{case_id}"
+        )
+        for identity_field, expected_identity in (
+            ("verifier_id", verifier_id),
+            ("verifier_version", verifier_version),
+        ):
+            if identity_field in raw_row:
+                row_identity = _require_verifier_identity(
+                    raw_row.get(identity_field), f"verifier_evidence_row_{identity_field}:{case_id}"
+                )
+                if row_identity != expected_identity:
+                    _fail(f"verifier_identity_mismatch:{case_id}")
+        if "raw_verdict" not in raw_row or raw_row.get("raw_verdict") is None:
+            _fail(
+                f"verifier_raw_verdict_row_required:{case_id}: per-case raw_verdict object "
+                "is required"
+            )
+        raw_case = _validate_raw_verdict_case(
+            raw_row.get("raw_verdict"),
+            f"verifier_evidence_row_raw_verdict:{case_id}",
+            expected_candidate=expected_candidate,
+            verifier_id=verifier_id,
+            verifier_version=verifier_version,
+            expected_commit=expected_commit,
+            expected_oracle_version=expected_oracle_version,
+            evidence_commit=evidence_commit,
+            evidence_oracle_version=evidence_oracle,
+        )
+        if raw_case["case_id"] != case_id:
+            _fail(f"verifier_raw_verdict_case_id_mismatch:{case_id}")
+        if raw_case["verdict"] != verdict:
+            _fail(f"verifier_raw_verdict_verdict_mismatch:{case_id}")
+        artifact_case = raw_info["cases"].get(case_id)
+        if artifact_case is None:
+            _fail(f"verifier_raw_verdict_case_missing:{case_id}")
+        if _sha256_document(raw_case) != _sha256_document(artifact_case):
+            _fail(f"verifier_raw_verdict_row_mismatch:{case_id}")
+        raw_case_sha = _sha256_document(raw_case)
+        if _is_degenerate_hex(raw_case_sha):
+            _fail(f"verifier_raw_verdict_degenerate:{case_id}")
+        if row_verdict_sha != raw_case_sha:
+            _fail(
+                f"verifier_verdict_sha256_mismatch:{case_id}: row verdict_sha256 does not "
+                "match raw verdict content"
+            )
         if "verified" in raw_row:
             verified = raw_row.get("verified")
             if type(verified) is not bool:
@@ -669,7 +987,11 @@ def validate_verifier_evidence(
                 "candidate_sha256": row_candidate,
                 "verdict": verdict,
                 "category": category,
-                "verdict_sha256": raw_row["verdict_sha256"],
+                "verdict_sha256": row_verdict_sha,
+                "raw_verdict_sha256": raw_case_sha,
+                "verifier_id": verifier_id,
+                "verifier_version": verifier_version,
+                "evidence_refs": list(raw_case["evidence_refs"]),
             }
         )
     supplied = set(seen)
@@ -685,6 +1007,13 @@ def validate_verifier_evidence(
         if unknown:
             _fail("unknown_verifier_case_id: " + ",".join(unknown))
         _fail("unexpected_verifier_case_id: " + ",".join(unexpected))
+    raw_case_ids = set(raw_info["cases"])
+    if raw_case_ids != supplied:
+        missing_raw = sorted(supplied - raw_case_ids)
+        extra_raw = sorted(raw_case_ids - supplied)
+        if missing_raw:
+            _fail("verifier_raw_verdict_case_missing:" + ",".join(missing_raw))
+        _fail("verifier_raw_verdict_case_unexpected:" + ",".join(extra_raw))
     if sum(declared[key] for key in DENOMINATOR_KEYS) != declared["total"]:
         _fail(
             "denominator_accounting_mismatch:sum "
@@ -721,6 +1050,10 @@ def validate_verifier_evidence(
         "mandatory_results": mandatory_results,
         "denominator": denominator,
         "candidate_sha256": top_candidate,
+        "verifier_id": verifier_id,
+        "verifier_version": verifier_version,
+        "verdict_sha256": top_verdict_sha,
+        "raw_verdict_sha256": raw_info["sha256"],
         "raw": evidence,
     }
 
@@ -898,6 +1231,15 @@ def build_gate_manifest(
         "mandatory_cases": sorted(str(row["id"]) for row in bundle["mandatory"]),
         "verifier_evidence": {
             "present": bool(verifier["provided"]),
+            "verifier_id": verifier.get("verifier_id"),
+            "verifier_version": verifier.get("verifier_version"),
+            "verdict_sha256": verifier.get("verdict_sha256"),
+            "raw_verdict_sha256": verifier.get("raw_verdict_sha256"),
+            "evidence_binding": (
+                "raw_verdict canonical content sha256 + per-case raw_verdict sha256 + "
+                "verifier identity + evidence_refs; not cryptographic attestation or "
+                "M1 trust root"
+            ),
             "denominator": dict(verifier["denominator"]),
             "mandatory_results": {
                 str(key): bool(value)
