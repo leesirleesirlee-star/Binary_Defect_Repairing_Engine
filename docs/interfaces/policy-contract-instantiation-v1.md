@@ -351,3 +351,17 @@ that needs new PolicyPack/Record/Freeze V2/V3 fields or legacy compiler changes 
 **deferred pending M1 decision** (listed in the ADR rescope note); registry/target/
 bundle checks are not wired into the legacy V1/V2 path and no full security-closure claim
 is made.
+
+## S3 strict precheck note (2026-12-25, module:contract)
+
+- `OraclePrecheckBundleV1.guest_provenance.attestation_ref` requires
+  `^var/artifacts/sha256/[a-f0-9]{64}$`; arbitrary strings/path traversal are rejected.
+- `validate_oracle_precheck_bundle(bundle, caseset=None)` validates bundle/observation/
+  record schemas, bindings, guest verifier identity, optional CaseSetV3 case coverage, and
+  exact OracleExitV1 normative `required_checks`/`not_checked` (bundle and record).
+  Narrowed/omitted/altered checks and versioned bundle bypasses are rejected
+  (`oracle_precheck_bundle_required` for wrong/missing bundle versions). Validation is
+  syntax/binding-only: M2 never resolves the attestation ref or proves Guest execution.
+- `PolicyCaseTemplatesV1` requires `target_invariant_ids` and `target_criterion_ids` per
+  template. Frozen V1/V2 schemas/legacy raw-pair compatibility/old vectors are unchanged;
+  CaseSetV3 target schema and V2/V3 OraclePrecheckBundle freeze binding remain deferred.

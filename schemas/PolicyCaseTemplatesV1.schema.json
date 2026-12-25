@@ -32,6 +32,8 @@
           "rule_id",
           "argv",
           "env",
+          "target_invariant_ids",
+          "target_criterion_ids",
           "expected_original",
           "expected_candidate"
         ],

@@ -232,6 +232,8 @@ def test_resource_budget_and_case_templates_schema_negatives() -> None:
                 "rule_id": "rule.valid_exit",
                 "argv": ["prog", "valid"],
                 "env": {},
+                "target_invariant_ids": ["preserve_exit_code_valid"],
+                "target_criterion_ids": ["expected_valid_exit_code"],
                 "expected_original": {
                     "termination": {"exit_code": 0, "signal": None, "timed_out": False}
                 },
@@ -245,6 +247,9 @@ def test_resource_budget_and_case_templates_schema_negatives() -> None:
     for mutate in (
         lambda doc: doc["templates"][0].update({"category": "other"}),
         lambda doc: doc["templates"][0].pop("expected_candidate"),
+        lambda doc: doc["templates"][0].pop("target_invariant_ids"),
+        lambda doc: doc["templates"][0].pop("target_criterion_ids"),
+        lambda doc: doc["templates"][0].update({"target_invariant_ids": []}),
         lambda doc: doc["templates"][0].update({"unexpected": True}),
         lambda doc: doc.update({"generator_id": "other"}),
         lambda doc: doc.update({"templates": []}),
