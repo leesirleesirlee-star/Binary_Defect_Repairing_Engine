@@ -1180,6 +1180,225 @@ def validate_gate_options(
     return normalized
 
 
+GATE_ONLY_AUTHORITY = "gate_decision_record_not_critic"
+GATE_ONLY_MODE = "gate_only"
+
+
+def _build_accepted_critic_provenance(
+    *,
+    proposal: dict[str, Any],
+    proposal_sha256: str,
+    entry_reasons: list[str],
+    gate_payload: dict[str, Any],
+    critic_record: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Build the canonical gate-bound critic_record provenance envelope.
+
+    The accepted gate payload is the merged/gate proposal whose canonical hash
+    is entry.proposal_sha256. When a real critic record is supplied (#497), it
+    binds the original pre-merge proposal; the envelope re-binds
+    proposal_sha256 to the accepted gate payload (required by #490/#495) while
+    preserving the actual critic record id, canonical physical hash, source
+    proposal hash/id and raw output under source_* fields/output. For the
+    standalone #489 gate-only path, a clearly marked non-critic gate provenance
+    record is emitted. No fake critic approval is claimed.
+    """
+    if critic_record is None:
+        raw_output = {
+            "stage": "gate",
+            "accepted": True,
+            "reasons": list(entry_reasons),
+            "proposal_id": proposal.get("proposal_id"),
+            "proposal_sha256": proposal_sha256,
+            "gate_sha256": _sha256_document(gate_payload),
+        }
+        body: dict[str, Any] = {
+            "schema_version": SCHEMA_VERSION,
+            "authority": GATE_ONLY_AUTHORITY,
+            "mode": GATE_ONLY_MODE,
+            "judge_id": "gate:evolve-gate",
+            "judge_version": "1",
+            "judge_called": False,
+            "proposal_id": proposal.get("proposal_id"),
+            "proposal_sha256": proposal_sha256,
+            "source_proposal_id": proposal.get("proposal_id"),
+            "source_proposal_sha256": proposal_sha256,
+            "visible_inputs": ["gate_inputs"],
+            "sealed_visible": False,
+            "hidden_truth_included": False,
+            "output": raw_output,
+            "output_sha256": _sha256_document(raw_output),
+            "verdict": {"ok": True, "reason": "gate accepted", "stage": "gate"},
+        }
+    else:
+        if not isinstance(critic_record, dict):
+            _fail("critic_record_not_an_object")
+        source_record_id = _require_hex(critic_record.get("record_id"), "critic_record_record_id")
+        source_proposal_sha = _require_hex(
+            critic_record.get("proposal_sha256"), "critic_record_proposal_sha256"
+        )
+        verdict = critic_record.get("verdict")
+        if not isinstance(verdict, dict):
+            _fail("critic_record_verdict_invalid")
+        if "output" in critic_record:
+            raw_output = copy.deepcopy(critic_record.get("output"))
+        elif "raw_verdict" in critic_record:
+            raw_output = copy.deepcopy(critic_record.get("raw_verdict"))
+        else:
+            _fail("critic_record_output_required")
+        output_sha = _sha256_document(raw_output)
+        if "output_sha256" in critic_record:
+            declared_output_sha = _require_hex(
+                critic_record.get("output_sha256"), "critic_record_output_sha256"
+            )
+            if declared_output_sha != output_sha:
+                _fail("critic_record_output_sha256_mismatch")
+        for flag in ("sealed_visible", "hidden_truth_included"):
+            if flag in critic_record:
+                value = critic_record.get(flag)
+                if type(value) is not bool:
+                    _fail(f"critic_record_{flag}_invalid")
+                if value is not False:
+                    _fail(f"critic_record_{flag}_forbidden")
+        mode = _require_nonempty_str(critic_record.get("mode", "production"), "critic_record_mode")
+        authority = _require_nonempty_str(
+            critic_record.get("authority", "critic_advisory_not_verifier"),
+            "critic_record_authority",
+        )
+        judge_id = _require_nonempty_str(critic_record.get("judge_id"), "critic_record_judge_id")
+        judge_version = _require_nonempty_str(
+            critic_record.get("judge_version"), "critic_record_judge_version"
+        )
+        judge_called = critic_record.get("judge_called")
+        if type(judge_called) is not bool:
+            _fail("critic_record_judge_called_invalid")
+        visible_inputs = critic_record.get("visible_inputs")
+        if not isinstance(visible_inputs, list) or not all(
+            isinstance(item, str) and item for item in visible_inputs
+        ):
+            _fail("critic_record_visible_inputs_invalid")
+        body = {
+            "schema_version": SCHEMA_VERSION,
+            "authority": authority,
+            "mode": mode,
+            "judge_id": judge_id,
+            "judge_version": judge_version,
+            "judge_called": judge_called,
+            "proposal_id": proposal.get("proposal_id"),
+            "proposal_sha256": proposal_sha256,
+            "source_proposal_id": critic_record.get("proposal_id"),
+            "source_proposal_sha256": source_proposal_sha,
+            "source_critic_record_id": source_record_id,
+            "source_critic_record_sha256": _sha256_document(critic_record),
+            "visible_inputs": list(visible_inputs),
+            "sealed_visible": False,
+            "hidden_truth_included": False,
+            "output": raw_output,
+            "output_sha256": output_sha,
+            "verdict": copy.deepcopy(verdict),
+        }
+        for optional in ("prompt_sha256", "fit_evidence_sha256", "input_sha256"):
+            if optional in critic_record:
+                body[optional] = _require_hex(
+                    critic_record.get(optional), f"critic_record_{optional}"
+                )
+    critic_body = {key: value for key, value in body.items() if key != "output"}
+    record_id = _sha256_document(critic_body)
+    return {"record_id": record_id, **copy.deepcopy(body)}
+
+
+def _attach_accepted_gate_provenance(
+    ledger: dict[str, Any],
+    *,
+    proposal: dict[str, Any],
+    gate_payload: dict[str, Any],
+    verifier: dict[str, Any],
+    critic_record: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Attach canonical payload/critic_record/decision provenance to accepted entry."""
+    if (
+        not isinstance(ledger, dict)
+        or not isinstance(ledger.get("history"), list)
+        or not ledger["history"]
+    ):
+        _fail("accepted_history_missing")
+    history = ledger["history"]
+    entry = history[-1]
+    if not isinstance(entry, dict) or entry.get("accepted") is not True or "gate" not in entry:
+        _fail("accepted_history_entry_missing")
+    proposal_sha256 = _sha256_document(proposal)
+    if entry.get("proposal_sha256") != proposal_sha256:
+        _fail("accepted_history_proposal_sha256_mismatch")
+    if entry.get("gate") != gate_payload:
+        _fail("accepted_history_gate_payload_mismatch")
+    reasons = entry.get("reasons")
+    if not isinstance(reasons, list) or not all(isinstance(item, str) for item in reasons):
+        _fail("accepted_history_reasons_invalid")
+    critic = _build_accepted_critic_provenance(
+        proposal=proposal,
+        proposal_sha256=proposal_sha256,
+        entry_reasons=reasons,
+        gate_payload=gate_payload,
+        critic_record=critic_record,
+    )
+    critic_sha = _sha256_document(critic)
+    evidence = {
+        "gate_accepted": True,
+        "gate_sha256": _sha256_document(gate_payload),
+        "payload_sha256": proposal_sha256,
+        "proposal_sha256": proposal_sha256,
+        "source_proposal_sha256": critic["source_proposal_sha256"],
+        "source_critic_record_id": critic.get("source_critic_record_id"),
+        "source_critic_record_sha256": critic.get("source_critic_record_sha256"),
+        "critic_record_sha256": critic_sha,
+        "verifier_evidence": {
+            "verifier_id": verifier.get("verifier_id"),
+            "verifier_version": verifier.get("verifier_version"),
+            "verdict_sha256": verifier.get("verdict_sha256"),
+            "raw_verdict_sha256": verifier.get("raw_verdict_sha256"),
+            "denominator": dict(verifier.get("denominator") or {}),
+            "mandatory_results": {
+                str(key): bool(value)
+                for key, value in sorted((verifier.get("mandatory_results") or {}).items())
+            },
+        },
+    }
+    decision = {
+        "stage": "gate",
+        "accepted": True,
+        "reasons": list(reasons),
+        "gate": copy.deepcopy(gate_payload),
+        "payload": copy.deepcopy(proposal),
+        "payload_sha256": proposal_sha256,
+        "critic_record": copy.deepcopy(critic),
+        "critic_record_id": critic["record_id"],
+        "critic_record_sha256": critic_sha,
+        "source_proposal_sha256": proposal_sha256,
+        "merged_stats": {
+            "hypotheses": len(proposal.get("hypotheses", []))
+            if isinstance(proposal.get("hypotheses"), list)
+            else 0,
+            "routes": len(proposal.get("routes", []))
+            if isinstance(proposal.get("routes"), list)
+            else 0,
+        },
+        "evidence": evidence,
+    }
+    entry["payload"] = copy.deepcopy(proposal)
+    entry["critic_record"] = copy.deepcopy(critic)
+    entry["decision"] = decision
+    return {
+        "emitted": True,
+        "decision_stage": "gate",
+        "payload_sha256": proposal_sha256,
+        "critic_record_id": critic["record_id"],
+        "critic_record_sha256": critic_sha,
+        "source_proposal_sha256": critic["source_proposal_sha256"],
+        "source_critic_record_id": critic.get("source_critic_record_id"),
+        "source_critic_record_sha256": critic.get("source_critic_record_sha256"),
+    }
+
+
 def _input_digest(raw_inputs: dict[str, bytes] | None, role: str, document: Any) -> dict[str, Any]:
     if raw_inputs is not None and role in raw_inputs:
         data = raw_inputs[role]
@@ -1277,6 +1496,7 @@ def orchestrate_gate(
     gate_options: dict[str, Any] | None = None,
     out_dir: str | Path | None = None,
     raw_inputs: dict[str, bytes] | None = None,
+    critic_record: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Validate hard gate inputs, evaluate gate, and let the gate write the ledger.
 
@@ -1333,6 +1553,15 @@ def orchestrate_gate(
         heldout_id=str(heldout.get("heldout_id")),
     )
     gate_payload = gate.as_dict()
+    accepted_provenance: dict[str, Any] | None = None
+    if gate.accepted:
+        accepted_provenance = _attach_accepted_gate_provenance(
+            next_ledger,
+            proposal=proposal,
+            gate_payload=gate_payload,
+            verifier=verifier,
+            critic_record=critic_record,
+        )
     gate_bytes = _pretty_bytes(gate_payload)
     ledger_bytes = _pretty_bytes(next_ledger)
     manifest = build_gate_manifest(
@@ -1347,6 +1576,8 @@ def orchestrate_gate(
         raw_inputs=raw_inputs,
         prereg=prereg,
     )
+    if accepted_provenance is not None:
+        manifest["accepted_provenance"] = accepted_provenance
     if out_dir is not None:
         output = Path(out_dir)
         _write_json_atomic(output / "gate-result.json", gate_payload)

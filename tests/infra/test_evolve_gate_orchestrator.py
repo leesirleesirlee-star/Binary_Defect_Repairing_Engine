@@ -313,6 +313,192 @@ def _run_cli(module: str, args: list[str]) -> subprocess.CompletedProcess:
 
 
 # ---------------------------------------------------------------------------
+# Canonical accepted history provenance (payload/critic_record/decision)
+# ---------------------------------------------------------------------------
+
+
+def test_accepted_gate_emits_canonical_history_provenance() -> None:
+    docs = _base_docs()
+    evidence = _verdict_evidence("verified")
+    result = _run(docs, evidence)
+    entry = result["ledger"]["history"][-1]
+    assert entry["accepted"] is True
+    assert set(("payload", "critic_record", "decision")) <= set(entry)
+    payload = entry["payload"]
+    assert payload == docs["proposal"]
+    assert _canon_sha(payload) == entry["proposal_sha256"]
+    assert entry["accepted_changes"]["hypotheses"] == [item["id"] for item in payload["hypotheses"]]
+    critic = entry["critic_record"]
+    body = {key: value for key, value in critic.items() if key not in ("record_id", "output")}
+    assert critic["record_id"] == _canon_sha(body)
+    assert critic["proposal_sha256"] == entry["proposal_sha256"]
+    assert critic["proposal_id"] == payload["proposal_id"]
+    assert critic["mode"] == "gate_only"
+    assert critic["authority"] == "gate_decision_record_not_critic"
+    assert critic["judge_id"] == "gate:evolve-gate"
+    assert critic["judge_called"] is False
+    assert critic["verdict"] == {"ok": True, "reason": "gate accepted", "stage": "gate"}
+    assert critic["source_proposal_sha256"] == entry["proposal_sha256"]
+    assert critic["sealed_visible"] is False
+    assert critic["hidden_truth_included"] is False
+    output = critic["output"]
+    assert _canon_sha(output) == critic["output_sha256"]
+    assert output["accepted"] is True
+    assert output["proposal_sha256"] == entry["proposal_sha256"]
+    assert "source_critic_record_id" not in critic
+    decision = entry["decision"]
+    assert decision["stage"] == "gate"
+    assert decision["accepted"] is True
+    assert decision["reasons"] == entry["reasons"]
+    assert decision["gate"] == entry["gate"]
+    assert decision["payload"] == payload
+    assert decision["payload_sha256"] == entry["proposal_sha256"]
+    assert decision["critic_record"] == critic
+    assert decision["critic_record_id"] == critic["record_id"]
+    assert decision["critic_record_sha256"] == _canon_sha(critic)
+    assert decision["source_proposal_sha256"] == entry["proposal_sha256"]
+    assert decision["merged_stats"] == {
+        "hypotheses": len(payload["hypotheses"]),
+        "routes": len(payload.get("routes", [])),
+    }
+    proof = decision["evidence"]
+    assert proof["gate_accepted"] is True
+    assert proof["gate_sha256"] == _canon_sha(entry["gate"])
+    assert proof["payload_sha256"] == entry["proposal_sha256"]
+    assert proof["proposal_sha256"] == entry["proposal_sha256"]
+    assert proof["critic_record_sha256"] == _canon_sha(critic)
+    verifier_proof = proof["verifier_evidence"]
+    assert verifier_proof["verifier_id"] == VERIFIER_ID
+    assert verifier_proof["verifier_version"] == VERIFIER_VERSION
+    assert verifier_proof["verdict_sha256"] == evidence["verdict_sha256"]
+    assert verifier_proof["raw_verdict_sha256"] == evidence["verdict_sha256"]
+    assert verifier_proof["mandatory_results"] == {MANDATORY_ID: True}
+    manifest_proof = result["manifest"]["accepted_provenance"]
+    assert manifest_proof["emitted"] is True
+    assert manifest_proof["decision_stage"] == "gate"
+    assert manifest_proof["critic_record_id"] == critic["record_id"]
+    assert manifest_proof["critic_record_sha256"] == _canon_sha(critic)
+    assert manifest_proof["payload_sha256"] == entry["proposal_sha256"]
+    # Determinism includes the canonical provenance fields.
+    again = _run(docs, evidence)
+    assert again["ledger"] == result["ledger"]
+    assert again["manifest"] == result["manifest"]
+
+
+def test_accepted_gate_provenance_binds_supplied_critic_and_source_hashes() -> None:
+    docs = _base_docs()
+    source_proposal = copy.deepcopy(docs["proposal"])
+    source_proposal["proposal_id"] = "source-proposal-before-gate-merge"
+    source_sha = _canon_sha(source_proposal)
+    raw_output = {"ok": True, "reason": "critic approved", "stage": "judge"}
+    critic_record = {
+        "schema_version": 1,
+        "record_id": _canon_sha({"source": "critic-record-body"}),
+        "proposal_id": source_proposal["proposal_id"],
+        "proposal_sha256": source_sha,
+        "judge_id": "evolve.strict-deterministic-judge",
+        "judge_version": "1",
+        "prompt_sha256": "2" * 64,
+        "mode": "production",
+        "fit_evidence_sha256": "3" * 64,
+        "input_sha256": "4" * 64,
+        "output_sha256": _canon_sha(raw_output),
+        "judge_called": True,
+        "verdict": raw_output,
+        "visible_inputs": ["proposal", "fit_evidence"],
+        "sealed_visible": False,
+        "authority": "critic_advisory_not_verifier",
+        "output": raw_output,
+    }
+    result = _run(docs, _verdict_evidence("verified"), critic_record=critic_record)
+    entry = result["ledger"]["history"][-1]
+    critic = entry["critic_record"]
+    assert critic["proposal_sha256"] == entry["proposal_sha256"]
+    assert critic["proposal_sha256"] != source_sha
+    assert critic["source_proposal_sha256"] == source_sha
+    assert critic["source_proposal_id"] == source_proposal["proposal_id"]
+    assert critic["source_critic_record_id"] == critic_record["record_id"]
+    assert critic["source_critic_record_sha256"] == _canon_sha(critic_record)
+    assert critic["output"] == raw_output
+    assert critic["output_sha256"] == _canon_sha(raw_output)
+    assert critic["mode"] == "production"
+    assert critic["authority"] == "critic_advisory_not_verifier"
+    assert critic["judge_called"] is True
+    assert critic["verdict"] == raw_output
+    assert critic["sealed_visible"] is False
+    body = {key: value for key, value in critic.items() if key not in ("record_id", "output")}
+    assert critic["record_id"] == _canon_sha(body)
+    decision = entry["decision"]
+    assert decision["stage"] == "gate"
+    assert decision["source_proposal_sha256"] == entry["proposal_sha256"]
+    assert decision["critic_record"] == critic
+    assert decision["critic_record_id"] == critic["record_id"]
+    assert decision["critic_record_sha256"] == _canon_sha(critic)
+    proof = decision["evidence"]
+    assert proof["source_proposal_sha256"] == source_sha
+    assert proof["source_critic_record_id"] == critic_record["record_id"]
+    assert proof["source_critic_record_sha256"] == _canon_sha(critic_record)
+    assert proof["critic_record_sha256"] == _canon_sha(critic)
+    manifest_proof = result["manifest"]["accepted_provenance"]
+    assert manifest_proof["source_proposal_sha256"] == source_sha
+    assert manifest_proof["source_critic_record_id"] == critic_record["record_id"]
+    assert manifest_proof["source_critic_record_sha256"] == _canon_sha(critic_record)
+
+
+def test_rejected_gate_entry_keeps_no_accepted_provenance() -> None:
+    docs = _base_docs()
+    result = _run(docs, _verdict_evidence("not_run"))
+    assert result["gate"]["accepted"] is False
+    entry = result["ledger"]["history"][-1]
+    assert entry["accepted"] is False
+    for key in ("payload", "critic_record", "decision"):
+        assert key not in entry
+    assert "accepted_provenance" not in result["manifest"]
+
+
+def test_accepted_gate_provenance_rejects_malformed_critic_envelope(tmp_path: Path) -> None:
+    docs = _base_docs()
+    evidence = _verdict_evidence("verified")
+    raw_output = {"ok": True}
+    good = {
+        "schema_version": 1,
+        "record_id": "a" * 64,
+        "proposal_id": "source",
+        "proposal_sha256": "b" * 64,
+        "judge_id": "critic",
+        "judge_version": "1",
+        "mode": "production",
+        "authority": "critic_advisory_not_verifier",
+        "judge_called": True,
+        "verdict": raw_output,
+        "visible_inputs": ["proposal"],
+        "output": raw_output,
+        "output_sha256": _canon_sha(raw_output),
+    }
+    cases = []
+    missing_output = copy.deepcopy(good)
+    missing_output.pop("output")
+    cases.append((missing_output, "critic_record_output_required"))
+    bad_output_sha = copy.deepcopy(good)
+    bad_output_sha["output_sha256"] = "c" * 64
+    cases.append((bad_output_sha, "critic_record_output_sha256_mismatch"))
+    sealed = copy.deepcopy(good)
+    sealed["sealed_visible"] = True
+    cases.append((sealed, "critic_record_sealed_visible_forbidden"))
+    bad_record_id = copy.deepcopy(good)
+    bad_record_id["record_id"] = "not-hex"
+    cases.append((bad_record_id, "critic_record_record_id_invalid_sha256"))
+    bad_verdict = copy.deepcopy(good)
+    bad_verdict["verdict"] = []
+    cases.append((bad_verdict, "critic_record_verdict_invalid"))
+    for bad_record, reason in cases:
+        out = tmp_path / "bad-critic-out"
+        with pytest.raises(EvolveError, match=reason):
+            _run(docs, evidence, out_dir=out, critic_record=bad_record)
+        assert not out.exists()
+
+
+# ---------------------------------------------------------------------------
 # Live gate happy path, determinism, sole ledger writer, manifest binding
 # ---------------------------------------------------------------------------
 
