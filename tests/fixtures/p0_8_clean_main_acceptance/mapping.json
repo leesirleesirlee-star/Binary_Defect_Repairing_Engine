@@ -1,0 +1,1082 @@
+{
+  "schema_version": "p0-8-clean-main-mapping-v1",
+  "purpose": "fixture",
+  "base_main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+  "register_pr": 419,
+  "register_head": "9999999999999999999999999999999999999999",
+  "register_ref": "fixture/register.json",
+  "register_matrix_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+  "register_records_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+  "evidence_package": {
+    "pr": 417,
+    "head": "8888888888888888888888888888888888888888",
+    "base_main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+    "package_root": "fixture/evidence"
+  },
+  "related_pr_heads": {
+    "#419": "9999999999999999999999999999999999999999"
+  },
+  "pr_state_note": "fixture",
+  "frozen_denominator": 36,
+  "frozen_counts": {
+    "PASS": 18,
+    "PARTIAL": 9,
+    "REPRODUCED": 4,
+    "NOT_RUN": 5
+  },
+  "notes": [
+    "fixture"
+  ],
+  "cases": [
+    {
+      "case_id": "FIX-01",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_01",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_01"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_01"
+      ],
+      "evidence_refs": [
+        {
+          "path": "raw/evidence.txt",
+          "sha256": "ca4540755f32896c1a3e03bc5087cf1a569ee3eb9c654ae8423f594430ae2059",
+          "package": "fixture"
+        }
+      ],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-02",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_02",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_02"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_02"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-03",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_03",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_03"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_03"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-04",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_04",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_04"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_04"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-05",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_05",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_05"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_05"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-06",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_06",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_06"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_06"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-07",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_07",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_07"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_07"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-08",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_08",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_08"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_08"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-09",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_09",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_09"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_09"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-10",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_10",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_10"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_10"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-11",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_11",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_11"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_11"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-12",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_12",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_12"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_12"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-13",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_13",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_13"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_13"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-14",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_14",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_14"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_14"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-15",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_15",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_15"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_15"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-16",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_16",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_16"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_16"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-17",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_17",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_17"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_17"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-18",
+      "category": "Admission",
+      "frozen_status": "PASS",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_18",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_18"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_18"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-19",
+      "category": "Artifact",
+      "frozen_status": "PARTIAL",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_19",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_19"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_19"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-20",
+      "category": "Artifact",
+      "frozen_status": "PARTIAL",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_20",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_20"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_20"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-21",
+      "category": "Artifact",
+      "frozen_status": "PARTIAL",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_21",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_21"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_21"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-22",
+      "category": "Artifact",
+      "frozen_status": "PARTIAL",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_22",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_22"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_22"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-23",
+      "category": "Artifact",
+      "frozen_status": "PARTIAL",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_23",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_23"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_23"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-24",
+      "category": "Artifact",
+      "frozen_status": "PARTIAL",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_24",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_24"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_24"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-25",
+      "category": "Artifact",
+      "frozen_status": "PARTIAL",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_25",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_25"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_25"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-26",
+      "category": "Artifact",
+      "frozen_status": "PARTIAL",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_26",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_26"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_26"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-27",
+      "category": "Artifact",
+      "frozen_status": "PARTIAL",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_27",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_27"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_27"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-28",
+      "category": "Artifact",
+      "frozen_status": "REPRODUCED",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_28",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_28"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_28"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-29",
+      "category": "Artifact",
+      "frozen_status": "REPRODUCED",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_29",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_29"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_29"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-30",
+      "category": "Artifact",
+      "frozen_status": "REPRODUCED",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_30",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_30"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_30"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-31",
+      "category": "Artifact",
+      "frozen_status": "REPRODUCED",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_31",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_31"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_31"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-32",
+      "category": "Artifact",
+      "frozen_status": "NOT_RUN",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_32",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_32"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_32"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-33",
+      "category": "Artifact",
+      "frozen_status": "NOT_RUN",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_33",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_33"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_33"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-34",
+      "category": "Artifact",
+      "frozen_status": "NOT_RUN",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_34",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_34"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_34"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-35",
+      "category": "Artifact",
+      "frozen_status": "NOT_RUN",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_35",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_35"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_35"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    },
+    {
+      "case_id": "FIX-36",
+      "category": "Artifact",
+      "frozen_status": "NOT_RUN",
+      "register_pr": "#419",
+      "related_prs": [
+        "#419"
+      ],
+      "register_test_node": "tests/sample/test_p0_8_fixture.py::test_case_36",
+      "primary_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_36"
+      ],
+      "supplemental_test_nodes": [],
+      "surfaces": [
+        "CLI",
+        "API",
+        "Persisted",
+        "GUI"
+      ],
+      "test_environment": "pytest host (non-guest); fixture",
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "upgrade_rule": "fixture",
+      "required_test_nodes": [
+        "tests/sample/test_p0_8_fixture.py::test_case_36"
+      ],
+      "evidence_refs": [],
+      "local_evidence_refs": []
+    }
+  ]
+}

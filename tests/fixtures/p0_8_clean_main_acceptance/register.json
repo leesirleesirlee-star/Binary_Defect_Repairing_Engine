@@ -1,0 +1,1006 @@
+{
+  "schema_version": "p0-8-residual-register-v1",
+  "generated_at_utc": "2026-12-21T09:59:43Z",
+  "base_main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+  "matrix_ref": "fixture/matrix.json",
+  "matrix_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+  "records_ref": "fixture/records.json",
+  "records_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+  "evidence_package": {
+    "pr": 417,
+    "head": "8888888888888888888888888888888888888888",
+    "base_main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+    "package_root": "fixture/evidence"
+  },
+  "frozen_denominator": 36,
+  "counts": {
+    "PASS": 18,
+    "PARTIAL": 9,
+    "REPRODUCED": 4,
+    "NOT_RUN": 5
+  },
+  "junit": {},
+  "rules": [
+    "fixture"
+  ],
+  "cases": [
+    {
+      "case_id": "FIX-01",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_01",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [
+        {
+          "path": "raw/evidence.txt",
+          "sha256": "ca4540755f32896c1a3e03bc5087cf1a569ee3eb9c654ae8423f594430ae2059",
+          "package": "fixture"
+        }
+      ],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-02",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_02",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-03",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_03",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-04",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_04",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-05",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_05",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-06",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_06",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-07",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_07",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-08",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_08",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-09",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_09",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-10",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_10",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-11",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_11",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-12",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_12",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-13",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_13",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-14",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_14",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-15",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_15",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-16",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_16",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-17",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_17",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-18",
+      "result_status": "PASS",
+      "category": "Admission",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_18",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "none (fixture PASS)",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-19",
+      "result_status": "PARTIAL",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_19",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-20",
+      "result_status": "PARTIAL",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_20",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-21",
+      "result_status": "PARTIAL",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_21",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-22",
+      "result_status": "PARTIAL",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_22",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-23",
+      "result_status": "PARTIAL",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_23",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-24",
+      "result_status": "PARTIAL",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_24",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-25",
+      "result_status": "PARTIAL",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_25",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-26",
+      "result_status": "PARTIAL",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_26",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-27",
+      "result_status": "PARTIAL",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_27",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-28",
+      "result_status": "REPRODUCED",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_28",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-29",
+      "result_status": "REPRODUCED",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_29",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-30",
+      "result_status": "REPRODUCED",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_30",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-31",
+      "result_status": "REPRODUCED",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_31",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-32",
+      "result_status": "NOT_RUN",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_32",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-33",
+      "result_status": "NOT_RUN",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_33",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-34",
+      "result_status": "NOT_RUN",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_34",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-35",
+      "result_status": "NOT_RUN",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_35",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    },
+    {
+      "case_id": "FIX-36",
+      "result_status": "NOT_RUN",
+      "category": "Artifact",
+      "requirement": "fixture requirement",
+      "test_node": "tests/sample/test_p0_8_fixture.py::test_case_36",
+      "source_commit": {
+        "main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0"
+      },
+      "run_id": "RUN_FIXTURE",
+      "exit_code": 0,
+      "coverage_level": "PUBLIC_ENTRY",
+      "junit_refs": [],
+      "raw_log_refs": [],
+      "module_scope": [
+        "module:jobs"
+      ],
+      "owner_module": "module:jobs",
+      "blocking_dependency": "fixture dependency",
+      "unlock_condition": "",
+      "next_test": "",
+      "acceptance_predicate": "",
+      "side_effect_counter": "apply_count==0",
+      "evidence_refs": [],
+      "local_evidence_refs": [],
+      "note": "fixture"
+    }
+  ]
+}
