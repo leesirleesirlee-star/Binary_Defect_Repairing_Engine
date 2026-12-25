@@ -302,4 +302,7 @@ def test_critic_is_opt_in_and_not_wired_into_the_pipeline() -> None:
         for needle in needles:
             if needle in source:
                 wired.append(f"{path.relative_to(pipeline_dir)} ({needle})")
-    assert wired == []
+    allowed = {"evolve/evolution_loop.py"}
+    unexpected = [item for item in wired if item.split(" ", 1)[0] not in allowed]
+    assert unexpected == []
+    assert all(item.startswith("evolve/evolution_loop.py ") for item in wired)

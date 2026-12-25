@@ -191,6 +191,7 @@ def merge_hypotheses(
             "id": _consolidated_id(canonical["defect_class"], signature),
             "defect_class": canonical["defect_class"],
             "failure_signature": signature,
+            "signature_sha256": hashlib.sha256(signature.encode("utf-8")).hexdigest(),
             "precondition": canonical["precondition"],
             "behavior_change": canonical["behavior_change"],
             "behavior_change_variants": sorted(
