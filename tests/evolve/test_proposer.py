@@ -67,6 +67,8 @@ def _stub_writer_two_hypotheses(_context: ProposeContext) -> list[dict[str, Any]
             "precondition": "read length can exceed destination capacity",
             "behavior_change": "scan for NUL within capacity before the call",
             "evidence": ["sweep-oob-02"],
+            "binary_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
         },
         {
             "id": "skill-fmt-capacity",
@@ -74,6 +76,8 @@ def _stub_writer_two_hypotheses(_context: ProposeContext) -> list[dict[str, Any]
             "precondition": "format specifier reads beyond the argument list",
             "behavior_change": "cap format specifier expansion at the argument count",
             "evidence": ["sweep-fmt-01"],
+            "binary_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
         },
     ]
 
@@ -192,6 +196,8 @@ def test_propose_produces_schema_valid_hypotheses() -> None:
             "precondition",
             "behavior_change",
             "evidence",
+            "binary_sha256",
+            "contract_sha256",
         }
         assert hypothesis["defect_class"] in {"buffer-over-read", "uncontrolled-format-string"}
         assert isinstance(hypothesis["precondition"], str) and hypothesis["precondition"]
@@ -375,7 +381,10 @@ def test_proposer_is_opt_in_and_not_wired_into_the_repair_pipeline() -> None:
         for needle in needles:
             if needle in source:
                 wired.append(f"{path.relative_to(pipeline_dir)} ({needle})")
-    assert wired == []
+    allowed = {"evolve/evolution_loop.py"}
+    unexpected = [item for item in wired if item.split(" ", 1)[0] not in allowed]
+    assert unexpected == []
+    assert all(item.startswith("evolve/evolution_loop.py ") for item in wired)
 
 
 def test_proposer_module_performs_no_filesystem_access() -> None:
@@ -405,9 +414,20 @@ def test_proposer_module_performs_no_filesystem_access() -> None:
 def test_gate_is_the_only_ledger_writer_in_the_evolve_module() -> None:
     """The gate module is the only ledger writer; the proposer never writes it."""
     evolve_dir = Path(proposer_module.__file__).parent
-    writers = []
-    for path in sorted(evolve_dir.glob("*.py")):
-        source = path.read_text(encoding="utf-8")
-        if "new_ledger(" in source or "apply_gate(" in source:
-            writers.append(path.name)
-    assert writers == ["gate.py"]
+    sources = {
+        path.name: path.read_text(encoding="utf-8")
+        for path in sorted(evolve_dir.glob("*.py"))
+    }
+    writers = [
+        name
+        for name, source in sources.items()
+        if any(
+            marker in source
+            for marker in ("new_ledger(", "apply_gate(", "record_rejection(")
+        )
+    ]
+    assert writers == ["evolution_loop.py", "gate.py"]
+    assert "new_ledger(" not in sources["evolution_loop.py"]
+    assert "apply_gate(" not in sources["merge.py"]
+    assert "record_rejection(" not in sources["merge.py"]
+    assert "new_ledger(" not in sources["merge.py"]

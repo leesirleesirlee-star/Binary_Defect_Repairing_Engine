@@ -956,6 +956,134 @@ def evaluate_gate(
     )
 
 
+
+def _provenance_fields(skill: dict[str, Any]) -> dict[str, Any]:
+    """Validate optional merge provenance fields without changing legacy rows."""
+    out: dict[str, Any] = {}
+    if "source_ids" in skill:
+        value = skill["source_ids"]
+        if not isinstance(value, list) or not all(
+            isinstance(item, str) and item for item in value
+        ):
+            raise EvolveError("skill source_ids must be a list of non-empty strings")
+        out["source_ids"] = sorted(set(value))
+    if "evidence" in skill:
+        value = skill["evidence"]
+        if not isinstance(value, list) or not all(
+            isinstance(item, str) and item for item in value
+        ):
+            raise EvolveError("skill evidence must be a list of non-empty strings")
+        out["evidence"] = sorted(set(value))
+    if "failure_signature" in skill:
+        value = skill["failure_signature"]
+        if not isinstance(value, str) or not value:
+            raise EvolveError("skill failure_signature must be a non-empty string")
+        out["failure_signature"] = value
+    if "signature_sha256" in skill:
+        value = skill["signature_sha256"]
+        if not isinstance(value, str) or len(value) != 64 or any(
+            char not in "0123456789abcdef" for char in value
+        ):
+            raise EvolveError("skill signature_sha256 must be a 64-hex string")
+        out["signature_sha256"] = value
+    if "support" in skill:
+        value = skill["support"]
+        if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+            raise EvolveError("skill support must be a positive integer")
+        out["support"] = value
+    if "behavior_change_variants" in skill:
+        value = skill["behavior_change_variants"]
+        if not isinstance(value, list) or not all(
+            isinstance(item, str) and item for item in value
+        ):
+            raise EvolveError("skill behavior_change_variants must be a list of strings")
+        out["behavior_change_variants"] = sorted(set(value))
+    for scope_field in ("binary_sha256", "contract_sha256"):
+        if scope_field in skill:
+            value = skill[scope_field]
+            if (
+                not isinstance(value, str)
+                or len(value) != 64
+                or any(char not in "0123456789abcdef" for char in value)
+            ):
+                raise EvolveError(f"skill {scope_field} must be a 64-hex string")
+            out[scope_field] = value
+    return out
+
+
+def _require_skill_scope(skill: dict[str, Any]) -> None:
+    """Accepted active skills must carry recorded binary/contract scope (F3)."""
+    skill_id = skill.get("id")
+    missing = [
+        field
+        for field in ("binary_sha256", "contract_sha256")
+        if not isinstance(skill.get(field), str)
+        or len(skill[field]) != 64
+        or any(char not in "0123456789abcdef" for char in skill[field])
+    ]
+    if missing:
+        raise EvolveError(
+            f"active skill {skill_id!r} requires valid binary_sha256 and contract_sha256 scope"
+        )
+
+
+def record_rejection(
+    ledger: dict[str, Any],
+    *,
+    stage: str,
+    reasons: list[str] | str,
+    payload: Any,
+    heldout_id: str = "critic",
+    critic_record: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Append one retained critic/merge rejection as a new immutable revision.
+
+    The gate module remains the sole ledger writer. This helper records a
+    fail-closed rejection that never reached gate evaluation: it advances the
+    revision, appends history with reason/payload/revision (plus the critic
+    record when supplied), and does not touch active/retired/routes. The input
+    ledger is never mutated; callers must use the returned ledger.
+    """
+    if not isinstance(ledger, dict) or "revision" not in ledger:
+        raise EvolveError("invalid ledger")
+    if not isinstance(stage, str) or not stage:
+        raise EvolveError("rejection stage must be a non-empty string")
+    normalized = [reasons] if isinstance(reasons, str) else reasons
+    if not isinstance(normalized, list) or not normalized or not all(
+        isinstance(item, str) and item for item in normalized
+    ):
+        raise EvolveError("rejection reasons must be non-empty strings")
+    try:
+        payload_copy = json.loads(json.dumps(payload, ensure_ascii=False))
+    except (TypeError, ValueError) as error:
+        raise EvolveError("rejection payload is not JSON-serializable") from error
+    record_copy = None
+    if critic_record is not None:
+        if not isinstance(critic_record, dict):
+            raise EvolveError("critic_record must be an object")
+        try:
+            record_copy = json.loads(json.dumps(critic_record, ensure_ascii=False))
+        except (TypeError, ValueError) as error:
+            raise EvolveError("critic_record is not JSON-serializable") from error
+    next_ledger = json.loads(json.dumps(ledger))
+    next_ledger["revision"] = int(ledger["revision"]) + 1
+    entry: dict[str, Any] = {
+        "revision": next_ledger["revision"],
+        "heldout_id": heldout_id,
+        "accepted": False,
+        "stage": stage,
+        "reasons": list(normalized),
+        "baseline_rate": None,
+        "candidate_rate": None,
+        "proposal_sha256": _sha256_json(payload_copy),
+        "payload": payload_copy,
+    }
+    if record_copy is not None:
+        entry["critic_record"] = record_copy
+    next_ledger.setdefault("history", []).append(entry)
+    return next_ledger
+
+
 def new_ledger(name: str) -> dict[str, Any]:
     return {
         "schema_version": SCHEMA_VERSION,
@@ -978,6 +1106,7 @@ def apply_gate(
     cost: float | None = None,
     cost_budget: float | None = None,
     skill_costs: dict[str, float] | None = None,
+    decision: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Apply an accepted proposal, or record the rejection/retirement.
 
@@ -1000,6 +1129,14 @@ def apply_gate(
     """
     if not isinstance(ledger, dict) or "revision" not in ledger:
         raise EvolveError("invalid ledger")
+    decision_copy: dict[str, Any] | None = None
+    if decision is not None:
+        if not isinstance(decision, dict):
+            raise EvolveError("decision must be an object")
+        try:
+            decision_copy = json.loads(json.dumps(decision, ensure_ascii=False))
+        except (TypeError, ValueError) as error:
+            raise EvolveError("decision is not JSON-serializable") from error
     measured_cost = _measure("cost", cost if cost is not None else gate.cost)
     measured_budget = _measure(
         "cost_budget", cost_budget if cost_budget is not None else gate.cost_budget
@@ -1077,6 +1214,8 @@ def apply_gate(
                 "status": "active",
                 "added_revision": next_ledger["revision"],
             }
+            _require_skill_scope(skill)
+            skill_entry.update(_provenance_fields(skill))
             if cost_tracking:
                 skill_id = skill.get("id")
                 skill_entry["cost"] = (
@@ -1177,6 +1316,12 @@ def apply_gate(
         ]
         if unmeasured:
             entry["costs_unmeasured"] = unmeasured
+    if decision_copy is not None:
+        entry["decision"] = decision_copy
+        if "payload" in decision_copy:
+            entry["payload"] = decision_copy["payload"]
+        if "critic_record" in decision_copy:
+            entry["critic_record"] = decision_copy["critic_record"]
     next_ledger["history"].append(entry)
     return next_ledger
 
@@ -1256,8 +1401,8 @@ def growth_curve(ledger: dict[str, Any]) -> list[dict[str, Any]]:
         row: dict[str, Any] = {
             "revision": entry["revision"],
             "accepted": entry["accepted"],
-            "baseline_rate": entry["baseline_rate"],
-            "candidate_rate": entry["candidate_rate"],
+            "baseline_rate": entry.get("baseline_rate"),
+            "candidate_rate": entry.get("candidate_rate"),
         }
         if "measurement_rate" in entry:
             row["gate_rate"] = entry.get("gate_rate", entry["candidate_rate"])

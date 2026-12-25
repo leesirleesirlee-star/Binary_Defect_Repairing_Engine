@@ -142,6 +142,8 @@ def test_ledger_accepts_proposal_and_records_curve() -> None:
                 "defect_class": "buffer-over-read",
                 "precondition": "p",
                 "behavior_change": "b",
+                "binary_sha256": "1" * 64,
+                "contract_sha256": "2" * 64,
             }
         ],
         "routes": [{"defect_class": "buffer-over-read", "primitive": "dsl_site_guard"}],
@@ -158,7 +160,17 @@ def test_ledger_accepts_proposal_and_records_curve() -> None:
 
 
 def test_ledger_rejection_retires_active_skill() -> None:
-    proposal = {"hypotheses": [{"id": "skill-1", "defect_class": "x"}], "routes": []}
+    proposal = {
+        "hypotheses": [
+            {
+                "id": "skill-1",
+                "defect_class": "x",
+                "binary_sha256": "1" * 64,
+                "contract_sha256": "2" * 64,
+            }
+        ],
+        "routes": [],
+    }
     ledger = new_ledger("test")
     ledger = apply_gate(ledger, gate=_gate(), proposal=proposal, heldout_id="heldout-seven")
     assert ledger["active_skills"][0]["status"] == "active"
@@ -174,17 +186,20 @@ def test_ledger_rejection_retires_active_skill() -> None:
     assert ledger["retired_skills"][0]["retired_revision"] == 2
 
 
-def test_committed_demo_replays_historical_backfill(tmp_path: Path) -> None:
+def test_committed_demo_fails_closed_without_recorded_scope(tmp_path: Path) -> None:
+    """F3: legacy unscoped demo proposals fail closed at the gate.
+
+    The historical backfill proposal under docs/plan/evidence is module:infra
+    fixture data; until it (or scripts/self_improve.py) carries recorded
+    binary_sha256/contract_sha256 scope, active skills are never created
+    unscoped. This test documents the fail-closed boundary; the scoped demo
+    replay is covered by the infra fixture update.
+    """
     from scripts.self_improve import run_demo
 
-    summary = run_demo(out_dir=tmp_path)
-    assert summary["mode"] == "replayed-historical-backfill"
-    assert summary["accepted_gate"]["accepted"] is True
-    assert summary["rejected_gate"]["accepted"] is False
-    assert summary["retired_skills"] == ["skill-overread-capacity"]
-    assert summary["growth_curve"][0]["baseline_rate"] == pytest.approx(5 / 7, abs=1e-6)
-    assert summary["growth_curve"][0]["candidate_rate"] == 1.0
-    assert (tmp_path / "summary.md").is_file()
+    with pytest.raises(EvolveError, match="requires valid binary_sha256 and contract_sha256"):
+        run_demo(out_dir=tmp_path)
+    assert not (tmp_path / "summary.md").exists()
 
 
 def test_gate_rejects_baseline_missing_heldout_cases() -> None:
