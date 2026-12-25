@@ -58,6 +58,9 @@ _FAMILY_KEYS = ("binary_family_id", "binary_family", "program_family", "family")
 _LICENSE_KEYS = ("license", "licenses", "spdx", "spdx_id")
 _ORACLE_KEYS = ("oracle_version",)
 _RESERVED_METADATA_NAMES = ("_builder",)
+A_LINE_FAMILY_ID = "a-line:homologous-static-only"
+A_LINE_FAMILY_BASIS = "corpus_declared_homologous_static_only"
+A_LINE_INCLUSION_REQUIRES = ("M1", "Owner")
 SE00_MANIFEST_SCHEMA_VERSION = "EvolutionCorpusManifestV2"
 SE00_SPLIT_HASH_DOMAIN = "EvolutionCorpusSplitV1\n"
 SE00_MANIFEST_HASH_DOMAIN = "EvolutionCorpusManifestV2\n"
@@ -1055,6 +1058,7 @@ def _global_gaps(
     custody_info: dict[str, Any],
     manifest_info: dict[str, Any],
     family_metrics: dict[str, Any],
+    a_line: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     gaps: list[dict[str, Any]] = []
     sealed_count = split_counts.get("sealed_final_test", 0)
@@ -1120,6 +1124,50 @@ def _global_gaps(
                 "detail": "only explicit binary_family_id families count toward the SE-00 minimum",
             }
         )
+    if a_line and a_line.get("case_count"):
+        gaps.append(
+            {
+                "code": "a_line_inclusion_pending_decision",
+                "detail": (
+                    "a-line cases are inventoried as one homologous static-only family; "
+                    "inclusion requires an explicit M1/Owner decision"
+                ),
+                "requires": ["M1", "Owner"],
+                "decision_pending": True,
+                "cases": a_line["case_count"],
+            }
+        )
+        gaps.append(
+            {
+                "code": "a_line_family_assignment_pending_decision",
+                "detail": (
+                    "one corpus-declared homologous family; no per-case family assignment "
+                    "fabricated; family assignment requires an explicit M1/Owner decision"
+                ),
+                "requires": ["M1", "Owner"],
+                "decision_pending": True,
+                "family_id": a_line["homologous_family_id"],
+            }
+        )
+        gaps.append(
+            {
+                "code": "a_line_static_only_cases",
+                "count": a_line["static_only_cases"],
+                "detail": "a-line cases are static_only; no candidate/repair verdict claimed",
+            }
+        )
+        if a_line["binary_reuse_cases"]:
+            gaps.append(
+                {
+                    "code": "a_line_binary_reuse_cases",
+                    "count": a_line["binary_reuse_cases"],
+                    "case_ids": a_line["binary_reuse_case_ids"],
+                    "detail": (
+                        "a-line cases reuse non-a-line binary SHA-256: "
+                        + ", ".join(a_line["binary_reuse_with"])
+                    ),
+                }
+            )
     prepared_supported = sum(1 for case in cases if case["prepared"] and case["supported"])
     if prepared_supported < SE00_MIN_SEALED_FINAL_TEST_CASES:
         gaps.append(
@@ -1154,6 +1202,7 @@ def _new_case(case_id: str, source: str, case_dir: Path, root: Path) -> dict[str
         "binary_family_id": None,
         "family_basis": None,
         "family_ambiguous": False,
+        "family_decision_pending": False,
         "family_candidates": [],
         "defect_class": None,
         "cwe": [],
@@ -1170,9 +1219,13 @@ def _new_case(case_id: str, source: str, case_dir: Path, root: Path) -> dict[str
         "oracle_artifacts_present": False,
         "prepared": False,
         "supported": False,
+        "static_only": False,
+        "decision_pending": False,
         "unsupported_reason": None,
         "split": None,
         "split_source": None,
+        "binary_reuse_with": [],
+        "binary_reuse_peer_case_ids": [],
         "gaps": [],
         "notes": [],
     }
@@ -1417,6 +1470,67 @@ def _resolve_family(
     _add_gap(case, "family_not_explicit")
 
 
+def _is_static_only(metas: list[tuple[str, dict]]) -> bool:
+    for _label, meta in metas:
+        if meta.get("static_only") is True:
+            return True
+        if _nonempty_str(meta.get("evidence")) == "static_only":
+            return True
+    return False
+
+
+def _case_ref(case: dict[str, Any]) -> str:
+    source = case["source"]
+    case_id = case["case_id"]
+    if source == "fixtures":
+        return f"fixtures/{case_id}"
+    if source == "benchmark_bline":
+        return f"benchmark/b-line/cases/{case_id}"
+    if source == "benchmark_aline":
+        return f"benchmark/a-line/{case_id}"
+    if source == "benchmark_cve":
+        return f"benchmark/b-line/cases-cve/{case.get('cve', case_id)}"
+    return f"{source}:{case_id}"
+
+
+def _apply_binary_reuse(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for case in cases:
+        digest = case["binary_sha256_actual"]
+        if digest:
+            groups.setdefault(digest, []).append(case)
+    reuse_groups: list[dict[str, Any]] = []
+    for digest, group in sorted(groups.items()):
+        if len(group) < 2:
+            continue
+        refs = sorted(_case_ref(case) for case in group)
+        sources = sorted({case["source"] for case in group})
+        families = sorted({case["binary_family_id"] for case in group if case["binary_family_id"]})
+        cross_source = len(sources) > 1
+        cross_family = len(families) > 1
+        reuse_groups.append(
+            {
+                "binary_sha256": digest,
+                "case_refs": refs,
+                "case_ids": sorted(case["case_id"] for case in group),
+                "sources": sources,
+                "family_ids": families,
+                "cross_source": cross_source,
+                "cross_family": cross_family,
+            }
+        )
+        for case in group:
+            peers = [other for other in group if other is not case]
+            case["binary_reuse_with"] = _unique_evidence([_case_ref(other) for other in peers])
+            case["binary_reuse_peer_case_ids"] = sorted(other["case_id"] for other in peers)
+            if case["source"] == "benchmark_aline":
+                if any(other["source"] != "benchmark_aline" for other in peers):
+                    _add_gap(case, "binary_reuse_with_non_aline")
+            elif any(other["source"] == "benchmark_aline" for other in peers):
+                _add_gap(case, "binary_reuse_with_aline")
+    return reuse_groups
+
+
 def _collect_products(metas: list[tuple[str, dict]]) -> list[tuple[str, str]]:
     products: list[tuple[str, str]] = []
     for label, meta in metas:
@@ -1503,10 +1617,13 @@ def _scan_fixtures(root: Path, errors: list[dict[str, str]]) -> list[dict[str, A
         _collect_declared_split(case, metas)
         explicit_unsupported = None
         evidence = registry_entry.get("evidence") if isinstance(registry_entry, dict) else None
-        if evidence == "static_only":
+        static_only = _is_static_only(metas) or evidence == "static_only"
+        case["static_only"] = static_only
+        if static_only:
             explicit_unsupported = (
                 "registry evidence=static_only: no audited repair primitive; analysis-only fixture"
             )
+            _add_gap(case, "static_only")
         if isinstance(manifest, dict) and manifest.get("status") == "unsupported":
             explicit_unsupported = (
                 _nonempty_str(manifest.get("unsupported_reason")) or explicit_unsupported
@@ -1526,6 +1643,117 @@ def _scan_fixtures(root: Path, errors: list[dict[str, str]]) -> list[dict[str, A
             _add_gap(case, "not_prepared")
         if not supported and explicit_unsupported:
             _add_gap(case, "unsupported")
+        cases.append(case)
+    return cases
+
+
+def _scan_aline(root: Path, errors: list[dict[str, str]]) -> list[dict[str, Any]]:
+    """Scan benchmark/a-line read-only as one homologous static-only family.
+
+    a-line inclusion in SE-00/06C readiness (and in any sealed assignment)
+    requires an explicit M1/Owner decision. The corpus is inventoried as one
+    homologous family; no per-case family assignment is fabricated, and no
+    per-case license or oracle_version is invented.
+    """
+    base = root / "benchmark" / "a-line"
+    if not base.is_dir():
+        return []
+    registry_path = base / "registry.json"
+    registry = _read_json(registry_path, root, errors)
+    registry_entries: dict[str, dict] = {}
+    if isinstance(registry, dict) and isinstance(registry.get("fixtures"), list):
+        for entry in registry["fixtures"]:
+            if isinstance(entry, dict) and _nonempty_str(entry.get("fixture_id")):
+                registry_entries[_nonempty_str(entry["fixture_id"]) or ""] = entry
+    manifest_path = base / "manifest.json"
+    manifest = _read_json(manifest_path, root, errors)
+    manifest_entries: dict[str, dict] = {}
+    if isinstance(manifest, dict) and isinstance(manifest.get("cases"), list):
+        for entry in manifest["cases"]:
+            if isinstance(entry, dict) and _nonempty_str(entry.get("case_id")):
+                manifest_entries[_nonempty_str(entry["case_id"]) or ""] = entry
+    dirs = sorted(
+        path for path in base.iterdir() if path.is_dir() and path.name.startswith("a-line-")
+    )
+    case_ids = sorted(set(registry_entries) | set(manifest_entries) | {p.name for p in dirs})
+    cases: list[dict[str, Any]] = []
+    for case_id in case_ids:
+        case_dir = base / case_id
+        case = _new_case(case_id, "benchmark_aline", case_dir, root)
+        entry = registry_entries.get(case_id)
+        manifest_entry = manifest_entries.get(case_id)
+        if entry is None:
+            _add_gap(case, "missing_registry_entry")
+        if manifest_entry is None:
+            _add_gap(case, "not_in_manifest")
+        if not case_dir.is_dir():
+            _add_gap(case, "missing_case_dir")
+        err_before = len(errors)
+        mf_path = case_dir / "fixture-manifest.json"
+        contract_path = case_dir / "contract.json"
+        fixture_manifest = _read_json(mf_path, root, errors) if case_dir.is_dir() else None
+        contract = _read_json(contract_path, root, errors) if case_dir.is_dir() else None
+        if len(errors) > err_before:
+            _add_gap(case, "unreadable_metadata")
+        if mf_path.is_file():
+            case["metadata_files"].append(_rel(mf_path, root))
+        if contract_path.is_file():
+            case["metadata_files"].append(_rel(contract_path, root))
+        if registry_path.is_file():
+            case["metadata_files"].append(_rel(registry_path, root))
+        if manifest_path.is_file():
+            case["metadata_files"].append(_rel(manifest_path, root))
+        metas = _metadata_dicts(
+            [
+                ("benchmark/a-line/registry.json", entry),
+                (f"benchmark/a-line/manifest.json:cases[{case_id}]", manifest_entry),
+                ("fixture-manifest.json", fixture_manifest),
+                ("contract.json", contract),
+            ]
+        )
+        declared_shas: list[Any] = []
+        if isinstance(fixture_manifest, dict):
+            binary = fixture_manifest.get("binary")
+            if isinstance(binary, dict):
+                declared_shas.append(binary.get("sha256"))
+        if isinstance(contract, dict):
+            declared_shas.append(contract.get("binary_sha256"))
+        if isinstance(manifest_entry, dict) and isinstance(manifest_entry.get("sha256"), dict):
+            declared_shas.append(manifest_entry["sha256"].get("vuln.elf"))
+        _inspect_binary(case, root, [case_dir / "vuln.elf"], declared_shas, errors)
+        _inspect_contract_input(case, case_dir, root, errors)
+        _collect_license(case, metas, case_dir, root, errors, [])
+        _collect_provenance(case, metas, case_dir, root, [])
+        _collect_oracle(case, metas)
+        _collect_defect(case, metas)
+        # One homologous static-only family declared by the a-line corpus.
+        # No per-case family assignment is fabricated; family/inclusion are
+        # explicitly pending an M1/Owner decision.
+        case["binary_family_id"] = A_LINE_FAMILY_ID
+        case["family_basis"] = A_LINE_FAMILY_BASIS
+        case["family_candidates"] = [A_LINE_FAMILY_ID]
+        case["family_decision_pending"] = True
+        case["decision_pending"] = True
+        case["static_only"] = True
+        _add_gap(case, "a_line_decision_pending")
+        _add_gap(case, "static_only")
+        prepared = (
+            case["binary_sha256_actual"] is not None
+            and case["contract_sha256"] is not None
+            and case["input_sha256"] is not None
+            and isinstance(fixture_manifest, dict)
+            and isinstance(contract, dict)
+        )
+        case["prepared"] = prepared
+        case["supported"] = False
+        case["unsupported_reason"] = (
+            "static_only homologous a-line controlled case; original-behaviour "
+            "observations only, no candidate/repair verdict; inclusion requires "
+            "M1/Owner decision"
+        )
+        if not prepared:
+            _add_gap(case, "not_prepared")
+        _add_gap(case, "unsupported")
         cases.append(case)
     return cases
 
@@ -1866,9 +2094,105 @@ def collect_inventory(
     cases.extend(_scan_bline(root, errors))
     cve_cases, cve_counts = _scan_cve(root, errors)
     cases.extend(cve_cases)
+    cases.extend(_scan_aline(root, errors))
     cases.sort(key=lambda case: (case["source"], case["case_id"]))
     for case in cases:
         case["metadata_files"] = _unique_evidence(case["metadata_files"])
+    reuse_groups = _apply_binary_reuse(cases)
+    aline_cases = [case for case in cases if case["source"] == "benchmark_aline"]
+    non_aline_cases = [case for case in cases if case["source"] != "benchmark_aline"]
+    aline_prepared = [case for case in aline_cases if case["prepared"]]
+    non_aline_prepared = [case for case in non_aline_cases if case["prepared"]]
+    aline_reuse_cases = [
+        case for case in aline_cases if "binary_reuse_with_non_aline" in case["gaps"]
+    ]
+    aline_reuse_peers = sorted(
+        {
+            ref
+            for case in aline_reuse_cases
+            for ref in case["binary_reuse_with"]
+            if not ref.startswith("benchmark/a-line/")
+        }
+    )
+    hard_pool_total = len(non_aline_prepared) + len(aline_prepared)
+    a_line = {
+        "present": bool(aline_cases),
+        "case_count": len(aline_cases),
+        "hard_pool_case_count": len(aline_prepared),
+        "homologous_family_id": A_LINE_FAMILY_ID if aline_cases else None,
+        "homologous_family_count": len(
+            {case["binary_family_id"] for case in aline_cases if case["binary_family_id"]}
+        ),
+        "static_only_cases": sum(1 for case in aline_cases if case["static_only"]),
+        "prepared_cases": len(aline_prepared),
+        "supported_cases": sum(1 for case in aline_cases if case["supported"]),
+        "license_present_cases": sum(1 for case in aline_cases if case["license_present"]),
+        "oracle_version_present_cases": sum(
+            1 for case in aline_cases if case["oracle_version"] is not None
+        ),
+        "contract_sha_available_cases": sum(
+            1 for case in aline_cases if case["contract_sha256"] is not None
+        ),
+        "input_sha_available_cases": sum(
+            1 for case in aline_cases if case["input_sha256"] is not None
+        ),
+        "binary_sha_verified_cases": sum(
+            1 for case in aline_cases if case["binary_sha256_verified"]
+        ),
+        "distinct_binary_sha256_count": len(
+            {case["binary_sha256_actual"] for case in aline_cases if case["binary_sha256_actual"]}
+        ),
+        "binary_reuse_cases": len(aline_reuse_cases),
+        "binary_reuse_case_ids": sorted(case["case_id"] for case in aline_reuse_cases),
+        "binary_reuse_with": aline_reuse_peers,
+        "decision_pending": bool(aline_cases),
+        "decision": "pending_m1_owner_decision" if aline_cases else "not_applicable",
+        "decision_requires": list(A_LINE_INCLUSION_REQUIRES) if aline_cases else [],
+        "note": (
+            "one homologous static-only family; no per-case family assignment fabricated; "
+            "inclusion requires explicit M1/Owner decision"
+        ),
+    }
+    hard_pool = {
+        "total": hard_pool_total,
+        "non_aline": len(non_aline_prepared),
+        "aline": len(aline_prepared),
+        "reconciles": hard_pool_total == len(non_aline_prepared) + len(aline_prepared),
+        "definition": (
+            "prepared executable candidate cases = non-a-line prepared cases + "
+            "benchmark/a-line prepared cases"
+        ),
+        "note": (
+            "hard pool includes static_only a-line cases whose inclusion requires an "
+            "M1/Owner decision; hard pool is not a sealed/readiness/SUPPORTED claim"
+        ),
+    }
+    decision_pending = {
+        "a_line_inclusion": {
+            "pending": bool(aline_cases),
+            "decision": "pending_m1_owner_decision" if aline_cases else "not_applicable",
+            "requires": list(A_LINE_INCLUSION_REQUIRES) if aline_cases else [],
+            "cases": len(aline_cases),
+            "detail": (
+                "benchmark/a-line 60 static-only homologous cases require an explicit "
+                "M1/Owner decision before inclusion in SE-00/06C readiness or a sealed "
+                "assignment"
+            ),
+            "blocks_readiness": bool(aline_cases),
+        },
+        "a_line_family_assignment": {
+            "pending": bool(aline_cases),
+            "decision": "pending_m1_owner_decision" if aline_cases else "not_applicable",
+            "requires": list(A_LINE_INCLUSION_REQUIRES) if aline_cases else [],
+            "family_id": A_LINE_FAMILY_ID if aline_cases else None,
+            "detail": (
+                "a-line cases use one corpus-declared homologous static-only family; no "
+                "per-case family assignment is fabricated; family assignment is pending "
+                "an M1/Owner decision"
+            ),
+            "blocks_readiness": bool(aline_cases),
+        },
+    }
     declared = _scan_declared_evidence(root, cases, se00_manifest_path, se00_custody_path, now)
     manifest_info = declared["manifest"]
     custody_info = declared["custody"]
@@ -1951,6 +2275,14 @@ def collect_inventory(
         "sealed_final_test_cases": split_counts["sealed_final_test"],
         "split_counts": split_counts,
         "sealed_custody_present": sealed_custody_present,
+        "hard_pool_cases": hard_pool_total,
+        "non_aline_prepared_cases": len(non_aline_prepared),
+        "a_line_cases": len(aline_cases),
+        "a_line_hard_pool_cases": len(aline_prepared),
+        "hard_pool_reconciles": hard_pool["reconciles"],
+        "static_only_cases": sum(1 for case in cases if case["static_only"]),
+        "decision_pending_cases": sum(1 for case in cases if case["decision_pending"]),
+        "a_line_decision_pending": bool(aline_cases),
         "se00_manifest_supplied": bool(manifest_info.get("supplied")),
         "se00_manifest_valid": bool(manifest_info.get("valid")),
         "se00_manifest_split_mapping_applied": bool(manifest_info.get("split_mapping_applied")),
@@ -1987,6 +2319,7 @@ def collect_inventory(
         },
         "sealed_custody_present": sealed_custody_present,
         "metadata_complete_supported_cases": len(metadata_complete),
+        "a_line_inclusion_decision_pending": bool(aline_cases),
     }
     blocking: list[str] = []
     if not checks["binary_families"]["met"]:
@@ -2052,6 +2385,18 @@ def collect_inventory(
         blocking.append(f"not prepared cases: {gap_counter['not_prepared']}")
     if gap_counter.get("unsupported"):
         blocking.append(f"unsupported cases: {gap_counter['unsupported']}")
+    if gap_counter.get("static_only"):
+        blocking.append(f"static_only cases: {gap_counter['static_only']}")
+    if aline_cases:
+        blocking.append(
+            "a-line inclusion/decision pending: "
+            f"{len(aline_cases)} static-only homologous cases require M1/Owner decision"
+        )
+        if aline_reuse_cases:
+            blocking.append(
+                "a-line binary reuse with non-a-line binaries: "
+                f"{len(aline_reuse_cases)} cases ({', '.join(aline_reuse_peers)})"
+            )
     if errors:
         blocking.append(f"unreadable metadata errors: {len(errors)}")
     v2_ready = not blocking
@@ -2061,6 +2406,10 @@ def collect_inventory(
         "se_00_minima": checks,
         "split_metadata_present": any(split_counts.values()),
         "sealed_custody_present": sealed_custody_present,
+        "a_line_inclusion_pending": bool(aline_cases),
+        "a_line_inclusion_requires": (list(A_LINE_INCLUSION_REQUIRES) if aline_cases else []),
+        "a_line_homologous_family_id": A_LINE_FAMILY_ID if aline_cases else None,
+        "decision_pending": decision_pending,
         "se00_manifest_supplied": bool(manifest_info.get("supplied")),
         "se00_manifest_valid": bool(manifest_info.get("valid")),
         "sealed_custody_reason": custody_info.get("reason"),
@@ -2084,10 +2433,14 @@ def collect_inventory(
         },
         "summary": summary,
         "readiness": readiness,
+        "hard_pool": hard_pool,
+        "a_line": a_line,
+        "decision_pending": decision_pending,
+        "binary_reuse_groups": reuse_groups,
         "se00_manifest": manifest_info,
         "sealed_custody": custody_info,
         "global_gaps": _global_gaps(
-            cases, split_counts, custody_info, manifest_info, family_metrics
+            cases, split_counts, custody_info, manifest_info, family_metrics, a_line
         ),
         "cases": cases,
         "counts_by_family": dict(sorted(family_counts.items())),
@@ -2121,6 +2474,14 @@ def collect_inventory(
             "the Juliet corpus license; never inferred",
             "declared manifest/custody input is metadata-only; no sealed expected labels "
             "were opened",
+            "benchmark/a-line 60 cases are inventoried read-only as one homologous "
+            "static-only family with explicit decision_pending flags; no per-case family "
+            "assignment, license or oracle_version is fabricated",
+            "hard pool = prepared non-a-line cases + benchmark/a-line prepared cases; it "
+            "includes static_only a-line cases pending an M1/Owner decision and is not a "
+            "sealed/readiness/SUPPORTED claim",
+            "a-line cases have 0 per-case license/oracle metadata; 2 reuse the "
+            "fixtures/format-string-01 binary SHA-256 and are reported as binary-reuse gaps",
         ],
     }
 
@@ -2148,6 +2509,16 @@ def render_markdown(inventory: dict[str, Any]) -> str:
     lines.append("")
     lines.append(f"- total_cases: {summary['total_cases']}")
     lines.append(f"- cases_by_source: {summary['cases_by_source']}")
+    lines.append(
+        f"- Hard pool: {summary['hard_pool_cases']} prepared cases "
+        f"(non-a-line {summary['non_aline_prepared_cases']} + a-line "
+        f"{summary['a_line_cases']}); reconciles={_md_bool(summary['hard_pool_reconciles'])}"
+    )
+    lines.append(
+        f"- a-line follow-up: {summary['a_line_cases']} static-only homologous cases; "
+        f"decision_pending={_md_bool(summary['a_line_decision_pending'])}; "
+        "requires M1/Owner decision"
+    )
     for key in (
         "prepared_cases",
         "supported_cases",
@@ -2172,6 +2543,14 @@ def render_markdown(inventory: dict[str, Any]) -> str:
         "oracle_artifacts_present_cases",
         "sealed_final_test_cases",
         "sealed_custody_present",
+        "hard_pool_cases",
+        "non_aline_prepared_cases",
+        "a_line_cases",
+        "a_line_hard_pool_cases",
+        "hard_pool_reconciles",
+        "static_only_cases",
+        "decision_pending_cases",
+        "a_line_decision_pending",
     ):
         if key in summary:
             lines.append(f"- {key}: {summary[key]}")
@@ -2235,6 +2614,54 @@ def render_markdown(inventory: dict[str, Any]) -> str:
     )
     if custody.get("errors"):
         lines.append(f"- custody_errors: {custody.get('errors')}")
+    lines.append("")
+    lines.append("## a-line follow-up (benchmark/a-line, SE-00/06C)")
+    lines.append("")
+    a_line = inventory["a_line"]
+    hard_pool = inventory["hard_pool"]
+    if a_line["present"]:
+        lines.append(
+            f"- a-line cases: {a_line['case_count']}; homologous family: "
+            f"{a_line['homologous_family_id']} ({a_line['homologous_family_count']} family, "
+            f"basis=corpus_declared_homologous_static_only); static_only: "
+            f"{a_line['static_only_cases']}; prepared: {a_line['prepared_cases']}; "
+            f"supported: {a_line['supported_cases']}"
+        )
+        lines.append(
+            f"- a-line per-case license present: {a_line['license_present_cases']}; "
+            f"oracle_version present: {a_line['oracle_version_present_cases']}; "
+            f"contract SHA available: {a_line['contract_sha_available_cases']}; "
+            f"input SHA available: {a_line['input_sha_available_cases']}; "
+            f"binary SHA verified: {a_line['binary_sha_verified_cases']}; "
+            f"distinct binaries: {a_line['distinct_binary_sha256_count']}"
+        )
+        lines.append(
+            f"- a-line binary reuse: {a_line['binary_reuse_cases']} cases "
+            f"({', '.join(a_line['binary_reuse_case_ids']) or 'none'}); non-a-line peers: "
+            f"{', '.join(a_line['binary_reuse_with']) or 'none'}"
+        )
+        lines.append(
+            f"- decision_pending: a-line inclusion={_md_bool(a_line['decision_pending'])}; "
+            f"decision={a_line['decision']}; requires="
+            f"{', '.join(a_line['decision_requires']) or 'none'}; family assignment pending; "
+            "no per-case family assignment fabricated; inclusion is not granted by this report"
+        )
+        lines.append(
+            f"- a-line families are excluded from the explicit binary_families minimum "
+            f"(explicit={checks['binary_families']['explicit_family_count']}, "
+            f"a-line pending families={checks['binary_families']['a_line_pending_family_count']})"
+        )
+    else:
+        lines.append("- benchmark/a-line not present in this repository scan")
+    lines.append("")
+    lines.append("### Hard pool reconciliation")
+    lines.append("")
+    lines.append("| Component | Cases |")
+    lines.append("|---|---:|")
+    lines.append(f"| non-a-line prepared | {hard_pool['non_aline']} |")
+    lines.append(f"| benchmark/a-line prepared | {hard_pool['aline']} |")
+    lines.append(f"| hard pool total | {hard_pool['total']} |")
+    lines.append(f"| reconciles | {_md_bool(hard_pool['reconciles'])} |")
     lines.append("")
     lines.append("## Readiness")
     lines.append("")

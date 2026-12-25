@@ -1120,3 +1120,423 @@ def _rel_custody(path: Path, base: Path) -> str:
     # externally supplied custody paths are recorded relative to the scanned repo root;
     # in this test the custody file is outside the repo, so it is recorded absolute.
     return path.as_posix()
+
+
+_ALINE_CLASSES = (
+    ("stack-buffer-overflow", "CWE-121", "stack"),
+    ("heap-buffer-overflow", "CWE-122", "heap"),
+    ("null-pointer-dereference", "CWE-476", "null"),
+    ("use-after-free", "CWE-416", "uaf"),
+    ("uncontrolled-format-string", "CWE-134", "fmt"),
+    ("buffer-over-read", "CWE-125", "overread"),
+)
+
+
+def _add_aline(
+    root: Path,
+    *,
+    count: int = 60,
+    reuse_count: int = 2,
+    reuse_fixture: str = "fx-1",
+) -> None:
+    base = root / "benchmark" / "a-line"
+    base.mkdir(parents=True, exist_ok=True)
+    reuse_binary = (root / "fixtures" / reuse_fixture / "vuln.elf").read_bytes()
+    registry_entries = []
+    manifest_cases = []
+    reused = 0
+    for index in range(count):
+        defect, cwe, slug = _ALINE_CLASSES[index % len(_ALINE_CLASSES)]
+        case_id = f"a-line-{slug}-c{16 + index:03d}-v{index % 10:02d}"
+        case_dir = base / case_id
+        if slug == "fmt" and reused < reuse_count:
+            binary_data = reuse_binary
+            reused += 1
+        else:
+            binary_data = f"aline-bin-{index}".encode()
+        digest = _sha(binary_data)
+        _write_bytes(case_dir / "vuln.elf", binary_data)
+        _write_json(
+            case_dir / "fixture-manifest.json",
+            {
+                "fixture_id": case_id,
+                "binary": {"path": "vuln.elf", "sha256": digest},
+                "provenance": {
+                    "kind": "builder-injected-assembly",
+                    "base_fixture": "stack-overflow-01",
+                },
+                "defect_class": defect,
+                "cwe": cwe,
+            },
+        )
+        _write_json(
+            case_dir / "contract.json",
+            {
+                "fixture_id": case_id,
+                "binary_sha256": digest,
+                "defect_class": defect,
+                "cwe": cwe,
+            },
+        )
+        _write_json(case_dir / "cases" / "cases.json", {"fixture_id": case_id, "cases": []})
+        registry_entries.append(
+            {
+                "fixture_id": case_id,
+                "defect_class": defect,
+                "cwe": cwe,
+                "evidence": "static_only",
+                "primitives": ["static_only"],
+            }
+        )
+        manifest_cases.append(
+            {
+                "case_id": case_id,
+                "dir": case_id,
+                "class": defect,
+                "cwe": cwe,
+                "sha256": {"vuln.elf": digest},
+            }
+        )
+    _write_json(
+        base / "registry.json",
+        {"schema_version": 1, "fixtures": registry_entries},
+    )
+    _write_json(
+        base / "manifest.json",
+        {"schema_version": 1, "corpus": "a-line", "cases": manifest_cases},
+    )
+
+
+def test_aline_counts_reuse_static_only_denominator_and_gaps(tmp_path: Path) -> None:
+    root = build_repo(tmp_path)
+    _add_aline(root, count=60, reuse_count=2, reuse_fixture="fx-1")
+    inventory = inv.collect_inventory(root)
+    summary = inventory["summary"]
+    aline_cases = [case for case in inventory["cases"] if case["source"] == "benchmark_aline"]
+    assert len(aline_cases) == 60
+    assert summary["total_cases"] == 65
+    assert summary["cases_by_source"] == {
+        "benchmark_aline": 60,
+        "benchmark_bline": 2,
+        "benchmark_cve": 1,
+        "fixtures": 2,
+    }
+    assert inventory["hard_pool"] == {
+        "total": 64,
+        "non_aline": 4,
+        "aline": 60,
+        "reconciles": True,
+        "definition": (
+            "prepared executable candidate cases = non-a-line prepared cases + "
+            "benchmark/a-line prepared cases"
+        ),
+        "note": (
+            "hard pool includes static_only a-line cases whose inclusion requires an "
+            "M1/Owner decision; hard pool is not a sealed/readiness/SUPPORTED claim"
+        ),
+    }
+    assert summary["hard_pool_cases"] == 64
+    assert summary["non_aline_prepared_cases"] == 4
+    assert summary["a_line_cases"] == 60
+    assert summary["a_line_hard_pool_cases"] == 60
+    assert summary["hard_pool_reconciles"] is True
+    assert summary["prepared_cases"] == 64
+    assert summary["supported_cases"] == 4
+    assert summary["prepared_supported_cases"] == 4
+    assert summary["static_only_cases"] == 60
+    assert summary["decision_pending_cases"] == 60
+    assert summary["a_line_decision_pending"] is True
+    assert summary["contract_sha_available_cases"] == 64
+    assert summary["input_sha_available_cases"] == 64
+    assert summary["license_present_cases"] == 4
+    assert summary["oracle_version_present_cases"] == 2
+    assert summary["binary_sha_verified_cases"] == 64
+    assert summary["distinct_binary_sha256_count"] == 62
+    assert summary["distinct_family_count"] == 6
+    assert summary["distinct_defect_class_count"] == 7
+    assert inventory["counts_by_family"][inv.A_LINE_FAMILY_ID] == 60
+    assert inventory["a_line"]["case_count"] == 60
+    assert inventory["a_line"]["homologous_family_id"] == inv.A_LINE_FAMILY_ID
+    assert inventory["a_line"]["homologous_family_count"] == 1
+    assert inventory["a_line"]["static_only_cases"] == 60
+    assert inventory["a_line"]["prepared_cases"] == 60
+    assert inventory["a_line"]["supported_cases"] == 0
+    assert inventory["a_line"]["license_present_cases"] == 0
+    assert inventory["a_line"]["oracle_version_present_cases"] == 0
+    assert inventory["a_line"]["contract_sha_available_cases"] == 60
+    assert inventory["a_line"]["input_sha_available_cases"] == 60
+    assert inventory["a_line"]["binary_sha_verified_cases"] == 60
+    assert inventory["a_line"]["distinct_binary_sha256_count"] == 59
+    assert inventory["a_line"]["binary_reuse_cases"] == 2
+    assert len(inventory["a_line"]["binary_reuse_case_ids"]) == 2
+    assert inventory["a_line"]["binary_reuse_with"] == ["fixtures/fx-1"]
+    assert inventory["a_line"]["decision_pending"] is True
+    assert inventory["a_line"]["decision"] == "pending_m1_owner_decision"
+    assert inventory["a_line"]["decision_requires"] == ["M1", "Owner"]
+    for case in aline_cases:
+        assert case["binary_family_id"] == inv.A_LINE_FAMILY_ID
+        assert case["family_basis"] == inv.A_LINE_FAMILY_BASIS
+        assert case["family_candidates"] == [inv.A_LINE_FAMILY_ID]
+        assert case["static_only"] is True
+        assert case["decision_pending"] is True
+        assert case["family_decision_pending"] is True
+        assert case["prepared"] is True
+        assert case["supported"] is False
+        assert "static_only" in case["gaps"]
+        assert "a_line_decision_pending" in case["gaps"]
+        assert "missing_license" in case["gaps"]
+        assert "missing_oracle_version" in case["gaps"]
+        assert "family_not_explicit" not in case["gaps"]
+    reused = sorted(
+        case["case_id"] for case in aline_cases if "binary_reuse_with_non_aline" in case["gaps"]
+    )
+    assert len(reused) == 2
+    assert inventory["a_line"]["binary_reuse_case_ids"] == reused
+    reuse_cases = [case for case in aline_cases if case["case_id"] in reused]
+    for case in reuse_cases:
+        assert "fixtures/fx-1" in case["binary_reuse_with"]
+    assert all("binary_reuse_with_non_aline" in c["gaps"] for c in reuse_cases)
+    fx1 = _case(inventory, "fx-1")
+    assert "binary_reuse_with_aline" in fx1["gaps"]
+    reuse_groups = [g for g in inventory["binary_reuse_groups"] if g["cross_source"]]
+    assert len(reuse_groups) == 1
+    assert reuse_groups[0]["cross_family"] is True
+    assert set(reuse_groups[0]["case_ids"]) == {"fx-1", *reused}
+    assert inventory["decision_pending"]["a_line_inclusion"]["pending"] is True
+    assert inventory["decision_pending"]["a_line_inclusion"]["requires"] == ["M1", "Owner"]
+    assert inventory["decision_pending"]["a_line_inclusion"]["blocks_readiness"] is True
+    assert inventory["decision_pending"]["a_line_family_assignment"]["pending"] is True
+    assert inventory["decision_pending"]["a_line_family_assignment"]["family_id"] == (
+        inv.A_LINE_FAMILY_ID
+    )
+    readiness = inventory["readiness"]
+    assert readiness["status"] == "NOT_READY"
+    assert readiness["v2_ready"] is False
+    assert readiness["a_line_inclusion_pending"] is True
+    assert readiness["a_line_inclusion_requires"] == ["M1", "Owner"]
+    assert readiness["se_00_minima"]["a_line_inclusion_decision_pending"] is True
+    assert any("a-line inclusion/decision pending" in item for item in readiness["blocking_gaps"])
+    assert any("a-line binary reuse" in item for item in readiness["blocking_gaps"])
+    assert any("sealed_final_test" in item for item in readiness["blocking_gaps"])
+    gap_map = {gap["code"]: gap for gap in inventory["global_gaps"]}
+    assert gap_map["a_line_inclusion_pending_decision"]["decision_pending"] is True
+    assert gap_map["a_line_inclusion_pending_decision"]["requires"] == ["M1", "Owner"]
+    assert gap_map["a_line_family_assignment_pending_decision"]["family_id"] == (
+        inv.A_LINE_FAMILY_ID
+    )
+    assert gap_map["a_line_static_only_cases"]["count"] == 60
+    assert gap_map["a_line_binary_reuse_cases"]["count"] == 2
+    assert gap_map["a_line_binary_reuse_cases"]["case_ids"] == reused
+    assert gap_map["a_line_decision_pending"]["count"] == 60
+    assert gap_map["static_only"]["count"] == 60
+    assert gap_map["binary_reuse_with_non_aline"]["count"] == 2
+    assert gap_map["binary_reuse_with_aline"]["count"] == 1
+    assert inventory["metadata_errors"] == []
+
+
+def test_aline_absent_keeps_zero_reconciliation_and_backwards_compatible_gaps(
+    tmp_path: Path,
+) -> None:
+    root = build_repo(tmp_path)
+    inventory = inv.collect_inventory(root)
+    assert inventory["a_line"]["present"] is False
+    assert inventory["a_line"]["case_count"] == 0
+    assert inventory["a_line"]["decision_pending"] is False
+    assert inventory["hard_pool"]["total"] == 4
+    assert inventory["hard_pool"]["non_aline"] == 4
+    assert inventory["hard_pool"]["aline"] == 0
+    assert inventory["hard_pool"]["reconciles"] is True
+    assert inventory["readiness"]["a_line_inclusion_pending"] is False
+    assert not any("a-line" in item for item in inventory["readiness"]["blocking_gaps"])
+    gap_codes = {gap["code"] for gap in inventory["global_gaps"]}
+    assert "a_line_inclusion_pending_decision" not in gap_codes
+    assert "a_line_binary_reuse_cases" not in gap_codes
+
+
+def test_repository_aline_reconciliation_89_29_60() -> None:
+    root = Path(__file__).resolve().parents[2]
+    inventory = inv.collect_inventory(root)
+    summary = inventory["summary"]
+    readiness = inventory["readiness"]
+    assert summary["total_cases"] == 154
+    assert summary["cases_by_source"] == {
+        "benchmark_aline": 60,
+        "benchmark_bline": 44,
+        "benchmark_cve": 41,
+        "fixtures": 9,
+    }
+    assert inventory["hard_pool"] == {
+        "total": 89,
+        "non_aline": 29,
+        "aline": 60,
+        "reconciles": True,
+        "definition": (
+            "prepared executable candidate cases = non-a-line prepared cases + "
+            "benchmark/a-line prepared cases"
+        ),
+        "note": (
+            "hard pool includes static_only a-line cases whose inclusion requires an "
+            "M1/Owner decision; hard pool is not a sealed/readiness/SUPPORTED claim"
+        ),
+    }
+    assert summary["hard_pool_cases"] == 89
+    assert summary["non_aline_prepared_cases"] == 29
+    assert summary["a_line_cases"] == 60
+    assert summary["a_line_hard_pool_cases"] == 60
+    assert summary["hard_pool_reconciles"] is True
+    assert summary["prepared_cases"] == 89
+    assert summary["supported_cases"] == 26
+    assert summary["prepared_supported_cases"] == 26
+    assert summary["metadata_complete_supported_cases"] == 0
+    assert summary["distinct_family_count"] == 91
+    assert summary["distinct_defect_class_count"] == 33
+    assert summary["distinct_binary_sha256_count"] == 111
+    assert summary["binary_sha_verified_cases"] == 114
+    assert summary["contract_sha_available_cases"] == 89
+    assert summary["input_sha_available_cases"] == 89
+    assert summary["license_present_cases"] == 44
+    assert summary["provenance_present_cases"] == 154
+    assert summary["oracle_version_present_cases"] == 0
+    assert summary["static_only_cases"] == 62
+    assert summary["decision_pending_cases"] == 60
+    assert summary["a_line_decision_pending"] is True
+    assert summary["sealed_final_test_cases"] == 0
+    assert summary["sealed_custody_present"] is False
+    aline_cases = [case for case in inventory["cases"] if case["source"] == "benchmark_aline"]
+    assert len(aline_cases) == 60
+    assert {case["binary_family_id"] for case in aline_cases} == {inv.A_LINE_FAMILY_ID}
+    assert {case["family_basis"] for case in aline_cases} == {inv.A_LINE_FAMILY_BASIS}
+    assert {case["static_only"] for case in aline_cases} == {True}
+    assert {case["decision_pending"] for case in aline_cases} == {True}
+    assert {case["family_decision_pending"] for case in aline_cases} == {True}
+    assert {case["prepared"] for case in aline_cases} == {True}
+    assert {case["supported"] for case in aline_cases} == {False}
+    assert {case["license_present"] for case in aline_cases} == {False}
+    assert {case["oracle_version"] for case in aline_cases} == {None}
+    assert {case["binary_sha256_verified"] for case in aline_cases} == {True}
+    for case in aline_cases:
+        assert case["contract_sha256"]
+        assert case["input_sha256"]
+        assert "missing_license" in case["gaps"]
+        assert "missing_oracle_version" in case["gaps"]
+        assert "static_only" in case["gaps"]
+        assert "a_line_decision_pending" in case["gaps"]
+    a_line = inventory["a_line"]
+    assert a_line["present"] is True
+    assert a_line["case_count"] == 60
+    assert a_line["hard_pool_case_count"] == 60
+    assert a_line["homologous_family_id"] == inv.A_LINE_FAMILY_ID
+    assert a_line["homologous_family_count"] == 1
+    assert a_line["static_only_cases"] == 60
+    assert a_line["prepared_cases"] == 60
+    assert a_line["supported_cases"] == 0
+    assert a_line["license_present_cases"] == 0
+    assert a_line["oracle_version_present_cases"] == 0
+    assert a_line["contract_sha_available_cases"] == 60
+    assert a_line["input_sha_available_cases"] == 60
+    assert a_line["binary_sha_verified_cases"] == 60
+    assert a_line["distinct_binary_sha256_count"] == 59
+    assert a_line["binary_reuse_cases"] == 2
+    assert a_line["binary_reuse_case_ids"] == [
+        "a-line-fmt-c15-v04",
+        "a-line-fmt-c31-v00",
+    ]
+    assert a_line["binary_reuse_with"] == ["fixtures/format-string-01"]
+    assert a_line["decision_pending"] is True
+    assert a_line["decision"] == "pending_m1_owner_decision"
+    assert a_line["decision_requires"] == ["M1", "Owner"]
+    reused_cases = [case for case in aline_cases if "binary_reuse_with_non_aline" in case["gaps"]]
+    assert sorted(case["case_id"] for case in reused_cases) == a_line["binary_reuse_case_ids"]
+    for case in reused_cases:
+        assert "fixtures/format-string-01" in case["binary_reuse_with"]
+        assert "benchmark/a-line/" in " ".join(case["binary_reuse_with"])
+    format_string = _case(inventory, "format-string-01")
+    assert "binary_reuse_with_aline" in format_string["gaps"]
+    assert format_string["binary_reuse_peer_case_ids"] == [
+        "a-line-fmt-c15-v04",
+        "a-line-fmt-c31-v00",
+    ]
+    cross_source_groups = [
+        group for group in inventory["binary_reuse_groups"] if group["cross_source"]
+    ]
+    assert len(cross_source_groups) == 1
+    assert cross_source_groups[0]["binary_sha256"] == format_string["binary_sha256_actual"]
+    assert cross_source_groups[0]["cross_family"] is True
+    assert set(cross_source_groups[0]["case_ids"]) == {
+        "a-line-fmt-c15-v04",
+        "a-line-fmt-c31-v00",
+        "format-string-01",
+    }
+    assert inventory["counts_by_family"][inv.A_LINE_FAMILY_ID] == 60
+    assert inventory["counts_by_defect_class"]["buffer-over-read"] == 18
+    assert inventory["counts_by_defect_class"]["heap-buffer-overflow"] == 19
+    assert inventory["counts_by_defect_class"]["null-pointer-dereference"] == 18
+    assert inventory["counts_by_defect_class"]["stack-buffer-overflow"] == 18
+    assert inventory["counts_by_defect_class"]["uncontrolled-format-string"] == 21
+    assert inventory["counts_by_defect_class"]["use-after-free"] == 17
+    decision = inventory["decision_pending"]
+    assert decision["a_line_inclusion"]["pending"] is True
+    assert decision["a_line_inclusion"]["requires"] == ["M1", "Owner"]
+    assert decision["a_line_inclusion"]["cases"] == 60
+    assert decision["a_line_inclusion"]["blocks_readiness"] is True
+    assert decision["a_line_family_assignment"]["pending"] is True
+    assert decision["a_line_family_assignment"]["family_id"] == inv.A_LINE_FAMILY_ID
+    checks = readiness["se_00_minima"]
+    bf = checks["binary_families"]
+    assert bf["count"] == 0
+    assert bf["minimum"] == 2
+    assert bf["met"] is False
+    assert bf["basis"] == "explicit_family_metadata_only"
+    assert bf["explicit_family_count"] == 0
+    assert bf["product_family_count"] == 38
+    assert bf["fallback_family_count"] == 52
+    assert bf["a_line_pending_family_count"] == 1
+    assert bf["resolved_family_count"] == 91
+    assert bf["fallback_family_case_count"] == 53
+    assert bf["product_family_case_count"] == 41
+    assert bf["a_line_pending_family_case_count"] == 60
+    assert summary["explicit_family_count"] == 0
+    assert summary["product_family_count"] == 38
+    assert summary["fallback_family_count"] == 52
+    assert summary["a_line_pending_family_count"] == 1
+    assert summary["fallback_family_case_count"] == 53
+    assert any(
+        "explicit binary family minimum not met" in item for item in readiness["blocking_gaps"]
+    )
+    assert checks["defect_classes"] == {"count": 33, "minimum": 2, "met": True}
+    assert checks["sealed_final_test_cases"] == {
+        "count": 0,
+        "minimum": 40,
+        "shortfall": 40,
+        "met": False,
+    }
+    assert checks["a_line_inclusion_decision_pending"] is True
+    assert readiness["status"] == "NOT_READY"
+    assert readiness["v2_ready"] is False
+    assert readiness["a_line_inclusion_pending"] is True
+    assert readiness["a_line_inclusion_requires"] == ["M1", "Owner"]
+    assert any("a-line inclusion/decision pending" in item for item in readiness["blocking_gaps"])
+    assert any("a-line binary reuse" in item for item in readiness["blocking_gaps"])
+    assert any("sealed_final_test" in item for item in readiness["blocking_gaps"])
+    gap_map = {gap["code"]: gap for gap in inventory["global_gaps"]}
+    assert gap_map["sealed_target_shortfall"]["shortfall"] == 40
+    assert gap_map["prepared_supported_candidate_shortfall"]["actual"] == 26
+    assert gap_map["a_line_inclusion_pending_decision"]["decision_pending"] is True
+    assert gap_map["a_line_inclusion_pending_decision"]["requires"] == ["M1", "Owner"]
+    assert gap_map["a_line_static_only_cases"]["count"] == 60
+    assert gap_map["a_line_binary_reuse_cases"]["count"] == 2
+    assert gap_map["a_line_binary_reuse_cases"]["case_ids"] == a_line["binary_reuse_case_ids"]
+    assert gap_map["a_line_decision_pending"]["count"] == 60
+    assert gap_map["static_only"]["count"] == 62
+    assert gap_map["binary_reuse_with_non_aline"]["count"] == 2
+    assert gap_map["binary_reuse_with_aline"]["count"] == 1
+    assert gap_map["missing_license"]["count"] == 110
+    assert gap_map["missing_oracle_version"]["count"] == 154
+    assert gap_map["family_not_explicit"]["count"] == 53
+    assert inventory["metadata_errors"] == []
+    markdown = inv.render_markdown(inventory)
+    assert "## a-line follow-up (benchmark/a-line, SE-00/06C)" in markdown
+    assert "| non-a-line prepared | 29 |" in markdown
+    assert "| benchmark/a-line prepared | 60 |" in markdown
+    assert "| hard pool total | 89 |" in markdown
+    assert "a-line inclusion/decision pending" in markdown
