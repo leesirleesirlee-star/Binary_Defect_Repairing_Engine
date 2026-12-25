@@ -330,6 +330,7 @@ def test_static_production_import_boundaries_and_no_bypass_flags() -> None:
     }
     assert _importers("pipeline.jobs.s1_service") == {
         "pipeline/jobs/__main__.py",
+        "pipeline/jobs/cas.py",
         "pipeline/jobs/service_guard.py",
         "scripts/ws2d_acceptance.py",
     }

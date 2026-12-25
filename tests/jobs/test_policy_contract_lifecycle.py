@@ -11,7 +11,6 @@ import pytest
 
 from pipeline.jobs import admission, contract_lifecycle, s1_service
 from schemas import oracle_semantics
-from schemas.contract_compiler import project_caseset_v3_to_s1
 from schemas.policy_lifecycle_semantics import (
     ORACLE_EXIT_PROFILE_SHA256,
     schema_errors,
@@ -73,7 +72,22 @@ def _case_templates() -> dict:
                 },
             }
         )
-    return {"schema_version": "PolicyCaseTemplatesV1", "templates": templates}
+    for template in templates:
+        if template["category"] == "valid":
+            template["target_invariant_ids"] = ["preserve_exit_code_valid"]
+            template["target_criterion_ids"] = ["expected_valid_exit_code"]
+        else:
+            template["target_invariant_ids"] = ["reject_invalid_input"]
+            template["target_criterion_ids"] = ["expected_invalid_exit_code"]
+            template["expected_original"] = {
+                "termination": {"exit_code": 139, "signal": None, "timed_out": False}
+            }
+    return {
+        "schema_version": "PolicyCaseTemplatesV1",
+        "generator_id": "fixed_templates_v1",
+        "generator_version": "1",
+        "templates": templates,
+    }
 
 
 def _bundle():
@@ -140,13 +154,14 @@ def _precheck_factory(binary_sha: str):
     def factory(output: dict) -> dict:
         cases = []
         results = []
-        for spec in project_caseset_v3_to_s1(output["case_set_v3"]):
+        for case in output["case_set_v3"]["cases"]:
+            term = case["expected_original"]["termination"]
             cases.append(
                 {
-                    "case_id": spec["case_id"],
-                    "exit_code": spec["expectation"]["exit_code"],
-                    "signal": None,
-                    "timed_out": False,
+                    "case_id": case["case_id"],
+                    "exit_code": term["exit_code"],
+                    "signal": term["signal"],
+                    "timed_out": term["timed_out"],
                     "stdout_b64": "",
                     "stderr_b64": "",
                     "stdout_truncated": False,
@@ -155,7 +170,7 @@ def _precheck_factory(binary_sha: str):
             )
             results.append(
                 {
-                    "case_id": spec["case_id"],
+                    "case_id": case["case_id"],
                     "status": "matched",
                     "failed_checks": [],
                     "details": [],
@@ -192,13 +207,22 @@ def _precheck_factory(binary_sha: str):
             "required_checks": ["exit_code", "signal", "timeout"],
             "supported_checks": ["exit_code", "signal", "timeout"],
             "unsupported_checks": [],
-            "not_checked": ["stdout_bytes", "stderr_bytes", "file_outputs", "side_effects"],
+            "not_checked": [
+                "stdout_bytes",
+                "stderr_bytes",
+                "file_outputs",
+                "side_effects",
+                "differential",
+            ],
             "case_results": results,
             "contradictions": [],
             "verifier": {"verifier_id": "test-only-verifier", "verifier_version": "1"},
             "validated_at": "2026-12-21T00:00:00Z",
         }
-        return {"original_observation": observation, "oracle_validation_record": record}
+        return {
+            "original_observation": observation,
+            "oracle_validation_record": record,
+        }
 
     return factory
 
@@ -217,13 +241,15 @@ def _resolve(
     **kwargs,
 ):
     precheck = _precheck_factory(binary_sha) if oracle_precheck == "default" else oracle_precheck
+    if trust_override is not None:
+        trust = trust_override
     return contract_lifecycle.resolve_policy_contract_lifecycle(
         base,
         root=root,
         policy_registry=[{"policy_pack": policy, "approval_record": approval}],
         deterministic_facts=facts,
         user_intent=make_intent(),
-        trust_context=trust if trust_override is None else trust_override,
+        trust_context=trust,
         parameter_schema=_parameter_schema(),
         case_templates=_case_templates(),
         oracle_precheck=precheck,
@@ -251,10 +277,17 @@ def test_resolve_auto_freezes_and_enforces_gate(tmp_path: Path) -> None:
         == []
     )
     # Old/human path is not policy-managed and is unchanged by the gate.
-    plain = copy.deepcopy(base)
+    plain = admission.build_general_job(
+        job_id="tsk_human_000000000001",
+        binary_bytes=(root / base["binary"]["artifact_ref"]).read_bytes(),
+        original_name="synthetic.elf",
+        binary_ref=base["binary"]["artifact_ref"],
+        case_files=[],
+        contract_file=None,
+        request={"repair_backend": "s1", "execution_backend": "github-linux"},
+        root=root,
+    )
     plain.pop("contract_lifecycle", None)
-    plain["request"].pop("repair_intent", None)
-    plain["request"].pop("policy_hint", None)
     assert (
         contract_lifecycle.validate_policy_execution_gate(
             plain, root=root, trust_context=None, now=NOW
@@ -295,7 +328,7 @@ def test_missing_trust_and_oracle_fail_closed(tmp_path: Path) -> None:
         trust_context=None,
         parameter_schema=_parameter_schema(),
         case_templates=_case_templates(),
-        oracle_precheck=_precheck_factory(binary_sha),
+        oracle_precheck_provider=_precheck_factory(binary_sha),
         now=NOW,
     )
     assert result["status"] in ("manual_review_required", "needs_requirements")
@@ -326,12 +359,14 @@ def test_cas_tamper_cross_job_reuse_expiry_and_revocation(tmp_path: Path) -> Non
     freeze_doc = json.loads(original.decode("utf-8"))
     freeze_doc["freeze"]["frozen_at"] = "2030-01-01T00:00:00Z"
     tampered = json.dumps(freeze_doc, sort_keys=True, separators=(",", ":")).encode()
+    freeze_path.chmod(0o644)
     freeze_path.write_bytes(tampered)
     errors = contract_lifecycle.validate_policy_execution_gate(
         frozen, root=root, trust_context=trust, now=NOW
     )
     assert errors, "tampered CAS artifact must fail the gate"
     freeze_path.write_bytes(original)
+    freeze_path.chmod(0o444)
     other = copy.deepcopy(frozen)
     other["job_id"] = "tsk_ffffffffffffffff"
     errors = contract_lifecycle.validate_policy_execution_gate(

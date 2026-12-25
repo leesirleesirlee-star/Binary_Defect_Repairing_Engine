@@ -167,42 +167,69 @@ def _read_artifact_windows(
     return data, len(data), actual_sha
 
 
-def _store_artifact_windows(root: Path, data: bytes, sha: str) -> tuple[str, Path]:
-    artifact = _windows_safe_artifact_path(Path(root), sha, create=True)
+def _store_named_artifact_windows(root: Path, name: str, data: bytes) -> tuple[str, Path]:
+    """Windows fallback: write a temp file in the CAS dir, then exclusive rename."""
+    artifact = _windows_safe_artifact_path(Path(root), name, create=True)
+    temp = artifact.parent / f".tmp-{name}-{os.getpid()}-{os.urandom(8).hex()}"
     try:
         fd = os.open(
-            artifact,
+            temp,
             os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0),
-            0o444,
+            0o600,
         )
-    except FileExistsError:
-        existing, _, _ = _read_artifact_windows(
-            Path(root),
-            ref=ARTIFACT_PREFIX + sha,
-            sha=sha,
-            expected_size=None,
-            verify_sha=True,
-            label="existing content-addressed artifact",
-        )
-        if existing != data:
-            raise _IntegrityFailure("existing CAS object does not match its digest") from None
-        return sha, artifact
     except OSError as exc:
         raise _IntegrityFailure(f"cannot persist content-addressed artifact: {exc}") from exc
     try:
-        view = memoryview(data)
-        offset = 0
-        while offset < len(view):
-            written = os.write(fd, view[offset:])
-            if written <= 0:
-                raise OSError("short write while storing content-addressed artifact")
-            offset += written
-        os.fsync(fd)
-    except OSError as exc:
-        raise _IntegrityFailure(f"cannot persist content-addressed artifact: {exc}") from exc
+        try:
+            view = memoryview(data)
+            offset = 0
+            while offset < len(view):
+                written = os.write(fd, view[offset:])
+                if written <= 0:
+                    raise OSError("short write while storing content-addressed artifact")
+                offset += written
+            os.fsync(fd)
+        except OSError as exc:
+            raise _IntegrityFailure(f"cannot persist content-addressed artifact: {exc}") from exc
+        finally:
+            os.close(fd)
+        try:
+            os.chmod(temp, 0o444)
+            if artifact.exists() or artifact.is_symlink():
+                raise FileExistsError
+            os.rename(temp, artifact)
+        except FileExistsError:
+            existing, _ = _read_named_artifact_windows(
+                Path(root), name, label="existing content-addressed artifact"
+            )
+            if existing != data:
+                raise _IntegrityFailure("existing CAS object does not match its digest") from None
+            return name, artifact
+        except OSError as exc:
+            raise _IntegrityFailure(f"cannot persist content-addressed artifact: {exc}") from exc
+        else:
+            return name, artifact
     finally:
-        os.close(fd)
-    return sha, artifact
+        try:
+            temp.unlink()
+        except FileNotFoundError:
+            pass
+        except OSError:
+            pass
+
+
+def _read_named_artifact_windows(root: Path, name: str, *, label: str) -> tuple[bytes, int]:
+    artifact = _windows_safe_artifact_path(Path(root), name, create=False)
+    try:
+        data = artifact.read_bytes()
+        info = artifact.stat()
+    except OSError as exc:
+        raise _IntegrityFailure(f"{label}: artifact missing or unsafe: {exc}") from exc
+    if not stat.S_ISREG(info.st_mode):
+        raise _IntegrityFailure(f"{label}: artifact is not a regular file")
+    if len(data) != info.st_size:
+        raise _IntegrityFailure(f"{label}: file size changed while reading")
+    return data, len(data)
 
 
 def _open_store_dir(root: Path, *, create: bool = False) -> int:
@@ -271,7 +298,7 @@ def _read_artifact(
     try:
         file_fd = os.open(
             str(sha),
-            os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0),
+            os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0),
             dir_fd=directory_fd,
         )
         info = os.fstat(file_fd)
@@ -309,48 +336,108 @@ def _read_artifact(
         os.close(directory_fd)
 
 
+def _read_named_artifact(root: Path, name: str, *, label: str) -> tuple[bytes, int]:
+    """Read one CAS object by name through no-follow directory/file descriptors."""
+    if os.name == "nt":
+        return _read_named_artifact_windows(root, name, label=label)
+    directory_fd = _open_store_dir(Path(root))
+    file_fd = -1
+    try:
+        file_fd = os.open(
+            str(name),
+            os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0),
+            dir_fd=directory_fd,
+        )
+        info = os.fstat(file_fd)
+        if not stat.S_ISREG(info.st_mode):
+            raise _IntegrityFailure(f"{label}: artifact is not a regular file")
+        chunks: list[bytes] = []
+        while True:
+            chunk = os.read(file_fd, 1024 * 1024)
+            if not chunk:
+                break
+            chunks.append(chunk)
+        data = b"".join(chunks)
+        if info.st_size != len(data):
+            raise _IntegrityFailure(f"{label}: file size changed while reading")
+        return data, len(data)
+    except OSError as exc:
+        raise _IntegrityFailure(f"{label}: artifact missing or unsafe: {exc}") from exc
+    finally:
+        if file_fd >= 0:
+            os.close(file_fd)
+        os.close(directory_fd)
+
+
+def _store_named_artifact(root: Path, name: str, data: bytes) -> tuple[str, Path]:
+    """Atomically publish bytes under an existing CAS object name.
+
+    POSIX: write a private temp in the CAS directory fd, fsync/chmod, then link to the
+    final name. Windows: private temp + exclusive rename. A failed or partial write
+    never leaves a final CAS object or temp file behind. Existing final content must
+    equal the expected bytes.
+    """
+    if os.name == "nt":
+        return _store_named_artifact_windows(Path(root), name, data)
+    directory_fd = _open_store_dir(Path(root), create=True)
+    temp_name = f".tmp-{name}-{os.getpid()}-{os.urandom(8).hex()}"
+    temp_created = False
+    try:
+        try:
+            temp_fd = os.open(
+                temp_name,
+                os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
+                0o600,
+                dir_fd=directory_fd,
+            )
+            temp_created = True
+            try:
+                view = memoryview(data)
+                offset = 0
+                while offset < len(view):
+                    written = os.write(temp_fd, view[offset:])
+                    if written <= 0:
+                        raise OSError("short write while storing content-addressed artifact")
+                    offset += written
+                os.fsync(temp_fd)
+                os.fchmod(temp_fd, 0o444)
+            finally:
+                os.close(temp_fd)
+            try:
+                os.link(
+                    temp_name,
+                    name,
+                    src_dir_fd=directory_fd,
+                    dst_dir_fd=directory_fd,
+                )
+            except FileExistsError:
+                existing, _ = _read_named_artifact(
+                    root, name, label="existing content-addressed artifact"
+                )
+                if existing != data:
+                    raise _IntegrityFailure(
+                        "existing CAS object does not match its digest"
+                    ) from None
+        except _IntegrityFailure:
+            raise
+        except OSError as exc:
+            raise _IntegrityFailure(f"cannot persist content-addressed artifact: {exc}") from exc
+        finally:
+            if temp_created:
+                try:
+                    os.unlink(temp_name, dir_fd=directory_fd)
+                except FileNotFoundError:
+                    pass
+        path = Path(root).resolve(strict=True) / ARTIFACT_PREFIX / name
+        return name, path
+    finally:
+        os.close(directory_fd)
+
+
 def _store_artifact(root: Path, data: bytes) -> tuple[str, Path]:
     """Persist immutable bytes under the SHA-256 content-addressed namespace."""
     sha = _sha256(data)
-    if os.name == "nt":
-        return _store_artifact_windows(Path(root), data, sha)
-    directory_fd = _open_store_dir(Path(root), create=True)
-    fd = -1
-    try:
-        try:
-            fd = os.open(
-                sha,
-                os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0),
-                0o444,
-                dir_fd=directory_fd,
-            )
-            view = memoryview(data)
-            offset = 0
-            while offset < len(view):
-                written = os.write(fd, view[offset:])
-                if written <= 0:
-                    raise OSError("short write while storing content-addressed artifact")
-                offset += written
-            os.fsync(fd)
-        except FileExistsError:
-            existing, _, existing_sha = _read_artifact(
-                root,
-                ref=ARTIFACT_PREFIX + sha,
-                sha=sha,
-                verify_sha=True,
-                label="existing content-addressed artifact",
-            )
-            if existing != data or existing_sha != sha:
-                raise _IntegrityFailure("existing CAS object does not match its digest") from None
-        finally:
-            if fd >= 0:
-                os.close(fd)
-        path = Path(root).resolve(strict=True) / ARTIFACT_PREFIX / sha
-        return sha, path
-    except OSError as exc:
-        raise _IntegrityFailure(f"cannot persist content-addressed artifact: {exc}") from exc
-    finally:
-        os.close(directory_fd)
+    return _store_named_artifact(Path(root), sha, data)
 
 
 def _read_output_file(path: Path, label: str) -> bytes:

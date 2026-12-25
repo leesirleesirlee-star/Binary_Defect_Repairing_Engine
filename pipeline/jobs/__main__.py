@@ -17,6 +17,11 @@ Commands read one JSON object on stdin and write one JSON object on stdout:
     evidence-inspect / evidence-validate
                     -> read-only EvidenceBundle inspect/validate against the persisted
                        OutcomeV2 (status valid|invalid|incomplete|missing)
+    policy-lifecycle-validate
+                    -> read-only policy lifecycle binding/replay check (no trust provider,
+                       no freeze, no execution; trust authorization is unavailable)
+    policy-lifecycle-replay
+                    -> read-only structural/binding replay of stored lifecycle artifacts
 Errors write {"error": code} and exit 2 (transport/request shape errors).
 """
 
@@ -265,6 +270,22 @@ def _inspect_outcome(payload: dict[str, Any], root: Path) -> dict[str, Any]:
     )
 
 
+def _policy_lifecycle_validate(payload: dict[str, Any], root: Path) -> dict[str, Any]:
+    if set(payload) != {"root", "job"} or not isinstance(payload.get("job"), dict):
+        raise admission.AdmissionInputError("invalid_request")
+    from pipeline.jobs import contract_lifecycle
+
+    return contract_lifecycle.policy_lifecycle_validate(payload["job"], root=root)
+
+
+def _policy_lifecycle_replay(payload: dict[str, Any], root: Path) -> dict[str, Any]:
+    if set(payload) != {"root", "job"} or not isinstance(payload.get("job"), dict):
+        raise admission.AdmissionInputError("invalid_request")
+    from pipeline.jobs import contract_lifecycle
+
+    return contract_lifecycle.policy_lifecycle_replay(payload["job"], root=root)
+
+
 def _outcome_evidence_cli(command: str, payload: dict[str, Any], root: Path) -> dict[str, Any]:
     if set(payload) - {"root", "job_id"} or "job_id" not in payload:
         raise admission.AdmissionInputError("invalid_request")
@@ -297,6 +318,8 @@ def main(argv: list[str] | None = None) -> int:
         "outcome-validate",
         "evidence-inspect",
         "evidence-validate",
+        "policy-lifecycle-validate",
+        "policy-lifecycle-replay",
     }:
         print(json.dumps({"error": "invalid_request"}))
         return 2
@@ -317,6 +340,10 @@ def main(argv: list[str] | None = None) -> int:
             result = _revoke_approval(payload, root)
         elif args[0] == "inspect-outcome":
             result = _inspect_outcome(payload, root)
+        elif args[0] == "policy-lifecycle-validate":
+            result = _policy_lifecycle_validate(payload, root)
+        elif args[0] == "policy-lifecycle-replay":
+            result = _policy_lifecycle_replay(payload, root)
         elif args[0] in {
             "outcome-inspect",
             "outcome-validate",
@@ -328,6 +355,11 @@ def main(argv: list[str] | None = None) -> int:
             result = _execute_s1(payload, root)
         print(json.dumps(result, ensure_ascii=False))
         if args[0].endswith("-validate") and not result.get("valid"):
+            return 1
+        if args[0] == "policy-lifecycle-replay" and result.get("status") not in (
+            "matched",
+            "not_policy_managed",
+        ):
             return 1
         return 0
     except admission.AdmissionInputError as error:
