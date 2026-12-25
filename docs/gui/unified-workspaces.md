@@ -1,5 +1,143 @@
 # Unified four-workspace GUI (issue #283)
 
+> **2026-12-20 UI integration:** Chat (`/ui/chat/`) is the single main entry.
+> Its default general-S1 mode keeps the old conversation layout (collapsible
+> rail, transcript + composer) and a compact, non-technical execution summary
+> on the right. The full four-stage technical record and the approval/Start
+> controls live on the dedicated `/workspaces?job=<id>` details page, opened
+> from Chat. The page reuses the same persisted workspace projection and polls
+> while execution is active. The former G4/v1–v4 conversation engine is loaded
+> only from the explicit `/ui/chat/?mode=legacy` compatibility route.
+
+> **2026-12-21 Wave 6C-6/6C-7 update:** the motion and rail notes above are
+> historical for the 2026-12-20 implementation. The current implementation:
+> (1) restores the tuned desktop rail push: >=1280px animates the real
+> `grid-template-columns` track with WAAPI (460 ms open / 420 ms close), revealing
+> fixed-width rail content left-to-right while the chat column shifts right and the
+> logo ghost lands in the reserved empty slot; below 1280px the rail remains an
+> overlay using `translate3d`/`opacity` (200 ms). The details toggle now uses the
+> explicit WAAPI node-slide tween documented below;
+> (2) uses three breakpoints: >=1280px rail + conversation + execution,
+> 768–1279px overlay rail drawer + conversation + execution, <=767px overlay
+> rail drawer + conversation with the execution pane docked below (max 42dvh);
+> (3) makes the <=1279px rail a modal drawer with a scrim, focus trap, Escape/
+> scrim close, focus return, `main.inert` while open, and `aria-hidden`/`inert`
+> while closed; (4) gives the shared Settings dialog a full-height mobile sheet
+> with 44px touch targets and horizontal section navigation; (5) honors both
+> `prefers-reduced-motion` and the shared motion setting. See
+> `docs/gui/gui-motion.md` and `docs/gui/gui-responsive-accessibility.md`.
+
+> **Interaction-performance pass (2026-12-20):** default Chat now loads only
+> its core styles; guided/events/route-activity/pet styles are injected by the
+> explicit legacy boot. `chat/smooth.css` replaces live backdrop blur with
+> static layered surfaces, removes paint-heavy looping animations, contains
+> the large panes and marks off-screen transcript rows with
+> `content-visibility:auto`. Legacy's four-node repair progress is a compact
+> vertical timeline; its collapsed details column uses
+> `clamp(11.5rem, 15.5vw, 14rem)` while the conversation column takes the
+> remaining width. The general workspace uses a similarly slim right column.
+
+> **Chat focus pass (2026-12-20 later):** the standalone `/workspaces?job=<id>`
+> details page is now read-only detail content at full width; its redundant
+> job/upload sidebar is gone. A task is owned by its conversation, so Chat no
+> longer renders a second task picker in the execution pane. Chat's right pane
+> defaults to the compact milestone card and opens the inline facts / full
+> details link from its own "详情" toggle. The general rail is closed by default
+> and lives in a real grid track behind the header logo; see the rail push
+> choreography note below for the final motion. The rail toggles `inert` so its
+> links are unreachable while hidden. Settings live behind the bottom-left
+> three-line menu. The redundant "上传 → 准入 → 发现 → … → 证据" header hint
+> was removed.
+
+> **Collapsed details width (2026-12-20):** the general Chat details pane now
+> collapses to `clamp(6.25rem, 6.6vw, 7.25rem)` (about 104 px in the 1610 px
+> review window) as a 331 px-tall top card, with its heading hidden and the
+> five milestones in compact two-line rows. Opening "详情" restores the 360 px
+> columns with facts and the link to the full details page.
+
+> **Details motion (2026-12-21, restored node slide):** the details toggle does
+> not use View Transitions, page snapshots or shared-element names. It renders
+> the destination DOM, then animates the real workspace
+> `grid-template-columns`, the execution pane height and the scroll side
+> padding with WAAPI (440 ms, `cubic-bezier(.32,.72,0,1)`), so no thumbnail of
+> the page can be painted. Both states share the same top padding, 31.36 px
+> progress-head slot and 44.24 px row pitch, so the five badges stay on one Y
+> (measured 118.8→119 px, last badge 295.7→295.9 px) and travel left from the
+> compact rail into the expanded pane. During `summary-transitioning`, row
+> subtitles/status pills, progress title and footer are held out while header
+> wrapping and label reflow are suppressed; at the landing the heading,
+> progress title, subtitles/pills and footer fade in (180–220 ms). Collapsing
+> runs the same frame tween in reverse with compact labels restored.
+> Connector lines are separate `.pipeline-link` elements drawn only in the gap
+> between two node edges (1.5 px wide, 2 px clearance), so they never overlap
+> a badge. Reduced-motion users get the instant state change.
+
+> **Milestone progress section (2026-12-20):** the five general milestones are
+> integrated directly into the execution pane (no second border or card
+> background) with a "修复进度" heading, completion count, gradient number
+> badges, per-stage descriptions, currentColor status pills and a
+> progress-coloured spine. The same borderless section compresses into the
+> 104 px collapsed card (heading hidden, names and states stacked next to the
+> same 28 px badges), so both states share one visual language.
+
+> **Rail push + logo choreography (2026-12-20 final):** the rail is a real grid
+> column, not an overlay. Its closed track is `0px`; clicking the header logo
+> animates `grid-template-columns` to `clamp(14rem, 16.2vw, 16rem) minmax(0,1fr)`
+> via WAAPI (`460ms`, `cubic-bezier(.32,.72,0,1)`). The fixed-width rail content
+> is clipped by the growing track, so it reveals left-to-right without any
+> reflow; the workspace in column 2 shifts right and narrows at the same time.
+> The logo is handed off through a fixed-position WAAPI ghost (no snapshots):
+> the header logo is hidden immediately (visibility, not a 240ms opacity fade),
+> the rail logo slot keeps its layout but is hidden (`rail-logo-pending`) while
+> the rail grows, and at the shared end time the ghost is removed and the real
+> rail logo appears in the same frame. Closing reverses the same choreography
+> (`420ms`) with `rail-closing` keeping the header slot empty until the ghost
+> lands. Both motions are gated by `railToken`; content is `inert` and
+> `aria-hidden` until the open motion finishes. The rail-open frames and a
+> 90ms DOM probe confirmed only the ghost is visible in flight and the rail
+> logo slot is truly empty until handoff.
+
+> **Composer polish (2026-12-21):** the persistent "可继续向助手提问；右侧详情
+> 不会写入裁决，除非 verifier 持久化结果。" hint is removed for an existing task;
+> loading/error/composer validation feedback still uses `composer-feedback`.
+> General Chat gets its own deeper aurora backdrop and real frosted panes
+> (`body:has(.general-chat)` + `body[data-theme]` tokens; dark and light palettes):
+> `chat-main`/`execution-pane` use translucent gradients, 28px/26px
+> `backdrop-filter` blur with saturation and an inset top highlight, and the
+> composer uses 22px blur with its own lighter glass tint and focus border.
+> Backdrop blur is switched off only while `.rail-logo-pending`,
+> `.rail-closing` or `.summary-transitioning` is active, so the rail push and
+> details slide keep their cheap layout layers; `prefers-reduced-transparency`,
+> `prefers-contrast: more` and forced-colors fall back to opaque surfaces.
+>
+> **Attachment tray (2026-12-21):** the borderless binary/case choices live in a
+> frosted card behind the composer, not in `composer-tools`. Collapsed at rest it
+> only peeks its rounded head (`添加材料` + chevron); clicking the head plays a
+> WAAPI spring (translate + scale overshoot, 560 ms) while CSS unfolds the
+> options row (0fr→1fr, 320 ms) and then fades in `二进制` and `用例`.
+> Clicking outside or Escape closes it back to the compact head (260 ms);
+> `aria-expanded`, `aria-controls`, `aria-hidden` and `inert` keep the hidden
+> choices out of the tab order, and reduced-motion skips the spring. The tray now
+> exposes only `二进制` and `用例`; there is no user-side contract upload or
+> contract field in the Chat payload. Chat sends `auto_contract: true` with the
+> upload, and the backend `build-general` path synthesizes a provisional
+> `RepairContractV1` from ELF header/PT_LOAD facts, the uploaded case
+> expectations and the optional defect note, stores it content-addressed and
+> binds it to the binary/case-set hashes. Its `criteria_source` is explicitly
+> `documented_process` and says it is a system-generated draft that still needs
+> normal human approval; the explicit-contract API remains available for
+> authoring/CI callers and is never overridden by `auto_contract`. Invalid or
+> unsupported ELFs and uploads without valid cases still fail closed without a
+> fabricated usable contract.
+>
+> **Strict `auto_contract` validation (2026-12-25, M2 GUI successor):** the GUI
+> upload API accepts only a JSON boolean for `auto_contract` (`true`/`false`;
+> omitted defaults to `false`). Strings, numbers, null, arrays and objects fail
+> closed with HTTP 422 `invalid_request` before any upload side effect. This
+> replaces #438's `auto_contract=bool(payload.get(...))` truthiness coercion in
+> the GUI route; the separate main CLI coercion in `pipeline/jobs/__main__.py`
+> belongs to the module:jobs successor and is not changed by this GUI-only PR.
+
 Owner: M2 (`module:gui`). Gate: G4. Status: implementation for review
 (2026-12-16); this document does not claim general repair capability or a
 verified outcome.
@@ -184,6 +322,61 @@ CLI digest/validation are exercised).
 * Legacy G4/demo replay tasks and historical evidence remain separate; the
   legacy live-repair execution path is retired as above. This change claims no
   generality or verified capability.
+
+## Chat routing fail-closed contract (2026-12-24, #418/#462)
+
+`app/static/ui/chat/chat-boot.mjs` is the only router for `/ui/chat/`.
+Legacy engine modules (`chat-app.mjs`, `route-activity.mjs`, legacy styles) are
+imported only inside the explicit legacy branch selected by `?mode=legacy`.
+The default branch imports only `chat-general.mjs`.
+
+The automatic fallback `resolveLegacyJob()` switches to legacy only when all of
+these hold: a `job` query is present; `mode` is neither `legacy` nor
+`general`; the `/api/session` fetch is `ok`; the `/api/workspaces/jobs/<id>`
+response is HTTP `409`; its body is valid JSON; and `detail.code ===
+"legacy_demo_route_separate"`. Every other outcome fails closed to general Chat
+with no legacy import or legacy fallback: 200 general, a 409 with a plain,
+other, missing or malformed body, 302, 400, 401, 403, 404, 429, 5xx, timeout /
+network error, and session `!ok`. `?mode=general` stays general even when the
+job would return the legacy 409 marker.
+
+### `preview=1` behavior (M1 Option A — fail-closed URL cleanup)
+
+M1 decided **Option A with fail-closed URL cleanup** on 2026-12-24 (PR #462
+comment 8024302612): `preview=1` must never select, expand, or implicitly
+activate legacy routing/imports. Only explicit `?mode=legacy` is the legacy
+selector; the general path ignores `preview`. Synthetic preview is allowed only
+at explicitly requested `?mode=legacy&preview=1`. After a valid 409
+`legacy_demo_route_separate` fallback, `chat-boot.mjs` strips `preview` from
+the URL/fallback state and sets `mode=legacy`, so `preview=1` cannot persist as
+an implicit legacy selector.
+
+| URL | Current behavior |
+| --- | --- |
+| `/ui/chat/?preview=1` | General Chat loads; no legacy engine import; no fetch by routing. |
+| `/ui/chat/?preview=1&job=<general job>` | General Chat; 200/4xx/5xx/timeout/session failures stay general; `preview=1` is ignored. |
+| `/ui/chat/?preview=1&job=<legacy job>` | Legacy fallback only because the job's 409 `detail.code` is `legacy_demo_route_separate`; the marker, not `preview=1`, authorizes the switch. `applyLegacyFallbackSearch()` deletes `preview`, sets `mode=legacy` and replaces the URL, so the legacy shell loads without `preview=1` and the old `chatPreview` synthetic preview is not selected. |
+| `/ui/chat/?mode=legacy&preview=1` | Explicit legacy compatibility route; no fallback fetch; old `chatPreview` synthetic preview remains available only here. |
+
+`applyLegacyFallbackSearch()` is invoked only by the valid 409 fallback branch;
+all other statuses/malformed/timeout/session-invalid cases stay general and do
+not import legacy modules.
+
+Test evidence:
+
+- `node tests/app/gui_routing_probe.mjs app/static/ui/chat/chat-boot.mjs`:
+  67/67 checks pass, including the full 200/302/400/401/403/404/409/429/5xx/
+  timeout/session matrix for both the normal and `preview=1` routes, the
+  explicit `mode=legacy`, `mode=general` and `preview=1` alone rows, and five
+  fail-closed URL-cleanup checks (preview stripped, mode=legacy set, job
+  preserved, replaceState URL exact, no preview in replaced URL).
+- `python -m pytest tests/app/test_legacy_routing_fail_closed.py -q`:
+  runs the Node probe and statically asserts that the default HTML/general
+  Chat import closure contains none of `chat-app.mjs`, `chat-task.mjs`,
+  `chat-stream.mjs`, `route-activity.mjs`, `chat-live.mjs`, that
+  `isLegacyRequest` reads only `mode`, never `preview`, and that
+  `applyLegacyFallbackSearch()` deletes `preview`/`sets mode=legacy` and is
+  invoked only by the valid-409 fallback branch.
 
 ## Verification
 

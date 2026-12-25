@@ -205,6 +205,8 @@ OK: every changed file matches the declared module
   prompts now say 添加二进制文件与用例文件, and intermediate runner narration is
   removed from the conversation (the execution details/right panel carries the
   process).
-- Settings now show `BinaryRepair · MVP2` / capability stage `G1–G4`, the live
-  DeepSeek provider state and current local-only note; the outdated legacy-entry
-  links were removed.
+- At the G4 delivery, Settings showed `BinaryRepair · MVP2` / capability stage
+  `G1–G4`, the live DeepSeek provider state and current local-only note; the
+  outdated legacy-entry links were removed. This is a historical snapshot: the
+  shared Settings About now shows the General S1 architecture and marks G0–G4
+  as legacy baseline (see `settings-parity.md`).

@@ -116,6 +116,24 @@ function main() {
   const input = JSON.parse(fs.readFileSync(0, 'utf8'));
   const modulePath = input.module_path;
   let source = fs.readFileSync(modulePath, 'utf8');
+  // workspaces.mjs is an ES module for Chat's dynamic import. This audit
+  // harness runs it as a classic vm script, so drop only the export keywords
+  // while keeping every function and its body verbatim.
+  // wave 6C-8: inline the small pure view-request-gate helper so the classic
+  // vm harness can keep loading workspaces.mjs without a bundler.
+  source = source.replace(
+    /^import\s+\{createLatestOnlyGate\}\s+from\s+['"][^'"]+['"];\s*$/m,
+    '',
+  );
+  const helperPath = modulePath.replace(/workspaces\.mjs$/, 'view-request-gate.mjs');
+  if (fs.existsSync(helperPath)) {
+    const helper = fs.readFileSync(helperPath, 'utf8').replace(/^export\s+/gm, '');
+    source = helper + '\n' + source;
+  }
+  source = source.replace(
+    /^export\s+(?=(?:async\s+)?function\b|const\b|let\b|class\b)/gm,
+    '',
+  );
   const marker = '\nboot();';
   const index = source.lastIndexOf(marker);
   if (index === -1) {

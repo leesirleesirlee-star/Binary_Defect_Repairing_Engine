@@ -113,7 +113,10 @@ export function importSettings(payload) {
   return true;
 }
 
-systemMotion.addEventListener('change', () => applySettings());
+systemMotion.addEventListener('change', () => {
+  applySettings();
+  window.dispatchEvent(new CustomEvent('binaryrepair:settings', {detail: {key: 'motion', value: settings.motion}}));
+});
 window.addEventListener('storage', event => {
   if (event.key !== KEY) return;
   settings = read();

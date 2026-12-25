@@ -1,0 +1,423 @@
+/* Chat / Legacy interaction-performance layer.
+ *
+ * Keep the dark glass language, but draw it with static gradients instead of
+ * live backdrop blur.  Blur would have to be re-rasterised whenever a large
+ * panel, scrollport or the rail moves; the surface below is immutable, so a
+ * carefully layered opaque gradient is visually equivalent and much cheaper.
+ */
+
+.glass,
+.composer,
+.popup,
+.approval,
+.summary-card,
+dialog,
+dialog::backdrop,
+.settings-flyout-layer,
+.settings-flyout-layer * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.glass {
+  background:
+    linear-gradient(145deg,
+      color-mix(in srgb, var(--surface) 92%, #ffffff 8%) 0%,
+      var(--surface) 44%,
+      color-mix(in srgb, var(--page) 34%, var(--surface)) 100%);
+  border-color: color-mix(in srgb, var(--line) 88%, #ffffff 12%);
+  box-shadow: 0 .42rem 1.15rem rgba(8, 6, 24, .2);
+}
+
+.composer {
+  background: color-mix(in srgb, var(--surface) 96%, var(--page));
+  box-shadow: 0 .2rem .7rem rgba(8, 6, 24, .12);
+}
+
+.desktop-nav {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--surface) 94%, var(--page)) 0%,
+    var(--sidebar) 100%);
+}
+
+dialog::backdrop { background: rgba(8, 7, 18, .58); }
+
+/* Isolate the large panes from sibling layout/paint work. */
+.chat-main,
+.execution-pane,
+.desktop-nav {
+  contain: layout paint style;
+}
+
+.chat-scroll,
+.execution-scroll,
+.source-list nav {
+  overscroll-behavior: contain;
+  scroll-behavior: auto;
+}
+
+/* Off-screen transcript rows and activity cards skip layout and paint until
+ * they enter the scrollport.  contain-intrinsic-size keeps scrollbars stable. */
+@supports (content-visibility: auto) {
+  .transcript > *,
+  .trace-log > *,
+  .conversation-list > * {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 4.5rem;
+  }
+}
+
+/* These loops repaint box-shadows / blurred images every frame.  Status stays
+ * legible via its colour and text; the only running motion we keep is
+ * compositor-only (transform / opacity). */
+.composer:focus-within,
+.source-head img,
+.brand-icon img,
+.status-dot,
+.gen-steps li[data-status="in_progress"] .gen-step-dot,
+.repair-progress li[aria-current="step"] .milestone-dot {
+  animation: none !important;
+}
+
+/* -------------------------------------------------------------------------
+ * Layout: the details column is now a slim companion, not a second workbench.
+ * The responsive one-column rules (<=1080px) stay untouched.
+ * ---------------------------------------------------------------------- */
+@media (min-width: 1081px) {
+  .workspace { grid-template-columns: minmax(0, 1fr) minmax(22rem, 36%); }
+  .workspace.general-workspace { grid-template-columns: minmax(0, 1fr) clamp(18.5rem, 26vw, 22.5rem); }
+  .workspace.execution-compact,
+  .workspace.before-run:not(.inspect-before-run) {
+    grid-template-columns: minmax(0, 1fr) clamp(11.5rem, 15.5vw, 14rem);
+  }
+
+  .workspace.execution-compact .execution-pane,
+  .workspace.before-run:not(.inspect-before-run) .execution-pane {
+    grid-template-rows: auto minmax(0, 1fr);
+    align-self: stretch;
+  }
+  .workspace.execution-compact .execution-head,
+  .workspace.before-run:not(.inspect-before-run) .execution-head {
+    min-height: 2.8rem;
+    padding: .55rem .55rem;
+    gap: .25rem;
+  }
+  .workspace.execution-compact .execution-head h2,
+  .workspace.before-run:not(.inspect-before-run) .execution-head h2 { font-size: .86rem; }
+  .workspace.execution-compact .repair-progress,
+  .workspace.before-run:not(.inspect-before-run) .repair-progress {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin: .5rem .5rem .55rem;
+    padding: .52rem .5rem .48rem;
+  }
+  .workspace.execution-compact .repair-progress ol,
+  .workspace.before-run:not(.inspect-before-run) .repair-progress ol {
+    flex: 1;
+    min-height: 0;
+    grid-auto-rows: minmax(1.75rem, 1fr);
+    gap: 0;
+    margin-top: .28rem;
+  }
+  /* Four equal rows: the first/last dots sit at 12.5% / 87.5%. */
+  .workspace.execution-compact .repair-progress ol::before,
+  .workspace.before-run:not(.inspect-before-run) .repair-progress ol::before {
+    top: 12.5%;
+    bottom: 12.5%;
+  }
+  .workspace.execution-compact .repair-progress li,
+  .workspace.before-run:not(.inspect-before-run) .repair-progress li {
+    min-height: 0;
+    padding-block: .08rem;
+  }
+}
+
+.general-chat .execution-head { flex-wrap: wrap; row-gap: .25rem; padding-inline: .75rem; }
+
+/* General Chat's rail owns a static layout column (0px while closed). The
+ * column switches once per open/close; the rail itself is a separate paint
+ * layer that only animates opacity and translateX. The chat column is never
+ * re-laid-out frame by frame. The header logo glides on top as a short-lived
+ * fixed-position ghost and hands off to the rail logo at the end. */
+.general-chat {
+  --general-rail-w: clamp(14rem, 16.2vw, 16rem);
+  grid-template-columns: 0px minmax(0, 1fr);
+  gap: 0 .62rem;
+  padding: .65rem;
+}
+.general-chat.rail-open { grid-template-columns: var(--general-rail-w) minmax(0, 1fr); }
+.general-chat .workspace { grid-column: 2; }
+.general-chat .desktop-nav {
+  --reveal: 1;
+  grid-column: 1;
+  grid-row: 1;
+  position: relative;
+  inset: auto;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  align-self: stretch;
+  overflow: hidden;
+  z-index: 1;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  clip-path: none;
+  transform: none;
+  border-radius: .92rem;
+}
+.general-chat.rail-open .desktop-nav,
+.general-chat.rail-closing .desktop-nav { opacity: 1; visibility: visible; pointer-events: auto; }
+.general-chat .desktop-nav .source-list {
+  width: var(--general-rail-w);
+  min-width: var(--general-rail-w);
+}
+.general-rail-scrim { display: none; }
+.general-header-logo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: .55rem;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: none;
+}
+.general-header-logo:hover { background: var(--accent-soft); }
+.general-header-logo .brand-icon,
+.general-rail-brand .brand-icon { display: block; width: 1.88rem; height: 1.88rem; }
+.general-rail-brand {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  margin: 0;
+  padding: .18rem .3rem;
+  border: 0;
+  border-radius: .55rem;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: .91rem;
+  font-weight: 650;
+  letter-spacing: -.018em;
+  cursor: pointer;
+}
+.general-rail-brand:hover { background: color-mix(in srgb, var(--surface) 62%, transparent); }
+.general-chat.rail-open .general-header-logo,
+.general-chat.rail-closing .general-header-logo { opacity: 0; visibility: hidden; pointer-events: none; }
+.general-chat.rail-logo-pending .general-rail-brand .brand-icon { visibility: hidden; }
+.general-logo-fly {
+  position: fixed;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  will-change: transform;
+}
+.general-logo-fly .brand-icon { display: block; width: 100% !important; height: 100% !important; }
+
+/* The details toggle swaps its content once and fades/slides only the newly
+ * revealed footer on its own layer. It never tweens grid tracks or height and
+ * assigns no view-transition names. */
+
+/* -------------------------------------------------------------------------
+ * Legacy repair progress: four nodes become a compact vertical timeline.
+ * The marker line is a single CSS gradient updated by one custom property;
+ * the live ring moves only transform/opacity on the compositor.
+ * ---------------------------------------------------------------------- */
+.repair-progress {
+  margin: .55rem .55rem .2rem;
+  padding: .55rem .55rem .52rem;
+  border-radius: .86rem;
+}
+.repair-progress header {
+  display: grid;
+  justify-content: stretch;
+  align-items: start;
+  gap: .12rem;
+}
+.repair-progress h3 { font-size: .78rem; }
+.milestone-note { font-size: .65rem; line-height: 1.35; overflow-wrap: anywhere; }
+.repair-progress ol {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .12rem;
+  margin: .45rem 0 0;
+  padding: 0;
+}
+.repair-progress ol::before {
+  content: '';
+  position: absolute;
+  left: .36rem;
+  top: .93rem;
+  bottom: .93rem;
+  width: 2px;
+  border-radius: 2px;
+  pointer-events: none;
+  background: linear-gradient(to bottom,
+    var(--accent) 0 var(--milestone-progress, 0%),
+    var(--line) var(--milestone-progress, 0%) 100%);
+}
+.repair-progress li {
+  position: relative;
+  display: grid;
+  grid-template-columns: .72rem minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  align-content: center;
+  gap: .45rem;
+  min-height: 1.52rem;
+  padding: .3rem .08rem;
+  border-radius: .5rem;
+  color: var(--muted);
+  font-size: .74rem;
+  line-height: 1.3;
+  text-align: left;
+}
+.repair-progress li + li::before,
+.repair-progress li + li::after { display: none; }
+.repair-progress .milestone-dot {
+  z-index: 1;
+  width: .68rem;
+  height: .68rem;
+  border-width: 1.5px;
+  background: var(--opaque);
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.repair-progress li[data-state="completed"] { color: var(--text); }
+.repair-progress li[data-state="failed"] { color: var(--error); }
+.repair-progress li[aria-current="step"] { color: var(--accent); font-weight: 650; }
+.repair-progress li[aria-current="step"] .milestone-dot {
+  position: relative;
+  box-shadow: none;
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.repair-progress li[aria-current="step"] .milestone-dot::after {
+  content: '';
+  position: absolute;
+  inset: -.34rem;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  opacity: .45;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .repair-progress li[aria-current="step"] .milestone-dot::after {
+    animation: milestone-ring 1.9s ease-out infinite;
+  }
+}
+@keyframes milestone-ring {
+  0% { transform: scale(.55); opacity: .7; }
+  75%, 100% { transform: scale(1.35); opacity: 0; }
+}
+
+/* -------------------------------------------------------------------------
+ * Wave 6C-7: General Chat responsive layout and accessibility.
+ * >=1280px: rail + conversation + execution. 768-1279px: overlay drawer +
+ * conversation + execution. <=767px: overlay drawer + conversation with the
+ * execution pane docked below. No breakpoint animates a layout track.
+ * ---------------------------------------------------------------------- */
+.general-chat { --general-rail-w: clamp(15rem, 17vw, 16rem); min-width: 0; }
+.general-chat .message-body,
+.general-chat .general-run-summary,
+.general-chat .composer-feedback,
+.general-chat .general-chip { overflow-wrap: anywhere; }
+.general-chat :is(button, a, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (min-width: 768px) {
+  .general-chat .workspace.general-workspace {
+    grid-template-columns: minmax(0, 1fr) clamp(20rem, 27vw, 22.5rem);
+  }
+  .general-chat.summary-collapsed .workspace.general-workspace {
+    grid-template-columns: minmax(0, 1fr) clamp(6.25rem, 6.6vw, 7.25rem);
+  }
+}
+@media (max-width: 1279px) {
+  .general-chat,
+  .general-chat.rail-open { grid-template-columns: minmax(0, 1fr); }
+  .general-chat .workspace { grid-column: 1; }
+  .general-chat .desktop-nav {
+    display: block;
+    position: fixed;
+    inset: .65rem auto .65rem .65rem;
+    width: min(var(--general-rail-w), calc(100vw - 1.3rem));
+    min-width: 0;
+    height: auto;
+    align-self: auto;
+    z-index: 90;
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 200ms cubic-bezier(.32, .72, 0, 1), opacity 160ms ease;
+  }
+  .general-chat .desktop-nav .source-list { width: 100%; min-width: 0; }
+  .general-chat.rail-open .desktop-nav,
+  .general-chat.rail-closing .desktop-nav {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .general-rail-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(8, 7, 18, .55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+  }
+  .general-chat.rail-open .general-rail-scrim,
+  .general-chat.rail-closing .general-rail-scrim { opacity: 1; pointer-events: auto; }
+}
+@media (max-width: 1080px) {
+  .general-chat .workspace:not(.show-execution) .execution-pane,
+  .general-chat .workspace.show-execution .execution-pane { display: grid; }
+  .general-chat .workspace.show-execution .chat-main,
+  .general-chat .workspace:not(.show-execution) .chat-main { display: grid; }
+}
+@media (max-width: 767px) {
+  .general-chat { padding: .4rem; gap: .4rem; }
+  .general-chat .workspace.general-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: .4rem;
+  }
+  .general-chat .workspace.general-workspace .chat-main { grid-column: 1; grid-row: 1; min-height: 0; }
+  .general-chat .workspace.general-workspace .execution-pane {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: stretch;
+    max-height: 42dvh;
+  }
+  .general-chat .workspace.general-workspace .execution-pane .execution-scroll { overflow: auto; min-height: 0; }
+  .general-chat .general-header-logo { width: 2.75rem; height: 2.75rem; min-width: 2.75rem; }
+  .general-chat .general-summary-toggle { min-height: 2.75rem; }
+  .general-chat .chat-header { flex-wrap: wrap; row-gap: .2rem; }
+}
+@media (forced-colors: active) {
+  .general-chat .desktop-nav,
+  .general-chat .chat-main,
+  .general-chat .execution-pane,
+  .general-chat .composer { border: 1px solid CanvasText; }
+  .general-chat .general-summary-toggle,
+  .general-chat .general-header-logo,
+  .general-chat .general-settings-trigger { border: 1px solid ButtonText; }
+  .general-chat .general-dot { forced-color-adjust: none; }
+}
+@media (prefers-contrast: more) {
+  .general-chat .general-progress-card { border-color: var(--text); }
+}

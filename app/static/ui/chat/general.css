@@ -1,0 +1,662 @@
+/* General S1 workflow inside the existing Chat shell. Reuses chat.css/glass.css
+   for the rail, glass panel, header and theme; only workspace-specific pieces
+   are scoped under .gw-root. */
+html, body { height: 100%; }
+
+/* -------------------------------------------------------------------------
+ * General Chat ambience: a deeper, more chromatic backdrop and real frosted
+ * panes so the window never melts into the page.
+ * ---------------------------------------------------------------------- */
+body:has(.general-chat) {
+  --chat-page-base: #dbe5fb;
+  --chat-aurora-a: rgba(121, 148, 255, .65);
+  --chat-aurora-b: rgba(176, 148, 255, .48);
+  --chat-aurora-c: rgba(88, 201, 224, .42);
+  --chat-aurora-d: rgba(255, 208, 172, .36);
+  --chat-pane-bg: linear-gradient(148deg, rgba(255, 255, 255, .80) 0%, rgba(247, 250, 255, .60) 42%, rgba(233, 242, 255, .56) 100%);
+  --chat-pane-border: rgba(255, 255, 255, .80);
+  --chat-pane-edge: rgba(255, 255, 255, .94);
+  --chat-pane-shadow: 0 1.1rem 3rem rgba(49, 66, 126, .17), inset 0 1px 0 rgba(255, 255, 255, .92);
+  --chat-pane-blur: blur(26px) saturate(150%);
+  --chat-composer-bg: linear-gradient(155deg, rgba(255, 255, 255, .82), rgba(244, 249, 255, .58));
+  --chat-composer-border: rgba(255, 255, 255, .84);
+  --chat-composer-shadow: 0 .8rem 2rem rgba(49, 66, 126, .16), inset 0 1px 0 rgba(255, 255, 255, .95);
+  --chat-tray-bg: linear-gradient(180deg, rgba(213, 222, 245, .98), rgba(231, 238, 252, .96));
+  --chat-tray-border: rgba(126, 145, 197, .28);
+  --chat-tray-edge: rgba(255, 255, 255, .72);
+  --chat-tray-shadow: 0 .5rem 1.6rem rgba(50, 66, 124, .16);
+  --chat-tray-hover: rgba(53, 68, 120, .08);
+  background:
+    radial-gradient(ellipse 50% 55% at 12% 6%, var(--chat-aurora-a), transparent 66%),
+    radial-gradient(ellipse 46% 54% at 94% 8%, var(--chat-aurora-b), transparent 64%),
+    radial-gradient(ellipse 55% 55% at 88% 94%, var(--chat-aurora-c), transparent 68%),
+    radial-gradient(ellipse 40% 48% at 30% 92%, var(--chat-aurora-d), transparent 72%),
+    var(--chat-page-base);
+  background-attachment: fixed;
+}
+:root[data-theme="dark"] body:has(.general-chat) {
+  --chat-page-base: #070912;
+  --chat-aurora-a: rgba(88, 75, 232, .60);
+  --chat-aurora-b: rgba(36, 129, 190, .48);
+  --chat-aurora-c: rgba(20, 150, 132, .38);
+  --chat-aurora-d: rgba(164, 64, 121, .24);
+  --chat-pane-bg: linear-gradient(148deg, rgba(78, 88, 138, .50) 0%, rgba(31, 37, 64, .44) 44%, rgba(17, 23, 44, .50) 100%);
+  --chat-pane-border: rgba(192, 205, 255, .17);
+  --chat-pane-edge: rgba(236, 242, 255, .22);
+  --chat-pane-shadow: 0 1.2rem 3.4rem rgba(0, 0, 0, .44), inset 0 1px 0 rgba(255, 255, 255, .12);
+  --chat-pane-blur: blur(28px) saturate(150%);
+  --chat-composer-bg: linear-gradient(155deg, rgba(93, 103, 155, .42), rgba(22, 28, 52, .38));
+  --chat-composer-border: rgba(200, 212, 255, .24);
+  --chat-composer-shadow: 0 .8rem 2.4rem rgba(0, 0, 0, .38), inset 0 1px 0 rgba(255, 255, 255, .15);
+  --chat-tray-bg: linear-gradient(180deg, rgba(72, 81, 122, .82), rgba(37, 44, 73, .86));
+  --chat-tray-border: rgba(190, 204, 255, .20);
+  --chat-tray-edge: rgba(255, 255, 255, .14);
+  --chat-tray-shadow: 0 .5rem 1.8rem rgba(0, 0, 0, .34);
+  --chat-tray-hover: rgba(235, 240, 255, .09);
+}
+.general-chat .chat-main.glass,
+.general-chat .execution-pane.glass {
+  background: var(--chat-pane-bg);
+  -webkit-backdrop-filter: var(--chat-pane-blur) !important;
+  backdrop-filter: var(--chat-pane-blur) !important;
+  border-color: var(--chat-pane-border);
+  border-block-start-color: var(--chat-pane-edge);
+  box-shadow: var(--chat-pane-shadow);
+}
+.general-chat .composer {
+  background: var(--chat-composer-bg);
+  border-color: var(--chat-composer-border);
+  box-shadow: var(--chat-composer-shadow);
+  -webkit-backdrop-filter: blur(22px) saturate(145%) !important;
+  backdrop-filter: blur(22px) saturate(145%) !important;
+}
+.general-chat .composer:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--chat-composer-border));
+}
+/* Keep the slide/push on cheap layers while a pane is actively changing size,
+ * then let the frosted blur settle back in when the frame is at rest. */
+.general-chat:is(.rail-logo-pending, .rail-closing, .summary-transitioning) .chat-main.glass,
+.general-chat:is(.rail-logo-pending, .rail-closing, .summary-transitioning) .execution-pane.glass,
+.general-chat:is(.rail-logo-pending, .rail-closing, .summary-transitioning) .composer {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .general-chat .chat-main.glass,
+  .general-chat .execution-pane.glass {
+    background: var(--opaque) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none;
+  }
+  .general-chat .composer {
+    background: var(--surface) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none;
+  }
+}
+.general-chat .chat-main { min-height: 0; }
+.general-chat .chat-header { gap: .55rem; }
+.general-rail-note { margin: .25rem .55rem 0; color: var(--muted); font-size: .72rem; line-height: 1.5; opacity: var(--reveal, 0); }
+.nav-edge-sensor { position: fixed; inset: 0 auto 0 0; width: 1rem; z-index: 0; }
+.general-transcript { padding-top: .9rem; }
+.general-assistant-reply { display: grid; justify-items: start; gap: .25rem; white-space: pre-wrap; }
+.general-reply-mode {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: .02rem .48rem;
+  color: var(--muted);
+  font-size: .66rem;
+}
+.general-reply-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .32rem; }
+.general-message-time { color: var(--muted); font-size: .64rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.general-typing { display: flex; align-items: center; gap: .25rem; padding-block: .45rem; color: var(--muted); font-size: .78rem; }
+.general-typing-dot { width: .34rem; height: .34rem; border-radius: 50%; background: var(--accent); opacity: .4; }
+.general-typing-label { margin-inline-start: .25rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .general-typing-dot { animation: general-typing-pulse 1.05s ease-in-out infinite; }
+  .general-typing-dot:nth-child(2) { animation-delay: .14s; }
+  .general-typing-dot:nth-child(3) { animation-delay: .28s; }
+}
+@keyframes general-typing-pulse {
+  0%, 60%, 100% { opacity: .25; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-.18rem); }
+}
+.general-composer-wrap { position: relative; display: flex; flex-direction: column; gap: 0; min-width: 0; }
+/* A small card peeks from behind the composer. Clicking its head springs it
+ * open (WAAPI overshoot in chat-general.mjs) and unfolds a borderless row of
+ * attachment choices; the composer stays pinned at the bottom of the chat. */
+.general-attach-tray {
+  position: relative;
+  z-index: 0;
+  display: grid;
+  grid-template-rows: auto 0fr;
+  width: calc(100% - 1.4rem);
+  margin: 0 0 -.58rem .7rem;
+  padding: .22rem .26rem calc(.58rem + .1rem);
+  border: 1px solid var(--chat-tray-border);
+  border-bottom-color: transparent;
+  border-radius: .92rem .92rem .55rem .55rem;
+  background: var(--chat-tray-bg);
+  box-shadow: var(--chat-tray-shadow), inset 0 1px 0 var(--chat-tray-edge);
+  color: var(--text);
+  transform-origin: 50% 100%;
+  transition: grid-template-rows 320ms cubic-bezier(.22, 1, .36, 1), margin-bottom 360ms cubic-bezier(.22, 1, .36, 1), padding-bottom 320ms cubic-bezier(.22, 1, .36, 1), border-radius 320ms ease, border-color 240ms ease;
+}
+.general-attach-tray[data-open="true"] {
+  grid-template-rows: auto 1fr;
+  margin-bottom: .18rem;
+  padding-bottom: .22rem;
+  border-bottom-color: var(--chat-tray-border);
+  border-radius: .92rem;
+}
+.general-attach-peek {
+  display: inline-flex;
+  align-items: center;
+  gap: .34rem;
+  width: 100%;
+  min-height: 1.55rem;
+  padding: .22rem .45rem;
+  border: 0;
+  border-radius: .62rem;
+  background: transparent;
+  color: var(--text);
+  opacity: .78;
+  font: inherit;
+  font-size: .73rem;
+  font-weight: 620;
+  line-height: 1.25;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, opacity 180ms ease;
+}
+.general-attach-peek > span { flex: 1; }
+.general-attach-peek:hover { background: var(--chat-tray-hover); color: var(--text); opacity: 1; }
+.general-attach-tray[data-open="true"] .general-attach-peek { color: var(--text); opacity: 1; }
+.general-attach-peek:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.general-attach-peek > svg:first-child { color: var(--accent); }
+.general-attach-peek > svg:last-child { opacity: .68; transform: rotate(-90deg); transition: transform 420ms cubic-bezier(.34, 1.56, .64, 1); }
+.general-attach-tray[data-open="true"] .general-attach-peek > svg:last-child { transform: rotate(90deg); }
+.general-attach-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .08rem;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0 .08rem;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, 4px, 0);
+  transition: opacity 160ms ease, transform 200ms ease, visibility 0s linear 240ms;
+}
+.general-attach-tray[data-open="true"] .general-attach-options {
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 260ms ease 90ms, transform 360ms cubic-bezier(.22, 1, .36, 1) 80ms, visibility 0s linear 0s;
+}
+.general-attach-option {
+  flex: none;
+  min-height: 2rem;
+  padding: .34rem .58rem;
+  border: 0;
+  border-radius: .56rem;
+  background: transparent;
+  color: var(--text);
+  opacity: .8;
+  font-size: .76rem;
+  font-weight: 620;
+  gap: .26rem;
+  transition: background-color 180ms ease, color 180ms ease, opacity 180ms ease, transform 180ms var(--ios-spring, cubic-bezier(.32, .72, 0, 1));
+}
+.general-attach-option:hover:not(:disabled) { background: var(--chat-tray-hover); color: var(--text); opacity: 1; }
+.general-attach-option:active:not(:disabled) { transform: scale(.96); }
+.general-attach-option > svg { color: var(--accent); opacity: .9; }
+.general-attach-option:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.general-chat .composer { position: relative; z-index: 1; }
+.general-attached { flex-wrap: wrap; justify-content: flex-start; gap: .32rem; padding: .1rem .1rem .2rem; }
+.general-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+  max-width: min(100%, 22rem);
+  padding: .2rem .45rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background: var(--page);
+  color: var(--muted);
+  font-size: .73rem;
+}
+.general-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.general-chip-remove { display: inline-grid; place-items: center; border: 0; padding: 0; background: none; color: var(--muted); cursor: pointer; }
+.general-summary-toggle {
+  flex: none;
+  min-height: 1.9rem;
+  padding: .22rem .72rem;
+  border-radius: .62rem;
+  font-size: .74rem;
+  font-weight: 650;
+  line-height: 1;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
+}
+.general-summary-toggle[aria-expanded="true"] {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: var(--accent-soft);
+}
+.general-execution .execution-scroll { min-height: 0; overflow: auto; padding: .7rem .8rem 1rem; }
+.general-run-summary { display: grid; gap: .85rem; align-content: start; }
+.general-execution.summary-collapsed { grid-template-rows: auto auto; align-self: start; align-content: start; }
+.general-execution.summary-collapsed .execution-head { justify-content: center; padding: .45rem .35rem; }
+.general-execution.summary-collapsed .execution-head .panel-heading { display: none; }
+.general-execution.summary-collapsed .general-summary-toggle { min-height: 1.8rem; padding: .2rem .62rem; font-size: .7rem; }
+.general-execution.summary-collapsed .execution-scroll { overflow: hidden; padding: .7rem .28rem .55rem; }
+.general-execution.summary-collapsed .general-run-summary { display: flex; flex-direction: column; height: auto; min-height: 0; gap: 0; }
+.general-execution.summary-collapsed .general-progress-card { flex: none; display: block; padding: 0; }
+.general-execution.summary-collapsed .general-progress-head { flex: none; height: 1.96rem; padding: 0; visibility: hidden; overflow: hidden; }
+@media (min-width: 1081px) {
+  .general-chat.summary-collapsed .workspace.general-workspace {
+    grid-template-columns: minmax(0, 1fr) clamp(6.25rem, 6.6vw, 7.25rem);
+  }
+}
+.general-run-empty { display: grid; place-items: center; gap: .65rem; min-height: 45vh; padding: 1rem; color: var(--muted); text-align: center; font-size: .85rem; }
+.general-run-foot { display: grid; gap: .6rem; margin-top: .2rem; }
+/* During the details grow/shrink only the five-node diagram travels. Heading,
+ * progress title, row subtitles/status pills and the footer would otherwise
+ * reflow at in-between widths; hide them until the frame reaches its target and
+ * fade them in after the nodes have landed. */
+.general-chat.summary-transitioning .execution-head { flex-wrap: nowrap; }
+.general-chat.summary-transitioning .execution-head .panel-heading {
+  opacity: 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.general-chat.summary-transitioning .execution-scroll { overflow: hidden; }
+.general-chat.summary-transitioning .general-progress-head {
+  flex: none;
+  height: 1.96rem;
+  padding: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.general-chat.summary-transitioning .general-milestones .pipeline-where,
+.general-chat.summary-transitioning .general-milestones .pipeline-status { display: none; }
+.general-chat.summary-transitioning .general-milestones .pipeline-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.general-chat.summary-transitioning .general-run-foot {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none;
+}
+.general-run-next { color: var(--text); font-size: .82rem; line-height: 1.65; }
+.general-run-candidate { color: var(--muted); font-size: .72rem; }
+.general-run-caveat { padding: .45rem .55rem; border-inline-start: 2px solid var(--warn); color: var(--warn); font-size: .75rem; line-height: 1.55; }
+.general-run-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .28rem .55rem;
+  margin: 0;
+  padding: .55rem .6rem;
+  border: 1px solid var(--line);
+  border-radius: .62rem;
+  background: color-mix(in srgb, var(--surface) 64%, transparent);
+  font-size: .7rem;
+  line-height: 1.45;
+}
+.general-run-facts dt { color: var(--muted); white-space: nowrap; }
+.general-run-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.general-details-link { justify-self: start; text-decoration: none; }
+
+/* The five milestones live in one softly lit progress card.  Completed nodes
+ * use a gradient core, an in-progress node carries a halo, and each connector
+ * picks up the progress colour only when its previous stage is settled. */
+.general-progress-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+.general-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: 0 .16rem .52rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 68%, transparent);
+}
+.general-progress-title {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  color: var(--muted);
+  font-size: .67rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+.general-progress-title::before {
+  content: '';
+  width: .38rem;
+  height: .38rem;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 .55rem color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.general-progress-count {
+  padding: .14rem .5rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--line));
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: .65rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.general-milestones { --milestone-node: 1.72rem; --milestone-node-half: .86rem; position: relative; display: grid; gap: 0; padding-top: .28rem; }
+.general-milestones .pipeline-stage {
+  display: grid;
+  grid-template-columns: 1.72rem minmax(0, 1fr) auto;
+  grid-template-areas: "mark name state" "mark where state";
+  column-gap: .55rem;
+  row-gap: .04rem;
+  align-items: center;
+  height: 2.765rem;
+  padding: .3rem .16rem;
+  border: 0;
+  border-radius: .62rem;
+  background: transparent;
+  font-size: .76rem;
+  transition: background-color 150ms ease;
+}
+.general-milestones .pipeline-stage:hover { background: color-mix(in srgb, var(--surface) 62%, transparent); }
+.general-milestones .pipeline-order {
+  grid-area: mark;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 1.72rem;
+  height: 1.72rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line));
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .10), transparent 55%), var(--opaque);
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--line) 28%, transparent);
+  transition: transform 180ms var(--ios-spring, cubic-bezier(.32, .72, 0, 1)), background-color 180ms ease, border-color 180ms ease;
+}
+.general-milestones .pipeline-stage:hover .pipeline-order { transform: scale(1.06); }
+.general-milestones .pipeline-name { grid-area: name; align-self: end; font-size: .81rem; font-weight: 650; letter-spacing: .01em; }
+.general-milestones .pipeline-where { grid-area: where; align-self: start; display: block; color: var(--muted); font-size: .65rem; line-height: 1.4; }
+.general-milestones .pipeline-status {
+  grid-area: state;
+  justify-self: end;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: .26rem;
+  padding: .14rem .46rem;
+  border: 1px solid color-mix(in srgb, currentColor 26%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  font-size: .65rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.general-milestones .pipeline-status::before {
+  content: '';
+  width: .32rem;
+  height: .32rem;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .85;
+}
+/* The shared steps.css class ships its own connector pseudo-element; the
+ * general milestone layout uses one explicit .pipeline-link instead. */
+.general-milestones .pipeline-stage + .pipeline-stage::before { content: none; }
+.general-milestones .pipeline-link {
+  position: absolute;
+  left: 1.02rem;
+  top: calc(-50% + var(--milestone-node-half) + 2px);
+  width: 1.5px;
+  height: calc(100% - var(--milestone-node) - 4px);
+  z-index: 0;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--line) 85%, transparent);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.general-milestones .pipeline-link[data-link="done"] {
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--accent) 86%, var(--line)), color-mix(in srgb, var(--accent) 54%, var(--line)));
+  opacity: .9;
+}
+.general-milestones .pipeline-stage[data-status="completed"] .pipeline-order {
+  border-color: color-mix(in srgb, var(--accent) 72%, var(--line));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 50%, var(--opaque)), color-mix(in srgb, var(--accent) 26%, var(--opaque)));
+  color: var(--text);
+  box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--accent) 14%, transparent), 0 0 .85rem color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.general-milestones .pipeline-stage[data-status="in_progress"] .pipeline-order {
+  border-color: color-mix(in srgb, var(--accent) 62%, #fff);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 82%, var(--opaque)), var(--accent));
+  color: var(--page);
+  box-shadow: 0 0 0 .25rem color-mix(in srgb, var(--accent) 18%, transparent), 0 0 1rem color-mix(in srgb, var(--accent) 38%, transparent);
+}
+.general-milestones .pipeline-stage[data-status="failed"] .pipeline-order {
+  border-color: color-mix(in srgb, var(--error) 65%, var(--line));
+  background: color-mix(in srgb, var(--error) 22%, var(--opaque));
+  color: var(--error);
+  box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--error) 12%, transparent);
+}
+.general-milestones .general-stage-warn .pipeline-order {
+  border-color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 20%, var(--opaque));
+  color: var(--warn);
+  box-shadow: 0 0 0 .2rem color-mix(in srgb, var(--warn) 12%, transparent);
+}
+.general-execution.summary-collapsed .general-milestones { grid-template-columns: minmax(0, 1fr); }
+.general-execution.summary-collapsed .general-milestones .pipeline-stage {
+  grid-template-columns: 1.72rem minmax(0, 1fr);
+  grid-template-areas: "mark name" "mark state";
+  column-gap: .4rem;
+  row-gap: .02rem;
+}
+.general-execution.summary-collapsed .general-milestones .pipeline-name { grid-area: name; align-self: end; font-size: .72rem; white-space: nowrap; }
+.general-execution.summary-collapsed .general-milestones .pipeline-where { display: none; }
+.general-execution.summary-collapsed .general-milestones .pipeline-status {
+  grid-area: state;
+  justify-self: start;
+  align-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  gap: 0;
+  font-size: .64rem;
+  white-space: nowrap;
+}
+.general-execution.summary-collapsed .general-milestones .pipeline-status::before { display: none; }
+.general-stage-warn .pipeline-status { color: var(--warn); }
+.general-chat .composer { margin: 0; }
+.general-connection {
+  display: inline-flex;
+  align-items: center;
+  gap: .32rem;
+  flex: none;
+  color: var(--muted);
+  font-size: .7rem;
+  white-space: nowrap;
+}
+.general-dot { width: .43rem; height: .43rem; flex: none; border-radius: 50%; background: var(--muted); }
+.general-connection[data-state="ok"] .general-dot { background: var(--pass); }
+.general-connection[data-state="partial"] .general-dot { background: var(--warn); }
+.general-connection[data-state="error"] .general-dot { background: var(--error); }
+.general-boot-error { margin: 1.5rem auto; max-width: 40rem; padding: 1rem; border: 1px solid var(--error); border-radius: 1rem; color: var(--text); background: var(--surface); }
+.chat-header .legacy-return { color: var(--muted); font-size: .72rem; white-space: nowrap; }
+
+/* The refactored four-workspace renderer. Everything below is scoped. */
+.gw-root {
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .55rem;
+  padding: .2rem;
+  color: var(--text);
+  font-size: .84rem;
+  line-height: 1.5;
+}
+.gw-layout {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(16.5rem, 20rem) minmax(0, 1fr);
+  gap: .65rem;
+}
+.gw-root .panel {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  border: 1px solid var(--line);
+  border-radius: .82rem;
+  padding: .88rem;
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+}
+.gw-root h2 { margin: 0 0 .65rem; font-size: 1.02rem; line-height: 1.3; }
+.gw-root h3 {
+  margin: .95rem 0 .35rem;
+  color: var(--muted);
+  font-size: .7rem;
+  font-weight: 680;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+.gw-root p { margin: 0; }
+.gw-root .muted { color: var(--muted); }
+.gw-root .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .72rem; overflow-wrap: anywhere; }
+.gw-root label { display: block; margin: .58rem 0 .22rem; color: var(--muted); font-size: .72rem; }
+.gw-root input[type="text"],
+.gw-root input[type="file"],
+.gw-root textarea,
+.gw-root select {
+  width: 100%;
+  min-width: 0;
+  padding: .41rem .5rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background: var(--page);
+  color: var(--text);
+  font: inherit;
+  font-size: .78rem;
+}
+.gw-root input[type="file"] { padding: .3rem; }
+.gw-root textarea { min-height: 4.5rem; font-family: ui-monospace, Consolas, monospace; }
+.gw-root button {
+  padding: .38rem .62rem;
+  border: 1px solid var(--line);
+  border-radius: .52rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: .76rem;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.gw-root button:hover:not(:disabled) { background: var(--hover); }
+.gw-root button.primary { border-color: transparent; background: var(--accent-solid); color: var(--on-accent); font-weight: 630; }
+.gw-root button:disabled { opacity: .5; cursor: not-allowed; }
+.gw-root .row { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; }
+.gw-root .row > input[style] { max-width: 260px; }
+.gw-root .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-bottom: .8rem;
+  padding-bottom: .55rem;
+  border-bottom: 1px solid var(--line);
+}
+.gw-root .tabs button[aria-selected="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 660;
+}
+.gw-root .job-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.gw-root .job-list button { display: grid; gap: .12rem; width: 100%; text-align: left; }
+.gw-root .job-list button[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.gw-root .badge {
+  display: inline-block;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: .02rem .46rem;
+  font-size: .66rem;
+  font-weight: 650;
+  line-height: 1.55;
+}
+.gw-root .badge.ok { border-color: var(--pass); color: var(--pass); }
+.gw-root .badge.warn { border-color: var(--warn); color: var(--warn); }
+.gw-root .badge.bad { border-color: var(--error); color: var(--error); }
+.gw-root .notice {
+  margin: .45rem 0;
+  padding: .52rem .65rem;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  background: color-mix(in srgb, var(--page) 65%, transparent);
+}
+.gw-root .notice.bad { border-color: var(--error); }
+.gw-root .notice.warn { border-color: var(--warn); }
+.gw-root .notice.ok { border-color: var(--pass); }
+.gw-root .kv { display: grid; grid-template-columns: minmax(7rem, .42fr) minmax(0, 1fr); gap: .24rem .6rem; margin: .35rem 0; font-size: .74rem; }
+.gw-root .kv dt { color: var(--muted); }
+.gw-root .kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.gw-root pre {
+  max-height: 18rem;
+  margin: .35rem 0;
+  padding: .6rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background: color-mix(in srgb, var(--page) 70%, transparent);
+  overflow: auto;
+  color: var(--text);
+  font: .7rem/1.56 ui-monospace, "Cascadia Code", Consolas, monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.gw-root table { width: 100%; border-collapse: collapse; margin: .35rem 0; font-size: .72rem; }
+.gw-root th, .gw-root td { padding: .3rem .4rem; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.gw-root th { color: var(--muted); font-weight: 650; }
+.gw-root .timeline { display: grid; gap: .2rem; margin: 0; padding: 0; list-style: none; font-size: .72rem; }
+.gw-root .timeline li { padding: .25rem 0; border-bottom: 1px dashed var(--line); }
+.gw-root .req-ok::before { content: "✓ "; color: var(--pass); }
+.gw-root .req-missing::before { content: "✗ "; color: var(--error); }
+.gw-root .error { color: var(--error); }
+.gw-root a { color: var(--accent); }
+
+@media (max-width: 900px) {
+  .general-chat .chat-header { flex-wrap: wrap; }
+  .general-connection { margin-inline-start: auto; }
+}
+@media (max-width: 720px) {
+  .gw-root .kv { grid-template-columns: minmax(0, 1fr); gap: .05rem; }
+  .gw-root .kv dd { margin-bottom: .32rem; }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .gw-root .panel { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
