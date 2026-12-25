@@ -113,3 +113,69 @@ instantiation and adds an independent verification handoff.
   declaring approval in policy JSON (self-certification); editing CaseSetV2 provenance to
   call policy-derived cases human-approved (false provenance); letting the compiler or AI
   select among policies (ambiguous authority).
+
+## Addendum (2026-12-24): CompilerRuntimeSnapshotV1 and snapshot-bound v2/v3 artifacts (#448)
+
+- **Status:** proposed addendum (M2 draft; not effective until formal Code Owner review). This
+  addendum records the M1 decision on #448 and the contract-module implementation; it does
+  not approve or merge #448 and does not claim Guest proof, independent verifier trust,
+  signing attestation, P0-7/P0-10 or P0-5 completion.
+- **Context:** The original #448 compiler record bound compiler.version,
+  artifact_sha256 and rule_set_version, but not Python implementation/version/ABI,
+  critical dependency versions/sources, lockfile digest, canonical serializer identity,
+  schema bundle hash or environment/target/toolchain declarations. Mutating
+  ContractInstantiationRecordV1 / RepairContractFreezeV2 canonical inputs would change
+  historical canonical vector hashes.
+- **Decision (M1, 2026-12-24):** Adopt an independent versioned
+  CompilerRuntimeSnapshotV1 path (option A). Do not silently accept snapshot-less
+  manifests and do not change historical canonical vector hashes. Require the versioned
+  snapshot before #448 can be approved/merged; downstream #449-#453 must consume the
+  versioned artifacts.
+- **New artifacts and implementation:**
+  - schemas/CompilerRuntimeSnapshotV1.schema.json, schemas/CompilerManifestV1.schema.json,
+    schemas/ContractInstantiationRecordV2.schema.json,
+    schemas/RepairContractFreezeV3.schema.json.
+  - schemas/compiler_runtime.py: production environment capture, domain-separated
+    hash/ID helpers, CompilerManifestV1 construction, authoritative validators and
+    replay environment validation.
+  - schemas/contract_compiler.py: snapshot-bound instantiate_contract_v2,
+    build_contract_freeze_v3 and validator wrappers. Historical instantiate_contract,
+    build_contract_freeze_v2 and their validators are unchanged and remain
+    historical/test-only.
+- **Binding:** The snapshot binds schema/snapshot version; Python implementation/version/
+  ABI tag/cache tag; host OS/architecture with explicit output-dependency declaration;
+  target OS/architecture/ABI (explicit target or documented host default, with explicit
+  output-dependency declaration); toolchain applicability (explicit applicable=false and
+  reason for the pure-Python schema compiler, not omission); critical dependency versions/
+  sources and requirements.txt lockfile digest; canonical serializer id/version/domain
+  separation and implementation digest; schema bundle versions, per-file SHA-256 and
+  bundle hash; and compiler id/version/rule-set/manifest versions plus implementation
+  digest. CaptureSource=production_environment and non_hashed_metadata
+  (captured_at_utc/host_platform_release, display only) are explicitly classified;
+  captured_at_utc is excluded from deterministic hashes. No secrets, absolute paths,
+  usernames or environment-variable values are captured.
+- **Hash chain:** snapshot_sha256 -> CompilerManifestV1 (snapshot ref + compiler identity +
+  input/output bindings) -> ContractInstantiationRecordV2 (snapshot + manifest refs) ->
+  RepairContractFreezeV3 (snapshot + manifest + record + compiler + policy/requirements
+  bindings). Each hash uses an explicit domain. Any change to a bound input changes
+  snapshot_sha256 and the new manifest/record/freeze hashes.
+- **Fail-closed and historical compatibility:** Authoritative validation rejects missing/
+  partial/unknown/contradictory fields, unknown versions, hash/id mismatches,
+  environment/dependency/schema/compiler/target drift, missing snapshot/manifest
+  artifacts, path traversal/secret-like content and test-only capture sources. Legacy
+  ContractInstantiationRecordV1 / RepairContractFreezeV2 are rejected by the
+  authoritative path (instantiation_record_v2_required / freeze_v3_required) with no
+  silent migration, backfill or relabeling. Historical canonical vectors and hashes are
+  preserved exactly. Test-only injection helpers live under tests/contract only; public
+  production builders expose no environment override (only an optional explicit target
+  declaration) and reject test-only/drifted snapshots.
+- **Replay:** validate_replay_environment / validate_compiler_runtime_snapshot revalidate
+  a stored snapshot against the current environment; any error (including
+  environment_mismatch) must map to reject/unsupported/not_run, never PASS. Replay stays
+  read-only with no model call and no automatic Apply.
+- **Boundaries:** This is compilation provenance/reproducibility only. It is not a Guest
+  proof, independent verifier trust root, signature attestation, or P0-7/P0-10/P0-5
+  acceptance. M1 independent verification, trust root/key custody and M4 domain policy
+  remain external requirements. Jobs/Verify integration for #449-#453 (CAS storage of
+  snapshot/manifest artifacts, V3 gate, replay environment rejection) is downstream work
+  in its own module PRs; this addendum changes no pipeline/jobs code.

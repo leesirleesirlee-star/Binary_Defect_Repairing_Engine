@@ -1,0 +1,482 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bdre.local/schemas/CompilerRuntimeSnapshotV1.schema.json",
+  "title": "CompilerRuntimeSnapshotV1",
+  "description": "Versioned compiler runtime dependency snapshot (ADR-0020, #448). Provenance/reproducibility only; not a Guest proof, independent verifier trust root, signature attestation, P0-7 or P0-10 completion. hashed_fields are bound by snapshot_sha256; non_hashed_metadata is excluded from deterministic hashes and MUST NOT be used for authority or binding decisions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "snapshot_version",
+    "snapshot_id",
+    "snapshot_sha256",
+    "hashed_fields",
+    "non_hashed_metadata"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "CompilerRuntimeSnapshotV1"
+    },
+    "snapshot_version": {
+      "const": 1
+    },
+    "snapshot_id": {
+      "type": "string",
+      "pattern": "^crs_[a-f0-9]{16}$"
+    },
+    "snapshot_sha256": {
+      "$ref": "#/$defs/sha256"
+    },
+    "hashed_fields": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Deterministic inputs bound by snapshot_sha256. Every field here changes snapshot_sha256 when changed.",
+      "required": [
+        "capture_source",
+        "python",
+        "host",
+        "target",
+        "toolchain",
+        "dependencies",
+        "canonical_serializer",
+        "schema_bundle",
+        "compiler"
+      ],
+      "properties": {
+        "capture_source": {
+          "enum": [
+            "production_environment",
+            "test_only_injection"
+          ],
+          "description": "Authoritative validation accepts only production_environment. test_only_injection exists only so negative tests can prove test-only snapshots are rejected."
+        },
+        "python": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "implementation",
+            "version",
+            "abi_tag",
+            "cache_tag"
+          ],
+          "properties": {
+            "implementation": {
+              "enum": [
+                "cpython"
+              ]
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+[A-Za-z0-9.+-]*$"
+            },
+            "abi_tag": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+            },
+            "cache_tag": {
+              "type": "string",
+              "pattern": "^cpython-[0-9]+[a-z]*$"
+            }
+          }
+        },
+        "host": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Captured host OS/architecture. output_dependency explicitly declares that host OS/arch do not change compiler output; semantic inputs are bound separately via python/dependencies/serializer/schema_bundle/compiler.",
+          "required": [
+            "os",
+            "arch",
+            "output_dependency"
+          ],
+          "properties": {
+            "os": {
+              "enum": [
+                "darwin",
+                "linux"
+              ]
+            },
+            "arch": {
+              "enum": [
+                "aarch64",
+                "x86_64"
+              ]
+            },
+            "output_dependency": {
+              "const": "none_pure_python_schema_compiler"
+            }
+          }
+        },
+        "target": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Compilation target declaration: either an explicit target or the documented host default. Output dependency is declared explicitly.",
+          "required": [
+            "selection",
+            "os",
+            "arch",
+            "abi",
+            "output_dependency"
+          ],
+          "properties": {
+            "selection": {
+              "enum": [
+                "documented_host_default",
+                "explicit_target"
+              ]
+            },
+            "os": {
+              "enum": [
+                "darwin",
+                "linux"
+              ]
+            },
+            "arch": {
+              "enum": [
+                "aarch64",
+                "x86_64"
+              ]
+            },
+            "abi": {
+              "enum": [
+                "aarch64-linux",
+                "darwin-arm64",
+                "darwin-x86_64",
+                "sysv-amd64"
+              ]
+            },
+            "output_dependency": {
+              "const": "none_pure_python_schema_compiler"
+            }
+          }
+        },
+        "toolchain": {
+          "description": "Native compiler/linker/assembler toolchain. For this pure-Python schema compiler it is explicitly not applicable with a reason; fields are present (not omitted).",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "applicable",
+                "reason",
+                "name",
+                "version",
+                "target",
+                "flags"
+              ],
+              "properties": {
+                "applicable": {
+                  "const": false
+                },
+                "reason": {
+                  "const": "pure_python_schema_compiler_no_native_toolchain"
+                },
+                "name": {
+                  "type": "null"
+                },
+                "version": {
+                  "type": "null"
+                },
+                "target": {
+                  "type": "null"
+                },
+                "flags": {
+                  "type": "array",
+                  "maxItems": 0
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "applicable",
+                "reason",
+                "name",
+                "version",
+                "target",
+                "flags"
+              ],
+              "properties": {
+                "applicable": {
+                  "const": true
+                },
+                "reason": {
+                  "type": "null"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+                },
+                "version": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+                },
+                "target": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.+-]*$"
+                },
+                "flags": {
+                  "type": "array",
+                  "maxItems": 64,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[A-Za-z0-9_./=:+-]+$"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "dependencies": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Explicit critical dependency list plus dependency manifest digest. Not a free-form environment dump.",
+          "required": [
+            "lockfile",
+            "packages"
+          ],
+          "properties": {
+            "lockfile": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "path",
+                "sha256"
+              ],
+              "properties": {
+                "path": {
+                  "const": "requirements.txt"
+                },
+                "sha256": {
+                  "$ref": "#/$defs/sha256"
+                }
+              }
+            },
+            "packages": {
+              "type": "array",
+              "minItems": 5,
+              "maxItems": 5,
+              "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "version",
+                  "source"
+                ],
+                "properties": {
+                  "name": {
+                    "enum": [
+                      "attrs",
+                      "jsonschema",
+                      "jsonschema-specifications",
+                      "referencing",
+                      "rpds-py"
+                    ]
+                  },
+                  "version": {
+                    "type": "string",
+                    "pattern": "^[0-9][A-Za-z0-9.+!_-]{0,63}$"
+                  },
+                  "source": {
+                    "enum": [
+                      "conda",
+                      "pip",
+                      "poetry",
+                      "uv"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "canonical_serializer": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "version",
+            "domain_separation",
+            "implementation_sha256"
+          ],
+          "properties": {
+            "id": {
+              "const": "bdre-canonical-json"
+            },
+            "version": {
+              "const": "1"
+            },
+            "domain_separation": {
+              "const": "domain-newline-v1"
+            },
+            "implementation_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "schema_bundle": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "bundle_version",
+            "bundle_sha256",
+            "schemas"
+          ],
+          "properties": {
+            "bundle_version": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+            },
+            "bundle_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "schemas": {
+              "type": "array",
+              "minItems": 14,
+              "maxItems": 14,
+              "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "version",
+                  "file",
+                  "sha256"
+                ],
+                "properties": {
+                  "name": {
+                    "enum": [
+                      "CaseSetV3",
+                      "CompilerManifestV1",
+                      "CompilerRuntimeSnapshotV1",
+                      "ContractInstantiationRecordV1",
+                      "ContractInstantiationRecordV2",
+                      "OracleObservationV1",
+                      "OracleProfileV1",
+                      "OracleValidationRecordV1",
+                      "PolicyApprovalRecordV1",
+                      "RepairContractFreezeV2",
+                      "RepairContractFreezeV3",
+                      "RepairContractV1",
+                      "RepairIntentV1",
+                      "RepairPolicyPackV1"
+                    ]
+                  },
+                  "version": {
+                    "enum": [
+                      1,
+                      2,
+                      3
+                    ]
+                  },
+                  "file": {
+                    "type": "string",
+                    "pattern": "^schemas/[A-Za-z0-9_]+\\.schema\\.json$"
+                  },
+                  "sha256": {
+                    "$ref": "#/$defs/sha256"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "compiler": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "compiler_id",
+            "version",
+            "rule_set_version",
+            "manifest_version",
+            "implementation_sha256",
+            "implementation_files"
+          ],
+          "properties": {
+            "compiler_id": {
+              "const": "bdre.contract_compiler"
+            },
+            "version": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+            },
+            "rule_set_version": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+            },
+            "manifest_version": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$"
+            },
+            "implementation_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "implementation_files": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 16,
+              "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "sha256"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "pattern": "^schemas/[A-Za-z0-9_]+\\.py$"
+                  },
+                  "sha256": {
+                    "$ref": "#/$defs/sha256"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "non_hashed_metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Explicitly non-semantic display metadata, excluded from snapshot_sha256. Must never carry secrets, absolute paths, usernames or environment injection.",
+      "required": [
+        "classification",
+        "captured_at_utc",
+        "host_platform_release"
+      ],
+      "properties": {
+        "classification": {
+          "const": "non_semantic_display_only"
+        },
+        "captured_at_utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "host_platform_release": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.+-]{1,64}$"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}
