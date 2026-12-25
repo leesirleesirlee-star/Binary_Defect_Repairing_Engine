@@ -75,7 +75,7 @@ def make_prereg(
         "schema": v2.SCHEMA_PREREG,
         "status": status,
         "experiment_id": "se-06-v2-test-fixture",
-        "protocol_baseline": "#197 PREREGISTRATION_V2",
+        "protocol_baseline": v2.PROTOCOL_BASELINE,
         "prereg_version": 1,
         "supersedes_prereg_sha256": None,
         "arms": list(v2.ARM_ORDER),
@@ -317,7 +317,7 @@ def test_valid_prereg_run_report_round_trip(
     assert v2.validate_prereg(valid_prereg) == []
     assert v2.validate_run(valid_prereg, valid_runs[0]) == []
     report = v2.build_report(valid_prereg, valid_runs)
-    assert v2.validate_report(report, valid_prereg) == []
+    assert v2.validate_report(report, valid_prereg, runs=valid_runs) == []
     assert report["schema"] == v2.SCHEMA_REPORT
     assert report["prereg_sha256"] == v2.prereg_sha256(valid_prereg)
     assert sorted(report["arms"]) == list(v2.ARM_ORDER)
@@ -384,7 +384,7 @@ def test_repetitions_and_seeds_aggregate_all_runs() -> None:
     assert len(runs) == 4 * 3 * 2 * 2 == 48
     assert v2.validate_run(prereg, runs[-1]) == []
     report = v2.build_report(prereg, runs)
-    assert v2.validate_report(report, prereg) == []
+    assert v2.validate_report(report, prereg, runs=runs) == []
     assert report["denominator"]["seeds"] == [11, 12]
     assert report["denominator"]["repetitions"] == 2
     assert report["denominator"]["run_count"] == 48
@@ -412,7 +412,7 @@ def test_metric_accounting_rates_regressions_localization_and_ci() -> None:
     results[6]["retries"] = 1
     sync_totals(a2_sealed)
     report = v2.build_report(prereg, runs)
-    assert v2.validate_report(report, prereg) == []
+    assert v2.validate_report(report, prereg, runs=runs) == []
     sealed = report["arms"]["A2"]["splits"][v2.SEALED_SPLIT]
     assert sealed["total"] == 40
     assert sealed["accounting"] == {
@@ -463,7 +463,7 @@ def test_cost_per_verified_is_null_when_no_verified() -> None:
         item["status"] = "unmeasured"
     sync_totals(a2_sealed)
     report = v2.build_report(prereg, runs)
-    assert v2.validate_report(report, prereg) == []
+    assert v2.validate_report(report, prereg, runs=runs) == []
     sealed = report["arms"]["A2"]["splits"][v2.SEALED_SPLIT]
     assert sealed["cost"]["cost_per_verified_repair_usd"] is None
     assert sealed["micro_verified_rate"] == 0.0
@@ -909,17 +909,17 @@ def test_baseline_missing_and_report_incomplete(
     report = v2.build_report(valid_prereg, valid_runs)
     tampered = copy.deepcopy(report)
     del tampered["arms"]["A0"]
-    assert "baseline_missing" in codes(v2.validate_report(tampered, valid_prereg))
+    assert "baseline_missing" in codes(v2.validate_report(tampered, valid_prereg, runs=valid_runs))
     tampered = copy.deepcopy(report)
     del tampered["arms"]["A0"]["splits"]["fit"]
-    found = codes(v2.validate_report(tampered, valid_prereg))
+    found = codes(v2.validate_report(tampered, valid_prereg, runs=valid_runs))
     assert "baseline_missing" in found and "report_incomplete" in found
     tampered = copy.deepcopy(report)
     del tampered["arms"]["A1"]["splits"]["validation"]
-    assert "report_incomplete" in codes(v2.validate_report(tampered, valid_prereg))
+    assert "report_incomplete" in codes(v2.validate_report(tampered, valid_prereg, runs=valid_runs))
     tampered = copy.deepcopy(report)
     tampered["source_runs"].pop()
-    assert "report_incomplete" in codes(v2.validate_report(tampered, valid_prereg))
+    assert "report_incomplete" in codes(v2.validate_report(tampered, valid_prereg, runs=valid_runs))
 
 
 def test_report_tampering_is_fail_closed(
@@ -928,32 +928,40 @@ def test_report_tampering_is_fail_closed(
     report = v2.build_report(valid_prereg, valid_runs)
     tampered = copy.deepcopy(report)
     tampered["arms"]["A0"]["splits"]["fit"]["micro_verified_rate"] = 0.5
-    assert "report_rate_mismatch" in codes(v2.validate_report(tampered, valid_prereg))
+    assert "report_rate_mismatch" in codes(
+        v2.validate_report(tampered, valid_prereg, runs=valid_runs)
+    )
     tampered = copy.deepcopy(report)
     tampered["arms"]["A0"]["splits"]["fit"]["total"] = 5
-    assert "denominator_drift" in codes(v2.validate_report(tampered, valid_prereg))
+    assert "denominator_drift" in codes(v2.validate_report(tampered, valid_prereg, runs=valid_runs))
     tampered = copy.deepcopy(report)
     tampered["arms"]["A0"]["splits"]["fit"]["accounting"]["verified"] = 3
-    found = codes(v2.validate_report(tampered, valid_prereg))
+    found = codes(v2.validate_report(tampered, valid_prereg, runs=valid_runs))
     assert "report_inconsistent" in found or "report_rate_mismatch" in found
     tampered = copy.deepcopy(report)
     tampered["arms"]["A0"]["splits"]["fit"]["confidence_intervals"]["micro_verified"]["high"] = 0.5
-    assert "report_ci_invalid" in codes(v2.validate_report(tampered, valid_prereg))
+    assert "report_ci_invalid" in codes(v2.validate_report(tampered, valid_prereg, runs=valid_runs))
     tampered = copy.deepcopy(report)
     tampered["arms"]["A0"]["splits"]["fit"]["cost"]["cost_per_verified_repair_usd"] = 99.0
-    assert "report_inconsistent" in codes(v2.validate_report(tampered, valid_prereg))
+    assert "report_inconsistent" in codes(
+        v2.validate_report(tampered, valid_prereg, runs=valid_runs)
+    )
     tampered = copy.deepcopy(report)
     tampered["arms"]["A0"]["overall"]["total"] = 1
-    assert "denominator_drift" in codes(v2.validate_report(tampered, valid_prereg))
+    assert "denominator_drift" in codes(v2.validate_report(tampered, valid_prereg, runs=valid_runs))
     tampered = copy.deepcopy(report)
     tampered["denominator"]["sealed_target"] = 39
-    assert "denominator_drift" in codes(v2.validate_report(tampered, valid_prereg))
+    assert "denominator_drift" in codes(v2.validate_report(tampered, valid_prereg, runs=valid_runs))
     tampered = copy.deepcopy(report)
     tampered["nonclaims"] = ["fake acceptance"]
-    assert "report_nonclaims_mismatch" in codes(v2.validate_report(tampered, valid_prereg))
+    assert "report_nonclaims_mismatch" in codes(
+        v2.validate_report(tampered, valid_prereg, runs=valid_runs)
+    )
     tampered = copy.deepcopy(report)
     tampered["comparisons"]["A2"]["sealed_final_test"]["micro_verified_rate_delta"] = 0.5
-    assert "report_rate_mismatch" not in codes(v2.validate_report(tampered, valid_prereg))
+    assert "report_rate_mismatch" not in codes(
+        v2.validate_report(tampered, valid_prereg, runs=valid_runs)
+    )
 
 
 def test_comparisons_must_match_report_arms(
@@ -962,7 +970,145 @@ def test_comparisons_must_match_report_arms(
     report = v2.build_report(valid_prereg, valid_runs)
     tampered = copy.deepcopy(report)
     tampered["comparisons"]["A2"]["sealed_final_test"]["micro_verified_rate_delta"] = 0.5
-    assert "report_comparison_mismatch" in codes(v2.validate_report(tampered, valid_prereg))
+    assert "report_comparison_mismatch" in codes(
+        v2.validate_report(tampered, valid_prereg, runs=valid_runs)
+    )
+
+
+def test_protocol_baseline_must_be_canonical_frozen_197_sha() -> None:
+    good_values = (
+        v2.PROTOCOL_BASELINE,
+        v2.PROTOCOL_BASELINE_SHA256,
+        "#197 PREREGISTRATION_V2_FROZEN.md SHA-256 " + v2.PROTOCOL_BASELINE_SHA256,
+    )
+    for good in good_values:
+        prereg = make_prereg()
+        prereg["protocol_baseline"] = good
+        assert v2.validate_prereg(prereg) == [], good
+    bad_values = (
+        "fabricated noncanonical protocol",
+        "#197 PREREGISTRATION_V2",
+        "#197 PREREGISTRATION_V2_FROZEN.md",
+        "0" * 64,
+        "prefix " + v2.PROTOCOL_BASELINE_SHA256,
+        "#197 PREREGISTRATION_V2 SHA-256 " + "0" * 64,
+    )
+    for bad in bad_values:
+        prereg = make_prereg()
+        prereg["protocol_baseline"] = bad
+        found = codes(v2.validate_prereg(prereg))
+        assert "protocol_baseline_mismatch" in found, (bad, found)
+        assert v2.validate_run(prereg, make_run(prereg, "A0", "fit")) != []
+        with pytest.raises(v2.ExperimentValidationError):
+            v2.build_report(prereg, make_runs(prereg))
+
+
+def test_validate_report_requires_raw_runs_and_rejects_forged_source_runs(
+    valid_prereg: dict[str, Any], valid_runs: list[dict[str, Any]]
+) -> None:
+    report = v2.build_report(valid_prereg, valid_runs)
+    # Raw run documents are required; structural-only self-consistency is not provenance.
+    assert v2.validate_report(report, valid_prereg, runs=valid_runs) == []
+    assert v2.validate_report(report, valid_prereg, raw_runs=valid_runs) == []
+    found = codes(v2.validate_report(report, valid_prereg))
+    assert "raw_runs_required" in found
+    found = codes(v2.validate_report(report, valid_prereg, runs=[]))
+    assert "invalid_type" in found
+
+    # Forged source_runs hashes/run_ids are rejected against the real raw runs.
+    forged = copy.deepcopy(report)
+    for index, item in enumerate(forged["source_runs"]):
+        item["sha256"] = "f" * 64
+        item["run_id"] = f"forged-run-{index}"
+    found = codes(v2.validate_report(forged, valid_prereg, runs=valid_runs))
+    assert "source_run_mismatch" in found
+    forged_sha = copy.deepcopy(report)
+    forged_sha["source_runs"][0]["sha256"] = "e" * 64
+    found = codes(v2.validate_report(forged_sha, valid_prereg, runs=valid_runs))
+    assert "source_run_mismatch" in found
+    forged_id = copy.deepcopy(report)
+    forged_id["source_runs"][0]["run_id"] = "forged-run-id"
+    found = codes(v2.validate_report(forged_id, valid_prereg, runs=valid_runs))
+    assert "source_run_mismatch" in found
+    # Forged key mapping: source run key not backed by a matching raw run; orphan raw run.
+    forged_key = copy.deepcopy(report)
+    forged_key["source_runs"][0]["repetition"] = 99
+    found = codes(v2.validate_report(forged_key, valid_prereg, runs=valid_runs))
+    assert "repetition_out_of_range" in found or "source_run_missing" in found
+    # Missing raw run document for a report source run.
+    subset = valid_runs[:-1]
+    found = codes(v2.validate_report(report, valid_prereg, runs=subset))
+    assert "source_run_missing" in found
+    # Report omits a source_runs entry while raw runs still contain it -> orphan raw run.
+    omitted = copy.deepcopy(report)
+    omitted["source_runs"].pop()
+    found = codes(v2.validate_report(omitted, valid_prereg, runs=valid_runs))
+    assert "report_incomplete" in found and "source_run_orphan" in found
+    # Extra/duplicate raw runs are rejected.
+    duplicate = valid_runs + [copy.deepcopy(valid_runs[0])]
+    found = codes(v2.validate_report(report, valid_prereg, runs=duplicate))
+    assert "raw_runs_duplicate" in found
+    # Mutated raw run: run validation fails and its hash no longer matches source_runs.
+    bad_raw = copy.deepcopy(valid_runs)
+    bad_raw[0]["totals"]["tokens"] += 1
+    found = codes(v2.validate_report(report, valid_prereg, runs=bad_raw))
+    assert "totals_mismatch" in found and "source_run_mismatch" in found
+
+    # CLI validate-report requires raw runs and rejects forged source_runs.
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        prereg_path = root / "prereg.json"
+        report_path = root / "report.json"
+        runs_dir = root / "runs"
+        runs_dir.mkdir()
+        prereg_path.write_text(json.dumps(valid_prereg), encoding="utf-8")
+        report_path.write_text(json.dumps(report), encoding="utf-8")
+        for index, run in enumerate(valid_runs):
+            (runs_dir / f"run-{index:02d}.json").write_text(json.dumps(run), encoding="utf-8")
+        assert (
+            v2.main(
+                [
+                    "validate-report",
+                    "--prereg",
+                    str(prereg_path),
+                    "--report",
+                    str(report_path),
+                    "--runs",
+                    str(runs_dir),
+                ]
+            )
+            == 0
+        )
+        forged_path = root / "forged-report.json"
+        forged_path.write_text(json.dumps(forged), encoding="utf-8")
+        assert (
+            v2.main(
+                [
+                    "validate-report",
+                    "--prereg",
+                    str(prereg_path),
+                    "--report",
+                    str(forged_path),
+                    "--runs",
+                    str(runs_dir),
+                ]
+            )
+            == 1
+        )
+        assert (
+            v2.main(
+                [
+                    "validate-report",
+                    "--prereg",
+                    str(prereg_path),
+                    "--report",
+                    str(forged_path),
+                ]
+            )
+            == 2
+        )
 
 
 def test_no_network_provider_guest_or_key_access() -> None:
@@ -1041,9 +1187,19 @@ def test_cli_validate_and_report(tmp_path: Path, capsys: pytest.CaptureFixture[s
     summary = json.loads(capsys.readouterr().out)
     assert summary["ok"] is True and summary["source_runs"] == 12
     report = json.loads(report_path.read_text(encoding="utf-8"))
-    assert v2.validate_report(report, prereg) == []
+    assert v2.validate_report(report, prereg, runs=runs) == []
     assert (
-        v2.main(["validate-report", "--prereg", str(prereg_path), "--report", str(report_path)])
+        v2.main(
+            [
+                "validate-report",
+                "--prereg",
+                str(prereg_path),
+                "--report",
+                str(report_path),
+                "--runs",
+                str(runs_dir),
+            ]
+        )
         == 0
     )
     assert json.loads(capsys.readouterr().out)["ok"] is True
@@ -1135,10 +1291,10 @@ def test_duplicate_run_id_and_report_unknown_fields(
     report = v2.build_report(valid_prereg, valid_runs)
     tampered = copy.deepcopy(report)
     tampered["unknown_report_key"] = 1
-    assert "unknown_field" in codes(v2.validate_report(tampered, valid_prereg))
+    assert "unknown_field" in codes(v2.validate_report(tampered, valid_prereg, runs=valid_runs))
     tampered = copy.deepcopy(report)
     tampered["arms"]["A0"]["splits"]["fit"]["confidence_intervals"]["micro_verified"] = {
         "low": 0.5,
         "high": 0.4,
     }
-    assert "report_ci_invalid" in codes(v2.validate_report(tampered, valid_prereg))
+    assert "report_ci_invalid" in codes(v2.validate_report(tampered, valid_prereg, runs=valid_runs))
