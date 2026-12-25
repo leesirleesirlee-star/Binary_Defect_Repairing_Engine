@@ -1,0 +1,5296 @@
+{
+  "accepted": false,
+  "d03_overlay_summary": {
+    "changes_approval_pool": false,
+    "changes_branch_protection": false,
+    "changes_codeowners": false,
+    "changes_rulesets": false,
+    "d03_active_at_snapshot": true,
+    "d03_critical_exception": {
+      "UNKNOWN": 0,
+      "false": 45,
+      "true": 36
+    },
+    "d03_critical_exception_true": 36,
+    "d03_early_return_status": "UNKNOWN",
+    "d03_exception_registered": {
+      "UNKNOWN": 81,
+      "false": 0,
+      "true": 0
+    },
+    "d03_exception_registered_true_requires_register": true,
+    "d03_expiry": "2026-12-31T23:59:59+08:00",
+    "d03_expiry_rule": "earlier of M4 return or 2026-12-31 23:59:59 SGT; revocable by project owner",
+    "d03_last_confirmed_at": "UNKNOWN",
+    "d03_marker_present_true": 0,
+    "d03_register_entry_present": {
+      "UNKNOWN": 81,
+      "false": 0,
+      "true": 0
+    },
+    "d03_registration_source": {
+      "none": 81
+    },
+    "d03_revocation_status": "UNKNOWN",
+    "d03_status_authority": null,
+    "d03_status_source": "UNKNOWN",
+    "formal_codeowner_approval": 17,
+    "m1_exact_head_review": 0,
+    "note": "Derived read-only D-03 overlay summary; no CODEOWNERS/ruleset/approval-pool/branch-protection change.",
+    "operational_review_requirement": {
+      "any_approval_pool_formal_approval": 36,
+      "m1_exact_head_formal_approval": 40,
+      "non_author_approval_pool_formal_approval": 5
+    },
+    "prs_with_overlay": 81,
+    "status": "AVAILABLE"
+  },
+  "finding_groups": [
+    {
+      "by_check": {
+        "broken_stack": 1
+      },
+      "count": 1,
+      "disposition": "ACTIONABLE",
+      "group": "actionable_stack",
+      "note": "Stack edge defect (child.base_sha != parent.head_sha or dangling base): rebase/update the child base or fix base_ref; not a security judgement.",
+      "security_defect": false
+    },
+    {
+      "by_check": {
+        "base_behind_main": 33,
+        "behind_main": 33,
+        "merge_conflict": 1
+      },
+      "count": 67,
+      "disposition": "ACTIONABLE",
+      "group": "actionable_base",
+      "note": "Base/mergeability hygiene from true ancestry or GitHub mergeable_state: rebase/update base or resolve conflicts; not a security judgement.",
+      "security_defect": false
+    },
+    {
+      "by_check": {
+        "ci_not_success": 24,
+        "ci_pending": 1
+      },
+      "count": 25,
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "group": "ci_signal_not_security_defect",
+      "note": "CI status is a CI signal, not a security defect. Failing/pending/missing CI must be fixed or rerun; missing CI is never treated as success.",
+      "security_defect": false
+    },
+    {
+      "by_check": {},
+      "count": 0,
+      "disposition": "ACTIONABLE_EVIDENCE",
+      "group": "ci_evidence",
+      "note": "CI evidence is bound to a different head; rerun test+modules on the current head.",
+      "security_defect": false
+    },
+    {
+      "by_check": {
+        "review_on_old_head": 7
+      },
+      "count": 7,
+      "disposition": "NOT_COUNTED_REQUEST_EXACT_HEAD_REVIEW",
+      "group": "stale_review",
+      "note": "Old-head/outside-pool/overridden/unbound reviews are not counted; request a current-head formal APPROVED review from the approval pool.",
+      "security_defect": false
+    },
+    {
+      "by_check": {
+        "issue_mapping_missing": 43
+      },
+      "count": 43,
+      "disposition": "LOW_INFORMATIONAL",
+      "group": "mapping_low",
+      "note": "Low-severity issue/PR mapping hygiene; informational only.",
+      "security_defect": false
+    },
+    {
+      "by_check": {
+        "superseded_open": 4
+      },
+      "count": 4,
+      "disposition": "SUGGESTION_ONLY",
+      "group": "superseded_suggestion",
+      "note": "Marker-based superseded suggestion only; this audit takes no close/merge/label action.",
+      "security_defect": false
+    },
+    {
+      "by_check": {
+        "module_label_multiple": 1
+      },
+      "count": 1,
+      "disposition": "ACTIONABLE_LOW",
+      "group": "label_hygiene",
+      "note": "PR label hygiene: exactly one module:* label is required for module scope checks.",
+      "security_defect": false
+    },
+    {
+      "by_check": {},
+      "count": 0,
+      "disposition": "ACTIONABLE_EVIDENCE",
+      "group": "evidence_integrity",
+      "note": "Evidence hash/path integrity findings; fix the manifest/SHA256SUMS or files.",
+      "security_defect": false
+    },
+    {
+      "by_check": {},
+      "count": 0,
+      "disposition": "ACTIONABLE_LOW",
+      "group": "docs_links",
+      "note": "Docs link hygiene; relative Markdown targets must exist.",
+      "security_defect": false
+    },
+    {
+      "by_check": {},
+      "count": 0,
+      "disposition": "FRESHNESS",
+      "group": "freshness",
+      "note": "Snapshot freshness overlay: stale or unknown relative to live state; refresh the snapshot before relying on it.",
+      "security_defect": false
+    },
+    {
+      "by_check": {
+        "pr_cross_reference": 5
+      },
+      "count": 5,
+      "disposition": "INFORMATIONAL",
+      "group": "cross_reference_info",
+      "note": "Informational PR title cross-reference to another open PR.",
+      "security_defect": false
+    },
+    {
+      "by_check": {},
+      "count": 0,
+      "disposition": "OTHER",
+      "group": "other",
+      "note": "Unclassified check.",
+      "security_defect": false
+    }
+  ],
+  "freshness": {
+    "age_exceeded": true,
+    "checked_at": "2026-12-25T08:49:05Z",
+    "collector_cutoff_at": "2026-12-24T04:05:55Z",
+    "current_is_complete": true,
+    "diffs": {
+      "counts": {
+        "base_changed": 15,
+        "ci_changed": 17,
+        "head_sha_changed": 17,
+        "prs_added": 11,
+        "prs_changed": 17,
+        "prs_removed": 3,
+        "review_changed": 0
+      },
+      "open_prs_added": [
+        466,
+        467,
+        468,
+        469,
+        470,
+        471,
+        472,
+        473,
+        474,
+        475,
+        476
+      ],
+      "open_prs_removed": [
+        414,
+        460,
+        461
+      ],
+      "prs": [
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "dd6bc071ea53e41655a2b101689dbd044362df0a"
+            },
+            "snapshot": {
+              "ref": "main",
+              "sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+            }
+          },
+          "change": "changed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "pending",
+              "head_sha": "569bd721a1de99761675ac351d2228765dca33b3",
+              "modules": "success",
+              "run_id": 51757433816,
+              "status": "in_progress",
+              "test": "pending",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51757433816"
+            },
+            "snapshot": {
+              "conclusion": "pending",
+              "head_sha": "326abff2073be6d1c4af3f23d53ba0221dc51e08",
+              "modules": "success",
+              "run_id": 51504970138,
+              "status": "queued",
+              "test": "pending",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51504970138"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": "569bd721a1de99761675ac351d2228765dca33b3",
+            "snapshot": "326abff2073be6d1c4af3f23d53ba0221dc51e08"
+          },
+          "number": 342,
+          "review": {
+            "changed": false,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 1,
+              "review_digest": [
+                "hxw64|DISMISSED|746dbd0e1b855943a7a50b75cd57474531caebe7|False"
+              ]
+            },
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 1,
+              "review_digest": [
+                "hxw64|DISMISSED|746dbd0e1b855943a7a50b75cd57474531caebe7|False"
+              ]
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": null,
+            "snapshot": {
+              "ref": "main",
+              "sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+            }
+          },
+          "change": "removed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": null,
+            "snapshot": {
+              "conclusion": "success",
+              "head_sha": "0c69af42ed0218a59213f72ae73e4ab23dc9c124",
+              "modules": "success",
+              "run_id": 51415207955,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51415207955"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": null,
+            "snapshot": "0c69af42ed0218a59213f72ae73e4ab23dc9c124"
+          },
+          "number": 414,
+          "review": {
+            "changed": true,
+            "current": null,
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "dd6bc071ea53e41655a2b101689dbd044362df0a"
+            },
+            "snapshot": {
+              "ref": "p0/jobs-optiona-post-d01a",
+              "sha": "fe4ec3cb766d71aa49ae6094c90286b2cc64032b"
+            }
+          },
+          "change": "changed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "37b053f16b9a13d99927073de64e33d80d0b76f8",
+              "modules": "success",
+              "run_id": 51722731043,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51722731043"
+            },
+            "snapshot": {
+              "conclusion": "success",
+              "head_sha": "80da843a51c55bfb05d02f9425a3e1ba74d5832c",
+              "modules": "success",
+              "run_id": 51085411001,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51085411001"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": "37b053f16b9a13d99927073de64e33d80d0b76f8",
+            "snapshot": "80da843a51c55bfb05d02f9425a3e1ba74d5832c"
+          },
+          "number": 416,
+          "review": {
+            "changed": false,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "dd6bc071ea53e41655a2b101689dbd044362df0a"
+            },
+            "snapshot": {
+              "ref": "main",
+              "sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+            }
+          },
+          "change": "changed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "c4e6050e92f8d1e23f3c754ebf283c4b39de6d74",
+              "modules": "success",
+              "run_id": 51605707931,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51605707931"
+            },
+            "snapshot": {
+              "conclusion": "success",
+              "head_sha": "d4e2a55d00874c754bde4e8bc04b336a7d6d9c72",
+              "modules": "success",
+              "run_id": 51399609269,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51399609269"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": "c4e6050e92f8d1e23f3c754ebf283c4b39de6d74",
+            "snapshot": "d4e2a55d00874c754bde4e8bc04b336a7d6d9c72"
+          },
+          "number": 420,
+          "review": {
+            "changed": false,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "dd6bc071ea53e41655a2b101689dbd044362df0a"
+            },
+            "snapshot": {
+              "ref": "main",
+              "sha": "505f19150bdd4e3be09a1f439fe643ffe2d06170"
+            }
+          },
+          "change": "changed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "64e31e0f018231385f5adeaf293c14dbd8128698",
+              "modules": "success",
+              "run_id": 51730184066,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51730184066"
+            },
+            "snapshot": {
+              "conclusion": "success",
+              "head_sha": "775fcb03d3313029ee7eb3dccba034c3904bb504",
+              "modules": "success",
+              "run_id": 51355327003,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51355327003"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": "64e31e0f018231385f5adeaf293c14dbd8128698",
+            "snapshot": "775fcb03d3313029ee7eb3dccba034c3904bb504"
+          },
+          "number": 445,
+          "review": {
+            "changed": false,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "docs/contract-policy-adr",
+              "sha": "64e31e0f018231385f5adeaf293c14dbd8128698"
+            },
+            "snapshot": {
+              "ref": "docs/contract-policy-adr",
+              "sha": "775fcb03d3313029ee7eb3dccba034c3904bb504"
+            }
+          },
+          "change": "changed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "b883f15ffe05b937d9bbbb5295cc702dfa6025d3",
+              "modules": "success",
+              "run_id": 51731471352,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51731471352"
+            },
+            "snapshot": {
+              "conclusion": "success",
+              "head_sha": "ce1039150df9a2d7069da1d03e8857bb3186549c",
+              "modules": "success",
+              "run_id": 51355337023,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51355337023"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": "b883f15ffe05b937d9bbbb5295cc702dfa6025d3",
+            "snapshot": "ce1039150df9a2d7069da1d03e8857bb3186549c"
+          },
+          "number": 446,
+          "review": {
+            "changed": false,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "feat/contract-policy-pack-v1",
+              "sha": "b883f15ffe05b937d9bbbb5295cc702dfa6025d3"
+            },
+            "snapshot": {
+              "ref": "feat/contract-policy-pack-v1",
+              "sha": "ce1039150df9a2d7069da1d03e8857bb3186549c"
+            }
+          },
+          "change": "changed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "1c420434463a70a96fe6f760c85eb732ddf10d24",
+              "modules": "success",
+              "run_id": 51731487739,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51731487739"
+            },
+            "snapshot": {
+              "conclusion": "success",
+              "head_sha": "1566840de9e52388db44be9ab08be2de39daf3ff",
+              "modules": "success",
+              "run_id": 51355342698,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51355342698"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": "1c420434463a70a96fe6f760c85eb732ddf10d24",
+            "snapshot": "1566840de9e52388db44be9ab08be2de39daf3ff"
+          },
+          "number": 447,
+          "review": {
+            "changed": false,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "feat/contract-instantiation-freeze-v2",
+              "sha": "1c420434463a70a96fe6f760c85eb732ddf10d24"
+            },
+            "snapshot": {
+              "ref": "feat/contract-instantiation-freeze-v2",
+              "sha": "1566840de9e52388db44be9ab08be2de39daf3ff"
+            }
+          },
+          "change": "changed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "1da5dd05c698e243bcb3c7c0c28337e94db01309",
+              "modules": "success",
+              "run_id": 51732954197,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51732954197"
+            },
+            "snapshot": {
+              "conclusion": "success",
+              "head_sha": "1943914c20ba0549462c83305e71be7a53e92407",
+              "modules": "success",
+              "run_id": 51388319429,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51388319429"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": "1da5dd05c698e243bcb3c7c0c28337e94db01309",
+            "snapshot": "1943914c20ba0549462c83305e71be7a53e92407"
+          },
+          "number": 448,
+          "review": {
+            "changed": false,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "feat/contract-caseset-v3-compiler",
+              "sha": "1da5dd05c698e243bcb3c7c0c28337e94db01309"
+            },
+            "snapshot": {
+              "ref": "feat/contract-caseset-v3-compiler",
+              "sha": "36410187ef72433ed8499ae0bc8def1345e64499"
+            }
+          },
+          "change": "changed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "8b69e66973009cbe0ed7bf53739446c0cb827419",
+              "modules": "success",
+              "run_id": 51733097999,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51733097999"
+            },
+            "snapshot": {
+              "conclusion": "success",
+              "head_sha": "0455188e453f559a73e6d03f202e7c938b8709f6",
+              "modules": "success",
+              "run_id": 51355353751,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51355353751"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": "8b69e66973009cbe0ed7bf53739446c0cb827419",
+            "snapshot": "0455188e453f559a73e6d03f202e7c938b8709f6"
+          },
+          "number": 449,
+          "review": {
+            "changed": false,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "feat/contract-job-lifecycle-fields",
+              "sha": "8b69e66973009cbe0ed7bf53739446c0cb827419"
+            },
+            "snapshot": {
+              "ref": "feat/contract-job-lifecycle-fields",
+              "sha": "0455188e453f559a73e6d03f202e7c938b8709f6"
+            }
+          },
+          "change": "changed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "e30a635b2d53ef3d5a8664097d44c527bdb4c120",
+              "modules": "success",
+              "run_id": 51735449708,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51735449708"
+            },
+            "snapshot": {
+              "conclusion": "success",
+              "head_sha": "ec7669fa21441d3118f4cf9f4d9c0f6d0fdc4cbc",
+              "modules": "success",
+              "run_id": 51355361272,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51355361272"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": "e30a635b2d53ef3d5a8664097d44c527bdb4c120",
+            "snapshot": "ec7669fa21441d3118f4cf9f4d9c0f6d0fdc4cbc"
+          },
+          "number": 450,
+          "review": {
+            "changed": false,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "feat/jobs-policy-contract-lifecycle",
+              "sha": "e30a635b2d53ef3d5a8664097d44c527bdb4c120"
+            },
+            "snapshot": {
+              "ref": "feat/jobs-policy-contract-lifecycle",
+              "sha": "ec7669fa21441d3118f4cf9f4d9c0f6d0fdc4cbc"
+            }
+          },
+          "change": "changed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "e9197e7b626914df986f15a7504026630d4581b5",
+              "modules": "success",
+              "run_id": 51736906006,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51736906006"
+            },
+            "snapshot": {
+              "conclusion": "success",
+              "head_sha": "90a7431ca453c12cb0cf792839f83498ff0b440c",
+              "modules": "success",
+              "run_id": 51355370679,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51355370679"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": "e9197e7b626914df986f15a7504026630d4581b5",
+            "snapshot": "90a7431ca453c12cb0cf792839f83498ff0b440c"
+          },
+          "number": 451,
+          "review": {
+            "changed": false,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "fix/contract-policy-security",
+              "sha": "e9197e7b626914df986f15a7504026630d4581b5"
+            },
+            "snapshot": {
+              "ref": "fix/contract-policy-security",
+              "sha": "90a7431ca453c12cb0cf792839f83498ff0b440c"
+            }
+          },
+          "change": "changed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "76589dfd3ae205073ef42817e69dc1505afe0a99",
+              "modules": "success",
+              "run_id": 51739712842,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51739712842"
+            },
+            "snapshot": {
+              "conclusion": "success",
+              "head_sha": "fd191e0c6237837018bd9d19509575ab515fa33d",
+              "modules": "success",
+              "run_id": 51355375954,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51355375954"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": "76589dfd3ae205073ef42817e69dc1505afe0a99",
+            "snapshot": "fd191e0c6237837018bd9d19509575ab515fa33d"
+          },
+          "number": 452,
+          "review": {
+            "changed": false,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "fix/jobs-policy-lifecycle-security",
+              "sha": "76589dfd3ae205073ef42817e69dc1505afe0a99"
+            },
+            "snapshot": {
+              "ref": "fix/jobs-policy-lifecycle-security",
+              "sha": "fd191e0c6237837018bd9d19509575ab515fa33d"
+            }
+          },
+          "change": "changed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "a7a622d21457b7e3cc8d8743ea3a6773745b35a8",
+              "modules": "success",
+              "run_id": 51740714601,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51740714601"
+            },
+            "snapshot": {
+              "conclusion": "success",
+              "head_sha": "2de789e757121730a22c33f5ad7967d1e7c810ca",
+              "modules": "success",
+              "run_id": 51355384844,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51355384844"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": "a7a622d21457b7e3cc8d8743ea3a6773745b35a8",
+            "snapshot": "2de789e757121730a22c33f5ad7967d1e7c810ca"
+          },
+          "number": 453,
+          "review": {
+            "changed": false,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "dd6bc071ea53e41655a2b101689dbd044362df0a"
+            },
+            "snapshot": {
+              "ref": "main",
+              "sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+            }
+          },
+          "change": "changed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "728b49e6d4effa2d704193472cdec55826332af1",
+              "modules": "success",
+              "run_id": 51725847023,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51725847023"
+            },
+            "snapshot": {
+              "conclusion": "pending",
+              "head_sha": "3e3c4cacb3bb83b395206ed909da54b1a6aacefc",
+              "modules": "success",
+              "run_id": 51505881159,
+              "status": "in_progress",
+              "test": "pending",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51505881159"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": "728b49e6d4effa2d704193472cdec55826332af1",
+            "snapshot": "3e3c4cacb3bb83b395206ed909da54b1a6aacefc"
+          },
+          "number": 454,
+          "review": {
+            "changed": false,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "dd6bc071ea53e41655a2b101689dbd044362df0a"
+            },
+            "snapshot": {
+              "ref": "main",
+              "sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+            }
+          },
+          "change": "changed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "6c3d14d737e422678be6ffb3e9bae836bb798eb8",
+              "modules": "success",
+              "run_id": 51722184403,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51722184403"
+            },
+            "snapshot": {
+              "conclusion": "success",
+              "head_sha": "a168c6f697062de0f8ca6e2126b96e9928996695",
+              "modules": "success",
+              "run_id": 51403559917,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51403559917"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": "6c3d14d737e422678be6ffb3e9bae836bb798eb8",
+            "snapshot": "a168c6f697062de0f8ca6e2126b96e9928996695"
+          },
+          "number": 455,
+          "review": {
+            "changed": false,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": null,
+            "snapshot": {
+              "ref": "main",
+              "sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+            }
+          },
+          "change": "removed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": null,
+            "snapshot": {
+              "conclusion": "pending",
+              "head_sha": "8e765bff58edc41c91108b45adafcc1bcf7cfb19",
+              "modules": "success",
+              "run_id": 51505776390,
+              "status": "in_progress",
+              "test": "pending",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51505776390"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": null,
+            "snapshot": "8e765bff58edc41c91108b45adafcc1bcf7cfb19"
+          },
+          "number": 460,
+          "review": {
+            "changed": true,
+            "current": null,
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": null,
+            "snapshot": {
+              "ref": "main",
+              "sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+            }
+          },
+          "change": "removed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": null,
+            "snapshot": {
+              "conclusion": "success",
+              "head_sha": "f9c4f7a7bea4179e890a92b80e1061259538533c",
+              "modules": "success",
+              "run_id": 51389586775,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51389586775"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": null,
+            "snapshot": "f9c4f7a7bea4179e890a92b80e1061259538533c"
+          },
+          "number": 461,
+          "review": {
+            "changed": true,
+            "current": null,
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "dd6bc071ea53e41655a2b101689dbd044362df0a"
+            },
+            "snapshot": {
+              "ref": "main",
+              "sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+            }
+          },
+          "change": "changed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "4043d5e2b4a4e26f6f0aeb3842c1d249271f7f51",
+              "modules": "success",
+              "run_id": 51757073450,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51757073450"
+            },
+            "snapshot": {
+              "conclusion": "success",
+              "head_sha": "be46f55295b7e288bf63456c71adbaf8795eebce",
+              "modules": "success",
+              "run_id": 51403024288,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51403024288"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": "4043d5e2b4a4e26f6f0aeb3842c1d249271f7f51",
+            "snapshot": "be46f55295b7e288bf63456c71adbaf8795eebce"
+          },
+          "number": 462,
+          "review": {
+            "changed": false,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": false,
+            "current": {
+              "ref": "main",
+              "sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+            },
+            "snapshot": {
+              "ref": "main",
+              "sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+            }
+          },
+          "change": "changed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "68393b5b7fd920c0591754cfb0dbf52c5b357b7e",
+              "modules": "success",
+              "run_id": 51510285275,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51510285275"
+            },
+            "snapshot": {
+              "conclusion": "pending",
+              "head_sha": "21aa9fadb56b253380442d066c755b3083f898af",
+              "modules": "success",
+              "run_id": 51505781381,
+              "status": "in_progress",
+              "test": "pending",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51505781381"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": "68393b5b7fd920c0591754cfb0dbf52c5b357b7e",
+            "snapshot": "21aa9fadb56b253380442d066c755b3083f898af"
+          },
+          "number": 463,
+          "review": {
+            "changed": false,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": false,
+            "current": {
+              "ref": "main",
+              "sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+            },
+            "snapshot": {
+              "ref": "main",
+              "sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+            }
+          },
+          "change": "changed",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "7f96766b0023885920a1b1d567573f0ebca35687",
+              "modules": "success",
+              "run_id": 51506385826,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51506385826"
+            },
+            "snapshot": {
+              "conclusion": "success",
+              "head_sha": "e57cd0ab865f2bff012755712decd8b24f566aa9",
+              "modules": "success",
+              "run_id": 51497479048,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51497479048"
+            }
+          },
+          "head": {
+            "changed": true,
+            "current": "7f96766b0023885920a1b1d567573f0ebca35687",
+            "snapshot": "e57cd0ab865f2bff012755712decd8b24f566aa9"
+          },
+          "number": 465,
+          "review": {
+            "changed": false,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            }
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "3e85fa1cfa2fe66bc23f20d4cb55596f084f5bb7"
+            },
+            "snapshot": null
+          },
+          "change": "added",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "4f46f29087262d58497ba0475b3b8868b6d1e369",
+              "modules": "success",
+              "run_id": 51586206795,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51586206795"
+            },
+            "snapshot": null
+          },
+          "head": {
+            "changed": true,
+            "current": "4f46f29087262d58497ba0475b3b8868b6d1e369",
+            "snapshot": null
+          },
+          "number": 466,
+          "review": {
+            "changed": true,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": null
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "dd6bc071ea53e41655a2b101689dbd044362df0a"
+            },
+            "snapshot": null
+          },
+          "change": "added",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "3b1cf2777e406a15c8a79be453c0e9f48fa9db69",
+              "modules": "success",
+              "run_id": 51725776159,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51725776159"
+            },
+            "snapshot": null
+          },
+          "head": {
+            "changed": true,
+            "current": "3b1cf2777e406a15c8a79be453c0e9f48fa9db69",
+            "snapshot": null
+          },
+          "number": 467,
+          "review": {
+            "changed": true,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": null
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "dd6bc071ea53e41655a2b101689dbd044362df0a"
+            },
+            "snapshot": null
+          },
+          "change": "added",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "95ab9383662beecde587f1a6022a35a6860adc8e",
+              "modules": "success",
+              "run_id": 51725085103,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51725085103"
+            },
+            "snapshot": null
+          },
+          "head": {
+            "changed": true,
+            "current": "95ab9383662beecde587f1a6022a35a6860adc8e",
+            "snapshot": null
+          },
+          "number": 468,
+          "review": {
+            "changed": true,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": null
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "dd6bc071ea53e41655a2b101689dbd044362df0a"
+            },
+            "snapshot": null
+          },
+          "change": "added",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "d51cafe0ee481de2a78762d1f0b75d7aa8567e2c",
+              "modules": "success",
+              "run_id": 51729880254,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51729880254"
+            },
+            "snapshot": null
+          },
+          "head": {
+            "changed": true,
+            "current": "d51cafe0ee481de2a78762d1f0b75d7aa8567e2c",
+            "snapshot": null
+          },
+          "number": 469,
+          "review": {
+            "changed": true,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": null
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "dd6bc071ea53e41655a2b101689dbd044362df0a"
+            },
+            "snapshot": null
+          },
+          "change": "added",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "c8f5c57a5f2a3240f60b39c6c39216d355dc5f45",
+              "modules": "success",
+              "run_id": 51729907287,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51729907287"
+            },
+            "snapshot": null
+          },
+          "head": {
+            "changed": true,
+            "current": "c8f5c57a5f2a3240f60b39c6c39216d355dc5f45",
+            "snapshot": null
+          },
+          "number": 470,
+          "review": {
+            "changed": true,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": null
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "dd6bc071ea53e41655a2b101689dbd044362df0a"
+            },
+            "snapshot": null
+          },
+          "change": "added",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "f7cfaa143a37ba2980d09a169dffd5c495c938b0",
+              "modules": "success",
+              "run_id": 51730007372,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51730007372"
+            },
+            "snapshot": null
+          },
+          "head": {
+            "changed": true,
+            "current": "f7cfaa143a37ba2980d09a169dffd5c495c938b0",
+            "snapshot": null
+          },
+          "number": 471,
+          "review": {
+            "changed": true,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": null
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "dd6bc071ea53e41655a2b101689dbd044362df0a"
+            },
+            "snapshot": null
+          },
+          "change": "added",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "e288d143ff8650fb078eefdbdc7180ee0e036dde",
+              "modules": "success",
+              "run_id": 51731521175,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51731521175"
+            },
+            "snapshot": null
+          },
+          "head": {
+            "changed": true,
+            "current": "e288d143ff8650fb078eefdbdc7180ee0e036dde",
+            "snapshot": null
+          },
+          "number": 472,
+          "review": {
+            "changed": true,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": null
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "dd6bc071ea53e41655a2b101689dbd044362df0a"
+            },
+            "snapshot": null
+          },
+          "change": "added",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "3319a3aa52524db53121815eeb2ce9a2a821da53",
+              "modules": "success",
+              "run_id": 51756124115,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51756124115"
+            },
+            "snapshot": null
+          },
+          "head": {
+            "changed": true,
+            "current": "3319a3aa52524db53121815eeb2ce9a2a821da53",
+            "snapshot": null
+          },
+          "number": 473,
+          "review": {
+            "changed": true,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": null
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "dd6bc071ea53e41655a2b101689dbd044362df0a"
+            },
+            "snapshot": null
+          },
+          "change": "added",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "468059c608c555768d99e5511c8d18a25375663b",
+              "modules": "success",
+              "run_id": 51756346246,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51756346246"
+            },
+            "snapshot": null
+          },
+          "head": {
+            "changed": true,
+            "current": "468059c608c555768d99e5511c8d18a25375663b",
+            "snapshot": null
+          },
+          "number": 474,
+          "review": {
+            "changed": true,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": null
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "dd6bc071ea53e41655a2b101689dbd044362df0a"
+            },
+            "snapshot": null
+          },
+          "change": "added",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "a7a6df77c8174ce5d077fb253f2c7465982aaad2",
+              "modules": "success",
+              "run_id": 51756399982,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51756399982"
+            },
+            "snapshot": null
+          },
+          "head": {
+            "changed": true,
+            "current": "a7a6df77c8174ce5d077fb253f2c7465982aaad2",
+            "snapshot": null
+          },
+          "number": 475,
+          "review": {
+            "changed": true,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": null
+          }
+        },
+        {
+          "base": {
+            "changed": true,
+            "current": {
+              "ref": "main",
+              "sha": "dd6bc071ea53e41655a2b101689dbd044362df0a"
+            },
+            "snapshot": null
+          },
+          "change": "added",
+          "changed": true,
+          "ci": {
+            "changed": true,
+            "current": {
+              "conclusion": "success",
+              "head_sha": "742073908cc7fd6e1cadce61d267f99521eb4fe3",
+              "modules": "success",
+              "run_id": 51756858113,
+              "status": "completed",
+              "test": "success",
+              "url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/51756858113"
+            },
+            "snapshot": null
+          },
+          "head": {
+            "changed": true,
+            "current": "742073908cc7fd6e1cadce61d267f99521eb4fe3",
+            "snapshot": null
+          },
+          "number": 476,
+          "review": {
+            "changed": true,
+            "current": {
+              "approval_eligible": false,
+              "eligible_reviewers": [],
+              "formal_review_count": 0,
+              "review_digest": []
+            },
+            "snapshot": null
+          }
+        }
+      ]
+    },
+    "generated_at": "2026-12-24T04:04:55Z",
+    "main_sha": {
+      "changed": true,
+      "current": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+      "snapshot": "4263e242be7c7a8a7ded3658debcb56c81701d6f"
+    },
+    "max_age_seconds": 3600,
+    "open_pr_count": {
+      "changed": true,
+      "current": 81,
+      "snapshot": 73
+    },
+    "post_snapshot_changes_unknown": true,
+    "snapshot_age": 103450,
+    "snapshot_age_human": "1d 04h 44m 10s",
+    "snapshot_age_seconds": 103450,
+    "snapshot_is_complete": true,
+    "snapshot_is_point_in_time": true,
+    "source": {
+      "baseline": "docs/evidence/github-pr-state/2026-12-24-current/github-pr-state-audit.json",
+      "current": "docs/evidence/github-pr-state/2026-12-25/github-pr-state-audit.json"
+    },
+    "stale_reasons": [
+      "age_exceeded",
+      "main_sha_changed",
+      "open_pr_count_changed",
+      "pr_base_changed",
+      "pr_ci_changed",
+      "pr_head_changed",
+      "prs_added",
+      "prs_removed"
+    ],
+    "stale_snapshot": true,
+    "status": "STALE",
+    "unknown_fields": []
+  },
+  "freshness_mode": "baseline_to_snapshot",
+  "generated_at": "2026-12-25T08:52:30Z",
+  "inputs": {
+    "docs": {
+      "files_scanned": 219,
+      "files_total": 219,
+      "files_truncated": false,
+      "links_checked": 311,
+      "links_truncated": false,
+      "root": "docs"
+    },
+    "manifests": [
+      {
+        "base_dir": ".",
+        "checked": 4,
+        "entries": 4,
+        "kind": "manifest",
+        "path": "docs/evidence/github-pr-state/2026-12-25/evidence-manifest.json",
+        "sha256": "7d0896ed3beb1bc4b29d74bed92b00e118bed4d170a84213d107a8d38a6c4fdc"
+      }
+    ],
+    "sha256sums": [
+      {
+        "entries": 5,
+        "kind": "sha256sums",
+        "path": "docs/evidence/github-pr-state/2026-12-25/SHA256SUMS",
+        "sha256": "dbd911a04d0933cca77d08f0717aaf1ae9df58ddc9778672c76a961a147a0079"
+      }
+    ]
+  },
+  "issues": [
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0001",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 311,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0002",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 311,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "644a820cd34e093e2074fb9f2f0200c44137feb1",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0003",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 311,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "review_on_old_head",
+      "disposition": "NOT_COUNTED_REQUEST_EXACT_HEAD_REVIEW",
+      "evidence": {
+        "approval_eligible": false,
+        "commit_id": "e6872b37f76859ee3680e9d8603f79828f3b00d1",
+        "head_sha": "eb980f5527a5c1cb1c6b12a182e14963f0d01d70",
+        "state": "APPROVED"
+      },
+      "group": "stale_review",
+      "id": "HYG-0004",
+      "message": "APPROVED review by hxw64 is on old head e6872b37f768; current head is eb980f5527a5; not counted",
+      "pr": 312,
+      "ref": "hxw64",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "review_on_old_head",
+      "disposition": "NOT_COUNTED_REQUEST_EXACT_HEAD_REVIEW",
+      "evidence": {
+        "approval_eligible": false,
+        "commit_id": "b62932195dc791ad0b9e8e673e9b72f0172409cb",
+        "head_sha": "2ad5130466408c4e5254607446f02f46f5aeea8b",
+        "state": "APPROVED"
+      },
+      "group": "stale_review",
+      "id": "HYG-0005",
+      "message": "APPROVED review by hxw64 is on old head b62932195dc7; current head is 2ad513046640; not counted",
+      "pr": 313,
+      "ref": "hxw64",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "review_on_old_head",
+      "disposition": "NOT_COUNTED_REQUEST_EXACT_HEAD_REVIEW",
+      "evidence": {
+        "approval_eligible": false,
+        "commit_id": "f18d46bd8fe80e148af694b33b16ba22b8834d1c",
+        "head_sha": "9c566e100993bc54dcc9a44522b119d504b32853",
+        "state": "APPROVED"
+      },
+      "group": "stale_review",
+      "id": "HYG-0006",
+      "message": "APPROVED review by hxw64 is on old head f18d46bd8fe8; current head is 9c566e100993; not counted",
+      "pr": 314,
+      "ref": "hxw64",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "review_on_old_head",
+      "disposition": "NOT_COUNTED_REQUEST_EXACT_HEAD_REVIEW",
+      "evidence": {
+        "approval_eligible": false,
+        "commit_id": "61ba889702d8dbd8c391462ab44dd0139a2f9b09",
+        "head_sha": "387dbe5a80f62e18fc58fdbd4569696d05de94e2",
+        "state": "APPROVED"
+      },
+      "group": "stale_review",
+      "id": "HYG-0007",
+      "message": "APPROVED review by hxw64 is on old head 61ba889702d8; current head is 387dbe5a80f6; not counted",
+      "pr": 315,
+      "ref": "hxw64",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "review_on_old_head",
+      "disposition": "NOT_COUNTED_REQUEST_EXACT_HEAD_REVIEW",
+      "evidence": {
+        "approval_eligible": false,
+        "commit_id": "07887b8cfed1cad8b641811e79878425835bae7b",
+        "head_sha": "47e80bb21a009d6303f4dd8342640230e603fac5",
+        "state": "APPROVED"
+      },
+      "group": "stale_review",
+      "id": "HYG-0008",
+      "message": "APPROVED review by hxw64 is on old head 07887b8cfed1; current head is 47e80bb21a00; not counted",
+      "pr": 316,
+      "ref": "hxw64",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "review_on_old_head",
+      "disposition": "NOT_COUNTED_REQUEST_EXACT_HEAD_REVIEW",
+      "evidence": {
+        "approval_eligible": false,
+        "commit_id": "fd486814d374e459daac0ddfa1d956d3b5611e27",
+        "head_sha": "337f13583bc1770c79ee2156ba623080e25e5f93",
+        "state": "APPROVED"
+      },
+      "group": "stale_review",
+      "id": "HYG-0009",
+      "message": "APPROVED review by hxw64 is on old head fd486814d374; current head is 337f13583bc1; not counted",
+      "pr": 317,
+      "ref": "hxw64",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "review_on_old_head",
+      "disposition": "NOT_COUNTED_REQUEST_EXACT_HEAD_REVIEW",
+      "evidence": {
+        "approval_eligible": false,
+        "commit_id": "a3ae7cfe9143a6ee2fe5b50b434f9aea037e842d",
+        "head_sha": "45a2055fc52ce3f7c72659edef49bfc32b063f41",
+        "state": "APPROVED"
+      },
+      "group": "stale_review",
+      "id": "HYG-0010",
+      "message": "APPROVED review by hxw64 is on old head a3ae7cfe9143; current head is 45a2055fc52c; not counted",
+      "pr": 318,
+      "ref": "hxw64",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0011",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 320,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0012",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 320,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "f3e441aa0ece7e90518e9ca64fba934d49587aa4",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0013",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 320,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0014",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 322,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0015",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 322,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "e4616a1a4204689e8be42d2328c720bf11000538",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0016",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 322,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0017",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 327,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0018",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 327,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "15090cc7099553a8a539b7b5d600618d1cd610d7",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0019",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 327,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0020",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 328,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0021",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 328,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "c602e90cf562d53ec4eb32c8e425bbce26d343b0",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0022",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 328,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0023",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 329,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0024",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 329,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "81d8515b1467176989f0f3f7d579a530ca64ca99",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0025",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 329,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0026",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 330,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0027",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 330,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "9ea0f4fc13c66a8a9f1fe4ae2f193877b4468606",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0028",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 330,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0029",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 336,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0030",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 336,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "985d9116af513a56210a03f009e5c2aba4edb40d",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0031",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 336,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0032",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 337,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0033",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 337,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "8cac7eb7fbfbfa16c03cc605bbfb8868064c107e",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0034",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 337,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0035",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 338,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0036",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 338,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "515774b18bdf767d8d1294f77dbc1fc7f474a97e",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0037",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 338,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0038",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 339,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0039",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 339,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "406343eece4c7517da99289dc58726b641227066",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0040",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 339,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0041",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 340,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0042",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 340,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "c4b0ec1bce3b6d6d01bfe132e8a63195c5ab42af",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0043",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 340,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0044",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 341,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0045",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 341,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "48d580296789be14e350f6c367993e8a42c7bec6",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0046",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 341,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "ci_pending",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "modules": "success",
+        "status": "in_progress",
+        "test": "pending"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0047",
+      "message": "CI checks still pending: test",
+      "pr": 342,
+      "ref": "test",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0048",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 343,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0049",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 343,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "e58912a8029f4879ab93ab501b329efcc8005516",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0050",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 343,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0051",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 344,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0052",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 344,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "d09e2a1ee9328077a32c620bf11ec145afd5f2fb",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0053",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 344,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0054",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 345,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0055",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 345,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "e879c851a4d72fa6797054b2460d5dae4b5a4017",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0056",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 345,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 36,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0057",
+      "message": "base main is behind current main: base_sha=db8c259dc290 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=36, behind_by=0, provider=github_compare)",
+      "pr": 373,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0058",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 373,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "92bdf50550bcb282924a97416637901fa9b25200",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0059",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 373,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0060",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 376,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0061",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 376,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "db14143d1d6196afb967e9dfb56082894aedf0a4",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0062",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 376,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 36,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "db8c259dc290b633748c03aa71d0be6d4df63836",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0063",
+      "message": "base main is behind current main: base_sha=db8c259dc290 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=36, behind_by=0, provider=github_compare)",
+      "pr": 378,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0064",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 378,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "9c439916a171bc69537059b6dd07ac4dd300ce8d",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0065",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 378,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 25,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "7fce867309f47ba4b1079fe484271110d1422ff2",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0066",
+      "message": "base main is behind current main: base_sha=7fce867309f4 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=25, behind_by=0, provider=github_compare)",
+      "pr": 380,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0067",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 380,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "c30edeb832fbf611ea5dd9866f4875a98aa56751",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0068",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 380,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 22,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "536f67364162817ea2da47d3dcf5670951a5337c",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0069",
+      "message": "base main is behind current main: base_sha=536f67364162 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=22, behind_by=0, provider=github_compare)",
+      "pr": 395,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0070",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 395,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "0ba16afe5b053d003ab33c588148c3a7cee783e1",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0071",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 395,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "docs(infra): add R1 linearizable authorization design and D4 decision input"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0072",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 395,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 22,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "536f67364162817ea2da47d3dcf5670951a5337c",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0073",
+      "message": "base main is behind current main: base_sha=536f67364162 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=22, behind_by=0, provider=github_compare)",
+      "pr": 396,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0074",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 396,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "397b47a36362db235ac7d7aeb8d30862341e9dbd",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0075",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 396,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "docs(plan): integrate Plan 44 P0/P1/P2 execution supplement with M2 status map"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0076",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 396,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 18,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "d38101c3eda150b9cc1800cf271c626cdcb215e5",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0077",
+      "message": "base main is behind current main: base_sha=d38101c3eda1 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=18, behind_by=0, provider=github_compare)",
+      "pr": 405,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0078",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 405,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "0f7186d2a6763c83c19fc13e448d2527fae3014a",
+        "modules": "failure",
+        "test": "success"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0079",
+      "message": "CI checks not successful: modules=failure",
+      "pr": 405,
+      "ref": "modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "docs(contract): add ADR-0019 temporary two-person P0 execution delegation"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0080",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 405,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "docs(jobs): document execute-s1 approval boundary and API contract"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0081",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 416,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 3,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0082",
+      "message": "base main is behind current main: base_sha=4263e242be7c main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=3, behind_by=0, provider=github_compare)",
+      "pr": 417,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0083",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 417,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "docs(infra): archive P0-09-1 Wave 5A execution-safety evidence"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0084",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 417,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 11,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0085",
+      "message": "base main is behind current main: base_sha=cd8c2cdcf984 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=11, behind_by=0, provider=github_compare)",
+      "pr": 418,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0086",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 418,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(gui): redesign general chat and execution details"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0087",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 418,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "superseded_open",
+      "disposition": "SUGGESTION_ONLY",
+      "evidence": {
+        "superseded_by": [
+          462
+        ],
+        "superseded_markers": []
+      },
+      "group": "superseded_suggestion",
+      "id": "HYG-0088",
+      "message": "open PR is marked superseded (superseded by open PR(s) #462); report-only, no close/merge/label action is taken",
+      "pr": 418,
+      "ref": "#462",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(gui): restore full shared Settings in General Chat (Wave 6C-5)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0089",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 424,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "perf(gui): keep rail and details motion on transform layers (Wave 6C-6)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0090",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 425,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "fix(gui): add responsive drawer and accessibility contract (Wave 6C-7)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0091",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 426,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "perf(gui): guard stale views and reuse transcript rows (Wave 6C-8)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0092",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 427,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "test(gui): add browser acceptance probe and keep Settings singleton (Wave 6C-9)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0093",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 428,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 3,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0094",
+      "message": "base main is behind current main: base_sha=4263e242be7c main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=3, behind_by=0, provider=github_compare)",
+      "pr": 429,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0095",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 429,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(jobs): add frozen-fixture hermetic replay core (Wave 6D-1)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0096",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 429,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(infra): add hermetic replay runner with OS isolation and guard (Wave 6D-2)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0097",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 430,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "merge_conflict",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "dirty"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0098",
+      "message": "GitHub mergeable_state is 'dirty' (merge conflict)",
+      "pr": 430,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(infra): add hermetic credential and filesystem boundary (Wave 6D-3A)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0099",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 431,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(infra): add hermetic resource and process-tree containment (Wave 6D-3B)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0100",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 432,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(infra): add hermetic network coverage matrix and trace parser (Wave 6D-3C)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0101",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 433,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(jobs): add hermetic replay observation and manifest V2 provenance (Wave 6D-3D)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0102",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 434,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(infra): emit hermetic replay manifest V2 provenance (Wave 6D-3D)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0103",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 435,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(infra): Linux strict filesystem/resource acceptance (Wave 6D-3E)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0104",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 436,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "broken_stack",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "base_ref": "feat/infra-hermetic-strict-acceptance",
+        "base_sha": "176b891fcc56624ac01adae83681a763abee4cba",
+        "reason": "child_base_sha_not_parent_head_sha",
+        "stack_parent_head_sha": "81999a2effbc5720d48438b9bcc08ebe17c46527",
+        "stack_parent_pr": 436,
+        "stack_status": "BROKEN"
+      },
+      "group": "actionable_stack",
+      "id": "HYG-0105",
+      "message": "stack base_sha 176b891fcc56 does not match parent PR #436 head_sha 81999a2effbc",
+      "pr": 437,
+      "ref": "pr#436",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(infra): close network matrix evidence dimensions and trace parsing (Wave 6D-3F)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0106",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 437,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "ci_not_success",
+      "disposition": "NOT_A_SECURITY_DEFECT",
+      "evidence": {
+        "ci_head_sha": "9bb3c0bbff81354bdcd1337ad9e2199fb59e941e",
+        "modules": "failure",
+        "test": "failure"
+      },
+      "group": "ci_signal_not_security_defect",
+      "id": "HYG-0107",
+      "message": "CI checks not successful: test=failure, modules=failure",
+      "pr": 438,
+      "ref": "test,modules",
+      "security_defect": false,
+      "severity": "high"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "fix(gui): Wave 6C review follow-ups for settings, details slide and composer"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0108",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 438,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "module_label_multiple",
+      "disposition": "ACTIONABLE_LOW",
+      "evidence": {
+        "module_labels": [
+          "module:gui",
+          "module:jobs"
+        ]
+      },
+      "group": "label_hygiene",
+      "id": "HYG-0109",
+      "message": "PR has multiple module labels: module:gui, module:jobs",
+      "pr": 438,
+      "ref": "module:gui,module:jobs",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 11,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0110",
+      "message": "base main is behind current main: base_sha=cd8c2cdcf984 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=11, behind_by=0, provider=github_compare)",
+      "pr": 442,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0111",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 442,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "docs(fixture): update current-owner wording after D-01A"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0112",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 442,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "superseded_open",
+      "disposition": "SUGGESTION_ONLY",
+      "evidence": {
+        "superseded_by": [
+          469
+        ],
+        "superseded_markers": []
+      },
+      "group": "superseded_suggestion",
+      "id": "HYG-0113",
+      "message": "open PR is marked superseded (superseded by open PR(s) #469); report-only, no close/merge/label action is taken",
+      "pr": 442,
+      "ref": "#469",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 11,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0114",
+      "message": "base main is behind current main: base_sha=cd8c2cdcf984 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=11, behind_by=0, provider=github_compare)",
+      "pr": 443,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0115",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 443,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "docs(guest): update current-owner wording after D-01A"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0116",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 443,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "superseded_open",
+      "disposition": "SUGGESTION_ONLY",
+      "evidence": {
+        "superseded_by": [
+          470
+        ],
+        "superseded_markers": []
+      },
+      "group": "superseded_suggestion",
+      "id": "HYG-0117",
+      "message": "open PR is marked superseded (superseded by open PR(s) #470); report-only, no close/merge/label action is taken",
+      "pr": 443,
+      "ref": "#470",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 11,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0118",
+      "message": "base main is behind current main: base_sha=cd8c2cdcf984 main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=11, behind_by=0, provider=github_compare)",
+      "pr": 444,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0119",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 444,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "docs(verify): update current-owner wording after D-01A"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0120",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 444,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "superseded_open",
+      "disposition": "SUGGESTION_ONLY",
+      "evidence": {
+        "superseded_by": [
+          471
+        ],
+        "superseded_markers": []
+      },
+      "group": "superseded_suggestion",
+      "id": "HYG-0121",
+      "message": "open PR is marked superseded (superseded by open PR(s) #471); report-only, no close/merge/label action is taken",
+      "pr": 444,
+      "ref": "#471",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "docs(contract): add ADR-0020 and policy contract instantiation interface"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0122",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 445,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(contract): add policy pack, approval record and repair intent v1 (CL1)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0123",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 446,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(contract): add instantiation record and freeze v2 (CL2)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0124",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 447,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(contract): add CaseSetV3 and deterministic contract compiler (CL3)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0125",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 448,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(contract): add optional RepairJobV1 lifecycle fields (CL4)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0126",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 449,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(jobs): add policy contract lifecycle resolution and S1 gate (J1)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0127",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 450,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "fix(jobs): close CLJ1 lifecycle gate and CAS security gaps (S2)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0128",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 452,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "fix(contract): enforce strict lifecycle schemas and oracle bundle (S3)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0129",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 453,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(infra): add P0-8 clean-main acceptance aggregator and mapping"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0130",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 454,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "design(jobs): define R-W2 durable claim/apply boundary and reference model"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0131",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 455,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "pr_cross_reference",
+      "disposition": "INFORMATIONAL",
+      "evidence": {
+        "open_pr_refs": [
+          418
+        ],
+        "title_refs": [
+          418
+        ]
+      },
+      "group": "cross_reference_info",
+      "id": "HYG-0132",
+      "message": "PR title references open PR(s): #418",
+      "pr": 462,
+      "ref": "#418",
+      "security_defect": false,
+      "severity": "info"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 3,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0133",
+      "message": "base main is behind current main: base_sha=4263e242be7c main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=3, behind_by=0, provider=github_compare)",
+      "pr": 463,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0134",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 463,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(infra): add P0 attack matrix, Gate A-E map and residual risk tooling"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0135",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 463,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 3,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0136",
+      "message": "base main is behind current main: base_sha=4263e242be7c main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=3, behind_by=0, provider=github_compare)",
+      "pr": 464,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0137",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 464,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(infra): add read-only OutcomeV2 and live-AI evidence audits"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0138",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 464,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 3,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0139",
+      "message": "base main is behind current main: base_sha=4263e242be7c main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=3, behind_by=0, provider=github_compare)",
+      "pr": 465,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0140",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 465,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "feat(infra): add read-only GitHub PR audit foundation (A01/A02/A03/A32)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0141",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 465,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "base_behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "ahead_by": 2,
+        "base_ancestry": "BEHIND",
+        "base_ancestry_provider": "github_compare",
+        "base_ref": "main",
+        "base_sha": "3e85fa1cfa2fe66bc23f20d4cb55596f084f5bb7",
+        "behind_by": 0,
+        "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "reason": null
+      },
+      "group": "actionable_base",
+      "id": "HYG-0142",
+      "message": "base main is behind current main: base_sha=3e85fa1cfa2f main_sha=dd6bc071ea53 (ancestry=BEHIND, ahead_by=2, behind_by=0, provider=github_compare)",
+      "pr": 466,
+      "ref": "main",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "behind_main",
+      "disposition": "ACTIONABLE",
+      "evidence": {
+        "mergeable_state": "behind"
+      },
+      "group": "actionable_base",
+      "id": "HYG-0143",
+      "message": "GitHub mergeable_state is 'behind' (head branch is behind its base)",
+      "pr": 466,
+      "ref": "mergeable_state",
+      "security_defect": false,
+      "severity": "medium"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "docs(infra): propose two-person execution delegation (G0)"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0144",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 466,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "fix(infra): demote legacy acceptance entries and fail closed on skipped evidence"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0145",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 467,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "docs(jobs): define T1 approval registration and migration contract"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0146",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 468,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "pr_cross_reference",
+      "disposition": "INFORMATIONAL",
+      "evidence": {
+        "open_pr_refs": [
+          442
+        ],
+        "title_refs": [
+          442
+        ]
+      },
+      "group": "cross_reference_info",
+      "id": "HYG-0147",
+      "message": "PR title references open PR(s): #442",
+      "pr": 469,
+      "ref": "#442",
+      "security_defect": false,
+      "severity": "info"
+    },
+    {
+      "check": "pr_cross_reference",
+      "disposition": "INFORMATIONAL",
+      "evidence": {
+        "open_pr_refs": [
+          443
+        ],
+        "title_refs": [
+          443
+        ]
+      },
+      "group": "cross_reference_info",
+      "id": "HYG-0148",
+      "message": "PR title references open PR(s): #443",
+      "pr": 470,
+      "ref": "#443",
+      "security_defect": false,
+      "severity": "info"
+    },
+    {
+      "check": "pr_cross_reference",
+      "disposition": "INFORMATIONAL",
+      "evidence": {
+        "open_pr_refs": [
+          444
+        ],
+        "title_refs": [
+          444
+        ]
+      },
+      "group": "cross_reference_info",
+      "id": "HYG-0149",
+      "message": "PR title references open PR(s): #444",
+      "pr": 471,
+      "ref": "#444",
+      "security_defect": false,
+      "severity": "info"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "docs(infra): add replay security review 2026-12-25 and M1 activation request"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0150",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 473,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "fix(jobs): require strict boolean auto_contract in build-general"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0151",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 474,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "issue_mapping_missing",
+      "disposition": "LOW_INFORMATIONAL",
+      "evidence": {
+        "title": "docs(plan): add 2026-12-25 current project state (plan/45) and entry pointers"
+      },
+      "group": "mapping_low",
+      "id": "HYG-0152",
+      "message": "PR title has no #<number> issue/PR reference; mapping cannot be verified from the snapshot",
+      "pr": 475,
+      "ref": "title",
+      "security_defect": false,
+      "severity": "low"
+    },
+    {
+      "check": "pr_cross_reference",
+      "disposition": "INFORMATIONAL",
+      "evidence": {
+        "open_pr_refs": [
+          445,
+          453
+        ],
+        "title_refs": [
+          445,
+          453
+        ]
+      },
+      "group": "cross_reference_info",
+      "id": "HYG-0153",
+      "message": "PR title references open PR(s): #445, #453",
+      "pr": 476,
+      "ref": "#445,#453",
+      "security_defect": false,
+      "severity": "info"
+    }
+  ],
+  "policy": {
+    "accepted": false,
+    "auto_approve": false,
+    "auto_fix": false,
+    "auto_label": false,
+    "auto_merge": false,
+    "report_only": true
+  },
+  "pr_state_summary": {
+    "issue_count": 27,
+    "issue_priority_counts": {
+      "P0": 4,
+      "P1": 15,
+      "P2": 5,
+      "unlabeled": 3
+    },
+    "open_issue_count": 27,
+    "open_pr_count": 81,
+    "pr_classification": {
+      "closed_total": 267,
+      "closed_unmerged": 33,
+      "merged": 234,
+      "open": 81,
+      "total": 348,
+      "tracked": {
+        "342": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "569bd721a1de99761675ac351d2228765dca33b3",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 342
+        },
+        "414": {
+          "api_state": "merged",
+          "base_ref": "main",
+          "base_sha": "3e85fa1cfa2fe66bc23f20d4cb55596f084f5bb7",
+          "classification": "merged",
+          "head_sha": "3ff821bf947681d38a293ec75204ca68c63523ef",
+          "merge_commit_sha": "1cc213962aca476d564005610f1220860f630579",
+          "merged_at": "2026-12-24T14:17:47Z",
+          "number": 414
+        },
+        "416": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "37b053f16b9a13d99927073de64e33d80d0b76f8",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 416
+        },
+        "417": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+          "classification": "open",
+          "head_sha": "175ec344049d8a9eed6e55dd656dbeba624820cc",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 417
+        },
+        "429": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+          "classification": "open",
+          "head_sha": "e882d284bb9936ec65b96463d06002f6872927f6",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 429
+        },
+        "430": {
+          "api_state": "open",
+          "base_ref": "feat/jobs-hermetic-replay",
+          "base_sha": "e882d284bb9936ec65b96463d06002f6872927f6",
+          "classification": "open",
+          "head_sha": "02ec9d6a5a70c60f45cc3bc1a495642904b86354",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 430
+        },
+        "431": {
+          "api_state": "open",
+          "base_ref": "feat/infra-hermetic-replay-runner",
+          "base_sha": "02ec9d6a5a70c60f45cc3bc1a495642904b86354",
+          "classification": "open",
+          "head_sha": "985dbdb0222b3bd9d42b75c7b67a9391575eedc5",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 431
+        },
+        "432": {
+          "api_state": "open",
+          "base_ref": "feat/infra-hermetic-boundary",
+          "base_sha": "985dbdb0222b3bd9d42b75c7b67a9391575eedc5",
+          "classification": "open",
+          "head_sha": "23e803ceeee1796cd6d983b3913c9d754c9b5309",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 432
+        },
+        "433": {
+          "api_state": "open",
+          "base_ref": "feat/infra-hermetic-resource-containment",
+          "base_sha": "23e803ceeee1796cd6d983b3913c9d754c9b5309",
+          "classification": "open",
+          "head_sha": "8d6e7247ea77c88df4c97cca44049625fa36454d",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 433
+        },
+        "434": {
+          "api_state": "open",
+          "base_ref": "feat/infra-hermetic-network-coverage",
+          "base_sha": "8d6e7247ea77c88df4c97cca44049625fa36454d",
+          "classification": "open",
+          "head_sha": "e67f74bbb4d1d276f7f2e5acd6cd28844f041b97",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 434
+        },
+        "435": {
+          "api_state": "open",
+          "base_ref": "feat/jobs-replay-manifest-v2",
+          "base_sha": "e67f74bbb4d1d276f7f2e5acd6cd28844f041b97",
+          "classification": "open",
+          "head_sha": "0af8f844e2a3125460d3dfb818b5723ea7978746",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 435
+        },
+        "436": {
+          "api_state": "open",
+          "base_ref": "feat/infra-replay-provenance-v2",
+          "base_sha": "0af8f844e2a3125460d3dfb818b5723ea7978746",
+          "classification": "open",
+          "head_sha": "81999a2effbc5720d48438b9bcc08ebe17c46527",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 436
+        },
+        "437": {
+          "api_state": "open",
+          "base_ref": "feat/infra-hermetic-strict-acceptance",
+          "base_sha": "176b891fcc56624ac01adae83681a763abee4cba",
+          "classification": "open",
+          "head_sha": "641b70d73c03d3e1590592266f585b456884d6f7",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 437
+        },
+        "445": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "64e31e0f018231385f5adeaf293c14dbd8128698",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 445
+        },
+        "446": {
+          "api_state": "open",
+          "base_ref": "docs/contract-policy-adr",
+          "base_sha": "64e31e0f018231385f5adeaf293c14dbd8128698",
+          "classification": "open",
+          "head_sha": "b883f15ffe05b937d9bbbb5295cc702dfa6025d3",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 446
+        },
+        "447": {
+          "api_state": "open",
+          "base_ref": "feat/contract-policy-pack-v1",
+          "base_sha": "b883f15ffe05b937d9bbbb5295cc702dfa6025d3",
+          "classification": "open",
+          "head_sha": "1c420434463a70a96fe6f760c85eb732ddf10d24",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 447
+        },
+        "448": {
+          "api_state": "open",
+          "base_ref": "feat/contract-instantiation-freeze-v2",
+          "base_sha": "1c420434463a70a96fe6f760c85eb732ddf10d24",
+          "classification": "open",
+          "head_sha": "1da5dd05c698e243bcb3c7c0c28337e94db01309",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 448
+        },
+        "449": {
+          "api_state": "open",
+          "base_ref": "feat/contract-caseset-v3-compiler",
+          "base_sha": "1da5dd05c698e243bcb3c7c0c28337e94db01309",
+          "classification": "open",
+          "head_sha": "8b69e66973009cbe0ed7bf53739446c0cb827419",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 449
+        },
+        "450": {
+          "api_state": "open",
+          "base_ref": "feat/contract-job-lifecycle-fields",
+          "base_sha": "8b69e66973009cbe0ed7bf53739446c0cb827419",
+          "classification": "open",
+          "head_sha": "e30a635b2d53ef3d5a8664097d44c527bdb4c120",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 450
+        },
+        "451": {
+          "api_state": "open",
+          "base_ref": "feat/jobs-policy-contract-lifecycle",
+          "base_sha": "e30a635b2d53ef3d5a8664097d44c527bdb4c120",
+          "classification": "open",
+          "head_sha": "e9197e7b626914df986f15a7504026630d4581b5",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 451
+        },
+        "452": {
+          "api_state": "open",
+          "base_ref": "fix/contract-policy-security",
+          "base_sha": "e9197e7b626914df986f15a7504026630d4581b5",
+          "classification": "open",
+          "head_sha": "76589dfd3ae205073ef42817e69dc1505afe0a99",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 452
+        },
+        "453": {
+          "api_state": "open",
+          "base_ref": "fix/jobs-policy-lifecycle-security",
+          "base_sha": "76589dfd3ae205073ef42817e69dc1505afe0a99",
+          "classification": "open",
+          "head_sha": "a7a622d21457b7e3cc8d8743ea3a6773745b35a8",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 453
+        },
+        "454": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "728b49e6d4effa2d704193472cdec55826332af1",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 454
+        },
+        "455": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "6c3d14d737e422678be6ffb3e9bae836bb798eb8",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 455
+        },
+        "460": {
+          "api_state": "merged",
+          "base_ref": "main",
+          "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+          "classification": "merged",
+          "head_sha": "2792705f6b9aab30017bed663153eccb393e6c01",
+          "merge_commit_sha": "3e85fa1cfa2fe66bc23f20d4cb55596f084f5bb7",
+          "merged_at": "2026-12-24T07:05:48Z",
+          "number": 460
+        },
+        "461": {
+          "api_state": "merged",
+          "base_ref": "main",
+          "base_sha": "1cc213962aca476d564005610f1220860f630579",
+          "classification": "merged",
+          "head_sha": "d409f76c792dbb0a63b56799d1c155840cfde35d",
+          "merge_commit_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "merged_at": "2026-12-24T14:24:20Z",
+          "number": 461
+        },
+        "462": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "4043d5e2b4a4e26f6f0aeb3842c1d249271f7f51",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 462
+        },
+        "463": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+          "classification": "open",
+          "head_sha": "68393b5b7fd920c0591754cfb0dbf52c5b357b7e",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 463
+        },
+        "464": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+          "classification": "open",
+          "head_sha": "931e1ddc00eab3dc5d8bb012b313e3e04b041f4c",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 464
+        },
+        "465": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+          "classification": "open",
+          "head_sha": "7f96766b0023885920a1b1d567573f0ebca35687",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 465
+        },
+        "467": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "3b1cf2777e406a15c8a79be453c0e9f48fa9db69",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 467
+        },
+        "468": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "95ab9383662beecde587f1a6022a35a6860adc8e",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 468
+        },
+        "469": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "d51cafe0ee481de2a78762d1f0b75d7aa8567e2c",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 469
+        },
+        "470": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "c8f5c57a5f2a3240f60b39c6c39216d355dc5f45",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 470
+        },
+        "471": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "f7cfaa143a37ba2980d09a169dffd5c495c938b0",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 471
+        },
+        "472": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "e288d143ff8650fb078eefdbdc7180ee0e036dde",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 472
+        }
+      }
+    },
+    "priority_counts": {
+      "P0": 41,
+      "P1": 24,
+      "P2": 7,
+      "unlabeled": 9
+    },
+    "review_summary": {
+      "comment_review_prs": [
+        418,
+        442,
+        443,
+        444
+      ],
+      "comment_review_records": 4,
+      "current_head_pool_approval_prs": [
+        327,
+        329,
+        337,
+        338,
+        339,
+        340,
+        343,
+        345,
+        351,
+        373,
+        376,
+        377,
+        378,
+        380,
+        395,
+        396,
+        405
+      ],
+      "formal_review_records": 33,
+      "old_head_approval_prs": [
+        312,
+        313,
+        314,
+        315,
+        316,
+        317,
+        318
+      ],
+      "prs_with_comment_reviews": [
+        418,
+        442,
+        443,
+        444
+      ],
+      "prs_with_current_head_approvals": [
+        327,
+        329,
+        337,
+        338,
+        339,
+        340,
+        343,
+        345,
+        351,
+        373,
+        376,
+        377,
+        378,
+        380,
+        395,
+        396,
+        405
+      ],
+      "prs_with_current_head_pool_approvals": [
+        327,
+        329,
+        337,
+        338,
+        339,
+        340,
+        343,
+        345,
+        351,
+        373,
+        376,
+        377,
+        378,
+        380,
+        395,
+        396,
+        405
+      ],
+      "prs_with_formal_reviews": [
+        311,
+        312,
+        313,
+        314,
+        315,
+        316,
+        317,
+        318,
+        320,
+        322,
+        327,
+        328,
+        329,
+        330,
+        336,
+        337,
+        338,
+        339,
+        340,
+        341,
+        342,
+        343,
+        344,
+        345,
+        351,
+        373,
+        376,
+        377,
+        378,
+        380,
+        395,
+        396,
+        405
+      ],
+      "prs_with_old_head_approvals": [
+        312,
+        313,
+        314,
+        315,
+        316,
+        317,
+        318
+      ]
+    }
+  },
+  "schema": "repo-hygiene-audit-v1",
+  "snapshot": {
+    "accepted": false,
+    "closed_pr_count": 267,
+    "closed_unmerged_pr_count": 33,
+    "collector_cutoff_at": "2026-12-25T08:49:05Z",
+    "generated_at": "2026-12-25T08:46:10Z",
+    "issue_count": 27,
+    "issue_priority_counts": {
+      "P0": 4,
+      "P1": 15,
+      "P2": 5,
+      "unlabeled": 3
+    },
+    "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+    "merged_pr_count": 234,
+    "open_issue_count": 27,
+    "open_pr_count": 81,
+    "path": "docs/evidence/github-pr-state/2026-12-25/github-pr-state-audit.json",
+    "post_snapshot_changes_unknown": true,
+    "pr_count": 81,
+    "priority_counts": {
+      "P0": 41,
+      "P1": 24,
+      "P2": 7,
+      "unlabeled": 9
+    },
+    "repo": "leesirleesirlee-star/Binary_Defect_Repairing_Engine",
+    "schema": "github-pr-state-audit-v1",
+    "sha256": "d4af9cc1e6e9bf56630283f88e31106422323a524a1b03e69ba72a913ccbf938",
+    "snapshot_is_point_in_time": true
+  },
+  "summary": {
+    "by_check": {
+      "base_behind_main": 33,
+      "behind_main": 33,
+      "broken_stack": 1,
+      "ci_not_success": 24,
+      "ci_pending": 1,
+      "issue_mapping_missing": 43,
+      "merge_conflict": 1,
+      "module_label_multiple": 1,
+      "pr_cross_reference": 5,
+      "review_on_old_head": 7,
+      "superseded_open": 4
+    },
+    "by_severity": {
+      "high": 32,
+      "info": 5,
+      "low": 43,
+      "medium": 73
+    },
+    "docs_files_scanned": 219,
+    "docs_links_checked": 311,
+    "evidence_refs_checked": 9,
+    "freshness_status": "STALE",
+    "group_counts": {
+      "actionable_base": 67,
+      "actionable_stack": 1,
+      "ci_evidence": 0,
+      "ci_signal_not_security_defect": 25,
+      "cross_reference_info": 5,
+      "docs_links": 0,
+      "evidence_integrity": 0,
+      "freshness": 0,
+      "label_hygiene": 1,
+      "mapping_low": 43,
+      "other": 0,
+      "stale_review": 7,
+      "superseded_suggestion": 4
+    },
+    "issue_count": 27,
+    "issues_total": 153,
+    "open_issue_count": 27,
+    "pr_classification": {
+      "closed_total": 267,
+      "closed_unmerged": 33,
+      "merged": 234,
+      "open": 81,
+      "total": 348,
+      "tracked": {
+        "342": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "569bd721a1de99761675ac351d2228765dca33b3",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 342
+        },
+        "414": {
+          "api_state": "merged",
+          "base_ref": "main",
+          "base_sha": "3e85fa1cfa2fe66bc23f20d4cb55596f084f5bb7",
+          "classification": "merged",
+          "head_sha": "3ff821bf947681d38a293ec75204ca68c63523ef",
+          "merge_commit_sha": "1cc213962aca476d564005610f1220860f630579",
+          "merged_at": "2026-12-24T14:17:47Z",
+          "number": 414
+        },
+        "416": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "37b053f16b9a13d99927073de64e33d80d0b76f8",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 416
+        },
+        "417": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+          "classification": "open",
+          "head_sha": "175ec344049d8a9eed6e55dd656dbeba624820cc",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 417
+        },
+        "429": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+          "classification": "open",
+          "head_sha": "e882d284bb9936ec65b96463d06002f6872927f6",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 429
+        },
+        "430": {
+          "api_state": "open",
+          "base_ref": "feat/jobs-hermetic-replay",
+          "base_sha": "e882d284bb9936ec65b96463d06002f6872927f6",
+          "classification": "open",
+          "head_sha": "02ec9d6a5a70c60f45cc3bc1a495642904b86354",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 430
+        },
+        "431": {
+          "api_state": "open",
+          "base_ref": "feat/infra-hermetic-replay-runner",
+          "base_sha": "02ec9d6a5a70c60f45cc3bc1a495642904b86354",
+          "classification": "open",
+          "head_sha": "985dbdb0222b3bd9d42b75c7b67a9391575eedc5",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 431
+        },
+        "432": {
+          "api_state": "open",
+          "base_ref": "feat/infra-hermetic-boundary",
+          "base_sha": "985dbdb0222b3bd9d42b75c7b67a9391575eedc5",
+          "classification": "open",
+          "head_sha": "23e803ceeee1796cd6d983b3913c9d754c9b5309",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 432
+        },
+        "433": {
+          "api_state": "open",
+          "base_ref": "feat/infra-hermetic-resource-containment",
+          "base_sha": "23e803ceeee1796cd6d983b3913c9d754c9b5309",
+          "classification": "open",
+          "head_sha": "8d6e7247ea77c88df4c97cca44049625fa36454d",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 433
+        },
+        "434": {
+          "api_state": "open",
+          "base_ref": "feat/infra-hermetic-network-coverage",
+          "base_sha": "8d6e7247ea77c88df4c97cca44049625fa36454d",
+          "classification": "open",
+          "head_sha": "e67f74bbb4d1d276f7f2e5acd6cd28844f041b97",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 434
+        },
+        "435": {
+          "api_state": "open",
+          "base_ref": "feat/jobs-replay-manifest-v2",
+          "base_sha": "e67f74bbb4d1d276f7f2e5acd6cd28844f041b97",
+          "classification": "open",
+          "head_sha": "0af8f844e2a3125460d3dfb818b5723ea7978746",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 435
+        },
+        "436": {
+          "api_state": "open",
+          "base_ref": "feat/infra-replay-provenance-v2",
+          "base_sha": "0af8f844e2a3125460d3dfb818b5723ea7978746",
+          "classification": "open",
+          "head_sha": "81999a2effbc5720d48438b9bcc08ebe17c46527",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 436
+        },
+        "437": {
+          "api_state": "open",
+          "base_ref": "feat/infra-hermetic-strict-acceptance",
+          "base_sha": "176b891fcc56624ac01adae83681a763abee4cba",
+          "classification": "open",
+          "head_sha": "641b70d73c03d3e1590592266f585b456884d6f7",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 437
+        },
+        "445": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "64e31e0f018231385f5adeaf293c14dbd8128698",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 445
+        },
+        "446": {
+          "api_state": "open",
+          "base_ref": "docs/contract-policy-adr",
+          "base_sha": "64e31e0f018231385f5adeaf293c14dbd8128698",
+          "classification": "open",
+          "head_sha": "b883f15ffe05b937d9bbbb5295cc702dfa6025d3",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 446
+        },
+        "447": {
+          "api_state": "open",
+          "base_ref": "feat/contract-policy-pack-v1",
+          "base_sha": "b883f15ffe05b937d9bbbb5295cc702dfa6025d3",
+          "classification": "open",
+          "head_sha": "1c420434463a70a96fe6f760c85eb732ddf10d24",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 447
+        },
+        "448": {
+          "api_state": "open",
+          "base_ref": "feat/contract-instantiation-freeze-v2",
+          "base_sha": "1c420434463a70a96fe6f760c85eb732ddf10d24",
+          "classification": "open",
+          "head_sha": "1da5dd05c698e243bcb3c7c0c28337e94db01309",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 448
+        },
+        "449": {
+          "api_state": "open",
+          "base_ref": "feat/contract-caseset-v3-compiler",
+          "base_sha": "1da5dd05c698e243bcb3c7c0c28337e94db01309",
+          "classification": "open",
+          "head_sha": "8b69e66973009cbe0ed7bf53739446c0cb827419",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 449
+        },
+        "450": {
+          "api_state": "open",
+          "base_ref": "feat/contract-job-lifecycle-fields",
+          "base_sha": "8b69e66973009cbe0ed7bf53739446c0cb827419",
+          "classification": "open",
+          "head_sha": "e30a635b2d53ef3d5a8664097d44c527bdb4c120",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 450
+        },
+        "451": {
+          "api_state": "open",
+          "base_ref": "feat/jobs-policy-contract-lifecycle",
+          "base_sha": "e30a635b2d53ef3d5a8664097d44c527bdb4c120",
+          "classification": "open",
+          "head_sha": "e9197e7b626914df986f15a7504026630d4581b5",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 451
+        },
+        "452": {
+          "api_state": "open",
+          "base_ref": "fix/contract-policy-security",
+          "base_sha": "e9197e7b626914df986f15a7504026630d4581b5",
+          "classification": "open",
+          "head_sha": "76589dfd3ae205073ef42817e69dc1505afe0a99",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 452
+        },
+        "453": {
+          "api_state": "open",
+          "base_ref": "fix/jobs-policy-lifecycle-security",
+          "base_sha": "76589dfd3ae205073ef42817e69dc1505afe0a99",
+          "classification": "open",
+          "head_sha": "a7a622d21457b7e3cc8d8743ea3a6773745b35a8",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 453
+        },
+        "454": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "728b49e6d4effa2d704193472cdec55826332af1",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 454
+        },
+        "455": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "6c3d14d737e422678be6ffb3e9bae836bb798eb8",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 455
+        },
+        "460": {
+          "api_state": "merged",
+          "base_ref": "main",
+          "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+          "classification": "merged",
+          "head_sha": "2792705f6b9aab30017bed663153eccb393e6c01",
+          "merge_commit_sha": "3e85fa1cfa2fe66bc23f20d4cb55596f084f5bb7",
+          "merged_at": "2026-12-24T07:05:48Z",
+          "number": 460
+        },
+        "461": {
+          "api_state": "merged",
+          "base_ref": "main",
+          "base_sha": "1cc213962aca476d564005610f1220860f630579",
+          "classification": "merged",
+          "head_sha": "d409f76c792dbb0a63b56799d1c155840cfde35d",
+          "merge_commit_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "merged_at": "2026-12-24T14:24:20Z",
+          "number": 461
+        },
+        "462": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "4043d5e2b4a4e26f6f0aeb3842c1d249271f7f51",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 462
+        },
+        "463": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+          "classification": "open",
+          "head_sha": "68393b5b7fd920c0591754cfb0dbf52c5b357b7e",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 463
+        },
+        "464": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+          "classification": "open",
+          "head_sha": "931e1ddc00eab3dc5d8bb012b313e3e04b041f4c",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 464
+        },
+        "465": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "4263e242be7c7a8a7ded3658debcb56c81701d6f",
+          "classification": "open",
+          "head_sha": "7f96766b0023885920a1b1d567573f0ebca35687",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 465
+        },
+        "467": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "3b1cf2777e406a15c8a79be453c0e9f48fa9db69",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 467
+        },
+        "468": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "95ab9383662beecde587f1a6022a35a6860adc8e",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 468
+        },
+        "469": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "d51cafe0ee481de2a78762d1f0b75d7aa8567e2c",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 469
+        },
+        "470": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "c8f5c57a5f2a3240f60b39c6c39216d355dc5f45",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 470
+        },
+        "471": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "f7cfaa143a37ba2980d09a169dffd5c495c938b0",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 471
+        },
+        "472": {
+          "api_state": "open",
+          "base_ref": "main",
+          "base_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+          "classification": "open",
+          "head_sha": "e288d143ff8650fb078eefdbdc7180ee0e036dde",
+          "merge_commit_sha": null,
+          "merged_at": null,
+          "number": 472
+        }
+      }
+    },
+    "priority_counts": {
+      "P0": 41,
+      "P1": 24,
+      "P2": 7,
+      "unlabeled": 9
+    },
+    "prs_audited": 81,
+    "security_defect_findings": 0,
+    "sha256_entries_checked": 9,
+    "sha256_mismatches": 0,
+    "stale_snapshot": true,
+    "unknown_count": 3
+  },
+  "unknowns": [
+    "snapshot:branch_protection",
+    "snapshot:d03_exception_register",
+    "snapshot:d03_status"
+  ]
+}

@@ -396,6 +396,7 @@ def test_pagination_fetches_all_open_pages(api: FakeAPI) -> None:
         request
         for request in api.requests
         if urlsplit(request["url"]).path == f"/repos/{REPO}/pulls"
+        and "state=open" in request["url"]
     ]
     assert len(list_requests) == 2
     assert "page=1" in list_requests[0]["url"]

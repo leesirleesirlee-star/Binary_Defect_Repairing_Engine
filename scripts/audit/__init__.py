@@ -1,1 +1,1 @@
-"""Read-only repository audit tooling (module:infra)."""
+"""Read-only P0 audit tooling (module:infra)."""

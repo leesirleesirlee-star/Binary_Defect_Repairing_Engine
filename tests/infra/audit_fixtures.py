@@ -156,6 +156,7 @@ class FakeAPI:
         self.files: dict[int, list[dict[str, Any]]] = {}
         self.requested: dict[int, list[str]] = {}
         self.check_runs: dict[str, list[dict[str, Any]]] = {}
+        self.issues: list[dict[str, Any]] = []
         self.failures: list[tuple[str, int, str | None]] = []
         # Refresh additions: compare status map, governance probes.
         self.compare: dict[str, dict[str, Any]] = {}
@@ -183,16 +184,32 @@ class FakeAPI:
         additions: int = 1,
         deletions: int = 0,
         author: str = "huajinyao",
+        merged: bool | None = None,
+        merged_at: str | None = None,
+        closed_at: str | None = None,
+        merge_commit_sha: str | None = None,
     ) -> dict[str, Any]:
+        is_merged = bool(merged) or state == "merged"
+        api_state = "closed" if (state == "closed" or is_merged) else state
+        if merged_at is None and is_merged:
+            merged_at = "2026-12-24T12:00:00Z"
         item: dict[str, Any] = {
             "number": number,
             "title": title or f"fix: PR {number}",
-            "state": state,
+            "state": api_state,
             "draft": draft,
             "user": {"login": author},
             "labels": [{"name": name} for name in labels],
             "head": {"ref": head_ref or f"feat/pr-{number}", "sha": head_sha or HEAD},
             "base": {"ref": base_ref, "sha": base_sha},
+            "merged": is_merged,
+            "merged_at": merged_at,
+            "closed_at": closed_at if closed_at is not None else merged_at,
+            "merge_commit_sha": merge_commit_sha
+            if merge_commit_sha is not None
+            else ("e" * 40 if is_merged else None),
+            "created_at": "2026-12-23T00:00:00Z",
+            "updated_at": "2026-12-24T00:00:00Z",
         }
         self.prs.append(item)
         detail = copy.deepcopy(item)
@@ -205,6 +222,29 @@ class FakeAPI:
             }
         )
         self.details[number] = detail
+        return item
+
+    def add_issue(
+        self,
+        number: int,
+        *,
+        title: str | None = None,
+        author: str = "huajinyao",
+        labels: tuple[str, ...] = (),
+        state: str = "open",
+        body: str = "issue body must not leak",
+    ) -> dict[str, Any]:
+        item: dict[str, Any] = {
+            "number": number,
+            "title": title or f"issue {number}",
+            "state": state,
+            "user": {"login": author},
+            "labels": [{"name": name} for name in labels],
+            "created_at": "2026-12-23T00:00:00Z",
+            "updated_at": "2026-12-24T00:00:00Z",
+            "body": body,
+        }
+        self.issues.append(item)
         return item
 
     def set_checks(self, head_sha: str, runs: list[dict[str, Any]]) -> None:
@@ -273,9 +313,18 @@ class FakeAPI:
 
         prefix = f"/repos/{self.repo}"
         if path == prefix + "/pulls":
-            if query.get("state", "open") != "open":
-                return FakeResponse([])
-            return FakeResponse(self._paginate(self.prs, query))
+            wanted = query.get("state", "open")
+            if wanted == "open":
+                items = [item for item in self.prs if item.get("state") not in ("closed", "merged")]
+            elif wanted == "closed":
+                items = [item for item in self.prs if item.get("state") in ("closed", "merged")]
+            else:
+                items = list(self.prs)
+            return FakeResponse(self._paginate(items, query))
+        if path == prefix + "/issues":
+            wanted = query.get("state", "open")
+            items = [item for item in self.issues if item.get("state", "open") == wanted]
+            return FakeResponse(self._paginate(items, query))
         if path.startswith(prefix + "/git/ref/heads/"):
             if self.main_sha is None:
                 return FakeResponse({"object": {}})
@@ -475,6 +524,19 @@ def snapshot_pr(
             register_status=d03_register_status,
             status_meta=d03_status_meta,
         )
+    effective_eligible = sorted(
+        {
+            str(review.get("reviewer"))
+            for review in formal
+            if isinstance(review, dict)
+            and review.get("approval_eligible") is True
+            and isinstance(review.get("reviewer"), str)
+            and review.get("reviewer")
+        }
+    )
+    review_summary = audit_module.summarize_reviews(
+        formal, effective_approval, effective_eligible
+    )
     pr: dict[str, Any] = {
         "number": number,
         "title": title or f"fix: PR {number}",
@@ -491,6 +553,7 @@ def snapshot_pr(
         "stack": stack,
         "d03_overlay": d03_overlay,
         "labels": resolved_labels,
+        "priority": audit_module.priority_level(resolved_labels),
         "module_label": module_label,
         "module_labels": module_labels,
         "files_fetched": True,
@@ -506,8 +569,9 @@ def snapshot_pr(
         },
         "ci": ci_value,
         "formal_reviews": formal,
+        "review_summary": review_summary,
         "approval_eligible": effective_approval,
-        "eligible_reviewers": [],
+        "eligible_reviewers": effective_eligible,
         "requested_reviewers": list(requested_reviewers or []),
         "mergeable_state": mergeable_state,
         "stack_parent_pr": stack.get("parent_pr"),
@@ -540,15 +604,44 @@ def make_snapshot(
     snapshot_is_point_in_time: bool = True,
     post_snapshot_changes_unknown: bool = True,
     d03_status: dict[str, Any] | None = None,
+    issues: list[dict[str, Any]] | None = None,
+    pr_classification: dict[str, Any] | None = None,
+    closed_pr_count: int | str = 0,
+    merged_pr_count: int | str = 0,
+    closed_unmerged_pr_count: int | str = 0,
 ) -> dict[str, Any]:
     open_count = len(prs) if open_pr_count is None else open_pr_count
+    issue_records = list(issues or [])
     unknown = sorted(unknown_fields or [])
     if snapshot_is_complete is None:
         snapshot_is_complete = (
             open_count == len(prs)
-            and "open_prs_truncated" not in unknown
-            and "missing_prs" not in unknown
+            and not any(
+                field in unknown
+                for field in (
+                    "open_prs_truncated",
+                    "missing_prs",
+                    "open_prs",
+                    "open_issues",
+                    "closed_prs",
+                    "open_issues_truncated",
+                    "closed_prs_truncated",
+                )
+            )
         )
+    if pr_classification is None:
+        pr_classification = {
+            "open": open_count,
+            "merged": merged_pr_count,
+            "closed_unmerged": closed_unmerged_pr_count,
+            "closed_total": 0
+            if isinstance(merged_pr_count, str) or isinstance(closed_unmerged_pr_count, str)
+            else merged_pr_count + closed_unmerged_pr_count,
+            "total": open_count if isinstance(merged_pr_count, int) else "UNKNOWN",
+            "tracked": {},
+            "merged_prs": [],
+            "closed_unmerged_prs": [],
+        }
     ancestry_counts = {state: 0 for state in audit_module.ANCESTRY_STATES}
     for pr in prs:
         classification = pr.get("base_ancestry")
@@ -582,8 +675,24 @@ def make_snapshot(
         "main_sha": main_sha,
         "open_pr_count": open_count,
         "pr_count": len(prs),
+        "open_issue_count": len(issue_records),
+        "issue_count": len(issue_records),
+        "closed_pr_count": closed_pr_count,
+        "merged_pr_count": merged_pr_count,
+        "closed_unmerged_pr_count": closed_unmerged_pr_count,
         "requested_prs": [],
+        "tracked_prs": [],
         "missing_prs": [],
+        "requested_open_prs": [],
+        "requested_merged_prs": [],
+        "requested_closed_unmerged_prs": [],
+        "priority_counts": audit_module.priority_counts(prs),
+        "label_counts": audit_module.item_label_counts(prs),
+        "issue_priority_counts": audit_module.priority_counts(issue_records),
+        "issue_label_counts": audit_module.item_label_counts(issue_records),
+        "issues": issue_records,
+        "pr_classification": pr_classification,
+        "review_summary": audit_module.aggregate_review_summary(prs),
         "approval_pool": [POOL, "chenfanaichifan", "hxw64", "lyz200807"],
         "snapshot_is_complete": snapshot_is_complete,
         "ancestry": {"provider": "injected", "counts": ancestry_counts},

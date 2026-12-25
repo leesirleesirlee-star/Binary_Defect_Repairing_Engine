@@ -583,6 +583,29 @@ def build_dag(
     freshness_value = freshness
     if freshness_value is None and isinstance(snapshot.get("freshness"), Mapping):
         freshness_value = dict(snapshot["freshness"])
+    classification_value = (
+        dict(snapshot["pr_classification"])
+        if isinstance(snapshot.get("pr_classification"), Mapping)
+        else None
+    )
+    priority_value = snapshot.get("priority_counts", UNKNOWN)
+    issue_priority_value = snapshot.get("issue_priority_counts", UNKNOWN)
+    review_summary_value = snapshot.get("review_summary", UNKNOWN)
+    summary["classification_counts"] = (
+        {
+            "open": classification_value.get("open", UNKNOWN),
+            "merged": classification_value.get("merged", UNKNOWN),
+            "closed_unmerged": classification_value.get("closed_unmerged", UNKNOWN),
+            "closed_total": classification_value.get("closed_total", UNKNOWN),
+            "total": classification_value.get("total", UNKNOWN),
+        }
+        if classification_value
+        else UNKNOWN
+    )
+    summary["open_issue_count"] = snapshot.get("open_issue_count", UNKNOWN)
+    summary["issue_count"] = snapshot.get("issue_count", UNKNOWN)
+    summary["priority_counts"] = priority_value
+    summary["issue_priority_counts"] = issue_priority_value
 
     return {
         "schema": SCHEMA,
@@ -613,6 +636,12 @@ def build_dag(
         if isinstance(snapshot.get("governance"), Mapping)
         else None,
         "freshness": freshness_value,
+        "pr_classification": classification_value,
+        "open_issue_count": snapshot.get("open_issue_count", UNKNOWN),
+        "issue_count": snapshot.get("issue_count", UNKNOWN),
+        "priority_counts": priority_value,
+        "issue_priority_counts": issue_priority_value,
+        "review_summary": review_summary_value,
         "nodes": nodes,
         "edges": edges,
         "summary": summary,
@@ -722,6 +751,16 @@ def render_markdown(dag: dict[str, Any]) -> str:
     stack_counts = summary["stack_status_counts"]
     d03_counts = summary["d03_counts"]
     source = dag.get("source") or {}
+    classification_counts = (
+        summary.get("classification_counts")
+        if isinstance(summary.get("classification_counts"), Mapping)
+        else {}
+    )
+    priority_counts_value = (
+        summary.get("priority_counts")
+        if isinstance(summary.get("priority_counts"), Mapping)
+        else {}
+    )
     lines: list[str] = [
         "# PR DAG (pr-dag-v1)",
         "",
@@ -733,6 +772,9 @@ def render_markdown(dag: dict[str, Any]) -> str:
         f"`{dag.get('post_snapshot_changes_unknown')}`",
         f"- Source: `{source.get('kind')}` path=`{source.get('path')}` "
         f"sha256=`{source.get('sha256')}`",
+        f"- PR classification counts: `{summary.get('classification_counts')}`",
+        f"- Open issues / PR priority counts: `{summary.get('open_issue_count')}` / "
+        f"`{summary.get('priority_counts')}`",
         "- Report-only: accepted=false; this document never approves, merges or labels a PR.",
         "",
         "## Summary",
@@ -755,6 +797,16 @@ def render_markdown(dag: dict[str, Any]) -> str:
         f"| broken_stack | {flag_counts['broken_stack']} |",
         f"| superseded (suggestion only) | {flag_counts['superseded']} |",
         f"| merged (flag) | {flag_counts['merged']} |",
+        f"| classification open / merged / closed_unmerged | "
+        f"{classification_counts.get('open', UNKNOWN)} / "
+        f"{classification_counts.get('merged', UNKNOWN)} / "
+        f"{classification_counts.get('closed_unmerged', UNKNOWN)} |",
+        f"| open issues | {summary.get('open_issue_count')} |",
+        f"| PR priorities P0 / P1 / P2 / unlabeled | "
+        f"{priority_counts_value.get('P0', UNKNOWN)} / "
+        f"{priority_counts_value.get('P1', UNKNOWN)} / "
+        f"{priority_counts_value.get('P2', UNKNOWN)} / "
+        f"{priority_counts_value.get('unlabeled', UNKNOWN)} |",
         f"| ancestry CURRENT / BEHIND / AHEAD / DIVERGED / UNKNOWN | "
         f"{ancestry_counts['CURRENT']} / {ancestry_counts['BEHIND']} / "
         f"{ancestry_counts['AHEAD']} / {ancestry_counts['DIVERGED']} / "

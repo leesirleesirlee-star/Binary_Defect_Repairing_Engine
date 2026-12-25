@@ -117,6 +117,8 @@ M1_LOGIN = "leesirleesirlee-star"
 M2_LOGIN = "huajinyao"
 SECOND_REVIEWER_LOGINS = ("chenfanaichifan", "hxw64", "lyz200807")
 CRITICAL_PRIORITY_LABELS = ("priority:P0", "priority:critical", "critical")
+PRIORITY_LABELS = ("priority:P0", "priority:P1", "priority:P2")
+PRIORITY_LEVELS = ("P0", "P1", "P2")
 D03_EFFECTIVE = "2026-12-23T00:00:00+08:00"
 D03_EXPIRY = "2026-12-31T23:59:59+08:00"
 D03_EXPIRY_RULE = "earlier of M4 return or 2026-12-31 23:59:59 SGT; revocable by project owner"
@@ -149,6 +151,13 @@ _OPENER = build_opener(ProxyHandler(getproxies_environment()))
 def urlopen(request: Request, timeout: float = 20.0) -> Any:
     """Open a GET request; tests monkeypatch this module-level function."""
     return _OPENER.open(request, timeout=timeout)
+
+
+def is_fatal_api_error(exc: BaseException) -> bool:
+    """Rate limits and 401/403 auth/permission failures abort; other API errors degrade."""
+    if isinstance(exc, RateLimitError):
+        return True
+    return isinstance(exc, GitHubAuditError) and getattr(exc, "status", None) in (401, 403)
 
 
 def utc_now() -> str:
@@ -1557,6 +1566,30 @@ def module_labels_from(labels: Iterable[str]) -> list[str]:
     return sorted({name for name in labels if name.startswith(MODULE_LABEL_PREFIX)})
 
 
+def raw_label_counts(raw_items: Iterable[Mapping[str, Any]]) -> dict[str, int]:
+    """Count normalized label names on raw API items (labels may be dicts or strings)."""
+    counts: dict[str, int] = {}
+    for raw in raw_items:
+        if not isinstance(raw, Mapping):
+            continue
+        for label in label_names(raw.get("labels")):
+            counts[label] = counts.get(label, 0) + 1
+    return dict(sorted(counts.items()))
+
+
+def item_label_counts(items: Iterable[Mapping[str, Any]]) -> dict[str, int]:
+    """Count labels on already-normalized records with a labels list."""
+    counts: dict[str, int] = {}
+    for item in items:
+        if not isinstance(item, Mapping):
+            continue
+        labels = item.get("labels") if isinstance(item.get("labels"), list) else []
+        for label in labels:
+            if isinstance(label, str) and label:
+                counts[label] = counts.get(label, 0) + 1
+    return dict(sorted(counts.items()))
+
+
 def superseded_markers(labels: Iterable[str], title: str) -> list[str]:
     """Explicit self-markers that say an open PR is superseded/obsolete."""
     markers: set[str] = set()
@@ -1571,6 +1604,185 @@ def superseded_markers(labels: Iterable[str], title: str) -> list[str]:
 def successor_refs(title: str) -> list[int]:
     """PR numbers a title claims to supersede/replace (marker-based only)."""
     return sorted({int(match) for match in SUCCESSOR_REF_RE.findall(title or "")})
+
+
+def priority_level(labels: Iterable[str]) -> str | None:
+    """Return P0/P1/P2 for the first priority label present (P0 dominates), else None."""
+    names = {str(label) for label in labels}
+    for level in PRIORITY_LEVELS:
+        if "priority:" + level in names:
+            return level
+    return None
+
+
+def priority_counts(items: Iterable[Mapping[str, Any]]) -> dict[str, int]:
+    """Count items by priority label (one bucket per item; unlabeled kept explicit)."""
+    counts = {"P0": 0, "P1": 0, "P2": 0, "unlabeled": 0}
+    for item in items:
+        if not isinstance(item, Mapping):
+            continue
+        labels = item.get("labels") if isinstance(item.get("labels"), list) else []
+        level = priority_level(str(label) for label in labels)
+        counts[level or "unlabeled"] += 1
+    return counts
+
+
+def summarize_reviews(
+    formal_reviews: Iterable[Mapping[str, Any]],
+    approval_eligible: bool,
+    eligible_reviewers: Iterable[str],
+) -> dict[str, Any]:
+    """Summarize current-head approvals vs old-head approvals vs comment reviews."""
+    reviews = [review for review in formal_reviews if isinstance(review, Mapping)]
+    eligible = sorted({str(reviewer) for reviewer in eligible_reviewers if reviewer})
+
+    def reviewers(predicate: Any) -> list[str]:
+        return sorted(
+            {
+                str(review.get("reviewer"))
+                for review in reviews
+                if isinstance(review.get("reviewer"), str)
+                and review.get("reviewer")
+                and predicate(review)
+            }
+        )
+
+    current = reviewers(
+        lambda review: review.get("state") == "APPROVED" and review.get("matches_head") is True
+    )
+    old = reviewers(
+        lambda review: review.get("state") == "APPROVED" and review.get("matches_head") is False
+    )
+    old_pool = reviewers(
+        lambda review: review.get("state") == "APPROVED"
+        and review.get("matches_head") is False
+        and review.get("reviewer_in_approval_pool") is True
+    )
+    return {
+        "total_review_records": len(reviews),
+        "formal_review_count": sum(
+            1 for review in reviews if review.get("state") in DECISIVE_REVIEW_STATES
+        ),
+        "comment_count": sum(1 for review in reviews if review.get("state") == "COMMENTED"),
+        "pending_count": sum(1 for review in reviews if review.get("state") == "PENDING"),
+        "current_head_approvals": current,
+        "current_head_pool_approvals": eligible,
+        "old_head_approvals": old,
+        "old_head_pool_approvals": old_pool,
+        "comment_reviewers": reviewers(lambda review: review.get("state") == "COMMENTED"),
+        "changes_requested": reviewers(lambda review: review.get("state") == "CHANGES_REQUESTED"),
+        "dismissed": reviewers(lambda review: review.get("state") == "DISMISSED"),
+        "approval_eligible": bool(approval_eligible),
+        "eligible_reviewers": eligible,
+    }
+
+
+def aggregate_review_summary(prs: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """Aggregate current-head/old-head/comment review counts across audited PRs."""
+    result: dict[str, Any] = {
+        "prs_with_formal_reviews": [],
+        "prs_with_comment_reviews": [],
+        "prs_with_current_head_approvals": [],
+        "prs_with_current_head_pool_approvals": [],
+        "prs_with_old_head_approvals": [],
+        "current_head_pool_approval_prs": [],
+        "old_head_approval_prs": [],
+        "comment_review_prs": [],
+        "formal_review_records": 0,
+        "comment_review_records": 0,
+    }
+    for pr in prs:
+        if not isinstance(pr, Mapping):
+            continue
+        summary = pr.get("review_summary") if isinstance(pr.get("review_summary"), Mapping) else {}
+        number = pr.get("number")
+        if not isinstance(number, int):
+            continue
+        if summary.get("formal_review_count"):
+            result["prs_with_formal_reviews"].append(number)
+        if summary.get("comment_count"):
+            result["prs_with_comment_reviews"].append(number)
+        if summary.get("current_head_approvals"):
+            result["prs_with_current_head_approvals"].append(number)
+        if summary.get("current_head_pool_approvals"):
+            result["prs_with_current_head_pool_approvals"].append(number)
+            result["current_head_pool_approval_prs"].append(number)
+        if summary.get("old_head_approvals"):
+            result["prs_with_old_head_approvals"].append(number)
+            result["old_head_approval_prs"].append(number)
+        if summary.get("comment_count"):
+            result["comment_review_prs"].append(number)
+        result["formal_review_records"] += int(summary.get("formal_review_count") or 0)
+        result["comment_review_records"] += int(summary.get("comment_count") or 0)
+    for key, value in list(result.items()):
+        if isinstance(value, list):
+            result[key] = sorted(set(value))
+    return result
+
+
+def audit_issue(raw: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Compact sanitized open-issue record (no body/comments/text payloads)."""
+    try:
+        number = int(raw.get("number"))
+    except (TypeError, ValueError):
+        return None
+    if number <= 0:
+        return None
+    user = raw.get("user") if isinstance(raw.get("user"), dict) else {}
+    author = user.get("login") if isinstance(user.get("login"), str) else None
+    labels = label_names(raw.get("labels"))
+    title = raw.get("title") if isinstance(raw.get("title"), str) else ""
+    state = raw.get("state") if isinstance(raw.get("state"), str) else UNKNOWN
+    return {
+        "number": number,
+        "title": title,
+        "author": author,
+        "state": state,
+        "labels": labels,
+        "priority": priority_level(labels),
+        "module_labels": module_labels_from(labels),
+        "type_labels": sorted(label for label in labels if label.startswith("type:")),
+        "created_at": raw.get("created_at") if isinstance(raw.get("created_at"), str) else None,
+        "updated_at": raw.get("updated_at") if isinstance(raw.get("updated_at"), str) else None,
+        "accepted": False,
+    }
+
+
+def classify_closed_pr(raw: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Compact classification record for a closed PR (merged vs closed-unmerged)."""
+    try:
+        number = int(raw.get("number"))
+    except (TypeError, ValueError):
+        return None
+    if number <= 0:
+        return None
+    head = raw.get("head") if isinstance(raw.get("head"), dict) else {}
+    base = raw.get("base") if isinstance(raw.get("base"), dict) else {}
+    user = raw.get("user") if isinstance(raw.get("user"), dict) else {}
+    labels = label_names(raw.get("labels"))
+    merged = bool(raw.get("merged_at"))
+    return {
+        "number": number,
+        "title": raw.get("title") if isinstance(raw.get("title"), str) else "",
+        "author": user.get("login") if isinstance(user.get("login"), str) else None,
+        "state": "merged" if merged else "closed",
+        "classification": "merged" if merged else "closed_unmerged",
+        "merged": merged,
+        "merged_at": raw.get("merged_at") if isinstance(raw.get("merged_at"), str) else None,
+        "closed_at": raw.get("closed_at") if isinstance(raw.get("closed_at"), str) else None,
+        "merge_commit_sha": raw.get("merge_commit_sha")
+        if isinstance(raw.get("merge_commit_sha"), str)
+        else None,
+        "head_sha": head.get("sha") if isinstance(head.get("sha"), str) else None,
+        "base_ref": base.get("ref") if isinstance(base.get("ref"), str) else None,
+        "base_sha": base.get("sha") if isinstance(base.get("sha"), str) else None,
+        "labels": labels,
+        "priority": priority_level(labels),
+        "module_labels": module_labels_from(labels),
+        "created_at": raw.get("created_at") if isinstance(raw.get("created_at"), str) else None,
+        "updated_at": raw.get("updated_at") if isinstance(raw.get("updated_at"), str) else None,
+        "accepted": False,
+    }
 
 
 def run_id_from_url(url: object) -> int | None:
@@ -1612,6 +1824,7 @@ def empty_ci() -> dict[str, Any]:
         "status": UNKNOWN,
         "conclusion": UNKNOWN,
         "run_ids": {"test": None, "modules": None},
+        "skipped": [],
     }
 
 
@@ -1705,6 +1918,11 @@ def build_ci(repo: str, check_runs: list[dict[str, Any]]) -> dict[str, Any]:
         "status": status,
         "conclusion": conclusion,
         "run_ids": run_ids,
+        "skipped": sorted(
+            name
+            for name, outcome in zip(CHECK_NAMES, outcomes, strict=True)
+            if outcome == "skipped"
+        ),
     }
 
 
@@ -2027,6 +2245,9 @@ def _audit_pr(
     unknown.extend(ci_unknown_fields(ci, failed=ci_failed))
 
     context = d03_context or {}
+    review_summary = summarize_reviews(
+        formal_reviews, approval_eligible, eligible_reviewers
+    )
     d03_overlay = build_d03_overlay(
         pr_number=number,
         head_sha=head_sha,
@@ -2064,6 +2285,7 @@ def _audit_pr(
         "stack": stack,
         "d03_overlay": d03_overlay,
         "labels": labels,
+        "priority": priority_level(labels),
         "module_label": module_label,
         "module_labels": module_labels,
         "files_fetched": fetch_files,
@@ -2074,6 +2296,7 @@ def _audit_pr(
         "commits": commits,
         "ci": ci,
         "formal_reviews": formal_reviews,
+        "review_summary": review_summary,
         "approval_eligible": approval_eligible,
         "eligible_reviewers": eligible_reviewers,
         "requested_reviewers": requested_reviewers,
@@ -2093,6 +2316,7 @@ def build_snapshot(
     repo: str,
     *,
     prs: Iterable[int] | None = None,
+    tracked_prs: Iterable[int] | None = None,
     client: GitHubClient | None = None,
     token: str | None = None,
     fetch_files: bool = True,
@@ -2111,6 +2335,12 @@ def build_snapshot(
     assembled and sorted deterministically by PR number. ancestry_provider is
     injectable (object with classify(), callable, or github|local-git|auto).
 
+    --pr selects/filters audited PRs (requested subset); --tracked-pr records a
+    tracked set in pr_classification (open/merged/closed_unmerged/missing/UNKNOWN)
+    without filtering the full open-PR audit. Open issues, merged PRs and
+    closed-unmerged PRs are collected as compact sanitized records; API failure
+    on those list endpoints becomes UNKNOWN/INCOMPLETE (never a guessed zero).
+
     The snapshot is point-in-time: generated_at is when collection started and
     collector_cutoff_at is when observation ended (defaults to generated_at for
     deterministic fixtures, or the completion time in live runs). Changes after
@@ -2120,7 +2350,8 @@ def build_snapshot(
     if client is None:
         client = GitHubClient(repo, token=token if token is not None else token_from_env())
     requested = sorted({int(number) for number in (prs or [])})
-    if any(number <= 0 for number in requested):
+    tracked = sorted({int(number) for number in (tracked_prs or [])})
+    if any(number <= 0 for number in requested + tracked):
         raise ValueError("--pr numbers must be positive integers")
 
     generated_value = generated_at or utc_now()
@@ -2142,11 +2373,21 @@ def build_snapshot(
         "status_meta": status_meta,
     }
 
-    open_prs, open_truncated = client.get_list(
-        f"/repos/{repo}/pulls",
-        {"state": "open", "sort": "created", "direction": "asc"},
-        max_pages=100,
-    )
+    open_prs: list[dict[str, Any]] = []
+    open_truncated = False
+    open_prs_failed = False
+    try:
+        open_prs, open_truncated = client.get_list(
+            f"/repos/{repo}/pulls",
+            {"state": "open", "sort": "created", "direction": "asc"},
+            max_pages=100,
+        )
+    except RateLimitError:
+        raise
+    except GitHubAuditError as exc:
+        if is_fatal_api_error(exc):
+            raise
+        open_prs_failed = True
     open_raw: dict[int, dict[str, Any]] = {}
     open_meta: dict[int, dict[str, Any]] = {}
     for raw in open_prs:
@@ -2155,22 +2396,163 @@ def build_snapshot(
         except (TypeError, ValueError):
             continue
         head = raw.get("head") if isinstance(raw.get("head"), dict) else {}
+        base = raw.get("base") if isinstance(raw.get("base"), dict) else {}
         open_raw[number] = raw
         open_meta[number] = {
             "number": number,
             "title": raw.get("title") if isinstance(raw.get("title"), str) else "",
             "head_ref": head.get("ref") if isinstance(head.get("ref"), str) else UNKNOWN,
             "head_sha": head.get("sha") if isinstance(head.get("sha"), str) else UNKNOWN,
+            "base_ref": base.get("ref") if isinstance(base.get("ref"), str) else UNKNOWN,
+            "base_sha": base.get("sha") if isinstance(base.get("sha"), str) else UNKNOWN,
         }
     open_numbers = sorted(open_meta)
+    open_ok = not open_prs_failed
     selected_numbers = (
         sorted(set(requested) & set(open_numbers)) if requested else open_numbers
     )
-    missing_prs = sorted(set(requested) - set(open_numbers)) if requested else []
+
+    # Open issues (the issues endpoint also returns PRs; skip those). Compact
+    # sanitized records only: no body, comments or raw text payloads.
+    issues_raw: list[dict[str, Any]] = []
+    issues_truncated = False
+    open_issues_failed = False
+    try:
+        issues_raw, issues_truncated = client.get_list(
+            f"/repos/{repo}/issues",
+            {"state": "open", "sort": "created", "direction": "asc"},
+            max_pages=100,
+        )
+    except RateLimitError:
+        raise
+    except GitHubAuditError as exc:
+        if is_fatal_api_error(exc):
+            raise
+        open_issues_failed = True
+    issue_records: list[dict[str, Any]] = []
+    for raw in issues_raw:
+        if not isinstance(raw, Mapping) or "pull_request" in raw:
+            continue
+        record = audit_issue(raw)
+        if record is not None:
+            issue_records.append(record)
+    issue_records.sort(key=lambda item: item["number"])
+    issues_ok = not open_issues_failed
+
+    # Closed PRs: merged vs closed-unmerged classification (all closed PRs).
+    closed_raw: list[dict[str, Any]] = []
+    closed_truncated = False
+    closed_prs_failed = False
+    try:
+        closed_raw, closed_truncated = client.get_list(
+            f"/repos/{repo}/pulls",
+            {"state": "closed", "sort": "created", "direction": "asc"},
+            max_pages=100,
+        )
+    except RateLimitError:
+        raise
+    except GitHubAuditError as exc:
+        if is_fatal_api_error(exc):
+            raise
+        closed_prs_failed = True
+    closed_records: list[dict[str, Any]] = []
+    for raw in closed_raw:
+        if not isinstance(raw, Mapping):
+            continue
+        record = classify_closed_pr(raw)
+        if record is not None:
+            closed_records.append(record)
+    closed_records.sort(key=lambda item: item["number"])
+    closed_ok = not closed_prs_failed
+    closed_map = {record["number"]: record for record in closed_records}
+    merged_records = [record for record in closed_records if record["merged"]]
+    closed_unmerged_records = [record for record in closed_records if not record["merged"]]
+
+    tracked_set = sorted(set(tracked) | set(requested))
+    tracked_classification: dict[str, Any] = {}
+    for number in tracked_set:
+        if number in open_meta:
+            meta = open_meta[number]
+            tracked_classification[str(number)] = {
+                "number": number,
+                "classification": "open",
+                "api_state": "open",
+                "head_sha": meta.get("head_sha"),
+                "base_ref": meta.get("base_ref"),
+                "base_sha": meta.get("base_sha"),
+                "merged_at": None,
+                "merge_commit_sha": None,
+            }
+        elif number in closed_map:
+            record = closed_map[number]
+            tracked_classification[str(number)] = {
+                "number": number,
+                "classification": record["classification"],
+                "api_state": record["state"],
+                "head_sha": record.get("head_sha"),
+                "base_ref": record.get("base_ref"),
+                "base_sha": record.get("base_sha"),
+                "merged_at": record.get("merged_at"),
+                "merge_commit_sha": record.get("merge_commit_sha"),
+            }
+        elif open_ok and closed_ok:
+            tracked_classification[str(number)] = {
+                "number": number,
+                "classification": "missing",
+                "api_state": UNKNOWN,
+                "head_sha": None,
+                "base_ref": None,
+                "base_sha": None,
+                "merged_at": None,
+                "merge_commit_sha": None,
+            }
+        else:
+            tracked_classification[str(number)] = {
+                "number": number,
+                "classification": UNKNOWN,
+                "api_state": UNKNOWN,
+                "head_sha": None,
+                "base_ref": None,
+                "base_sha": None,
+                "merged_at": None,
+                "merge_commit_sha": None,
+            }
+
+    if open_ok and closed_ok:
+        missing_prs = sorted(set(requested) - set(open_numbers) - set(closed_map))
+    else:
+        missing_prs = []
+    requested_open_prs = sorted(set(requested) & set(open_numbers))
+    requested_merged_prs = sorted(
+        number for number in requested if number in closed_map and closed_map[number]["merged"]
+    )
+    requested_closed_unmerged_prs = sorted(
+        number
+        for number in requested
+        if number in closed_map and not closed_map[number]["merged"]
+    )
+
+    open_priority_counts: dict[str, int] | str = UNKNOWN
+    if open_ok:
+        priority_result = {"P0": 0, "P1": 0, "P2": 0, "unlabeled": 0}
+        for raw in open_raw.values():
+            level = priority_level(label_names(raw.get("labels")))
+            priority_result[level or "unlabeled"] += 1
+        open_priority_counts = priority_result
 
     top_unknown: list[str] = []
+    if open_prs_failed:
+        top_unknown.append("open_prs")
     if open_truncated:
         top_unknown.append("open_prs_truncated")
+    if open_issues_failed:
+        top_unknown.append("open_issues")
+    if issues_truncated:
+        top_unknown.append("open_issues_truncated")
+    if closed_prs_failed:
+        top_unknown.append("closed_prs")
+    if closed_truncated:
+        top_unknown.append("closed_prs_truncated")
     if missing_prs:
         top_unknown.append("missing_prs")
     if register_info["status"] != "AVAILABLE":
@@ -2240,12 +2622,39 @@ def build_snapshot(
             for number in selected_numbers
         ]
 
+    # The open-list snapshot is taken at collection start; a PR push during
+    # collection can make the pull-detail head/base newer. For open PRs, record
+    # the audited detail observation in tracked classification (never mix the
+    # older list metadata into the point-in-time row).
+    audited_by_number = {pr["number"]: pr for pr in audited}
+    for number in tracked_set:
+        audited_pr = audited_by_number.get(number)
+        if audited_pr is None:
+            continue
+        tracked_classification[str(number)] = {
+            "number": number,
+            "classification": "open",
+            "api_state": "open",
+            "head_sha": audited_pr.get("head_sha"),
+            "base_ref": audited_pr.get("base_ref"),
+            "base_sha": audited_pr.get("base_sha"),
+            "merged_at": None,
+            "merge_commit_sha": None,
+        }
+
     ancestry_counts = {state: 0 for state in ANCESTRY_STATES}
     for audited_pr in audited:
         classification = audited_pr.get("base_ancestry")
         ancestry_counts[classification if classification in ancestry_counts else "UNKNOWN"] += 1
     complete = (
-        len(audited) == len(open_numbers) and not open_truncated and not missing_prs
+        open_ok
+        and closed_ok
+        and issues_ok
+        and not open_truncated
+        and not closed_truncated
+        and not issues_truncated
+        and not missing_prs
+        and len(audited) == len(open_numbers)
     )
 
     cutoff_value = (
@@ -2262,10 +2671,37 @@ def build_snapshot(
         "repo": repo,
         "default_branch": default_branch,
         "main_sha": main_sha,
-        "open_pr_count": len(open_numbers),
+        "open_pr_count": len(open_numbers) if open_ok else UNKNOWN,
         "pr_count": len(audited),
+        "open_issue_count": len(issue_records) if issues_ok else UNKNOWN,
+        "issue_count": len(issue_records) if issues_ok else UNKNOWN,
+        "closed_pr_count": len(closed_records) if closed_ok else UNKNOWN,
+        "merged_pr_count": len(merged_records) if closed_ok else UNKNOWN,
+        "closed_unmerged_pr_count": len(closed_unmerged_records) if closed_ok else UNKNOWN,
         "requested_prs": requested,
+        "tracked_prs": tracked_set,
         "missing_prs": missing_prs,
+        "requested_open_prs": requested_open_prs,
+        "requested_merged_prs": requested_merged_prs,
+        "requested_closed_unmerged_prs": requested_closed_unmerged_prs,
+        "priority_counts": open_priority_counts,
+        "label_counts": raw_label_counts(open_raw.values()) if open_ok else UNKNOWN,
+        "issue_priority_counts": priority_counts(issue_records) if issues_ok else UNKNOWN,
+        "issue_label_counts": item_label_counts(issue_records) if issues_ok else UNKNOWN,
+        "issues": issue_records,
+        "pr_classification": {
+            "open": len(open_numbers) if open_ok else UNKNOWN,
+            "merged": len(merged_records) if closed_ok else UNKNOWN,
+            "closed_unmerged": len(closed_unmerged_records) if closed_ok else UNKNOWN,
+            "closed_total": len(closed_records) if closed_ok else UNKNOWN,
+            "total": (len(open_numbers) + len(closed_records))
+            if (open_ok and closed_ok)
+            else UNKNOWN,
+            "tracked": tracked_classification,
+            "merged_prs": merged_records,
+            "closed_unmerged_prs": closed_unmerged_records,
+        },
+        "review_summary": aggregate_review_summary(audited),
         "approval_pool": list(APPROVAL_POOL),
         "snapshot_is_complete": complete,
         "ancestry": {"provider": provider_label, "counts": ancestry_counts},
@@ -2287,6 +2723,7 @@ def audit_repo(
     repo: str = DEFAULT_REPO,
     *,
     prs: Iterable[int] | None = None,
+    tracked_prs: Iterable[int] | None = None,
     fetch_files: bool = True,
     generated_at: str | None = None,
     cutoff_at: str | None = None,
@@ -2302,6 +2739,7 @@ def audit_repo(
     return build_snapshot(
         repo,
         prs=prs,
+        tracked_prs=tracked_prs,
         client=client,
         fetch_files=fetch_files,
         generated_at=generated_at,
@@ -2336,6 +2774,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="append",
         default=[],
         help="PR number to include; repeatable and/or comma-separated",
+    )
+    parser.add_argument(
+        "--tracked-pr",
+        action="append",
+        default=[],
+        help="PR numbers to classify in pr_classification (open/merged/closed_unmerged/"
+        "missing/UNKNOWN) without filtering the open-PR audit; repeatable/comma-separated",
     )
     parser.add_argument(
         "--no-files",
@@ -2391,10 +2836,12 @@ def main(argv: list[str] | None = None) -> int:
     token = token_from_env()
     try:
         prs = parse_pr_args(args.pr)
+        tracked_prs = parse_pr_args(args.tracked_pr)
         client = GitHubClient(args.repo, token=token, timeout=args.timeout)
         snapshot = build_snapshot(
             args.repo,
             prs=prs,
+            tracked_prs=tracked_prs,
             client=client,
             fetch_files=not args.no_files,
             workers=args.workers,

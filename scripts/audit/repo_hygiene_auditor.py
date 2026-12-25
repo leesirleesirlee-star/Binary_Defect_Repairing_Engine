@@ -305,6 +305,32 @@ def _pr_open_numbers(snapshot: Mapping[str, Any]) -> set[int]:
     return numbers
 
 
+def _pr_evidence_numbers(snapshot: Mapping[str, Any]) -> set[int]:
+    """PR numbers the evidence may legitimately map: audited open + classified closed."""
+    numbers = _pr_open_numbers(snapshot)
+    classification = snapshot.get("pr_classification")
+    if isinstance(classification, Mapping):
+        tracked = classification.get("tracked")
+        if isinstance(tracked, Mapping):
+            for raw in tracked.values():
+                if isinstance(raw, Mapping) and raw.get("classification") in (
+                    "merged",
+                    "closed_unmerged",
+                ):
+                    number = raw.get("number")
+                    if isinstance(number, int) and not isinstance(number, bool) and number > 0:
+                        numbers.add(number)
+        for key in ("merged_prs", "closed_unmerged_prs"):
+            records = classification.get(key)
+            if isinstance(records, list):
+                for record in records:
+                    if isinstance(record, Mapping):
+                        number = record.get("number")
+                        if isinstance(number, int) and not isinstance(number, bool) and number > 0:
+                            numbers.add(number)
+    return numbers
+
+
 def audit_pr_state(
     snapshot: Mapping[str, Any],
     dag: Mapping[str, Any],
@@ -925,8 +951,8 @@ def audit_manifest(
                 issues.add(
                     "mapping_pr_missing",
                     MEDIUM,
-                    f"manifest entry {ref} maps to PR #{raw_pr}, which is not an open PR "
-                    "in the snapshot",
+                    f"manifest entry {ref} maps to PR #{raw_pr}, which is neither an open PR "
+                    "nor a classified merged/closed-unmerged PR in the snapshot",
                     ref=ref,
                     evidence={"path": ref, "pr": raw_pr},
                 )
@@ -1210,7 +1236,7 @@ def audit_hygiene(
     }
 
     audit_pr_state(snapshot_dict, dag, issues, unknowns)
-    open_numbers = _pr_open_numbers(snapshot_dict)
+    open_numbers = _pr_evidence_numbers(snapshot_dict)
     prs = [pr for pr in snapshot_dict.get("prs", []) if isinstance(pr, dict)]
     open_pr_count = snapshot_dict.get("open_pr_count")
     if isinstance(open_pr_count, int) and open_pr_count != len(prs):
@@ -1402,6 +1428,32 @@ def audit_hygiene(
         by_severity[issue["severity"]] += 1
     by_check = dict(sorted(check_counts.items()))
     d03_summary = summarize_d03_overlay(prs, snapshot_dict)
+    raw_classification = (
+        snapshot_dict.get("pr_classification")
+        if isinstance(snapshot_dict.get("pr_classification"), Mapping)
+        else None
+    )
+    classification_summary: object = UNKNOWN
+    if raw_classification is not None:
+        classification_summary = {
+            "open": raw_classification.get("open", UNKNOWN),
+            "merged": raw_classification.get("merged", UNKNOWN),
+            "closed_unmerged": raw_classification.get("closed_unmerged", UNKNOWN),
+            "closed_total": raw_classification.get("closed_total", UNKNOWN),
+            "total": raw_classification.get("total", UNKNOWN),
+            "tracked": dict(raw_classification.get("tracked") or {})
+            if isinstance(raw_classification.get("tracked"), Mapping)
+            else {},
+        }
+    pr_state_summary = {
+        "open_pr_count": open_pr_count,
+        "open_issue_count": snapshot_dict.get("open_issue_count", UNKNOWN),
+        "issue_count": snapshot_dict.get("issue_count", UNKNOWN),
+        "priority_counts": snapshot_dict.get("priority_counts", UNKNOWN),
+        "issue_priority_counts": snapshot_dict.get("issue_priority_counts", UNKNOWN),
+        "pr_classification": classification_summary,
+        "review_summary": snapshot_dict.get("review_summary", UNKNOWN),
+    }
     summary = {
         "issues_total": len(final_issues),
         "by_severity": by_severity,
@@ -1411,6 +1463,10 @@ def audit_hygiene(
             1 for issue in final_issues if issue.get("security_defect") is True
         ),
         "prs_audited": len(prs),
+        "open_issue_count": snapshot_dict.get("open_issue_count", UNKNOWN),
+        "issue_count": snapshot_dict.get("issue_count", UNKNOWN),
+        "pr_classification": classification_summary,
+        "priority_counts": snapshot_dict.get("priority_counts", UNKNOWN),
         "evidence_refs_checked": counters["evidence_refs_checked"],
         "sha256_entries_checked": counters["sha256_entries_checked"],
         "sha256_mismatches": counters["sha256_mismatches"],
@@ -1445,6 +1501,15 @@ def audit_hygiene(
             ),
             "open_pr_count": open_pr_count,
             "pr_count": len(prs),
+            "open_issue_count": snapshot_dict.get("open_issue_count", UNKNOWN),
+            "issue_count": snapshot_dict.get("issue_count", UNKNOWN),
+            "closed_pr_count": snapshot_dict.get("closed_pr_count", UNKNOWN),
+            "merged_pr_count": snapshot_dict.get("merged_pr_count", UNKNOWN),
+            "closed_unmerged_pr_count": snapshot_dict.get(
+                "closed_unmerged_pr_count", UNKNOWN
+            ),
+            "priority_counts": snapshot_dict.get("priority_counts", UNKNOWN),
+            "issue_priority_counts": snapshot_dict.get("issue_priority_counts", UNKNOWN),
             "accepted": snapshot_dict.get("accepted"),
         },
         "inputs": {
@@ -1462,6 +1527,7 @@ def audit_hygiene(
         },
         "finding_groups": finding_groups,
         "d03_overlay_summary": d03_summary,
+        "pr_state_summary": pr_state_summary,
         "freshness": freshness,
         "freshness_mode": freshness_mode,
         "summary": summary,
