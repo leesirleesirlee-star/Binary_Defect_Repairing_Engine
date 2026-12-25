@@ -263,6 +263,28 @@ def resolve_policy_contract_lifecycle(
             "job": job,
             "artifacts": {},
         }
+    # RepairIntent is a trusted request source: when both the admitted job and the
+    # resolver carry an intent they must be identical; a missing job intent is
+    # canonicalized from the supplied intent before fingerprinting/resolution.
+    request = job.get("request") if isinstance(job.get("request"), dict) else {}
+    job_intent = request.get("repair_intent")
+    if job_intent is not None and not isinstance(job_intent, dict):
+        return {
+            "status": "invalid",
+            "reason_codes": ["repair_intent_invalid"],
+            "job": job,
+            "artifacts": {},
+        }
+    if isinstance(job_intent, dict) and isinstance(user_intent, dict) and job_intent != user_intent:
+        return {
+            "status": "invalid",
+            "reason_codes": ["repair_intent_mismatch"],
+            "job": job,
+            "artifacts": {},
+        }
+    if job_intent is None and isinstance(user_intent, dict):
+        job["request"] = dict(request)
+        job["request"]["repair_intent"] = copy.deepcopy(user_intent)
     # Base jobs may predate lifecycle fields; tests build them through admission.
     if "contract_lifecycle" not in job:
         if isinstance(user_intent, dict):
@@ -578,6 +600,12 @@ def validate_policy_execution_gate(
         errors.append("contract_missing_or_wrong_schema")
     if job.get("admission", {}).get("status") != "accepted":
         errors.append("job_not_accepted")
+    request = job.get("request") if isinstance(job.get("request"), dict) else {}
+    job_intent = request.get("repair_intent")
+    if not isinstance(job_intent, dict):
+        errors.append("repair_intent_missing")
+    elif schema_errors("RepairIntentV1", job_intent):
+        errors.append("repair_intent_invalid")
     if errors:
         return sorted(set(errors))
     try:
@@ -607,6 +635,13 @@ def validate_policy_execution_gate(
             root_path, contract_desc["artifact_ref"], contract_desc["sha256"], "contract"
         )
         contract = json.loads(contract_bytes.decode("utf-8"))
+        expected_intent_sha = repair_intent_sha256(job_intent)
+        if record.get("user_intent_sha256") != expected_intent_sha:
+            errors.append("repair_intent_mismatch")
+        if lifecycle.get("input_request_fingerprint") != input_request_fingerprint(
+            job, job_intent
+        ):
+            errors.append("input_request_fingerprint_mismatch")
         observation_sha = (
             (oracle_record.get("bindings") or {}).get("original_observation_sha256")
             if isinstance(oracle_record, dict)

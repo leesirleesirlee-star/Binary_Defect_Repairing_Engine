@@ -411,3 +411,138 @@ def test_ai_suggestions_non_binding_in_jobs(tmp_path: Path) -> None:
         ).read_text(encoding="utf-8")
     )
     assert record_doc["ai_suggestions"]["binding"] == "non_binding"
+
+
+def test_execution_entry_forbids_caller_trust_context_and_time(tmp_path: Path) -> None:
+    import inspect
+
+    from pipeline.jobs import service_guard
+
+    for fn in (s1_service.execute_s1_job, service_guard.execute_guarded_s1_job):
+        params = inspect.signature(fn).parameters
+        assert "trust_context" not in params
+        assert "now" not in params
+    prepare_params = inspect.signature(s1_service.prepare_context).parameters
+    assert "trust_context" not in prepare_params
+    assert "now" not in prepare_params
+    root, base, policy, approval, trust, facts, binary_sha = _setup(tmp_path)
+    frozen = _resolve(root, base, policy, approval, trust, facts, binary_sha=binary_sha)["job"]
+    with pytest.raises(TypeError):
+        s1_service.prepare_context(frozen, {}, root=root, trust_context=trust)
+    with pytest.raises(TypeError):
+        s1_service.execute_s1_job(frozen, {}, root=root, trust_context=trust)
+
+
+def test_repair_intent_is_trusted_and_mismatch_fails_closed(tmp_path: Path) -> None:
+    root, base, policy, approval, trust, facts, binary_sha = _setup(tmp_path)
+    other_intent = make_intent()
+    other_intent["parameters"]["valid_exit_code"] = 5
+    mismatch = contract_lifecycle.resolve_policy_contract_lifecycle(
+        base,
+        root=root,
+        policy_registry=[{"policy_pack": policy, "approval_record": approval}],
+        deterministic_facts=facts,
+        user_intent=other_intent,
+        trust_context=trust,
+        parameter_schema=_parameter_schema(),
+        case_templates=_case_templates(),
+        oracle_precheck=_precheck_factory(binary_sha),
+        now=NOW,
+    )
+    assert mismatch["status"] == "invalid"
+    assert "repair_intent_mismatch" in mismatch["reason_codes"]
+    assert mismatch["artifacts"] == {}
+    frozen = _resolve(root, base, policy, approval, trust, facts, binary_sha=binary_sha)["job"]
+    tampered = copy.deepcopy(frozen)
+    tampered["request"]["repair_intent"] = other_intent
+    errors = contract_lifecycle.validate_policy_execution_gate(
+        tampered, root=root, trust_context=trust, now=NOW
+    )
+    assert "repair_intent_mismatch" in errors
+    assert "input_request_fingerprint_mismatch" in errors
+    missing = copy.deepcopy(frozen)
+    missing["request"].pop("repair_intent", None)
+    missing_errors = contract_lifecycle.validate_policy_execution_gate(
+        missing, root=root, trust_context=trust, now=NOW
+    )
+    assert "repair_intent_missing" in missing_errors
+
+
+def test_policy_hint_is_non_authoritative(tmp_path: Path) -> None:
+    root, base, policy, approval, trust, facts, binary_sha = _setup(tmp_path)
+    hint_a = _resolve(root, base, policy, approval, trust, facts, binary_sha=binary_sha)
+    alt = copy.deepcopy(base)
+    alt["request"]["policy_hint"] = {
+        "binding": "non_binding",
+        "source": "user",
+        "policy_id": "rpp_ffffffffffffffff",
+        "policy_version": 99,
+    }
+    hint_b = _resolve(root, alt, policy, approval, trust, facts, binary_sha=binary_sha)
+    assert hint_a["status"] == hint_b["status"] == "auto_frozen"
+    for key in (
+        "policy_pack",
+        "approval_record",
+        "instantiation_record",
+        "freeze_v2",
+        "input_request_fingerprint",
+    ):
+        assert (
+            hint_a["job"]["contract_lifecycle"][key]
+            == hint_b["job"]["contract_lifecycle"][key]
+        )
+    assert (
+        hint_a["job"]["contract_lifecycle"]["policy_pack"]["sha256"]
+        == hint_b["job"]["contract_lifecycle"]["policy_pack"]["sha256"]
+    )
+    hint_only = admission.build_general_job(
+        job_id="tsk_aaaaaaaaaaaaaaaa",
+        binary_bytes=_binary(),
+        original_name="synthetic.elf",
+        binary_ref=base["binary"]["artifact_ref"],
+        case_files=[],
+        contract_file=None,
+        request={
+            "repair_backend": "s1",
+            "execution_backend": "github-linux",
+            "policy_hint": {"binding": "non_binding", "source": "user"},
+        },
+        root=root,
+    )
+    assert hint_only["contract_lifecycle"]["resolution_status"] == "not_started"
+    hint_errors = contract_lifecycle.validate_policy_execution_gate(
+        hint_only, root=root, trust_context=trust, now=NOW
+    )
+    assert hint_errors
+    assert "policy_lifecycle_not_auto_frozen" in hint_errors
+
+
+def test_provider_error_and_version_drift_fail_closed(tmp_path: Path) -> None:
+    root, base, policy, approval, trust, facts, binary_sha = _setup(tmp_path)
+    unverified = TestTrustContext(verified=False)
+    provider_error = _resolve(
+        root, base, policy, approval, trust, facts, binary_sha=binary_sha,
+        trust_override=unverified,
+    )
+    assert provider_error["status"] != "auto_frozen"
+    assert any(
+        reason in ("approval_unverified", "trust_root_unavailable")
+        for reason in provider_error["reason_codes"]
+    )
+    frozen = _resolve(root, base, policy, approval, trust, facts, binary_sha=binary_sha)["job"]
+    gate_errors = contract_lifecycle.validate_policy_execution_gate(
+        frozen, root=root, trust_context=unverified, now=NOW
+    )
+    assert any(
+        "approval_unverified" in e or "trust" in e or "revoked" in e for e in gate_errors
+    )
+    drifted_approval = copy.deepcopy(approval)
+    drifted_approval["policy_version"] = policy["policy_version"] + 1
+    drift = _resolve(
+        root, base, policy, drifted_approval, trust, facts, binary_sha=binary_sha
+    )
+    assert drift["status"] != "auto_frozen"
+    assert any(
+        "approval_policy_binding_mismatch" in r or "policy_version" in r
+        for r in drift["reason_codes"]
+    )
