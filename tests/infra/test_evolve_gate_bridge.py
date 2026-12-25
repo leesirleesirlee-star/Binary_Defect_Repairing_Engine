@@ -194,12 +194,40 @@ def _fit_evidence() -> dict[str, Any]:
         "sweep_id": "sweep-se01b",
         "failures": [
             {
+                "case_id": "case-a",
+                "failure_kind": "not_verified",
+                "defect_class": "cls-a",
+                "contract_sha256": CON_A,
+                "binary_sha256": BIN_A,
+            },
+            {
+                "case_id": "case-b",
+                "failure_kind": "not_verified",
+                "defect_class": "cls-b",
+                "contract_sha256": CON_B,
+                "binary_sha256": BIN_B,
+            },
+            {
+                "case_id": "case-b2",
+                "failure_kind": "not_verified",
+                "defect_class": "cls-b",
+                "contract_sha256": CON_B,
+                "binary_sha256": BIN_B,
+            },
+            {
+                "case_id": "case-d",
+                "failure_kind": "not_verified",
+                "defect_class": "cls-a",
+                "contract_sha256": CON_A,
+                "binary_sha256": BIN_A,
+            },
+            {
                 "case_id": "s-1",
                 "failure_kind": "not_verified",
                 "defect_class": "cls-a",
                 "contract_sha256": CON_A,
                 "binary_sha256": BIN_A,
-            }
+            },
         ],
     }
 
@@ -1129,7 +1157,15 @@ def test_gate_rejection_preserves_history_and_retire_rollback(tmp_path: Path) ->
     second_fit = {
         "schema_version": 1,
         "sweep_id": "sweep-se01b-2",
-        "failures": [{"case_id": "s-2", "failure_kind": "not_verified", "defect_class": "cls-a"}],
+        "failures": [
+            {
+                "case_id": "case-x",
+                "failure_kind": "not_verified",
+                "defect_class": "cls-a",
+                "contract_sha256": CON_A,
+                "binary_sha256": BIN_A,
+            }
+        ],
     }
     second_record = _critic_record(proposal=second_proposal, fit_evidence=second_fit)
     second_merged = {
@@ -1271,7 +1307,7 @@ def test_invalid_participation_and_merge_result_required_rejected() -> None:
         _run_bridge(loop_result=loop)
     loop2 = _loop_result(proposal=proposal, fit_evidence=fit, record=record)
     loop2.pop("merged")
-    with pytest.raises(EvolveError, match="merge_result_required"):
+    with pytest.raises(EvolveError, match="loop_result_merged_missing"):
         _run_bridge(loop_result=loop2)
     with pytest.raises(EvolveError, match="loop_result_or_merge_result_required"):
         _run_bridge()
@@ -1364,16 +1400,38 @@ def test_optional_provenance_blocks_are_validated() -> None:
             _run_bridge(loop_result=loop)
 
 
-def test_loop_result_without_merged_can_use_explicit_merge_result() -> None:
+def test_loop_result_requires_present_nonempty_merged_object(tmp_path: Path) -> None:
     proposal = _proposal()
     fit = _fit_evidence()
     record = _critic_record(proposal=proposal, fit_evidence=fit)
     loop = _loop_result(proposal=proposal, fit_evidence=fit, record=record)
-    loop.pop("merged")
-    result = _run_bridge(loop_result=loop, merge_result=_merged())
+    out = tmp_path / "out"
+    missing = copy.deepcopy(loop)
+    missing.pop("merged")
+    with pytest.raises(EvolveError, match="loop_result_merged_missing"):
+        _run_bridge(loop_result=missing, merge_result=_merged(), out_dir=out)
+    assert not out.exists()
+    for bad in (None, {}, [], "", 0):
+        tampered = copy.deepcopy(loop)
+        tampered["merged"] = bad
+        with pytest.raises(EvolveError, match="loop_result_merged_invalid"):
+            _run_bridge(loop_result=tampered, merge_result=_merged(), out_dir=out)
+        with pytest.raises(EvolveError, match="loop_result_merged_invalid"):
+            _run_bridge(loop_result=tampered, out_dir=out)
+        assert not out.exists()
+    # A valid loop_result merged object plus an identical explicit merge_result
+    # is consistent and accepted; a different explicit merge_result conflicts.
+    result = _run_bridge(loop_result=copy.deepcopy(loop), merge_result=_merged())
     assert result["gate"]["accepted"] is True
     assert result["loop_guard"]["gate_deferred"] is True
-    assert result["manifest"]["bridge"]["inputs"]["loop_result"]["present"] is True
+    different = _merged()
+    different["skills"][0]["precondition"] = "other-precondition"
+    with pytest.raises(EvolveError, match="merge_result_conflict"):
+        _run_bridge(loop_result=copy.deepcopy(loop), merge_result=different)
+    alias_conflict = copy.deepcopy(loop)
+    alias_conflict["merge_result"] = different
+    with pytest.raises(EvolveError, match="loop_result_merged_alias_conflict:merge_result"):
+        _run_bridge(loop_result=alias_conflict)
 
 
 def test_same_out_dir_autoloads_ledger_stacks_history_and_blocks_duplicate(
@@ -1414,7 +1472,19 @@ def test_same_out_dir_autoloads_ledger_stacks_history_and_blocks_duplicate(
             "evidence": ["case-x"],
         }
     ]
-    fit2 = {"schema_version": 1, "sweep_id": "sweep-2", "failures": []}
+    fit2 = {
+        "schema_version": 1,
+        "sweep_id": "sweep-2",
+        "failures": [
+            {
+                "case_id": "case-x",
+                "failure_kind": "not_verified",
+                "defect_class": "cls-a",
+                "contract_sha256": CON_A,
+                "binary_sha256": BIN_A,
+            }
+        ],
+    }
     record2 = _critic_record(proposal=proposal2, fit_evidence=fit2)
     merged2 = {
         "schema_version": 1,
@@ -1803,16 +1873,19 @@ def test_supplied_gate_proposal_matches_and_preserves_scope() -> None:
 
 
 def test_merged_skill_scope_required_and_validated() -> None:
-    # Archived skills may omit scope; active skills must carry both 64-hex fields.
+    # F14: every merged skill (active and archived) must carry recorded 64-hex
+    # scope bound to proposal/fit evidence; archived unscoped is rejected too.
     archived_unscoped = _merged()
     archived_unscoped["skills"][2].pop("contract_sha256")
     archived_unscoped["skills"][2].pop("binary_sha256")
-    loop = _loop_result(merged=archived_unscoped)
-    result = _run_bridge(loop_result=loop)
+    with pytest.raises(EvolveError, match="merged_skill_scope_missing:skill-d"):
+        _run_bridge(loop_result=_loop_result(merged=archived_unscoped))
+    result = _run_bridge(loop_result=_loop_result())
     assert result["gate"]["accepted"] is True
     assert result["provenance"]["skill_scope"] == {
         "skill-a": {"contract_sha256": CON_A, "binary_sha256": BIN_A},
         "skill-b": {"contract_sha256": CON_B, "binary_sha256": BIN_B},
+        "skill-d": {"contract_sha256": CON_A, "binary_sha256": BIN_A},
     }
     missing = _merged()
     missing["skills"][0].pop("contract_sha256")
@@ -1846,20 +1919,30 @@ def test_proposal_and_fit_scope_optional_but_validated() -> None:
     fit["failures"][0]["contract_sha256"] = "zz"
     with pytest.raises(EvolveError, match="fit_evidence_failure_contract_sha256:0"):
         _run_bridge(loop_result=_loop_result(fit_evidence=fit))
-    # Unscoped proposal hypotheses and unscoped fit failures remain allowed.
+    # F14: unscoped proposal hypotheses are allowed (scope derived from fit
+    # evidence), but cited fit failures must carry recorded scope; declared
+    # proposal scope must match recorded fit scope.
     proposal = _proposal()
     for hypothesis in proposal["hypotheses"]:
         hypothesis.pop("contract_sha256")
         hypothesis.pop("binary_sha256")
-    fit = _fit_evidence()
-    fit["failures"][0].pop("contract_sha256")
-    fit["failures"][0].pop("binary_sha256")
-    assert (
-        _run_bridge(loop_result=_loop_result(proposal=proposal, fit_evidence=fit))["gate"][
-            "accepted"
-        ]
-        is True
-    )
+    assert _run_bridge(loop_result=_loop_result(proposal=proposal))["gate"]["accepted"] is True
+    fit_unscoped = _fit_evidence()
+    fit_unscoped["failures"][0].pop("contract_sha256")
+    fit_unscoped["failures"][0].pop("binary_sha256")
+    with pytest.raises(EvolveError, match="fit_evidence_scope_missing:hyp-a:case-a"):
+        _run_bridge(loop_result=_loop_result(fit_evidence=fit_unscoped))
+    wrong_fit = _fit_evidence()
+    wrong_fit["failures"][0]["contract_sha256"] = CON_B
+    wrong_fit["failures"][0]["binary_sha256"] = BIN_B
+    with pytest.raises(EvolveError, match="proposal_hypothesis_scope_mismatch:hyp-a"):
+        _run_bridge(loop_result=_loop_result(fit_evidence=wrong_fit))
+    missing_case_fit = _fit_evidence()
+    missing_case_fit["failures"] = [
+        row for row in missing_case_fit["failures"] if row.get("case_id") != "case-a"
+    ]
+    with pytest.raises(EvolveError, match="fit_evidence_case_missing:hyp-a:case-a"):
+        _run_bridge(loop_result=_loop_result(fit_evidence=missing_case_fit))
 
 
 def test_missing_raw_critic_output_rejected_before_write(tmp_path: Path) -> None:
@@ -1944,3 +2027,175 @@ def test_tampered_raw_output_or_resigned_output_hash_rejected() -> None:
     loop["critic_output"] = {"ok": True, "reason": "other", "stage": "judge"}
     with pytest.raises(EvolveError, match="critic_output_sha256_mismatch"):
         _run_bridge(loop_result=loop)
+
+
+# ---------------------------------------------------------------------------
+# Round-7 F14/F13 regressions (scope binding + raw output semantics)
+# ---------------------------------------------------------------------------
+
+
+def _hypothesis_scope_map(proposal: dict[str, Any]) -> dict[str, dict[str, str]]:
+    return {
+        hypothesis["id"]: {
+            "contract_sha256": hypothesis["contract_sha256"],
+            "binary_sha256": hypothesis["binary_sha256"],
+        }
+        for hypothesis in proposal["hypotheses"]
+    }
+
+
+def test_merged_scope_tamper_rejected_even_with_recomputed_hashes() -> None:
+    proposal = _proposal()
+    fit = _fit_evidence()
+    record = _critic_record(proposal=proposal, fit_evidence=fit)
+    tampered = _merged()
+    tampered["skills"][0]["contract_sha256"] = "9" * 64
+    # The helper recomputes merge_record/provenance hashes from the tampered
+    # merged object and the supplied gate_proposal matches it; scope binding to
+    # proposal/fit evidence must still reject the A->B scope swap.
+    loop = _loop_result(
+        proposal=proposal,
+        fit_evidence=fit,
+        record=record,
+        merged=tampered,
+        gate_proposal=_gate_proposal_for(proposal, tampered),
+    )
+    with pytest.raises(EvolveError, match="merged_skill_scope_mismatch:skill-a"):
+        _run_bridge(loop_result=loop)
+    # Archived-skill scope is bound too.
+    archived_tampered = _merged()
+    archived_tampered["skills"][2]["contract_sha256"] = "9" * 64
+    with pytest.raises(EvolveError, match="merged_skill_scope_mismatch:skill-d"):
+        _run_bridge(
+            loop_result=_loop_result(
+                proposal=proposal,
+                fit_evidence=fit,
+                record=record,
+                merged=archived_tampered,
+                gate_proposal=_gate_proposal_for(proposal, archived_tampered),
+            )
+        )
+
+
+def test_unscoped_proposal_scope_is_bound_to_tampered_fit_scope() -> None:
+    proposal = _proposal()
+    for hypothesis in proposal["hypotheses"]:
+        hypothesis.pop("contract_sha256")
+        hypothesis.pop("binary_sha256")
+    fit = _fit_evidence()
+    for row in fit["failures"]:
+        if row["case_id"] == "case-a":
+            row["contract_sha256"] = CON_B
+            row["binary_sha256"] = BIN_B
+    record = _critic_record(proposal=proposal, fit_evidence=fit)
+    loop = _loop_result(proposal=proposal, fit_evidence=fit, record=record)
+    with pytest.raises(EvolveError, match="merged_skill_scope_mismatch:skill-a"):
+        _run_bridge(loop_result=loop)
+    # Proposal hypotheses may omit declared scope and inherit the recorded fit
+    # scope when merged skills match it.
+    fit_ok = _fit_evidence()
+    record_ok = _critic_record(proposal=proposal, fit_evidence=fit_ok)
+    result = _run_bridge(
+        loop_result=_loop_result(proposal=proposal, fit_evidence=fit_ok, record=record_ok)
+    )
+    assert result["gate"]["accepted"] is True
+    assert result["provenance"]["hypothesis_scope"] == _hypothesis_scope_map(_proposal())
+
+
+def test_scope_maps_in_provenance_validated() -> None:
+    proposal = _proposal()
+    fit = _fit_evidence()
+    merged = _merged()
+    record = _critic_record(proposal=proposal, fit_evidence=fit)
+    base = _loop_provenance_for(proposal, fit, merged)
+    scopes = {
+        "hypothesis_scope": _hypothesis_scope_map(proposal),
+        "skill_scope": _scope_map_for(merged),
+        "active_skill_scope": {
+            "skill-a": {"contract_sha256": CON_A, "binary_sha256": BIN_A},
+            "skill-b": {"contract_sha256": CON_B, "binary_sha256": BIN_B},
+        },
+    }
+    block = {**base, **copy.deepcopy(scopes)}
+    loop = _loop_result(proposal=proposal, fit_evidence=fit, record=record, provenance=block)
+    assert _run_bridge(loop_result=loop)["gate"]["accepted"] is True
+    for field in scopes:
+        bad = copy.deepcopy(block)
+        bad[field]["skill-a" if field != "hypothesis_scope" else "hyp-a"]["contract_sha256"] = (
+            "9" * 64
+        )
+        loop = _loop_result(proposal=proposal, fit_evidence=fit, record=record, provenance=bad)
+        with pytest.raises(
+            EvolveError, match=f"provenance_mismatch:loop_result.provenance.{field}"
+        ):
+            _run_bridge(loop_result=loop)
+
+
+def _with_raw_output(record: dict[str, Any], raw: dict[str, Any]) -> dict[str, Any]:
+    updated = copy.deepcopy(record)
+    updated["output"] = copy.deepcopy(raw)
+    updated["output_sha256"] = _canon(raw)
+    body = {
+        key: value
+        for key, value in updated.items()
+        if key not in ("record_id", "output", "raw_verdict")
+    }
+    updated["record_id"] = _canon(body)
+    return updated
+
+
+def test_raw_output_semantics_reject_non_judge_or_contradictory_output(
+    tmp_path: Path,
+) -> None:
+    record = _critic_record()
+    reason = record["verdict"]["reason"]
+    cases = (
+        (
+            {"ok": False, "reason": "raw judge rejected", "stage": "judge"},
+            "critic_raw_output_not_approved",
+        ),
+        (
+            {"ok": True, "reason": "different approved reason", "stage": "judge"},
+            "critic_raw_output_verdict_mismatch",
+        ),
+        (
+            {"ok": True, "reason": reason, "stage": "structure"},
+            "critic_raw_output_stage_invalid",
+        ),
+        (
+            {"ok": True, "reason": reason, "stage": "judge", "authority": "verifier"},
+            "critic_raw_output_authority_invalid",
+        ),
+        (
+            {"ok": True, "reason": reason, "stage": "judge", "accepted": False},
+            "critic_raw_output_rejected_marker",
+        ),
+        (
+            {"ok": True, "reason": reason, "stage": "judge", "verdict": "rejected"},
+            "critic_raw_output_rejected_marker",
+        ),
+        (
+            {"ok": True, "reason": reason, "stage": "judge", "patch_bytes": "abc"},
+            "critic_raw_output_forbidden_key",
+        ),
+        (
+            {"ok": True, "reason": reason, "stage": "judge", "sealed_note": "x"},
+            "sealed_data_not_allowed",
+        ),
+    )
+    for raw, error in cases:
+        out = tmp_path / "out"
+        with pytest.raises(EvolveError, match=error):
+            _run_bridge(loop_result=_loop_result(record=_with_raw_output(record, raw)), out_dir=out)
+        assert not out.exists()
+    # Raw output text is scanned for forbidden content even when consistent.
+    bad_reason = "approved; os.system('echo x')"
+    bad_record = _critic_record(reason=bad_reason)
+    with pytest.raises(EvolveError, match="critic_raw_output_forbidden_text"):
+        _run_bridge(loop_result=_loop_result(record=bad_record))
+    # The real SE-03B raw judge shape (ok + reason, no stage) is accepted; the
+    # effective judge stage comes from the approved record verdict.
+    no_stage = _with_raw_output(record, {"ok": True, "reason": reason})
+    result = _run_bridge(loop_result=_loop_result(record=no_stage))
+    assert result["gate"]["accepted"] is True
+    assert result["manifest"]["bridge"]["critic_output_verified"] is True
