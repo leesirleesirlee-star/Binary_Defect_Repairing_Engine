@@ -1,0 +1,177 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bdre.local/schemas/PolicyCaseTemplatesV1.schema.json",
+  "title": "PolicyCaseTemplatesV1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generator_id",
+    "generator_version",
+    "templates"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "PolicyCaseTemplatesV1"
+    },
+    "generator_id": {
+      "const": "fixed_templates_v1"
+    },
+    "generator_version": {
+      "const": "1"
+    },
+    "templates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case_template_id",
+          "category",
+          "rule_id",
+          "argv",
+          "env",
+          "expected_original",
+          "expected_candidate"
+        ],
+        "properties": {
+          "case_template_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+          },
+          "category": {
+            "enum": [
+              "valid",
+              "invalid",
+              "poc"
+            ]
+          },
+          "rule_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "argv": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "env": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "original_rule_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "candidate_rule_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "target_invariant_ids": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "target_criterion_ids": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "expected_original": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "termination"
+            ],
+            "properties": {
+              "termination": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "exit_code",
+                  "signal",
+                  "timed_out"
+                ],
+                "properties": {
+                  "exit_code": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$param:[a-z][a-z0-9_]*$"
+                      }
+                    ]
+                  },
+                  "signal": {
+                    "const": null
+                  },
+                  "timed_out": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          },
+          "expected_candidate": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "termination"
+            ],
+            "properties": {
+              "termination": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "exit_code",
+                  "signal",
+                  "timed_out"
+                ],
+                "properties": {
+                  "exit_code": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string",
+                        "pattern": "^\\$param:[a-z][a-z0-9_]*$"
+                      }
+                    ]
+                  },
+                  "signal": {
+                    "const": null
+                  },
+                  "timed_out": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

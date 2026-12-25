@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bdre.local/schemas/ResourceBudgetV1.schema.json",
+  "title": "ResourceBudgetV1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "budget_id",
+    "limits",
+    "network_policy",
+    "deterministic"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "ResourceBudgetV1"
+    },
+    "budget_id": {
+      "type": "string",
+      "pattern": "^rb_[a-f0-9]{16}$"
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wall_time_ms",
+        "cpu_time_ms",
+        "max_memory_bytes",
+        "max_pids",
+        "max_output_bytes"
+      ],
+      "properties": {
+        "wall_time_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600000
+        },
+        "cpu_time_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600000
+        },
+        "max_memory_bytes": {
+          "type": "integer",
+          "minimum": 1048576,
+          "maximum": 68719476736
+        },
+        "max_pids": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "max_output_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1073741824
+        }
+      }
+    },
+    "network_policy": {
+      "const": "deny"
+    },
+    "deterministic": {
+      "const": true
+    }
+  }
+}

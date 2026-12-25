@@ -129,3 +129,15 @@ Owned by M1 (`contract` module). JSON Schema 2020-12. Every schema has an
   snapshot injection lives under `tests/contract/` and cannot produce accepted artifacts.
 - Provenance/reproducibility only: not a Guest proof, independent verifier trust root,
   signing attestation, or P0-7/P0-10/P0-5 completion.
+
+## New in #451 (rescoped 2026-12-25: schema/control-plane compatible assets only)
+
+- `OraclePrecheckBundleV1`, `ResourceBudgetV1`, `PolicyCaseTemplatesV1` schemas and
+  `schemas/policy_registries.py` are added as compatible assets for #452/#453.
+  OraclePrecheckBundleV1 keeps fields compatible with #453; the strict attestation_ref
+  CAS-pattern and normative required_checks/binding enforcement are deferred to #453.
+- Single authoritative `CompilerManifestV1` remains #448's snapshot-bound manifest; the
+  old #451 duplicate build-identity manifest is not added. Frozen
+  `ContractInstantiationRecordV1` / `RepairContractFreezeV2` schemas and old canonical
+  vectors are unchanged. B1-B12 enforcement needing new V2/V3 fields or legacy compiler
+  changes is deferred pending M1 decision; no full security-closure claim is made.

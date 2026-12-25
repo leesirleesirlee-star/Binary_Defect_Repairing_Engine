@@ -337,3 +337,17 @@ rejection; path traversal/secret-like rejection; replay environment mismatch; bo
 chain hash propagation; capture failure fail-closed), Jobs gate (CAS tamper, cross-job
 reuse, expired/revoked, missing trust/Oracle, direct service bypass, old path regression,
 deterministic double-run).
+
+## Rescope note (2026-12-25): #451 schema/control-plane refresh only
+
+This revision does NOT claim full B1-B12 security closure. #448's snapshot-bound
+`CompilerManifestV1` is the single authoritative manifest; the old #451 duplicate
+build-identity schema/functions are removed. Frozen `ContractInstantiationRecordV1` /
+`RepairContractFreezeV2` schemas, legacy compiler/validator semantics and old vectors are
+unchanged. Staged compatible assets: `OraclePrecheckBundleV1` (fields compatible with
+#453; strict attestation_ref pattern/normative binding deferred to #453),
+`ResourceBudgetV1`, `PolicyCaseTemplatesV1`, `policy_registries.py`. B1-B12 enforcement
+that needs new PolicyPack/Record/Freeze V2/V3 fields or legacy compiler changes is
+**deferred pending M1 decision** (listed in the ADR rescope note); registry/target/
+bundle checks are not wired into the legacy V1/V2 path and no full security-closure claim
+is made.

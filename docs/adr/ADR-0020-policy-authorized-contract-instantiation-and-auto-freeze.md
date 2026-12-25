@@ -179,3 +179,31 @@ instantiation and adds an independent verification handoff.
   remain external requirements. Jobs/Verify integration for #449-#453 (CAS storage of
   snapshot/manifest artifacts, V3 gate, replay environment rejection) is downstream work
   in its own module PRs; this addendum changes no pipeline/jobs code.
+
+## Rescope note (2026-12-25): #451 schema/control-plane refresh only
+
+**Status:** proposed, not effective; M2 rescope pending M1 review. This revision does NOT
+claim full CLJ1 B1-B12 security closure.
+
+- **Single authoritative manifest:** #448's snapshot-bound `CompilerManifestV1` remains
+the only authoritative schema/version; the old #451 duplicate build-identity manifest and
+`build_compiler_manifest`/`compiler_manifest_sha256` overrides are dropped. No second
+`schema_version: CompilerManifestV1` exists.
+- **Frozen V1/V2:** `ContractInstantiationRecordV1` / `RepairContractFreezeV2` schemas,
+legacy `instantiate_contract` / `build_contract_freeze_v2` / validator semantics and the
+old canonical vectors are unchanged from the parent stack; no old-vector re-baselining.
+- **Staged compatible assets:** `OraclePrecheckBundleV1`, `ResourceBudgetV1`,
+`PolicyCaseTemplatesV1` schemas and `policy_registries.py` are added for downstream
+#452/#453 work. OraclePrecheckBundleV1 keeps field compatibility with #453; strict
+attestation_ref CAS-pattern and required_checks/normative binding enforcement belong to
+#453 and are not claimed here. Registry IDs are consistent with the existing policy
+fixtures; registry/target enforcement in the legacy V1/V2 compiler is not wired.
+- **Deferred (M1 decision requested):** B1 auto-freeze-disabled enforcement, B2
+risk-scope/`max_risk_tier`, B3 execution policy split/resource budget/projection, B4
+policy_checks/target arrays in CaseSet, B5 authoritative-intent/fingerprint change, B8
+non-vacuous case/Oracle-exit scope tightening, B9 FreezeV2 auto-only restriction, B10
+input_artifacts/manifest/freeze bindings, B11 half-open/version-state/revocation
+hardening, B12 OraclePrecheckBundle freeze binding/Guest provenance. Enforcing them
+requires new PolicyPack/Record/Freeze V2/V3 fields or legacy-compiler changes that would
+mutate frozen V1/V2 canonical inputs/vectors; they are deferred to an M1-approved
+V2/V3 migration and are NOT implemented or claimed in this PR.
