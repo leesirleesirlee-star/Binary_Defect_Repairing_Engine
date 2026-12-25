@@ -106,7 +106,12 @@ def test_policy_semantics_reject(mutator, expected) -> None:
     "mutator, expected",
     [
         (lambda a: a.update({"policy_sha256": "f" * 64}), "approval_policy_binding_mismatch"),
-        (lambda a: a.update({"approved_by": []}), "schema:[] should be non-empty"),
+        # jsonschema minItems wording: newer versions report 'is too short' (CI),
+        # older report 'should be non-empty'; accept both so the test is portable.
+        (
+            lambda a: a.update({"approved_by": []}),
+            ("schema:[] is too short", "schema:[] should be non-empty"),
+        ),
         (lambda a: a.update({"signature": "bad-signature"}), "approval_unverified"),
         (lambda a: a.update({"trust_root_id": "other-root"}), "trust_root_mismatch"),
         (
@@ -128,7 +133,8 @@ def test_approval_rejects(mutator, expected) -> None:
         errors = validate_policy_authorization(policy, approval, TestTrustContext(), NOW)
     else:
         errors = validate_policy_approval_record_semantics(approval)
-    assert any(expected in e for e in errors), errors
+    expected_terms = expected if isinstance(expected, tuple) else (expected,)
+    assert any(term in e for e in errors for term in expected_terms), errors
 
 
 def test_trust_context_required_and_fail_closed() -> None:
