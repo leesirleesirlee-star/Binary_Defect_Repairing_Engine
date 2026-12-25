@@ -130,7 +130,18 @@ def _custody_record(split: str, digest: str) -> dict:
         "split": split,
         "split_sha256": digest,
         "custody_person": "custodian-se-00",
-        "access_log": [],
+        "access_log": (
+            [
+                {
+                    "actor": "custodian-se-00",
+                    "action": "freeze",
+                    "reason": "sealed custody freeze",
+                    "timestamp": TS,
+                }
+            ]
+            if split == "sealed_final_test"
+            else []
+        ),
         "reason": "SE-00 custody record",
         "timestamp": TS,
         "expiry": EXPIRY,
