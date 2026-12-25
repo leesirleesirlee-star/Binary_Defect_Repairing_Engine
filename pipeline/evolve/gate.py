@@ -998,7 +998,33 @@ def _provenance_fields(skill: dict[str, Any]) -> dict[str, Any]:
         ):
             raise EvolveError("skill behavior_change_variants must be a list of strings")
         out["behavior_change_variants"] = sorted(set(value))
+    for scope_field in ("binary_sha256", "contract_sha256"):
+        if scope_field in skill:
+            value = skill[scope_field]
+            if (
+                not isinstance(value, str)
+                or len(value) != 64
+                or any(char not in "0123456789abcdef" for char in value)
+            ):
+                raise EvolveError(f"skill {scope_field} must be a 64-hex string")
+            out[scope_field] = value
     return out
+
+
+def _require_skill_scope(skill: dict[str, Any]) -> None:
+    """Accepted active skills must carry recorded binary/contract scope (F3)."""
+    skill_id = skill.get("id")
+    missing = [
+        field
+        for field in ("binary_sha256", "contract_sha256")
+        if not isinstance(skill.get(field), str)
+        or len(skill[field]) != 64
+        or any(char not in "0123456789abcdef" for char in skill[field])
+    ]
+    if missing:
+        raise EvolveError(
+            f"active skill {skill_id!r} requires valid binary_sha256 and contract_sha256 scope"
+        )
 
 
 def record_rejection(
@@ -1188,6 +1214,7 @@ def apply_gate(
                 "status": "active",
                 "added_revision": next_ledger["revision"],
             }
+            _require_skill_scope(skill)
             skill_entry.update(_provenance_fields(skill))
             if cost_tracking:
                 skill_id = skill.get("id")

@@ -17,6 +17,9 @@ from pipeline.evolve.merge import (
     merge_hypotheses,
 )
 
+BINARY = "1" * 64
+CONTRACT = "2" * 64
+
 
 def _hypothesis(
     hypothesis_id: str,
@@ -24,14 +27,21 @@ def _hypothesis(
     precondition: str,
     behavior_change: str = "guard the site",
     evidence: list[str] | None = None,
+    binary_sha256: str | None = BINARY,
+    contract_sha256: str | None = CONTRACT,
 ) -> dict[str, Any]:
-    return {
+    row = {
         "id": hypothesis_id,
         "defect_class": defect_class,
         "precondition": precondition,
         "behavior_change": behavior_change,
         "evidence": evidence or [],
     }
+    if binary_sha256 is not None:
+        row["binary_sha256"] = binary_sha256
+    if contract_sha256 is not None:
+        row["contract_sha256"] = contract_sha256
+    return row
 
 
 def _e2_stream() -> list[dict[str, Any]]:
