@@ -1561,15 +1561,22 @@ _GATE_HYP_REQUIRED_KEYS = frozenset(
 _MERGE_RECORD_REQUIRED_KEYS = frozenset(
     {"called", "ok", "merged_sha256", "active_skill_ids", "archived_skill_ids"}
 )
-_PROVENANCE_REQUIRED_KEYS = frozenset(
+_PREGATE_PROVENANCE_REQUIRED_KEYS = frozenset(
     {
         "proposal_sha256",
         "fit_evidence_sha256",
         "merged_sha256",
         "gate_proposal_sha256",
         "gate_proposal_id",
+        "source_ids",
+        "evidence_union",
+        "signature_sha256",
+        "skill_signature_sha256",
+        "active_skill_ids",
+        "archived_skill_ids",
     }
 )
+_PREGATE_PROVENANCE_KEYS = _PREGATE_PROVENANCE_REQUIRED_KEYS
 
 
 def _validate_fit_evidence_doc(
@@ -2030,7 +2037,12 @@ def _validate_pregate_provenance(
     _scan_forbidden_keys(
         mapping, B_FORBIDDEN_KEY_TOKENS, "provenance", forbidden_code="forbidden_key"
     )
-    missing = sorted(_PROVENANCE_REQUIRED_KEYS - set(mapping))
+    unknown = sorted(set(mapping) - _PREGATE_PROVENANCE_KEYS)
+    if unknown:
+        raise FlowBridgeError(
+            "bad_provenance", "provenance has unexpected keys: " + ", ".join(unknown)
+        )
+    missing = sorted(_PREGATE_PROVENANCE_REQUIRED_KEYS - set(mapping))
     if missing:
         raise FlowBridgeError("bad_provenance", "provenance missing keys: " + ", ".join(missing))
     if mapping["proposal_sha256"] != proposal_sha256:
@@ -2044,33 +2056,73 @@ def _validate_pregate_provenance(
         raise FlowBridgeError("bad_provenance", "provenance.gate_proposal_sha256 mismatch")
     if mapping["gate_proposal_id"] != gate_proposal["proposal_id"]:
         raise FlowBridgeError("bad_provenance", "provenance.gate_proposal_id mismatch")
-    skills = [s for s in merged_skills if isinstance(s, dict)]
-    active_ids = sorted(str(s.get("id")) for s in skills if s.get("status") == "active")
-    archived_ids = sorted(str(s.get("id")) for s in skills if s.get("status") != "active")
-    if "active_skill_ids" in mapping and mapping["active_skill_ids"] != active_ids:
-        raise FlowBridgeError("bad_provenance", "provenance.active_skill_ids mismatch")
-    if "archived_skill_ids" in mapping and mapping["archived_skill_ids"] != archived_ids:
-        raise FlowBridgeError("bad_provenance", "provenance.archived_skill_ids mismatch")
-    source_ids = sorted(
-        {
-            source
-            for s in skills
-            for source in (s.get("source_ids") or [])
-            if isinstance(source, str)
-        }
-    )
-    if "source_ids" in mapping and mapping["source_ids"] != source_ids:
-        raise FlowBridgeError("bad_provenance", "provenance.source_ids mismatch")
-    evidence_union = sorted(
-        {item for s in skills for item in (s.get("evidence") or []) if isinstance(item, str)}
-    )
-    if "evidence_union" in mapping and mapping["evidence_union"] != evidence_union:
-        raise FlowBridgeError("bad_provenance", "provenance.evidence_union mismatch")
-    signature_map = {
-        str(s.get("id")): str(s.get("signature_sha256")) for s in skills if isinstance(s, dict)
-    }
-    if "signature_sha256" in mapping and mapping["signature_sha256"] != signature_map:
-        raise FlowBridgeError("bad_provenance", "provenance.signature_sha256 mismatch")
+
+    active_ids: list[str] = []
+    archived_ids: list[str] = []
+    signature_map: dict[str, str] = {}
+    source_ids: set[str] = set()
+    evidence_union: set[str] = set()
+    for index, raw_skill in enumerate(merged_skills):
+        label = f"merged.skills[{index}]"
+        skill = _require_mapping(raw_skill, "bad_provenance", label)
+        skill_id = skill.get("id")
+        if not isinstance(skill_id, str) or not skill_id:
+            raise FlowBridgeError("bad_provenance", f"{label}.id invalid")
+        if skill_id in signature_map:
+            raise FlowBridgeError("bad_provenance", "merged skills contain duplicate ids")
+        signature = skill.get("signature_sha256")
+        if not _is_sha256(signature):
+            raise FlowBridgeError(
+                "bad_provenance", f"{label}.signature_sha256 must be 64 lowercase hex"
+            )
+        signature_map[skill_id] = signature
+        status = skill.get("status")
+        if status == "active":
+            active_ids.append(skill_id)
+        elif status == "archived":
+            archived_ids.append(skill_id)
+        else:
+            raise FlowBridgeError("bad_provenance", f"{label}.status invalid")
+        raw_sources = skill.get("source_ids")
+        if raw_sources is not None:
+            if not isinstance(raw_sources, list) or any(
+                not isinstance(source, str) or not source for source in raw_sources
+            ):
+                raise FlowBridgeError("bad_provenance", f"{label}.source_ids invalid")
+            source_ids.update(raw_sources)
+        raw_evidence = skill.get("evidence")
+        if raw_evidence is not None:
+            if not isinstance(raw_evidence, list) or any(
+                not isinstance(item, str) or not item for item in raw_evidence
+            ):
+                raise FlowBridgeError("bad_provenance", f"{label}.evidence invalid")
+            evidence_union.update(raw_evidence)
+
+    def _require_sorted_list(field: str, expected: list[str]) -> None:
+        value = mapping[field]
+        if not isinstance(value, list) or any(not isinstance(item, str) for item in value):
+            raise FlowBridgeError("bad_provenance", f"provenance.{field} must be a list of strings")
+        if value != expected:
+            raise FlowBridgeError("bad_provenance", f"provenance.{field} mismatch")
+
+    _require_sorted_list("active_skill_ids", sorted(active_ids))
+    _require_sorted_list("archived_skill_ids", sorted(archived_ids))
+    _require_sorted_list("source_ids", sorted(source_ids))
+    _require_sorted_list("evidence_union", sorted(evidence_union))
+    for sig_field in ("signature_sha256", "skill_signature_sha256"):
+        signatures = mapping[sig_field]
+        if not isinstance(signatures, dict) or any(
+            not isinstance(skill_id, str) or not _is_sha256(digest)
+            for skill_id, digest in signatures.items()
+        ):
+            raise FlowBridgeError(
+                "bad_provenance",
+                f"provenance.{sig_field} must map skill ids to 64 lowercase hex",
+            )
+        if signatures != signature_map:
+            raise FlowBridgeError("bad_provenance", f"provenance.{sig_field} mismatch")
+    if mapping["signature_sha256"] != mapping["skill_signature_sha256"]:
+        raise FlowBridgeError("bad_provenance", "provenance signature alias mismatch")
     return copy.deepcopy(dict(mapping))
 
 
