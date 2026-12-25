@@ -10,10 +10,28 @@ The SE-00 protocol/corpus library (in flight) may feed canonical case records
 (case_id, family, defect_class, binary_sha256, license), split and custody
 documents through these pure JSON functions; this module does not import or
 modify that library's files. The V2 prereg validates, it does not fabricate
-data: every case, family, class, license, SHA, run result and sealed target
-must be supplied and pass the fail-closed checks below before a report can be
-built. The frozen core binds an append-only prereg_version /
-supersedes_prereg_sha256 chain based on #197 PREREGISTRATION_V2.
+data: every family, class, license, SHA, run result and sealed target must be
+supplied and pass the fail-closed checks below before a report can be built.
+The frozen core binds an append-only prereg_version / supersedes_prereg_sha256
+chain based on #197 PREREGISTRATION_V2.
+
+**Standalone-of-record vs. binding scope:** this branch (#488) validates only
+the canonical frozen #197 baseline identity: protocol_baseline must reference
+the real frozen document SHA-256
+9fb456e1ae4e7b271c8048152f9019552fbc2c34609809a4f66c8cb45670451f. It has no
+canonical SE-00 EvolutionExperimentProtocolV2 / EvolutionCorpusManifestV2
+artifact binding or evolve_protocol_sha256 / corpus_manifest_sha256 fields.
+The stacked #498 PR adds those required binding fields plus full local
+canonical SE-00 protocol/corpus validation (and V2 unlock-event validation);
+full protocol/corpus hash binding requires the #488+#498 stack and #488 alone
+must not be treated as canonical V2/SE-00 evidence. validate_report requires
+the actual raw arm-run documents (runs=... / --runs/--run) and verifies every
+report source_runs hash/run_id/key against them; structural-only report
+self-consistency is not accepted as verified provenance. Separately, custody
+access_log ordering/actor authority and freeze_record_sha256 content are only
+schema-validated here (declared hex, not content-verified); raw custody
+evidence or the #498 canonical SE-00 binding is required before treating
+custody/freeze metadata as proven.
 
 Four arms:
     A0  baseline (no memory, no skill; reference arm)
@@ -53,7 +71,10 @@ CLI (exit 0 valid, 1 validation failure, 2 input/usage error):
     python scripts/evolve_v2_experiment.py validate-prereg --prereg PREREG.json
     python scripts/evolve_v2_experiment.py validate-run --prereg PREREG.json --run RUN.json
     python scripts/evolve_v2_experiment.py report --prereg PREREG.json --runs DIR --out REPORT.json
-    python scripts/evolve_v2_experiment.py validate-report --prereg PREREG.json --report REPORT.json
+    python scripts/evolve_v2_experiment.py validate-report --prereg PREREG.json \
+        --report REPORT.json --runs DIR
+    (validate-report must be given the raw run documents via --runs DIR or --run FILE;
+     it recomputes/verifies source_runs hashes, run_ids and arm/split/seed/repetition keys)
 
 No provider/guest run and no formal acceptance is performed by this harness.
 """
@@ -74,6 +95,12 @@ from typing import Any
 SCHEMA_PREREG = "evolve-v2-prereg-v1"
 SCHEMA_RUN = "evolve-v2-arm-run-v1"
 SCHEMA_REPORT = "evolve-v2-report-v1"
+PROTOCOL_BASELINE_SHA256 = "9fb456e1ae4e7b271c8048152f9019552fbc2c34609809a4f66c8cb45670451f"
+PROTOCOL_BASELINE = "#197 PREREGISTRATION_V2_FROZEN.md SHA-256 " + PROTOCOL_BASELINE_SHA256
+STANDALONE_BINDING_NOTE = (
+    "standalone baseline-SHA validation only; full SE-00 protocol/corpus hashes "
+    "require the #488+#498 stack"
+)
 
 ARM_DEFINITIONS: dict[str, dict[str, str]] = {
     "A0": {
@@ -131,6 +158,26 @@ REPORT_NONCLAIMS: tuple[str, ...] = (
 
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _is_canonical_protocol_baseline(value: Any) -> bool:
+    """Accept only references to the real frozen #197 baseline SHA-256.
+
+    Accepted forms: the bare frozen SHA-256, the canonical #197 frozen-document
+    label + SHA-256, or a string naming #197/PREREGISTRATION_V2 together with
+    the exact frozen SHA-256. Arbitrary self-declared baselines and SHA-less
+    shorthand are rejected; full protocol/corpus binding lives in #498.
+    """
+    if not isinstance(value, str):
+        return False
+    text = value.strip()
+    if not text:
+        return False
+    if text == PROTOCOL_BASELINE_SHA256 or text == PROTOCOL_BASELINE:
+        return True
+    lowered = text.lower()
+    return PROTOCOL_BASELINE_SHA256 in text and ("#197" in text or "preregistration_v2" in lowered)
+
 
 PREREG_FIELDS = (
     "schema",
@@ -989,6 +1036,15 @@ def validate_prereg(prereg: Any) -> list[dict[str, str]]:
     protocol = prereg.get("protocol_baseline")
     if not isinstance(protocol, str) or not protocol.strip():
         _issue(errors, "invalid_type", "protocol_baseline", "non-empty string required")
+    elif not _is_canonical_protocol_baseline(protocol):
+        _issue(
+            errors,
+            "protocol_baseline_mismatch",
+            "protocol_baseline",
+            f"must reference the canonical frozen #197 baseline SHA-256 "
+            f"{PROTOCOL_BASELINE_SHA256} (standalone #488 validates baseline SHA only; "
+            "full SE-00 protocol/corpus hash binding requires the #488+#498 stack)",
+        )
     version = prereg.get("prereg_version")
     if not _check_int(errors, version, "prereg_version", minimum=1):
         version = None
@@ -1956,8 +2012,22 @@ def _expected_split_binaries(prereg: dict[str, Any], split: str) -> int:
     return len({cases[cid]["binary_sha256"] for cid in prereg["split"][split]})
 
 
-def validate_report(report: Any, prereg: Any) -> list[dict[str, str]]:
-    """Validate a V2 aggregated report against a valid preregistration."""
+def validate_report(
+    report: Any,
+    prereg: Any,
+    runs: Any = None,
+    *,
+    raw_runs: Any = None,
+) -> list[dict[str, str]]:
+    """Validate a V2 aggregated report against a valid preregistration and raw runs.
+
+    Raw arm-run documents (runs=... or raw_runs=... / --runs/--run) are
+    REQUIRED: every report source_runs entry is verified for arm/split/seed/
+    repetition key, run_id and canonical SHA-256 against the actual raw run
+    documents, and missing/orphan/duplicate/forged entries are rejected. A
+    structural-only validate_report call without raw runs fails closed with
+    raw_runs_required; it is not accepted as provenance evidence.
+    """
     prereg_errors = validate_prereg(prereg)
     if prereg_errors:
         return prereg_errors
@@ -2148,6 +2218,7 @@ def validate_report(report: Any, prereg: Any) -> list[dict[str, str]]:
         if denominator.get("distinct_binary_count") != expected_binaries:
             _issue(errors, "denominator_drift", "denominator.distinct_binary_count")
     source_runs = report.get("source_runs")
+    source_entries: list[tuple[int, tuple[str, str, int, int] | None]] = []
     if not isinstance(source_runs, list) or len(source_runs) != run_count:
         _issue(
             errors,
@@ -2155,7 +2226,7 @@ def validate_report(report: Any, prereg: Any) -> list[dict[str, str]]:
             "source_runs",
             f"expected {run_count} arm/split/seed/repetition source runs",
         )
-    else:
+    if isinstance(source_runs, list):
         seen: set[tuple[str, str, int, int]] = set()
         seen_ids: set[str] = set()
         for index, item in enumerate(source_runs):
@@ -2179,6 +2250,7 @@ def validate_report(report: Any, prereg: Any) -> list[dict[str, str]]:
                 _issue(errors, "repetition_out_of_range", f"{path}.repetition")
                 continue
             key = (arm, split, seed, repetition)
+            source_entries.append((index, key))
             if key in seen:
                 _issue(
                     errors, "report_incomplete", path, "duplicate arm/split/seed/repetition mapping"
@@ -2201,6 +2273,88 @@ def validate_report(report: Any, prereg: Any) -> list[dict[str, str]]:
         }
         if seen != expected_keys:
             _issue(errors, "report_incomplete", "source_runs", "missing arm/split mapping")
+    resolved_runs = runs if runs is not None else raw_runs
+    if resolved_runs is None:
+        _issue(
+            errors,
+            "raw_runs_required",
+            "runs",
+            "report validation requires raw arm run documents to verify source_runs "
+            "sha256/run_id; structural-only report self-consistency is not accepted",
+        )
+    elif not isinstance(resolved_runs, list) or not resolved_runs:
+        _issue(errors, "invalid_type", "runs", "non-empty list of raw arm run records required")
+    else:
+        raw_by_key: dict[tuple[str, str, int, int], tuple[int, dict[str, Any]]] = {}
+        for raw_index, raw in enumerate(resolved_runs):
+            raw_path = f"runs[{raw_index}]"
+            if not isinstance(raw, dict):
+                _issue(errors, "invalid_type", raw_path, "raw arm run record must be an object")
+                continue
+            for run_error in _validate_run(prereg, raw):
+                item = dict(run_error)
+                item["path"] = f"{raw_path}.{run_error.get('path', '$')}"
+                errors.append(item)
+            arm = raw.get("arm")
+            split = raw.get("split")
+            seed = raw.get("seed")
+            repetition = raw.get("repetition")
+            if (
+                arm not in ARM_ORDER
+                or split not in SPLITS
+                or not _is_int(seed)
+                or seed not in prereg["fixed"]["seeds"]
+                or not _is_int(repetition)
+                or not 0 <= repetition < repetition_count
+            ):
+                continue
+            key = (arm, split, seed, repetition)
+            if key in raw_by_key:
+                _issue(errors, "raw_runs_duplicate", raw_path, f"duplicate raw run for {key}")
+                continue
+            raw_by_key[key] = (raw_index, raw)
+        sources_by_key: dict[tuple[str, str, int, int], int] = {}
+        for source_index, source_key in source_entries:
+            if source_key is None:
+                continue
+            sources_by_key[source_key] = source_index
+            raw_match = raw_by_key.get(source_key)
+            if raw_match is None:
+                _issue(
+                    errors,
+                    "source_run_missing",
+                    f"source_runs[{source_index}]",
+                    f"no raw run document supplied for {source_key}",
+                )
+                continue
+            raw_index, raw = raw_match
+            if not isinstance(source_runs, list) or source_index >= len(source_runs):
+                continue
+            source_obj = source_runs[source_index]
+            if not isinstance(source_obj, dict):
+                continue
+            if source_obj.get("run_id") != raw.get("run_id"):
+                _issue(
+                    errors,
+                    "source_run_mismatch",
+                    f"source_runs[{source_index}].run_id",
+                    f"does not match raw runs[{raw_index}].run_id",
+                )
+            if source_obj.get("sha256") != _sha256_json(raw):
+                _issue(
+                    errors,
+                    "source_run_mismatch",
+                    f"source_runs[{source_index}].sha256",
+                    f"does not match canonical SHA-256 of raw runs[{raw_index}]",
+                )
+        for raw_key, (raw_index, _raw) in raw_by_key.items():
+            if raw_key not in sources_by_key:
+                _issue(
+                    errors,
+                    "source_run_orphan",
+                    f"runs[{raw_index}]",
+                    f"raw run {raw_key} is not referenced by report source_runs",
+                )
     nonclaims = report.get("nonclaims")
     if nonclaims != list(REPORT_NONCLAIMS):
         _issue(errors, "report_nonclaims_mismatch", "nonclaims")
@@ -2420,7 +2574,7 @@ def build_report(prereg: Any, runs: Any) -> dict[str, Any]:
         ],
         "nonclaims": list(REPORT_NONCLAIMS),
     }
-    report_errors = validate_report(report, prereg)
+    report_errors = validate_report(report, prereg, runs=validated)
     if report_errors:
         raise ExperimentValidationError(report_errors)
     return report
@@ -2534,7 +2688,12 @@ def _cmd_validate_report(args: argparse.Namespace) -> int:
     if prereg_errors:
         return _emit_errors(prereg_errors)
     report = _load_json(Path(args.report))
-    errors = validate_report(report, prereg)
+    paths = _run_paths(args)
+    if not paths:
+        sys.stderr.write("no raw run records supplied; use --runs DIR or --run FILE\n")
+        return 2
+    runs = [_load_json(path) for path in paths]
+    errors = validate_report(report, prereg, runs=runs)
     if errors:
         return _emit_errors(errors)
     assert isinstance(report, dict)
@@ -2571,9 +2730,16 @@ def build_parser() -> argparse.ArgumentParser:
     report_cmd.add_argument("--run", action="append", help="explicit run record (repeatable)")
     report_cmd.add_argument("--out", required=True)
     report_cmd.set_defaults(func=_cmd_report)
-    validate_cmd = sub.add_parser("validate-report", help="validate an aggregated report")
+    validate_cmd = sub.add_parser(
+        "validate-report",
+        help="validate an aggregated report against raw run documents",
+    )
     validate_cmd.add_argument("--prereg", required=True)
     validate_cmd.add_argument("--report", required=True)
+    validate_cmd.add_argument("--runs", help="directory of raw *.json run records (required)")
+    validate_cmd.add_argument(
+        "--run", action="append", help="explicit raw run record (repeatable; required)"
+    )
     validate_cmd.set_defaults(func=_cmd_validate_report)
     return parser
 
