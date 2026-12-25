@@ -77,6 +77,8 @@ CASESET_EXECUTION_PREFIX = "RepairCaseSetV1"
 COMPILER_VERSION = "contract-compiler-v1"
 RULE_SET_VERSION = "policy-rules-v1"
 CONTRACT_SCHEMA = "RepairContractV1"
+ORACLE_BUNDLE_SCHEMA = "OraclePrecheckBundleV1"
+_ATTESTATION_REF_RE = re.compile(r"^var/artifacts/sha256/[a-f0-9]{64}$")
 _SHA_RE = re.compile(r"^[a-f0-9]{64}$")
 _CASESET_ID_RE = re.compile(r"^cs_[a-f0-9]{16}$")
 _ORACLE_EXIT_PROFILE = oracle_semantics.get_normative_profile("OracleExitV1", 1)
@@ -865,6 +867,114 @@ def instantiate_contract(
     }
 
 
+def validate_oracle_precheck_bundle(
+    bundle: Any, *, caseset: dict[str, Any] | None = None
+) -> list[str]:
+    """Validate OraclePrecheckBundleV1 shape, bindings and OracleExitV1 check scope.
+
+    Strict precheck validation only. M2/contract validation never resolves
+    guest_provenance.attestation_ref, verifies a Guest attestation artifact, or decides
+    that a Guest run happened; a valid bundle is precheck provenance for the M1 handoff,
+    not full verification and not a candidate-behaviour proof. Frozen V1/V2 callers may
+    still use the legacy raw observation+record pair; strict bundle validation is the
+    forward path for staged/M2-precheck consumers.
+    """
+    if not isinstance(bundle, dict):
+        return ["oracle_validation_missing"]
+    errors = ["schema:" + e for e in schema_errors(ORACLE_BUNDLE_SCHEMA, bundle)]
+    if errors:
+        return ["oracle_invalid"] + sorted(set(errors))
+    observation = bundle["original_observation"]
+    record = bundle["oracle_validation_record"]
+    gp = bundle["guest_provenance"]
+    errors = []
+    errors.extend("observation:" + e for e in schema_errors("OracleObservationV1", observation))
+    errors.extend("record:" + e for e in schema_errors("OracleValidationRecordV1", record))
+    if errors:
+        return ["oracle_invalid"] + sorted(set(errors))
+    # attestation_ref is syntax-checked only; M2 cannot verify the Guest execution.
+    if not _ATTESTATION_REF_RE.fullmatch(str(gp.get("attestation_ref", ""))):
+        errors.append("oracle_guest_attestation_ref_invalid")
+    gp_verifier = gp.get("verifier") or {}
+    rv = record.get("verifier") or {}
+    if rv.get("verifier_id") != gp_verifier.get("verifier_id") or rv.get(
+        "verifier_version"
+    ) != gp_verifier.get("verifier_version"):
+        errors.append("oracle_guest_verifier_mismatch")
+    bindings = record["bindings"]
+    if observation.get("role") != "original":
+        errors.append("oracle_original_observation_role_invalid")
+    if observation.get("binary_sha256") != bindings.get("binary_sha256"):
+        errors.append("oracle_original_binary_mismatch")
+    if observation.get("case_set_sha256") != bindings.get("execution_case_set_sha256"):
+        errors.append("oracle_original_case_set_mismatch")
+    if observation.get("oracle_profile_sha256") != ORACLE_EXIT_PROFILE_SHA256:
+        errors.append("oracle_original_profile_mismatch")
+    if (
+        bindings.get("oracle_profile_id") != "OracleExitV1"
+        or bindings.get("oracle_profile_version") != 1
+        or bindings.get("oracle_profile_sha256") != ORACLE_EXIT_PROFILE_SHA256
+    ):
+        errors.append("oracle_binding_mismatch:oracle_profile")
+    if bindings.get("original_observation_sha256") != oracle_semantics.oracle_observation_sha256(
+        observation
+    ):
+        errors.append("oracle_binding_mismatch:original_observation_sha256")
+    if bindings.get("contract_freeze_sha256") is not None:
+        errors.append("oracle_precheck_must_not_bind_freeze_before_freeze")
+    status = record.get("status")
+    if status == "not_run":
+        errors.append("oracle_not_run")
+    elif status == "unsupported":
+        errors.append("oracle_unsupported")
+    elif status != "valid":
+        errors.append("oracle_invalid")
+    if "oracle_valid" not in record.get("reason_codes", []):
+        errors.append("oracle_valid_reason_missing")
+    if record.get("contradictions"):
+        errors.append("oracle_contradictory")
+    profile = oracle_semantics.get_normative_profile("OracleExitV1", 1)
+    required = set(oracle_semantics.required_checks(profile))
+    not_checked = set(oracle_semantics.not_checked_checks(profile))
+    if set(bundle.get("required_checks") or []) != required:
+        errors.append("oracle_bundle_required_checks_mismatch")
+    if set(bundle.get("not_checked") or []) != not_checked:
+        errors.append("oracle_bundle_not_checked_mismatch")
+    if set(record.get("required_checks") or []) != required:
+        errors.append("oracle_record_required_checks_mismatch")
+    if set(record.get("not_checked") or []) != not_checked:
+        errors.append("oracle_record_not_checked_mismatch")
+    if caseset is not None:
+        expected_cases = {
+            c["case_id"]: c["expected_original"]["termination"] for c in caseset.get("cases", [])
+        }
+        observed = {c["case_id"]: c for c in observation.get("cases", [])}
+        if sorted(observed) != sorted(expected_cases):
+            errors.append("oracle_original_case_ids_mismatch")
+        else:
+            for cid, expected in expected_cases.items():
+                got = observed[cid]
+                if (
+                    got.get("exit_code") != expected.get("exit_code")
+                    or got.get("signal") != expected.get("signal")
+                    or got.get("timed_out") != expected.get("timed_out")
+                ):
+                    errors.append("oracle_original_case_expectation_mismatch:" + cid)
+        results = {r["case_id"]: r for r in record.get("case_results", [])}
+        if sorted(results) != sorted(expected_cases):
+            errors.append("oracle_case_results_ids_mismatch")
+        elif any(r.get("status") != "matched" for r in results.values()):
+            errors.append("oracle_case_result_not_matched")
+    if errors:
+        codes = ["oracle_invalid"] + sorted(set(errors))
+        if status == "not_run":
+            codes = ["oracle_not_run"] + [e for e in codes if e != "oracle_invalid"]
+        elif status == "unsupported":
+            codes = ["oracle_unsupported"] + [e for e in codes if e != "oracle_invalid"]
+        return sorted(set(codes))
+    return []
+
+
 def _validate_oracle_precheck(
     oracle_precheck: Any,
     *,
@@ -874,6 +984,24 @@ def _validate_oracle_precheck(
 ) -> tuple[list[str], dict[str, Any] | None]:
     if not isinstance(oracle_precheck, dict):
         return ["oracle_validation_missing"], None
+    if any(
+        key in oracle_precheck
+        for key in ("schema_version", "bundle_version", "guest_provenance", "adapter_id")
+    ):
+        if oracle_precheck.get("schema_version") != ORACLE_BUNDLE_SCHEMA:
+            return ["oracle_precheck_bundle_required"], None
+        bundle_errors = validate_oracle_precheck_bundle(oracle_precheck)
+        if bundle_errors:
+            return bundle_errors, None
+        return _validate_oracle_precheck(
+            {
+                "original_observation": oracle_precheck["original_observation"],
+                "oracle_validation_record": oracle_precheck["oracle_validation_record"],
+            },
+            binary_sha256=binary_sha256,
+            contract_sha256=contract_sha256,
+            execution_case_set_sha256_value=execution_case_set_sha256_value,
+        )
     observation = oracle_precheck.get("original_observation")
     record = oracle_precheck.get("oracle_validation_record")
     errors: list[str] = []
