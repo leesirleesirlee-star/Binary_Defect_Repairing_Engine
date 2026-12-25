@@ -362,8 +362,344 @@ def _check_optional_revision(value: Any, name: str) -> int | None:
     return value
 
 
+_HIDDEN_KEY_TOKENS = (
+    "truth",
+    "hidden",
+    "expected",
+    "golden",
+    "answer",
+    "sealed",
+    "holdout",
+    "training_data",
+    "label",
+)
+_OPAQUE_HISTORY_KEYS = (
+    "gate",
+    "payload",
+    "decision",
+    "critic_record",
+    "participation",
+    "attribution",
+)
+
+
+def _scan_hidden_truth(value: Any, path: str) -> None:
+    """Reject hidden/truth keys in memory-copied/derived ledger structures."""
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if not isinstance(key, str):
+                raise EvolveError(f"invalid ledger: {path} has a non-string key")
+            lowered = key.lower().replace("-", "_")
+            if lowered == "hidden_truth_included":
+                if child is not False:
+                    raise EvolveError(f"hidden truth forbidden: {path}.{key}")
+                continue
+            if lowered == "sealed_visible":
+                if child is not False:
+                    raise EvolveError(f"hidden truth forbidden: {path}.{key}")
+                continue
+            if any(token in lowered for token in _HIDDEN_KEY_TOKENS):
+                raise EvolveError(f"hidden truth forbidden: {path}.{key}")
+            _scan_hidden_truth(child, f"{path}.{key}")
+    elif isinstance(value, (list, tuple)):
+        for index, child in enumerate(value):
+            _scan_hidden_truth(child, f"{path}[{index}]")
+
+
+def _scan_opaque_flags(value: Any, path: str) -> None:
+    """Allow opaque gate/critic/payload maps, but forbid truth/visibility flags true."""
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if not isinstance(key, str):
+                raise EvolveError(f"invalid ledger: {path} has a non-string key")
+            lowered = key.lower().replace("-", "_")
+            if lowered in ("hidden_truth_included", "sealed_visible"):
+                if child is not False:
+                    raise EvolveError(f"hidden truth forbidden: {path}.{key}")
+                continue
+            _scan_opaque_flags(child, f"{path}.{key}")
+    elif isinstance(value, (list, tuple)):
+        for index, child in enumerate(value):
+            _scan_opaque_flags(child, f"{path}[{index}]")
+
+
+def _ledger_str(value: Any, name: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise EvolveError(f"invalid ledger: {name} must be a non-empty string")
+    return value
+
+
+def _ledger_sha(value: Any, name: str) -> str:
+    if not isinstance(value, str) or not _SHA256_TEXT.fullmatch(value):
+        raise EvolveError(f"invalid ledger: {name} must be a 64-lowercase-hex SHA-256")
+    return value
+
+
+def _ledger_rate(value: Any, name: str) -> Any:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise EvolveError(f"invalid ledger: {name} must be a number or null")
+    return value
+
+
+def _validate_skill_provenance(skill: dict[str, Any], skill_id: str) -> None:
+    for field in ("source_ids", "evidence", "behavior_change_variants"):
+        if field in skill:
+            value = skill[field]
+            if not isinstance(value, list) or not all(
+                isinstance(item, str) and item for item in value
+            ):
+                raise EvolveError(
+                    f"invalid ledger: active skill {skill_id!r} {field} invalid"
+                )
+    if "failure_signature" in skill:
+        _ledger_str(skill["failure_signature"], f"skill {skill_id!r}.failure_signature")
+    if "signature_sha256" in skill:
+        _ledger_sha(skill["signature_sha256"], f"skill {skill_id!r}.signature_sha256")
+    if "support" in skill:
+        support = skill["support"]
+        if isinstance(support, bool) or not isinstance(support, int) or support < 1:
+            raise EvolveError(f"invalid ledger: active skill {skill_id!r} support invalid")
+
+
+def _validate_critic_record(
+    critic: Any, name: str, *, proposal_sha256: str | None
+) -> None:
+    if not isinstance(critic, dict):
+        raise EvolveError(f"invalid ledger: {name} must be an object")
+    if "proposal_sha256" in critic:
+        _ledger_sha(critic["proposal_sha256"], f"{name}.proposal_sha256")
+        if proposal_sha256 is not None and critic["proposal_sha256"] != proposal_sha256:
+            raise EvolveError(f"invalid ledger: {name}.proposal_sha256 does not bind proposal")
+    if "record_id" in critic:
+        _ledger_str(critic["record_id"], f"{name}.record_id")
+    if "verdict" in critic and not isinstance(critic["verdict"], dict):
+        raise EvolveError(f"invalid ledger: {name}.verdict must be an object")
+
+
+def _validate_accepted_gate_entry(entry: dict[str, Any], index: int) -> list[str]:
+    name = f"history[{index}]"
+    gate = entry.get("gate")
+    if not isinstance(gate, dict):
+        raise EvolveError(f"invalid ledger: {name}.gate must be an object")
+    if gate.get("accepted") is not True or entry.get("accepted") is not True:
+        raise EvolveError(f"invalid ledger: {name} accepted/gate mismatch")
+    for rate_key in ("baseline_rate", "candidate_rate"):
+        if rate_key not in entry or rate_key not in gate:
+            raise EvolveError(f"invalid ledger: {name}.{rate_key} required")
+        entry_rate = _ledger_rate(entry[rate_key], f"{name}.{rate_key}")
+        gate_rate = _ledger_rate(gate[rate_key], f"{name}.gate.{rate_key}")
+        if entry_rate != gate_rate:
+            raise EvolveError(f"invalid ledger: {name}.{rate_key} does not match gate")
+    proposal_sha = _ledger_sha(entry.get("proposal_sha256"), f"{name}.proposal_sha256")
+    _ledger_str(entry.get("heldout_id"), f"{name}.heldout_id")
+    reasons = entry.get("reasons")
+    if not isinstance(reasons, list) or not all(
+        isinstance(reason, str) and reason for reason in reasons
+    ):
+        raise EvolveError(f"invalid ledger: {name}.reasons must be a list of strings")
+    accepted_changes = entry.get("accepted_changes")
+    if not isinstance(accepted_changes, dict):
+        raise EvolveError(f"invalid ledger: {name}.accepted_changes must be an object")
+    for key, value_type in (
+        ("decision", dict),
+        ("critic_record", dict),
+        ("retired", list),
+        ("attribution", dict),
+        ("participation", dict),
+    ):
+        if key in entry and not isinstance(entry[key], value_type):
+            raise EvolveError(f"invalid ledger: {name}.{key} type invalid")
+    hypotheses = accepted_changes.get("hypotheses")
+    if (
+        not isinstance(hypotheses, list)
+        or not hypotheses
+        or not all(isinstance(item, str) and item for item in hypotheses)
+    ):
+        raise EvolveError(
+            f"invalid ledger: {name}.accepted_changes.hypotheses invalid"
+        )
+    if len(set(hypotheses)) != len(hypotheses):
+        raise EvolveError(
+            f"invalid ledger: {name}.accepted_changes.hypotheses duplicate"
+        )
+    if "routes" in accepted_changes and not isinstance(
+        accepted_changes["routes"], list
+    ):
+        raise EvolveError(f"invalid ledger: {name}.accepted_changes.routes invalid")
+    payload = entry.get("payload")
+    if not isinstance(payload, dict):
+        raise EvolveError(
+            f"accepted history {name} payload provenance is required (object)"
+        )
+    if _sha256_canonical(payload) != proposal_sha:
+        raise EvolveError(f"invalid ledger: {name} proposal_sha256 does not bind payload")
+    payload_hypotheses = payload.get("hypotheses")
+    if not isinstance(payload_hypotheses, list) or not all(
+        isinstance(item, dict) for item in payload_hypotheses
+    ):
+        raise EvolveError(f"invalid ledger: {name}.payload.hypotheses invalid")
+    payload_ids = [item.get("id") for item in payload_hypotheses]
+    if payload_ids != hypotheses:
+        raise EvolveError(
+            f"invalid ledger: {name} accepted_changes.hypotheses does not match payload"
+        )
+    critic = entry.get("critic_record")
+    if not isinstance(critic, dict):
+        raise EvolveError(
+            f"accepted history {name} critic_record provenance is required (object)"
+        )
+    _validate_critic_record(critic, f"{name}.critic_record", proposal_sha256=proposal_sha)
+    if "record_id" not in critic or "verdict" not in critic:
+        raise EvolveError(
+            f"invalid ledger: {name}.critic_record requires record_id and verdict"
+        )
+    decision = entry.get("decision")
+    if not isinstance(decision, dict):
+        raise EvolveError(
+            f"accepted history {name} decision provenance is required (object)"
+        )
+    if decision.get("payload") != payload:
+        raise EvolveError(f"invalid ledger: {name}.decision.payload mismatch")
+    decision_critic = decision.get("critic_record")
+    if not isinstance(decision_critic, dict) or any(
+        decision_critic.get(field) != critic.get(field)
+        for field in ("record_id", "proposal_sha256", "verdict")
+    ):
+        raise EvolveError(f"invalid ledger: {name}.decision.critic_record mismatch")
+    if decision.get("source_proposal_sha256") != proposal_sha:
+        raise EvolveError(
+            f"invalid ledger: {name}.decision.source_proposal_sha256 mismatch"
+        )
+    _ledger_str(decision.get("stage"), f"{name}.decision.stage")
+    if "merged_stats" in decision and not isinstance(decision["merged_stats"], dict):
+        raise EvolveError(f"invalid ledger: {name}.decision.merged_stats invalid")
+    return hypotheses
+
+
+def _validate_rejected_gate_entry(entry: dict[str, Any], index: int) -> None:
+    name = f"history[{index}]"
+    gate = entry.get("gate")
+    if not isinstance(gate, dict):
+        raise EvolveError(f"invalid ledger: {name}.gate must be an object")
+    if gate.get("accepted") is not False or entry.get("accepted") is not False:
+        raise EvolveError(f"invalid ledger: {name} accepted/gate mismatch")
+    for rate_key in ("baseline_rate", "candidate_rate"):
+        if rate_key not in entry or rate_key not in gate:
+            raise EvolveError(f"invalid ledger: {name}.{rate_key} required")
+        entry_rate = _ledger_rate(entry[rate_key], f"{name}.{rate_key}")
+        gate_rate = _ledger_rate(gate[rate_key], f"{name}.gate.{rate_key}")
+        if entry_rate != gate_rate:
+            raise EvolveError(f"invalid ledger: {name}.{rate_key} does not match gate")
+    _ledger_sha(entry.get("proposal_sha256"), f"{name}.proposal_sha256")
+    _ledger_str(entry.get("heldout_id"), f"{name}.heldout_id")
+    reasons = entry.get("reasons")
+    if not isinstance(reasons, list) or not all(
+        isinstance(reason, str) and reason for reason in reasons
+    ):
+        raise EvolveError(f"invalid ledger: {name}.reasons must be a list of strings")
+    if "accepted_changes" in entry:
+        raise EvolveError(
+            f"invalid ledger: {name}.accepted_changes is invalid on a rejected gate entry"
+        )
+    for key, value_type in (
+        ("decision", dict),
+        ("critic_record", dict),
+        ("retired", list),
+        ("attribution", dict),
+        ("participation", dict),
+    ):
+        if key in entry and not isinstance(entry[key], value_type):
+            raise EvolveError(f"invalid ledger: {name}.{key} type invalid")
+    if "payload" in entry:
+        if not isinstance(entry["payload"], dict):
+            raise EvolveError(f"invalid ledger: {name}.payload must be an object")
+        if _sha256_canonical(entry["payload"]) != entry["proposal_sha256"]:
+            raise EvolveError(f"invalid ledger: {name} proposal_sha256 does not bind payload")
+    if "critic_record" in entry:
+        _validate_critic_record(
+            entry["critic_record"],
+            f"{name}.critic_record",
+            proposal_sha256=entry["proposal_sha256"],
+        )
+    if "decision" in entry:
+        decision = entry["decision"]
+        if not isinstance(decision, dict):
+            raise EvolveError(f"invalid ledger: {name}.decision must be an object")
+        if "payload" in decision and "payload" in entry and decision["payload"] != entry["payload"]:
+            raise EvolveError(f"invalid ledger: {name}.decision.payload mismatch")
+        if "critic_record" in decision and "critic_record" in entry:
+            decision_critic = decision["critic_record"]
+            critic = entry["critic_record"]
+            if not isinstance(decision_critic, dict) or any(
+                decision_critic.get(field) != critic.get(field)
+                for field in ("record_id", "proposal_sha256", "verdict")
+            ):
+                raise EvolveError(f"invalid ledger: {name}.decision.critic_record mismatch")
+
+
+def _validate_rejection_entry(entry: dict[str, Any], index: int) -> None:
+    name = f"history[{index}]"
+    if entry.get("accepted") is not False:
+        raise EvolveError(f"invalid ledger: {name} rejection must be accepted=false")
+    allowed = {
+        "revision",
+        "heldout_id",
+        "accepted",
+        "stage",
+        "reasons",
+        "baseline_rate",
+        "candidate_rate",
+        "proposal_sha256",
+        "payload",
+        "critic_record",
+    }
+    extra = set(entry) - allowed
+    if extra:
+        raise EvolveError(
+            f"invalid ledger: {name} rejection has disallowed keys {sorted(extra)}"
+        )
+    if "stage" not in entry:
+        raise EvolveError(f"invalid ledger: {name}.stage required")
+    _ledger_str(entry.get("stage"), f"{name}.stage")
+    if "payload" not in entry:
+        raise EvolveError(f"invalid ledger: {name}.payload required")
+    proposal_sha = _ledger_sha(entry.get("proposal_sha256"), f"{name}.proposal_sha256")
+    _ledger_str(entry.get("heldout_id"), f"{name}.heldout_id")
+    if entry.get("baseline_rate") is not None or entry.get("candidate_rate") is not None:
+        raise EvolveError(f"invalid ledger: {name} rejection rates must be null")
+    reasons = entry.get("reasons")
+    if not isinstance(reasons, list) or not reasons or not all(
+        isinstance(reason, str) and reason for reason in reasons
+    ):
+        raise EvolveError(
+            f"invalid ledger: {name} rejection reasons must be a non-empty list of strings"
+        )
+    if "critic_record" in entry:
+        _validate_critic_record(
+            entry["critic_record"],
+            f"{name}.critic_record",
+            proposal_sha256=proposal_sha,
+        )
+    if _sha256_canonical(entry["payload"]) != proposal_sha:
+        raise EvolveError(
+            f"invalid ledger: {name} rejection proposal_sha256 does not bind payload"
+        )
+
+
 def _ledger_gate_approval(ledger: Any) -> dict[str, Any]:
-    """Validate the ledger shape and prove every active skill is gate-approved."""
+    """Validate the full gate ledger and prove every active skill is gate-approved.
+
+    Mirrors the #495 gate-ledger provenance rules without importing unmerged
+    modules: gate history entries require a gate object/rates/decision/critic/
+    payload provenance and accepted_changes; record_rejection entries require
+    strict shape/stage/payload hash/critic_record and are never accepted
+    approvals; hidden-truth keys are rejected in memory-copied/derived fields
+    while opaque raw critic/payload maps are allowed (except explicit truth/
+    visibility flags); active skills require non-empty precondition/
+    behavior_change, validated provenance fields and exact F3 scope.
+    """
     if not isinstance(ledger, dict):
         raise EvolveError("invalid ledger: not an object")
     ledger_schema = ledger.get("schema_version")
@@ -388,6 +724,13 @@ def _ledger_gate_approval(ledger: Any) -> dict[str, Any]:
         raise EvolveError(
             "invalid ledger: active_skills/retired_skills/history must be lists"
         )
+    # Scoped hidden-truth scan: top-level metadata, active/retired/revoked
+    # skills are memory-copied/derived; opaque gate/critic/rejection payloads
+    # and case-id maps are allowed raw fields (only explicit flags must be false).
+    for key, value in ledger.items():
+        if key in ("active_skills", "retired_skills", "revoked_skills", "history"):
+            continue
+        _scan_hidden_truth({key: value}, "ledger")
     retired_ids: set[str] = set()
     ever_retired: set[str] = set()
     for row in retired:
@@ -400,35 +743,81 @@ def _ledger_gate_approval(ledger: Any) -> dict[str, Any]:
             raise EvolveError(f"invalid ledger: duplicate retired skill {skill_id!r}")
         if row.get("status") not in ("retired", "revoked"):
             raise EvolveError(f"invalid ledger: retired skill {skill_id!r} status")
+        _scan_hidden_truth(row, f"ledger.retired_skills[{skill_id!r}]")
         retired_ids.add(skill_id)
         ever_retired.add(skill_id)
+    revoked_rows = ledger.get("revoked_skills")
+    if revoked_rows is not None:
+        if not isinstance(revoked_rows, list):
+            raise EvolveError("invalid ledger: revoked_skills must be a list")
+        for row in revoked_rows:
+            if not isinstance(row, dict):
+                raise EvolveError("invalid ledger: revoked skill is not an object")
+            _ledger_str(row.get("id"), "revoked skill id")
+            _scan_hidden_truth(row, "ledger.revoked_skills")
     approvals: set[tuple[int, str]] = set()
     accepted_revisions: set[int] = set()
-    for entry in history:
+    history_revisions: set[int] = set()
+    for index, entry in enumerate(history):
         if not isinstance(entry, dict):
             raise EvolveError("invalid ledger: history entry is not an object")
         entry_revision = entry.get("revision")
         if (
             isinstance(entry_revision, bool)
             or not isinstance(entry_revision, int)
-            or entry_revision < 0
+            or entry_revision < 1
         ):
-            raise EvolveError("invalid ledger: history revision")
+            raise EvolveError("invalid ledger: history revision must be >= 1")
+        if entry_revision in history_revisions:
+            raise EvolveError(
+                f"invalid ledger: duplicate history revision {entry_revision}"
+            )
+        history_revisions.add(entry_revision)
+        if entry_revision > revision:
+            raise EvolveError(
+                f"invalid ledger: history revision {entry_revision} exceeds ledger revision"
+            )
+        # History entry-level hidden scan; opaque subtrees only enforce flags.
+        for key, value in entry.items():
+            if key in _OPAQUE_HISTORY_KEYS:
+                _scan_opaque_flags(value, f"ledger.history[{index}].{key}")
+            else:
+                _scan_hidden_truth({key: value}, f"ledger.history[{index}]")
+        accepted = entry.get("accepted")
+        if not isinstance(accepted, bool):
+            raise EvolveError(f"invalid ledger: history[{index}].accepted must be boolean")
         retired_here = entry.get("retired")
         if retired_here is not None:
-            if not isinstance(retired_here, list):
-                raise EvolveError("invalid ledger: history retired is not a list")
+            if not isinstance(retired_here, list) or not all(
+                isinstance(item, str) and item for item in retired_here
+            ):
+                raise EvolveError(
+                    f"invalid ledger: history[{index}].retired must be a list of strings"
+                )
             for retired_id in retired_here:
-                if isinstance(retired_id, str) and retired_id:
-                    ever_retired.add(retired_id)
-        if entry.get("accepted") is True:
-            accepted_revisions.add(entry_revision)
-            changes = entry.get("accepted_changes")
-            hypotheses = changes.get("hypotheses") if isinstance(changes, dict) else None
-            if isinstance(hypotheses, list):
+                ever_retired.add(retired_id)
+        has_gate = "gate" in entry
+        looks_rejection = "stage" in entry or "payload" in entry
+        if has_gate:
+            if accepted:
+                hypotheses = _validate_accepted_gate_entry(entry, index)
+                accepted_revisions.add(entry_revision)
                 for skill_id in hypotheses:
-                    if isinstance(skill_id, str) and skill_id:
-                        approvals.add((entry_revision, skill_id))
+                    approvals.add((entry_revision, skill_id))
+            else:
+                _validate_rejected_gate_entry(entry, index)
+        elif looks_rejection:
+            _validate_rejection_entry(entry, index)
+        else:
+            raise EvolveError(
+                f"invalid ledger: history[{index}] must be gate-evaluated (gate) or "
+                "record_rejection (stage/payload); gate-less accepted history is invalid"
+            )
+    if history_revisions != set(range(1, revision + 1)):
+        raise EvolveError(
+            "invalid ledger: history revisions must be contiguous 1.."
+            f"{revision}, got {sorted(history_revisions)}"
+        )
     if not accepted_revisions:
         raise EvolveError("snapshot ledger has no accepted gate approval")
     active_ids: set[str] = set()
@@ -440,6 +829,7 @@ def _ledger_gate_approval(ledger: Any) -> dict[str, Any]:
             raise EvolveError("invalid ledger: active skill has no id")
         if skill_id in active_ids:
             raise EvolveError(f"invalid ledger: duplicate active skill {skill_id!r}")
+        _scan_hidden_truth(skill, f"ledger.active_skills[{skill_id!r}]")
         if skill.get("status") != "active":
             raise EvolveError(f"active skill {skill_id!r} does not have active status")
         if skill.get("revoked") is True or skill.get("revoked_at") is not None:
@@ -456,6 +846,11 @@ def _ledger_gate_approval(ledger: Any) -> dict[str, Any]:
             raise EvolveError(f"active skill {skill_id!r} has no gate revision")
         if (added, skill_id) not in approvals:
             raise EvolveError(f"active skill {skill_id!r} is not gate-approved")
+        _ledger_str(skill.get("precondition"), f"active skill {skill_id!r} precondition")
+        _ledger_str(
+            skill.get("behavior_change"), f"active skill {skill_id!r} behavior_change"
+        )
+        _validate_skill_provenance(skill, skill_id)
         # F3: every active skill must carry exact per-skill contract/binary
         # scope. Absent/unscoped, malformed or ambiguous aliases fail closed;
         # missing scope is never treated as match-any.
@@ -612,10 +1007,12 @@ def build_gate_snapshot(
         ledger, {"contract_sha256": contract, "binary_sha256": binary}
     )
     if created_at is None:
-        created = _resolve_now(now)
-    else:
-        created = _parse_utc_timestamp(created_at, "created_at")
+        raise EvolveError("snapshot created_at is required")
+    created = _parse_utc_timestamp(created_at, "created_at")
     expires = _parse_utc_timestamp(expires_at, "expires_at")
+    moment = _resolve_now(now)
+    if created > moment:
+        raise EvolveError("snapshot created_at is in the future")
     if expires <= created:
         raise EvolveError("snapshot expires_at must be after created_at")
     if snapshot_id is None:
@@ -753,19 +1150,23 @@ def validate_gate_snapshot(
     for name in _SCOPE_FIELDS:
         if name in context and context[name] != scope[name]:
             raise EvolveError(f"snapshot fingerprint mismatch: {name}")
+    for key, value in snapshot.items():
+        if key == "ledger":
+            continue
+        _scan_hidden_truth({key: value}, "snapshot")
     created_raw = snapshot.get("created_at")
-    created_at = (
-        _parse_utc_timestamp(created_raw, "created_at")
-        if created_raw is not None
-        else None
-    )
+    if created_raw is None:
+        raise EvolveError("snapshot created_at is required")
+    created_at = _parse_utc_timestamp(created_raw, "created_at")
     expires_raw = snapshot.get("expires_at")
     if expires_raw is None:
         raise EvolveError("snapshot expires_at is required")
     expires_at = _parse_utc_timestamp(expires_raw, "expires_at")
-    if created_at is not None and expires_at <= created_at:
+    if expires_at <= created_at:
         raise EvolveError("snapshot expires_at must be after created_at")
     moment = _resolve_now(now)
+    if created_at > moment:
+        raise EvolveError("snapshot created_at is in the future")
     if moment >= expires_at:
         raise EvolveError("snapshot is expired")
     snapshot_id = snapshot.get("snapshot_id")
