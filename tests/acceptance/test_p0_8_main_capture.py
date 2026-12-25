@@ -47,6 +47,11 @@ from scripts.verify_p0_8_main_capture import (
 MAIN_SHA = "a" * 40
 OTHER_SHA = "b" * 40
 RUN_ID = 777
+CURRENT_MAIN_SHA = "dd6bc071ea53e41655a2b101689dbd044362df0a"
+CURRENT_MAIN_PREFIX = "dd6bc071"
+CURRENT_MAIN_PUSH_RUN_ID = 51604096640
+CURRENT_DOCUMENT_DATE = "2026-12-25"
+REPO_ROOT = Path(__file__).resolve().parents[2]
 RUN_ATTEMPT = 1
 WORKFLOW_ID = 42
 REPO_ID = 555
@@ -1759,3 +1764,130 @@ def test_missing_manifest_report_carries_mode_fields_and_non_claims(
     assert synthetic["real_capture_claimed"] is False
     assert synthetic["official_capture_claimed"] is False
     assert synthetic["workflow_scope_blocked"] is True
+
+
+def _leaf_values(value: Any):
+    if isinstance(value, dict):
+        for item in value.values():
+            yield from _leaf_values(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _leaf_values(item)
+    else:
+        yield value
+
+
+def test_committed_preflight_and_result_template_pin_current_main_facts() -> None:
+    preflight = json.loads(
+        (REPO_ROOT / "docs" / "acceptance" / "p0-8-main-capture-preflight.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    template = json.loads(
+        (
+            REPO_ROOT
+            / "docs"
+            / "acceptance"
+            / "p0-8-main-capture-result-template.json"
+        ).read_text(encoding="utf-8")
+    )
+    assert preflight["main_sha_expected"] == CURRENT_MAIN_SHA
+    assert preflight["main_sha_expected_prefix"] == CURRENT_MAIN_PREFIX
+    assert preflight["base_main_sha"] == CURRENT_MAIN_SHA
+    assert preflight["document_date"] == CURRENT_DOCUMENT_DATE
+    assert preflight["status"] == "NOT_RUN"
+    assert preflight["accepted"] is False
+    assert preflight["m1_acceptance"] == "PENDING"
+    assert preflight["acceptance_decision"] == "NOT_ACCEPTED_M1_PENDING"
+    detail = preflight["blocker"]["detail"]
+    assert CURRENT_MAIN_PREFIX in detail
+    assert str(CURRENT_MAIN_PUSH_RUN_ID) in detail
+    assert "p0-8-evidence.yml" in detail and "not on main" in detail
+    assert "workflow scope" in detail
+    assert "test success" in detail and "modules skipped" in detail
+    assert "not a double-green run" in detail
+    assert all(value in (None, "NOT_RUN") for value in _leaf_values(preflight["runtime"]))
+    assert all(value == "NOT_RUN" for value in preflight["checks"].values())
+    assert all(value == "NOT_RUN" for value in preflight["trust_boundary"].values())
+
+    assert template["document_date"] == CURRENT_DOCUMENT_DATE
+    assert template["expected"]["main_sha"] == CURRENT_MAIN_SHA
+    assert template["status"] == "NOT_RUN"
+    assert template["result"] == "NOT_RUN"
+    assert template["accepted"] is False
+    assert template["m1_acceptance"] == "PENDING"
+    assert template["acceptance_decision"] == "NOT_ACCEPTED_M1_PENDING"
+    assert template["m1_acceptance_status"] == "PENDING"
+    for section in ("observed", "checks", "provenance"):
+        assert all(value == "NOT_RUN" for value in _leaf_values(template[section])), section
+    validation = dict(template["validation"])
+    assert validation.pop("validator") == "scripts/verify_p0_8_main_capture.py"
+    assert validation.pop("mode") == "acceptance"
+    assert all(value == "NOT_RUN" for value in validation.values())
+    aggregator = dict(template["aggregator"])
+    assert aggregator.pop("acceptance_decision") == "NOT_ACCEPTED_M1_PENDING"
+    assert all(value == "NOT_RUN" for value in aggregator.values())
+
+
+def _bind_current_main_run(fixture: SyntheticMainCapture) -> None:
+    run_url = (
+        f"https://github.com/{EXPECTED_REPOSITORY}/actions/runs/{CURRENT_MAIN_PUSH_RUN_ID}"
+    )
+    fixture.run["id"] = CURRENT_MAIN_PUSH_RUN_ID
+    fixture.manifest_run["id"] = CURRENT_MAIN_PUSH_RUN_ID
+    fixture.run["html_url"] = run_url
+    fixture.manifest_run["html_url"] = run_url
+    fixture.set_main_sha(CURRENT_MAIN_SHA)
+    for job in fixture.jobs:
+        job["run_id"] = CURRENT_MAIN_PUSH_RUN_ID
+        job["html_url"] = f"{run_url}/job/{job['id']}"
+    for artifact in fixture.artifacts:
+        artifact["workflow_run"]["id"] = CURRENT_MAIN_PUSH_RUN_ID
+
+
+def test_current_main_push_run_51604096640_modules_skipped_cannot_be_capture(
+    tmp_path: Path,
+) -> None:
+    fixture = SyntheticMainCapture(tmp_path / "current-main-modules-skipped")
+    _bind_current_main_run(fixture)
+    fixture.jobs[1]["conclusion"] = "skipped"
+    root = fixture.build()
+    report = _verify(
+        root,
+        expected_main_sha=CURRENT_MAIN_SHA,
+        expected_run_id=CURRENT_MAIN_PUSH_RUN_ID,
+    )
+    assert report["ok"] is False
+    assert "required_job_not_success:modules" in report["errors"]
+    assert report["checks"]["modules_job_success"] is False
+    assert report["real_capture_claimed"] is False
+    assert report["acceptance_decision"] == "NOT_ACCEPTED_M1_PENDING"
+
+
+def test_current_main_run_51604096640_wrong_event_and_pr_run_cannot_substitute(
+    tmp_path: Path,
+) -> None:
+    dispatch = SyntheticMainCapture(tmp_path / "current-main-dispatch")
+    _bind_current_main_run(dispatch)
+    dispatch.run["event"] = "workflow_dispatch"
+    dispatch.manifest_run["event"] = "workflow_dispatch"
+    dispatch_report = _verify(
+        dispatch.build(),
+        expected_main_sha=CURRENT_MAIN_SHA,
+        expected_run_id=CURRENT_MAIN_PUSH_RUN_ID,
+    )
+    assert dispatch_report["ok"] is False
+    assert "workflow_event_not_push" in dispatch_report["errors"]
+    assert dispatch_report["checks"]["main_push_event"] is False
+
+    pr = SyntheticMainCapture(tmp_path / "current-main-pr")
+    _bind_current_main_run(pr)
+    _mutate_pr_run(pr)
+    pr_report = _verify(
+        pr.build(),
+        expected_main_sha=CURRENT_MAIN_SHA,
+        expected_run_id=CURRENT_MAIN_PUSH_RUN_ID,
+    )
+    assert pr_report["ok"] is False
+    assert "pr_run_impersonation" in pr_report["errors"]
+    assert pr_report["checks"]["main_push_event"] is False

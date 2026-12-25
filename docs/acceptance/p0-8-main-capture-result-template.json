@@ -1,13 +1,13 @@
 {
   "schema": "p0-8-main-capture-result-template-v1",
-  "document_date": "2026-12-24",
+  "document_date": "2026-12-25",
   "status": "NOT_RUN",
   "result": "NOT_RUN",
   "accepted": false,
   "m1_acceptance": "PENDING",
   "acceptance_decision": "NOT_ACCEPTED_M1_PENDING",
   "expected": {
-    "main_sha": "3e85fa1cfa2fe66bc23f20d4cb55596f084f5bb7",
+    "main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
     "workflow_name": "p0-8-evidence",
     "workflow_path": ".github/workflows/p0-8-evidence.yml",
     "required_jobs": [

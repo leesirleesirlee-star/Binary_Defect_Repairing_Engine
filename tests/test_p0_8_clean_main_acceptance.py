@@ -551,3 +551,100 @@ def test_committed_36_case_manifest_is_complete_and_mapping_covers_all_ids() -> 
         assert mapping_by_id[case_id]["category"] == register_by_id[case_id][
             "category"
         ], case_id
+
+
+CURRENT_MAIN_SHA = "dd6bc071ea53e41655a2b101689dbd044362df0a"
+CURRENT_MAIN_PREFIX = "dd6bc071"
+CURRENT_MAIN_PUSH_RUN_ID = 51604096640
+CURRENT_DOCUMENT_DATE = "2026-12-25"
+CURRENT_MAIN_DOCS = (
+    "docs/acceptance/p0-8-clean-main-acceptance.md",
+    "docs/acceptance/p0-8-capture-trust-boundary-matrix.md",
+    "docs/acceptance/p0-8-clean-main-review-checklist.md",
+    "docs/acceptance/p0-8-evidence-workflow-proposal.md",
+    "docs/acceptance/p0-8-owner-runbook.md",
+)
+
+
+def test_current_main_refresh_docs_pin_dd6bc071_and_run_51604096640() -> None:
+    """Docs/preflight/template must pin current main dd6bc071 and run 51604096640.
+
+    Old current-main values may appear only on clearly labeled historical lines.
+    Runtime capture fields stay NOT_RUN/null and the 36-case boundary is unchanged.
+    """
+    root = Path(__file__).resolve().parents[1]
+    preflight = json.loads(
+        (root / "docs" / "acceptance" / "p0-8-main-capture-preflight.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    template = json.loads(
+        (
+            root / "docs" / "acceptance" / "p0-8-main-capture-result-template.json"
+        ).read_text(encoding="utf-8")
+    )
+    assert preflight["main_sha_expected"] == CURRENT_MAIN_SHA
+    assert preflight["main_sha_expected_prefix"] == CURRENT_MAIN_PREFIX
+    assert preflight["base_main_sha"] == CURRENT_MAIN_SHA
+    assert preflight["document_date"] == CURRENT_DOCUMENT_DATE
+    assert preflight["status"] == "NOT_RUN"
+    assert preflight["accepted"] is False
+    assert preflight["m1_acceptance"] == "PENDING"
+    detail = preflight["blocker"]["detail"]
+    assert CURRENT_MAIN_PREFIX in detail
+    assert str(CURRENT_MAIN_PUSH_RUN_ID) in detail
+    assert "test success" in detail
+    assert "modules skipped" in detail
+    assert "not a double-green run" in detail
+    assert "p0-8-evidence.yml" in detail and "not on main" in detail
+    assert "workflow scope" in detail
+
+    assert template["document_date"] == CURRENT_DOCUMENT_DATE
+    assert template["expected"]["main_sha"] == CURRENT_MAIN_SHA
+    assert template["status"] == "NOT_RUN" and template["result"] == "NOT_RUN"
+    assert template["accepted"] is False and template["m1_acceptance"] == "PENDING"
+
+    preflight_text = json.dumps(preflight)
+    template_text = json.dumps(template)
+    for old in ("3e85fa1c", "51532584384"):
+        assert old not in preflight_text, old
+        assert old not in template_text, old
+
+    for rel in CURRENT_MAIN_DOCS:
+        text = (root / rel).read_text(encoding="utf-8")
+        assert CURRENT_MAIN_PREFIX in text, rel
+        assert str(CURRENT_MAIN_PUSH_RUN_ID) in text, rel
+        assert "modules" in text and "skipped" in text, rel
+        assert "not a double-green run" in text, rel
+        for line in text.splitlines():
+            for old in ("3e85fa1cfa2fe66bc23f20d4cb55596f084f5bb7", "51532584384"):
+                if old in line:
+                    lowered = line.lower()
+                    assert any(
+                        marker in lowered
+                        for marker in ("historical", "superseded", "prior", "previous")
+                    ), (rel, old, line)
+
+    matrix = (root / "docs" / "acceptance" / "p0-8-capture-trust-boundary-matrix.md").read_text(
+        encoding="utf-8"
+    )
+    assert "api_capture_verified" in matrix
+    assert "trusted_capture_attested" in matrix
+    assert not (root / ".github" / "workflows" / "p0-8-evidence.yml").exists()
+
+    register = json.loads(
+        (root / "docs" / "acceptance" / "p0-8-residual-register.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    mapping = json.loads(
+        (root / "docs" / "acceptance" / "p0-8-clean-main-mapping.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert register["frozen_denominator"] == 36
+    assert mapping["frozen_denominator"] == 36
+    assert register["counts"] == EXPECTED_CASE_COUNTS
+    assert mapping["frozen_counts"] == EXPECTED_CASE_COUNTS
+    assert [c["case_id"] for c in register["cases"]] == list(EXPECTED_CASE_IDS)
+    assert [c["case_id"] for c in mapping["cases"]] == list(EXPECTED_CASE_IDS)

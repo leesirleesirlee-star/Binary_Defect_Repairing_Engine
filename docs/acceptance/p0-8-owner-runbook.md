@@ -1,11 +1,11 @@
-# P0-8 Owner/M1 runbook — main evidence workflow and capture (2026-12-24)
+# P0-8 Owner/M1 runbook — main evidence workflow and capture (2026-12-24; refreshed 2026-12-25)
 
 Status: **Owner/M1 procedure only; real capture status NOT_RUN; no workflow file is added by this PR.** This runbook does not claim `api_capture_verified`, `trusted_capture_attested`, production attestation, Verified, Trust Root, P0-8/clean-main acceptance, Release or M1 approval. P0-8 frozen denominator remains 36 cases (18 PASS / 9 PARTIAL / 4 REPRODUCED / 5 NOT_RUN) and the #419 frozen register is unchanged. M2 token lacks GitHub workflow scope; only Owner/M1 (or an explicitly authorized CI owner with workflow-scope credential) may land the workflow. See [p0-8-capture-trust-boundary-matrix.md](p0-8-capture-trust-boundary-matrix.md) for the five-layer boundary.
 
-## 0. Ownership and current blocker (2026-12-24)
+## 0. Ownership and current blocker (2026-12-25 refresh)
 
 - **Owner/M1 only:** adding/modifying/deleting `.github/workflows/p0-8-evidence.yml` requires GitHub workflow scope. **M2's token lacks workflow scope**, so M2 must not add or push workflow files, must not bypass the scope restriction, and must not use a PR run or local build as a substitute for a main capture.
-- **Current main:** `3e85fa1cfa2fe66bc23f20d4cb55596f084f5bb7` (`3e85fa1c`). The required `p0-8-evidence` workflow is **not** present on main; workflows on main are only build-fixture.yml, ci.yml, cloud-acceptance.yml and guest-evidence.yml; `ci.yml` gates `modules` to pull requests, and the current main push run `51532584384` had `test` success and `modules` skipped, with no P0-8 artifacts. Real main capture is therefore **BLOCKED / NOT_RUN**. The proposed workflow content is preserved at historical commit `30dc41c` on this PR branch; preflight is pinned to main `3e85fa1c` and must be regenerated if main advances.
+- **Current main:** `dd6bc071ea53e41655a2b101689dbd044362df0a` (`dd6bc071`). The required `p0-8-evidence` workflow is **not** present on main; workflows on main are only build-fixture.yml, ci.yml, cloud-acceptance.yml and guest-evidence.yml; `ci.yml` gates `modules` to pull requests, and the current main push run `51604096640` had `test` success and `modules` skipped (not a double-green run), with no P0-8 artifacts. Real main capture is therefore **BLOCKED / NOT_RUN**. The proposed workflow content is preserved at historical commit `30dc41c` on this PR branch; preflight is pinned to main `dd6bc071` and must be regenerated if main advances.
 - **M2 scope:** docs-only and read-only verification. M2 may inspect evidence and run the read-only/offline validators; M2 does not approve, merge, label, or set acceptance.
 - **No governance changes:** do not change `ci.yml`, required PR checks, `CODEOWNERS`, rulesets or the approval pool. The proposed workflow is an additional evidence-only workflow.
 
@@ -100,7 +100,7 @@ Notes for review:
 
 **Inputs**
 - No user-supplied workflow inputs or secrets. The workflow consumes repository state at the checked-out head SHA, `requirements.txt`, and (for `modules`) the base SHA from `github.event.before` (fallback `HEAD^`) to compute the changed-file module scope and import-boundary check.
-- Owner/M1 controls the capture target by merging the P0-8 change to main as a **single-module squash merge/run** (see single-module boundary in the trust-boundary matrix) and recording that exact main SHA. The preflight in this PR is pinned to current main `3e85fa1c`; after the workflow lands or main advances, create a new dated preflight for the new expected main SHA — do not reuse a stale expected SHA.
+- Owner/M1 controls the capture target by merging the P0-8 change to main as a **single-module squash merge/run** (see single-module boundary in the trust-boundary matrix) and recording that exact main SHA. The preflight in this PR is pinned to current main `dd6bc071`; after the workflow lands or main advances, create a new dated preflight for the new expected main SHA — do not reuse a stale expected SHA.
 
 **Outputs**
 - GitHub Actions run: `run_id`, `run_attempt`, `workflow_id`, event/head branch/head SHA, conclusion, run URL.

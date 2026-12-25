@@ -1,13 +1,13 @@
 # P0-8 main evidence workflow proposal (Owner/M1 action required)
 
-Status: 2026-12-24 preparation only. This document does NOT add a workflow file to main and does not claim capture. M2 lacks GitHub workflow scope; only M1/Owner with an appropriately scoped credential can land the workflow and run it on main. The workflow was committed on this PR branch in historical commit 30dc41c and then removed from the PR diff at HEAD to respect M2 write scope; it can be reviewed/applied from that commit or recreated from the content below. Do not treat PR-run artifacts, local captures or historical artifacts as main capture. Preflight is pinned to current main 3e85fa1c and must be regenerated if main advances.
+Status: 2026-12-24 preparation; current-main facts refreshed 2026-12-25. This document does NOT add a workflow file to main and does not claim capture. M2 lacks GitHub workflow scope; only M1/Owner with an appropriately scoped credential can land the workflow and run it on main. The workflow was committed on this PR branch in historical commit 30dc41c and then removed from the PR diff at HEAD to respect M2 write scope; it can be reviewed/applied from that commit or recreated from the content below. Do not treat PR-run artifacts, local captures or historical artifacts as main capture. Preflight is pinned to current main dd6bc071 and must be regenerated if main advances.
 
-## 1. Live verified blocker (2026-12-24)
+## 1. Live verified blocker (2026-12-25 refresh)
 
-- Current main: 3e85fa1cfa2fe66bc23f20d4cb55596f084f5bb7 (3e85fa1c).
+- Current main: dd6bc071ea53e41655a2b101689dbd044362df0a (dd6bc071).
 - Workflows on main: build-fixture.yml, ci.yml, cloud-acceptance.yml, guest-evidence.yml only. There is no p0-8-evidence.yml.
 - .github/workflows/ci.yml defines the modules job with if: github.event_name == 'pull_request'; on a main push only test runs and modules is skipped.
-- The current main push run for 3e85fa1c (run 51532584384) had test success and modules skipped; it produced no audit artifacts of the shape required by P0-8 capture. Other historical artifacts must not be attributed to this main SHA.
+- The current main push run for dd6bc071 (run 51604096640) had test success and modules skipped (not a double-green run); it produced no audit artifacts of the shape required by P0-8 capture. Other historical artifacts must not be attributed to this main SHA.
 - Therefore a real main capture is BLOCKED / NOT_RUN and a real api_capture_verified capture against this main is BLOCKED. PR runs or locally fabricated manifests are not substitutes. api_capture_verified is a capture-tool provenance record, not trusted_capture_attested; the latter remains blocked by P0-10 Trust Root. No acceptance, Verified or Trust Root claim is made.
 
 ## 2. Required workflow shape (from historical commit 30dc41c on this branch)
@@ -50,6 +50,6 @@ The exact file can be read from branch history:
 
 ## 5. Non-claims
 
-- No workflow file is added to main by this PR; no p0-8-evidence.yml exists on main 3e85fa1c; current main push run 51532584384 had test success and modules skipped.
-- No real main capture exists yet; real main capture is BLOCKED / NOT_RUN on Owner/M1 workflow scope + main run artifacts; preflight is pinned to main 3e85fa1c (regenerate if main advances).
+- No workflow file is added to main by this PR; no p0-8-evidence.yml exists on main dd6bc071; current main push run 51604096640 had test success and modules skipped (not a double-green run).
+- No real main capture exists yet; real main capture is BLOCKED / NOT_RUN on Owner/M1 workflow scope + main run artifacts; preflight is pinned to main dd6bc071 (regenerate if main advances).
 - No P0-8 acceptance, clean-main acceptance, Gate A–E, Release, Verified or Trust Root claim; P0-8 frozen denominator remains 36 cases (18 PASS / 9 PARTIAL / 4 REPRODUCED / 5 NOT_RUN), the #419 frozen register is unchanged, and P08-R001–R010 PENDING states are unchanged.

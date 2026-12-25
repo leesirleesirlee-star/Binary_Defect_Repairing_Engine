@@ -7,6 +7,7 @@ import json
 import shutil
 import stat
 import zipfile
+from pathlib import Path
 
 import pytest
 
@@ -21,6 +22,10 @@ from scripts.p0_8_clean_main_acceptance import main
 from scripts.p0_8_evidence_capture import build_manifest, validate_capture_bundle
 from scripts.p0_8_github_capture import capture_run
 from tests.test_p0_8_clean_main_acceptance import _args, _junit, _make_repo
+
+CURRENT_MAIN_SHA = "dd6bc071ea53e41655a2b101689dbd044362df0a"
+CURRENT_MAIN_PUSH_RUN_ID = 51604096640
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def _nodes():
@@ -46,15 +51,16 @@ def _make_zip(entries: dict[str, bytes], symlink_name: str | None = None) -> byt
 
 
 class FakeGitHub:
-    def __init__(self, head: str, zip_data: bytes | None = None):
+    def __init__(self, head: str, zip_data: bytes | None = None, run_id: int = 777):
         self.head = head
+        self.run_id = run_id
         self.zip_data = (
             zip_data if zip_data is not None else _make_zip({"junit/run.xml": b"<testsuite/>"})
         )
         self.requests: list[str] = []
         self.repo = {"id": 555, "full_name": EXPECTED_REPOSITORY}
         self.run = {
-            "id": 777,
+            "id": run_id,
             "run_attempt": 1,
             "workflow_id": 42,
             "event": "push",
@@ -62,14 +68,17 @@ class FakeGitHub:
             "head_sha": head,
             "status": "completed",
             "conclusion": "success",
-            "html_url": "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/actions/runs/777",
+            "html_url": (
+                "https://github.com/leesirleesirlee-star/Binary_Defect_Repairing_Engine/"
+                f"actions/runs/{run_id}"
+            ),
             "repository": {"id": 555, "full_name": EXPECTED_REPOSITORY},
         }
         self.jobs = [
             {
                 "id": 101,
                 "name": "test",
-                "run_id": 777,
+                "run_id": self.run_id,
                 "run_attempt": 1,
                 "status": "completed",
                 "conclusion": "success",
@@ -78,7 +87,7 @@ class FakeGitHub:
             {
                 "id": 102,
                 "name": "modules",
-                "run_id": 777,
+                "run_id": self.run_id,
                 "run_attempt": 1,
                 "status": "completed",
                 "conclusion": "success",
@@ -96,7 +105,11 @@ class FakeGitHub:
                 + "/repos/"
                 + EXPECTED_REPOSITORY
                 + "/actions/artifacts/201/zip",
-                "workflow_run": {"id": 777, "head_sha": head, "head_branch": "main"},
+                "workflow_run": {
+                    "id": self.run_id,
+                    "head_sha": head,
+                    "head_branch": "main",
+                },
             }
         ]
         self.main_ref = {"object": {"sha": head}}
@@ -110,11 +123,14 @@ class FakeGitHub:
         if path in self.raw_override:
             return self.raw_override[path]
         repo = "/repos/" + EXPECTED_REPOSITORY
+        run_path = f"{repo}/actions/runs/{self.run_id}"
+        jobs_path = run_path + "/jobs?per_page=100&page="
+        artifacts_path = run_path + "/artifacts?per_page=100&page="
         if path == repo:
             return _jb(self.repo)
-        if path == repo + "/actions/runs/777":
+        if path == run_path:
             return _jb(self.run)
-        if path == repo + "/actions/runs/777/jobs?per_page=100&page=1":
+        if path == jobs_path + "1":
             jobs = self.jobs_pages[0] if self.jobs_pages is not None else self.jobs
             return _jb(
                 {
@@ -122,7 +138,7 @@ class FakeGitHub:
                     "jobs": jobs,
                 }
             )
-        if path == repo + "/actions/runs/777/jobs?per_page=100&page=2":
+        if path == jobs_path + "2":
             jobs = self.jobs_pages[1] if self.jobs_pages is not None else []
             return _jb(
                 {
@@ -132,9 +148,9 @@ class FakeGitHub:
                     "jobs": jobs,
                 }
             )
-        if path == repo + "/actions/runs/777/artifacts?per_page=100&page=1":
+        if path == artifacts_path + "1":
             return _jb({"total_count": len(self.artifacts), "artifacts": self.artifacts})
-        if path == repo + "/actions/runs/777/artifacts?per_page=100&page=2":
+        if path == artifacts_path + "2":
             return _jb({"total_count": len(self.artifacts), "artifacts": []})
         if path == repo + "/actions/artifacts/201/zip":
             return self.zip_data
@@ -382,3 +398,51 @@ def test_post_capture_tampering_is_untrusted(tmp_path):
     assert result4["state"] == "untrusted_observed_input" and any(
         "sha256sums" in e or "raw" in e for e in result4["errors"]
     )
+
+
+def test_current_main_run_51604096640_modules_skipped_and_pr_run_rejected(tmp_path):
+    """Current main push run 51604096640 (test success / modules skipped) cannot be captured."""
+    head = CURRENT_MAIN_SHA
+    client = FakeGitHub(head, run_id=CURRENT_MAIN_PUSH_RUN_ID)
+    client.jobs[1]["conclusion"] = "skipped"
+    with pytest.raises(CaptureError, match="required_job_not_success"):
+        capture_run(
+            client,
+            run_id=CURRENT_MAIN_PUSH_RUN_ID,
+            expected_head=head,
+            out_dir=tmp_path / "current-main-modules-skipped",
+        )
+
+    pr = FakeGitHub(head, run_id=CURRENT_MAIN_PUSH_RUN_ID)
+    pr.run.update(
+        {
+            "event": "pull_request",
+            "head_branch": "feature/pr-454",
+            "pull_requests": [{"number": 454}],
+        }
+    )
+    with pytest.raises(CaptureError, match="run_event_not_push"):
+        capture_run(
+            pr,
+            run_id=CURRENT_MAIN_PUSH_RUN_ID,
+            expected_head=head,
+            out_dir=tmp_path / "current-main-pr-run",
+        )
+
+    dispatch = FakeGitHub(head, run_id=CURRENT_MAIN_PUSH_RUN_ID)
+    dispatch.run["event"] = "workflow_dispatch"
+    with pytest.raises(CaptureError, match="run_event_not_push"):
+        capture_run(
+            dispatch,
+            run_id=CURRENT_MAIN_PUSH_RUN_ID,
+            expected_head=head,
+            out_dir=tmp_path / "current-main-dispatch",
+        )
+
+    preflight = json.loads(
+        (REPO_ROOT / "docs" / "acceptance" / "p0-8-main-capture-preflight.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert preflight["main_sha_expected"] == CURRENT_MAIN_SHA
+    assert str(CURRENT_MAIN_PUSH_RUN_ID) in preflight["blocker"]["detail"]
