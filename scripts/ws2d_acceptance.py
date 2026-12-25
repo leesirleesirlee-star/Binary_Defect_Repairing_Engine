@@ -98,16 +98,35 @@ def _register_explicit_t1_authority(job_id: str) -> None:
         + "\n",
         encoding="utf-8",
     )
-    from pipeline.jobs import service_guard
-
-    result = service_guard.register_approval(
-        ROOT,
-        actor=T1_FIXTURE_ACTOR,
-        job_id=job_id,
-        reason="T1 explicit test authority",
-        evidence_digest=T1_FIXTURE_EVIDENCE,
+    payload = {
+        "root": str(ROOT),
+        "job_id": job_id,
+        "actor": T1_FIXTURE_ACTOR,
+        "reason": "T1 explicit test authority",
+        "evidence_digest": T1_FIXTURE_EVIDENCE,
+    }
+    proc = subprocess.run(
+        [sys.executable, "-m", "pipeline.jobs", "register-approval"],
+        cwd=str(ROOT),
+        input=json.dumps(payload),
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
     )
-    if result.get("status") not in {"registered", "already_active"}:
+    if proc.returncode != 0:
+        raise AcceptanceError(
+            "T1 explicit registration CLI failed: "
+            f"{proc.returncode} {proc.stdout[:300]} {proc.stderr[:300]}"
+        )
+    try:
+        result = json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        raise AcceptanceError(f"T1 registration CLI returned non-JSON: {proc.stdout[:300]}") from exc
+    if not isinstance(result, dict) or result.get("status") not in {
+        "registered",
+        "already_active",
+    }:
         raise AcceptanceError(f"unexpected T1 registration result: {result}")
 GUEST_ENV_PREFIX = "BDRE_GUEST_"
 
