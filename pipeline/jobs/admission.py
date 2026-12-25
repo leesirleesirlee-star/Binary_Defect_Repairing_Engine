@@ -511,6 +511,12 @@ def _resolve_request(request: dict[str, Any] | None) -> dict[str, Any]:
     }
     if params is not None:
         doc["backend_params"] = dict(params)
+    for key in ("repair_intent", "policy_hint"):
+        value = source.get(key)
+        if value is not None:
+            if not isinstance(value, dict):
+                raise AdmissionInputError("invalid_request")
+            doc[key] = dict(value)
     return doc
 
 
@@ -660,6 +666,12 @@ def _assemble(
         if not isinstance(idempotency_key, str) or not idempotency_key.strip():
             raise AdmissionInputError("invalid_request")
         job["idempotency_key"] = idempotency_key.strip()
+    if "repair_intent" in request or "policy_hint" in request:
+        job["contract_lifecycle"] = {
+            "resolution_status": "not_started",
+            "authorization_mode": None,
+            "reason_codes": [],
+        }
     return job
 
 
