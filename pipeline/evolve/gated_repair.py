@@ -13,8 +13,11 @@ Scope and contract:
   bind the full gate ledger at an exact revision, the latest accepted gate
   revision, a canonical snapshot SHA-256, an expiry instant, a revocation
   lifecycle and a defect/contract/binary fingerprint. Every active skill must
-  be proven gate-approved by an accepted gate history entry; unapproved,
-  retired, revoked, stale or resurrected skills fail closed.
+  be proven gate-approved by an accepted gate history entry AND carry exact
+  per-skill contract_sha256/binary_sha256 scope (64-hex lowercase) matching the
+  snapshot target fingerprint; unscoped/ambiguous/cross-target skills fail
+  closed (absent scope is never match-any); unapproved, retired, revoked, stale
+  or resurrected skills fail closed.
 - **Explicit double opt-in.** assemble_gated_expert_prompt only injects when
   enabled=True AND the explicit experimental=True flag are both supplied and a
   valid snapshot + repair_job_id are present. The default enabled=False and
@@ -453,6 +456,10 @@ def _ledger_gate_approval(ledger: Any) -> dict[str, Any]:
             raise EvolveError(f"active skill {skill_id!r} has no gate revision")
         if (added, skill_id) not in approvals:
             raise EvolveError(f"active skill {skill_id!r} is not gate-approved")
+        # F3: every active skill must carry exact per-skill contract/binary
+        # scope. Absent/unscoped, malformed or ambiguous aliases fail closed;
+        # missing scope is never treated as match-any.
+        _active_skill_scope(skill)
         active_ids.add(skill_id)
     return {
         "gate_revision": max(accepted_revisions),
@@ -462,25 +469,80 @@ def _ledger_gate_approval(ledger: Any) -> dict[str, Any]:
     }
 
 
-def _skill_scope_matches(skill: dict[str, Any], scope: dict[str, str]) -> bool:
-    for canonical in ("contract_sha256", "binary_sha256"):
-        values: list[str] = []
-        for alias in _SCOPE_ALIASES[canonical]:
-            if alias in skill and skill[alias] is not None:
-                values.append(
-                    _normalize_scope_text(
-                        skill[alias], f"skill {skill.get('id')!r} {alias}"
-                    )
-                )
-        if not values:
-            continue
-        if len(set(values)) > 1:
+def _active_skill_scope(skill: dict[str, Any]) -> dict[str, str]:
+    """Return the required exact contract/binary scope of an active skill.
+
+    F3 fail-closed rule: active skills MUST carry canonical contract_sha256 and
+    binary_sha256 fields (64-hex SHA-256, normalized to lowercase). Missing,
+    empty, non-SHA or wildcard values fail closed instead of matching any
+    target. Optional legacy aliases are accepted only when they do not
+    conflict with the canonical fields; alias-only scope is rejected as
+    unscoped and conflicting aliases are rejected as ambiguous.
+    """
+    skill_id = skill.get("id")
+    scope: dict[str, str] = {}
+    for canonical, aliases in (
+        ("contract_sha256", ("contract_sha256", "contract_fingerprint")),
+        ("binary_sha256", ("binary_sha256", "binary_fingerprint")),
+    ):
+        if canonical not in skill or skill.get(canonical) is None:
             raise EvolveError(
-                f"skill {skill.get('id')!r} has conflicting {canonical} values"
+                f"active skill {skill_id!r} is missing {canonical} scope "
+                "(absent scope is not match-any)"
             )
-        if values[0] != scope[canonical]:
-            return False
-    return True
+        raw = skill[canonical]
+        if not isinstance(raw, str) or not raw.strip():
+            raise EvolveError(
+                f"active skill {skill_id!r} {canonical} scope must be a "
+                "64-character hex SHA-256"
+            )
+        normalized = _normalize_scope_text(raw, f"skill {skill_id!r} {canonical}")
+        if not _SHA256_TEXT.fullmatch(normalized):
+            raise EvolveError(
+                f"active skill {skill_id!r} {canonical} scope must be a "
+                "64-character hex SHA-256"
+            )
+        for alias in aliases[1:]:
+            if alias in skill and skill[alias] is not None:
+                alias_value = _normalize_scope_text(
+                    skill[alias], f"skill {skill_id!r} {alias}"
+                )
+                if alias_value != normalized:
+                    raise EvolveError(
+                        f"active skill {skill_id!r} has conflicting or ambiguous "
+                        f"{canonical} scope values"
+                    )
+        scope[canonical] = normalized
+    return scope
+
+
+def _validate_active_skill_scopes(
+    ledger: dict[str, Any], scope: dict[str, str]
+) -> None:
+    """Require every active skill scope to match the target contract/binary.
+
+    A snapshot is target-scoped: an active skill approved for another binary or
+    contract must not be bundled into (or selected from) a snapshot minted for
+    this target. Unscoped or ambiguous skills are rejected by
+    _active_skill_scope first.
+    """
+    for skill in ledger["active_skills"]:
+        skill_scope = _active_skill_scope(skill)
+        for canonical in ("contract_sha256", "binary_sha256"):
+            if skill_scope[canonical] != scope[canonical]:
+                raise EvolveError(
+                    f"active skill {skill.get('id')!r} {canonical} scope does not "
+                    "match snapshot target"
+                )
+
+
+def _skill_scope_matches(skill: dict[str, Any], scope: dict[str, str]) -> bool:
+    """Exact target contract/binary match; never match-any."""
+    skill_scope = _active_skill_scope(skill)
+    return all(
+        skill_scope[canonical] == scope[canonical]
+        for canonical in ("contract_sha256", "binary_sha256")
+    )
 
 
 def _select_gate_skills(
@@ -546,6 +608,9 @@ def build_gate_snapshot(
     defect = _normalize_scope_text(defect_class, "defect_class")
     contract = _normalize_scope_text(contract_sha256, "contract_sha256")
     binary = _normalize_scope_text(binary_sha256, "binary_sha256")
+    _validate_active_skill_scopes(
+        ledger, {"contract_sha256": contract, "binary_sha256": binary}
+    )
     if created_at is None:
         created = _resolve_now(now)
     else:
@@ -676,6 +741,7 @@ def validate_gate_snapshot(
             f"stale snapshot: gate revision {gate_revision} != expected {expected_gate}"
         )
     scope = _snapshot_scope(snapshot)
+    _validate_active_skill_scopes(snapshot["ledger"], scope)
     context = _context_for_validation(
         defect_class=defect_class,
         contract_sha256=contract_sha256,
