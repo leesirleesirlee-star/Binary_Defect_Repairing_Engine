@@ -1,6 +1,6 @@
 # Fixtures
 
-Owned by M3 (`fixture` module). The product opens the fixtures listed in
+Current owner: M1 (`fixture` module, after ADR-0017 / D-01A; formerly M3). The product opens the fixtures listed in
 [`registry.json`](registry.json); the registry also carries each fixture's defect
 class and evidence status.
 

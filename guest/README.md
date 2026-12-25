@@ -1,6 +1,6 @@
 # Guest
 
-Owned by M3 (`guest` module). **The only place a fixture, candidate or
+Current owner: M1 (`guest` module, after ADR-0017 / D-01A; formerly M3). **The only place a fixture, candidate or
 model-generated code may execute.**
 
 ## Isolation
