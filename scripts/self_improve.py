@@ -155,17 +155,66 @@ def run_demo(evidence_dir: Path = DEFAULT_EVIDENCE, out_dir: Path | None = None)
     return summary
 
 
+def _validate_mandatory_results(
+    mandatory: list[dict[str, Any]],
+    recorded_results: Any,
+) -> dict[str, bool]:
+    """Require an explicit boolean verifier result for every mandatory case.
+
+    Missing results are never inferred as success. The supplied mapping must
+    cover exactly the mandatory IDs, preventing both silent omissions and
+    unbound extra result rows from being mistaken for evidence.
+    """
+    if not isinstance(mandatory, list):
+        raise EvolveError("mandatory cases must be a list")
+    mandatory_ids: list[str] = []
+    for row in mandatory:
+        if not isinstance(row, dict) or not isinstance(row.get("id"), str) or not row["id"]:
+            raise EvolveError("every mandatory case must have a non-empty string id")
+        mandatory_ids.append(row["id"])
+    if len(set(mandatory_ids)) != len(mandatory_ids):
+        raise EvolveError("mandatory case IDs must be unique")
+
+    if recorded_results is None:
+        if mandatory_ids:
+            raise EvolveError(
+                "mandatory_results_required: provide explicit verifier results for "
+                + ", ".join(sorted(mandatory_ids))
+            )
+        return {}
+    if not isinstance(recorded_results, dict):
+        raise EvolveError("mandatory results must be a JSON object mapping case IDs to booleans")
+    if not all(isinstance(key, str) and key for key in recorded_results):
+        raise EvolveError("mandatory result keys must be non-empty case ID strings")
+    if not all(type(value) is bool for value in recorded_results.values()):
+        raise EvolveError("mandatory result values must be booleans from verifier evidence")
+
+    expected = set(mandatory_ids)
+    supplied = set(recorded_results)
+    missing = sorted(expected - supplied)
+    extra = sorted(supplied - expected)
+    if missing or extra:
+        details = []
+        if missing:
+            details.append("missing=" + ",".join(missing))
+        if extra:
+            details.append("unexpected=" + ",".join(extra))
+        raise EvolveError("mandatory result coverage mismatch: " + "; ".join(details))
+    return {case_id: recorded_results[case_id] for case_id in mandatory_ids}
+
+
 def run_gate(args: argparse.Namespace) -> dict[str, Any]:
     mandatory = (
         json.loads(Path(args.mandatory).read_text(encoding="utf-8"))
         if args.mandatory
         else extract_mandatory_cases(_load(Path(args.sweep)))
     )
-    mandatory_results = (
+    recorded_results = (
         json.loads(Path(args.mandatory_results).read_text(encoding="utf-8"))
         if args.mandatory_results
-        else {str(case["id"]): True for case in mandatory}
+        else None
     )
+    mandatory_results = _validate_mandatory_results(mandatory, recorded_results)
     gate = evaluate_gate(
         baseline=_load(Path(args.baseline)),
         candidate=_load(Path(args.candidate)),
