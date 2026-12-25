@@ -262,6 +262,15 @@ def test_inventory_extracts_fields_counts_and_minima(tmp_path: Path) -> None:
     assert summary["prepared_supported_cases"] == 4
     assert summary["metadata_complete_supported_cases"] == 2
     assert summary["distinct_family_count"] == 5
+    assert summary["explicit_family_count"] == 2
+    assert summary["product_family_count"] == 1
+    assert summary["fallback_family_count"] == 2
+    assert summary["a_line_pending_family_count"] == 0
+    assert summary["resolved_family_count"] == 5
+    assert summary["explicit_family_case_count"] == 2
+    assert summary["product_family_case_count"] == 1
+    assert summary["fallback_family_case_count"] == 2
+    assert summary["family_not_explicit_case_count"] == 2
     assert summary["distinct_defect_class_count"] == 3
     assert summary["distinct_binary_sha256_count"] == 4
     assert summary["binary_sha_verified_cases"] == 4
@@ -328,7 +337,19 @@ def test_inventory_extracts_fields_counts_and_minima(tmp_path: Path) -> None:
     assert "missing_contract_sha" in cve["gaps"]
     assert "missing_input_sha" in cve["gaps"]
     checks = readiness["se_00_minima"]
-    assert checks["binary_families"] == {"count": 5, "minimum": 2, "met": True}
+    bf = checks["binary_families"]
+    assert bf["count"] == 2
+    assert bf["minimum"] == 2
+    assert bf["met"] is True
+    assert bf["basis"] == "explicit_family_metadata_only"
+    assert bf["explicit_family_count"] == 2
+    assert bf["product_family_count"] == 1
+    assert bf["fallback_family_count"] == 2
+    assert bf["a_line_pending_family_count"] == 0
+    assert bf["resolved_family_count"] == 5
+    assert bf["explicit_family_case_count"] == 2
+    assert bf["product_family_case_count"] == 1
+    assert bf["fallback_family_case_count"] == 2
     assert checks["defect_classes"] == {"count": 3, "minimum": 2, "met": True}
     assert checks["sealed_final_test_cases"] == {
         "count": 0,
@@ -346,6 +367,10 @@ def test_inventory_extracts_fields_counts_and_minima(tmp_path: Path) -> None:
     assert "sealed_custody_missing" in gap_codes
     assert "sealed_target_shortfall" in gap_codes
     assert "missing_oracle_version" in gap_codes
+    assert "binary_families_explicit_minimum_unmet" not in gap_codes
+    assert inventory["se00_manifest"]["supplied"] is False
+    assert inventory["sealed_custody"]["present"] is False
+    assert "no declared SE-00 manifest" in inventory["sealed_custody"]["reason"]
     assert inventory["safety"] == {
         "sealed_labels_opened": False,
         "expected_outputs_parsed": False,
@@ -659,3 +684,439 @@ def test_cli_out_writes_only_caller_path_and_supports_json_and_markdown(
     assert _snapshot(root) == before
     assert inv.main(["--repo-root", str(tmp_path / "absent")]) == 2
     capsys.readouterr()
+
+
+NOW = "2026-12-26T00:00:00+00:00"
+
+
+def _manifest_case(inventory: dict, case_id: str) -> dict:
+    case = _case(inventory, case_id)
+    return {
+        "case_id": case_id,
+        "binary_family_id": case["binary_family_id"] or ("family-" + case_id),
+        "binary_sha256": case["binary_sha256_actual"] or _sha(("binary-" + case_id).encode()),
+        "defect_class": case["defect_class"] or (case["cwe"][0] if case["cwe"] else "CWE-787"),
+        "license": "CC0-1.0",
+        "contract_sha256": case["contract_sha256"] or _sha(("contract-" + case_id).encode()),
+        "input_sha256": case["input_sha256"] or _sha(("input-" + case_id).encode()),
+        "provenance": {
+            "source_kind": "synthetic",
+            "source_ref": case_id,
+            "source_sha256": _sha(("source-" + case_id).encode()),
+        },
+        "prepared": True,
+        "supported": True,
+        "unsupported_reason": None,
+        "oracle_version": "oracle-v1",
+    }
+
+
+def _build_se00_manifest(inventory: dict) -> dict:
+    split_ids = {
+        "fit": ["fx-1"],
+        "validation": ["fx-2"],
+        "sealed_final_test": ["juliet-case-1", "juliet-case-2", "CVE-2099-0001"],
+    }
+    cases = [
+        _manifest_case(inventory, case_id)
+        for split in ("fit", "validation", "sealed_final_test")
+        for case_id in split_ids[split]
+    ]
+    by_id = {case["case_id"]: case for case in cases}
+    split_sha = {
+        split: inv.compute_se00_split_sha256(
+            split, [by_id[case_id] for case_id in split_ids[split]]
+        )
+        for split in split_ids
+    }
+    custody = [
+        {
+            "split": split,
+            "split_sha256": split_sha[split],
+            "custody_person": "custodian-test",
+            "access_log": [
+                {
+                    "actor": "custodian-test",
+                    "action": "freeze",
+                    "reason": "synthetic custody fixture freeze",
+                    "timestamp": "2026-12-20T00:00:00+00:00",
+                }
+            ],
+            "reason": "synthetic custody fixture",
+            "timestamp": "2026-12-20T00:00:00+00:00",
+            "expiry": "2099-01-01T00:00:00+00:00",
+        }
+        for split in ("fit", "validation", "sealed_final_test")
+    ]
+    manifest = {
+        "schema_version": "EvolutionCorpusManifestV2",
+        "corpus_id": "synthetic-se00-corpus",
+        "protocol_sha256": _sha(b"synthetic-protocol"),
+        "cases": cases,
+        "splits": split_ids,
+        "split_sha256": split_sha,
+        "custody": custody,
+    }
+    manifest["manifest_sha256"] = inv.compute_se00_manifest_sha256(manifest)
+    return manifest
+
+
+def _write_manifest(tmp_path: Path, manifest: dict) -> Path:
+    manifest_path = tmp_path / "declared-se00-manifest.json"
+    _write_json(manifest_path, manifest)
+    return manifest_path
+
+
+def _rehash(manifest: dict) -> dict:
+    manifest["manifest_sha256"] = inv.compute_se00_manifest_sha256(manifest)
+    return manifest
+
+
+def test_declared_se00_manifest_populates_splits_and_sealed_custody(tmp_path: Path) -> None:
+    root = build_repo(tmp_path)
+    manifest = _build_se00_manifest(inv.collect_inventory(root))
+    manifest_path = _write_manifest(tmp_path, manifest)
+    before = _snapshot(root)
+    inventory = inv.collect_inventory(root, se00_manifest_path=manifest_path, now=NOW)
+    assert _snapshot(root) == before
+    summary = inventory["summary"]
+    assert summary["split_counts"] == {"fit": 1, "validation": 1, "sealed_final_test": 3}
+    assert summary["sealed_final_test_cases"] == 3
+    assert summary["sealed_custody_present"] is True
+    assert summary["se00_manifest_supplied"] is True
+    assert summary["se00_manifest_valid"] is True
+    assert summary["se00_manifest_split_mapping_applied"] is True
+    assert _case(inventory, "fx-1")["split"] == "fit"
+    assert _case(inventory, "fx-2")["split"] == "validation"
+    for case_id in ("juliet-case-1", "juliet-case-2", "CVE-2099-0001"):
+        assert _case(inventory, case_id)["split"] == "sealed_final_test"
+        assert _case(inventory, case_id)["split_source"].startswith("se00_manifest:")
+    manifest_info = inventory["se00_manifest"]
+    assert manifest_info["valid"] is True
+    assert manifest_info["structural_valid"] is True
+    assert manifest_info["split_mapping_applied"] is True
+    assert manifest_info["errors"] == []
+    assert manifest_info["mapped_case_ids"] == [
+        "CVE-2099-0001",
+        "fx-1",
+        "fx-2",
+        "juliet-case-1",
+        "juliet-case-2",
+    ]
+    custody = inventory["sealed_custody"]
+    assert custody["present"] is True
+    assert custody["declared"] is True
+    assert custody["valid"] is True
+    assert custody["expired"] is False
+    assert custody["split_sha_verified"] is True
+    assert custody["custody_person"] == "custodian-test"
+    gap_codes = {gap["code"] for gap in inventory["global_gaps"]}
+    assert "sealed_custody_missing" not in gap_codes
+    assert "sealed_final_test_missing" not in gap_codes
+    assert "se00_manifest_invalid" not in gap_codes
+    shortfall = [
+        gap for gap in inventory["global_gaps"] if gap["code"] == "sealed_target_shortfall"
+    ]
+    assert shortfall and shortfall[0]["actual"] == 3 and shortfall[0]["shortfall"] == 37
+    assert inventory["readiness"]["status"] == "NOT_READY"
+    assert inventory["safety"]["sealed_labels_opened"] is False
+    assert inventory["safety"]["custody_fabricated"] is False
+
+
+def test_declared_se00_manifest_tampered_is_not_trusted(tmp_path: Path) -> None:
+    root = build_repo(tmp_path)
+    manifest = _build_se00_manifest(inv.collect_inventory(root))
+    manifest["cases"][0]["license"] = "TAMPERED-WITHOUT-REHASH"
+    manifest_path = _write_manifest(tmp_path, manifest)
+    inventory = inv.collect_inventory(root, se00_manifest_path=manifest_path, now=NOW)
+    summary = inventory["summary"]
+    assert summary["split_counts"] == {"fit": 0, "validation": 0, "sealed_final_test": 0}
+    assert summary["sealed_final_test_cases"] == 0
+    assert summary["sealed_custody_present"] is False
+    assert summary["se00_manifest_valid"] is False
+    assert all(case["split"] is None for case in inventory["cases"])
+    info = inventory["se00_manifest"]
+    assert info["valid"] is False
+    assert info["structural_valid"] is False
+    assert info["split_mapping_applied"] is False
+    codes = {err["code"] for err in info["errors"]}
+    assert "manifest_hash_mismatch" in codes
+    assert "split_hash_mismatch" in codes
+    assert inventory["sealed_custody"]["present"] is False
+    gap_codes = {gap["code"] for gap in inventory["global_gaps"]}
+    assert "se00_manifest_invalid" in gap_codes
+    assert "sealed_custody_missing" in gap_codes
+    assert inventory["readiness"]["status"] == "NOT_READY"
+
+
+def test_declared_se00_custody_expired_and_empty_access_log_not_counted(tmp_path: Path) -> None:
+    root = build_repo(tmp_path)
+    manifest = _build_se00_manifest(inv.collect_inventory(root))
+    sealed = next(rec for rec in manifest["custody"] if rec["split"] == "sealed_final_test")
+    sealed["timestamp"] = "2026-11-01T00:00:00+00:00"
+    sealed["expiry"] = "2026-12-01T00:00:00+00:00"
+    _rehash(manifest)
+    manifest_path = _write_manifest(tmp_path, manifest)
+    expired = inv.collect_inventory(root, se00_manifest_path=manifest_path, now=NOW)
+    assert expired["se00_manifest"]["structural_valid"] is True
+    assert expired["se00_manifest"]["split_mapping_applied"] is True
+    assert expired["summary"]["split_counts"] == {
+        "fit": 1,
+        "validation": 1,
+        "sealed_final_test": 3,
+    }
+    assert expired["se00_manifest"]["valid"] is False
+    custody = expired["sealed_custody"]
+    assert custody["present"] is False
+    assert custody["valid"] is False
+    assert custody["expired"] is True
+    assert "sealed_custody_expired" in {err["code"] for err in custody["errors"]}
+    gap_codes = {gap["code"] for gap in expired["global_gaps"]}
+    assert "sealed_custody_missing" in gap_codes
+    assert "sealed_custody_invalid" in gap_codes
+    assert expired["readiness"]["status"] == "NOT_READY"
+
+    # Hash-consistent tamper: empty sealed access_log fails closed even after rehash.
+    manifest2 = _build_se00_manifest(inv.collect_inventory(root))
+    sealed2 = next(rec for rec in manifest2["custody"] if rec["split"] == "sealed_final_test")
+    sealed2["access_log"] = []
+    _rehash(manifest2)
+    manifest_path2 = _write_manifest(tmp_path, manifest2)
+    tampered = inv.collect_inventory(root, se00_manifest_path=manifest_path2, now=NOW)
+    assert tampered["se00_manifest"]["structural_valid"] is True
+    assert tampered["se00_manifest"]["split_mapping_applied"] is True
+    assert tampered["se00_manifest"]["valid"] is False
+    assert tampered["sealed_custody"]["present"] is False
+    assert tampered["sealed_custody"]["access_log_empty"] is True
+    assert "sealed_custody_access_log_empty" in {
+        err["code"] for err in tampered["sealed_custody"]["errors"]
+    }
+    assert tampered["readiness"]["status"] == "NOT_READY"
+
+
+def test_declared_manifest_unknown_case_and_split_conflict_fail_closed(tmp_path: Path) -> None:
+    root = build_repo(tmp_path)
+    inventory0 = inv.collect_inventory(root)
+    manifest = _build_se00_manifest(inventory0)
+    manifest["splits"]["fit"] = ["fx-1", "missing-case"]
+    manifest["cases"].append(_manifest_case(inventory0, "juliet-case-1"))
+    # duplicate case_id / unknown reference are both invalid; recompute hashes to isolate structure.
+    manifest["cases"][0]["case_id"] = "fx-1"
+    manifest["split_sha256"] = {
+        split: inv.compute_se00_split_sha256(
+            split,
+            [
+                next(c for c in manifest["cases"] if c["case_id"] == case_id)
+                for case_id in manifest["splits"][split]
+                if any(c["case_id"] == case_id for c in manifest["cases"])
+            ],
+        )
+        for split in ("fit", "validation", "sealed_final_test")
+    }
+    _rehash(manifest)
+    manifest_path = _write_manifest(tmp_path, manifest)
+    inventory = inv.collect_inventory(root, se00_manifest_path=manifest_path, now=NOW)
+    assert inventory["se00_manifest"]["valid"] is False
+    assert inventory["se00_manifest"]["split_mapping_applied"] is False
+    assert all(case["split"] is None for case in inventory["cases"])
+    codes = {err["code"] for err in inventory["se00_manifest"]["errors"]}
+    assert codes & {"se00_manifest_unknown_case", "invalid_cases", "unknown_case_reference"}
+    assert inventory["sealed_custody"]["present"] is False
+    assert inventory["readiness"]["status"] == "NOT_READY"
+
+
+def test_per_case_declared_split_populates_without_manifest_and_conflict_is_reported(
+    tmp_path: Path,
+) -> None:
+    root = build_repo(tmp_path)
+    fixture_manifest = root / "fixtures" / "fx-1" / "fixture-manifest.json"
+    data = _read_json(fixture_manifest)
+    data["split"] = "fit"
+    _write_json(fixture_manifest, data)
+    inventory = inv.collect_inventory(root)
+    fx1 = _case(inventory, "fx-1")
+    assert fx1["split"] == "fit"
+    assert fx1["split_source"] is not None and "fixture-manifest.json:split" in fx1["split_source"]
+    assert inventory["summary"]["split_counts"] == {
+        "fit": 1,
+        "validation": 0,
+        "sealed_final_test": 0,
+    }
+    assert inventory["summary"]["sealed_custody_present"] is False
+    assert inventory["se00_manifest"]["supplied"] is False
+    assert _case(inventory, "fx-2")["split"] is None
+    assert inventory["readiness"]["status"] == "NOT_READY"
+    gap_codes = {gap["code"] for gap in inventory["global_gaps"]}
+    assert "sealed_custody_missing" in gap_codes
+    assert "sealed_final_test_missing" in gap_codes
+    assert "sealed_target_shortfall" in gap_codes
+
+    # Conflicting declared split fields are not guessed.
+    contract = root / "fixtures" / "fx-1" / "contract.json"
+    contract_data = _read_json(contract)
+    contract_data["split"] = "validation"
+    _write_json(contract, contract_data)
+    conflicted = inv.collect_inventory(root)
+    fx1_conflict = _case(conflicted, "fx-1")
+    assert fx1_conflict["split"] is None
+    assert "split_conflict" in fx1_conflict["gaps"]
+    assert conflicted["summary"]["split_counts"] == {
+        "fit": 0,
+        "validation": 0,
+        "sealed_final_test": 0,
+    }
+    assert any("split conflict" in item for item in conflicted["readiness"]["blocking_gaps"])
+    assert conflicted["readiness"]["status"] == "NOT_READY"
+
+
+def test_binary_family_minimum_counts_only_explicit_families(tmp_path: Path) -> None:
+    root = build_repo(tmp_path)
+    for fixture_id in ("fx-1", "fx-2"):
+        manifest_path = root / "fixtures" / fixture_id / "fixture-manifest.json"
+        data = _read_json(manifest_path)
+        data.pop("binary_family_id", None)
+        _write_json(manifest_path, data)
+    inventory = inv.collect_inventory(root)
+    summary = inventory["summary"]
+    assert summary["explicit_family_count"] == 0
+    assert summary["explicit_family_case_count"] == 0
+    assert summary["product_family_count"] == 1
+    assert summary["fallback_family_count"] == 4
+    assert summary["fallback_family_case_count"] == 4
+    assert summary["resolved_family_count"] == 5
+    bf = inventory["readiness"]["se_00_minima"]["binary_families"]
+    assert bf["count"] == 0
+    assert bf["minimum"] == 2
+    assert bf["met"] is False
+    assert bf["explicit_family_count"] == 0
+    assert bf["fallback_family_count"] == 4
+    assert bf["product_family_count"] == 1
+    assert bf["resolved_family_count"] == 5
+    assert any(
+        "explicit binary family minimum not met" in item
+        for item in inventory["readiness"]["blocking_gaps"]
+    )
+    gap = next(
+        gap
+        for gap in inventory["global_gaps"]
+        if gap["code"] == "binary_families_explicit_minimum_unmet"
+    )
+    assert gap["count"] == 0
+    assert gap["minimum"] == 2
+    assert gap["fallback_family_count"] == 4
+    assert gap["product_family_count"] == 1
+    assert inventory["readiness"]["status"] == "NOT_READY"
+
+
+def test_cli_declared_manifest_and_now_are_read_only_and_optional(tmp_path: Path, capsys) -> None:
+    root = build_repo(tmp_path)
+    manifest = _build_se00_manifest(inv.collect_inventory(root))
+    manifest_path = _write_manifest(tmp_path, manifest)
+    before = _snapshot(root)
+    out = tmp_path / "out" / "declared.json"
+    out.parent.mkdir()
+    rc = inv.main(
+        [
+            "--repo-root",
+            str(root),
+            "--format",
+            "json",
+            "--out",
+            str(out),
+            "--se00-manifest",
+            str(manifest_path),
+            "--now",
+            NOW,
+        ]
+    )
+    assert rc == 0
+    assert _snapshot(root) == before
+    parsed = json.loads(out.read_text(encoding="utf-8"))
+    assert parsed["summary"]["split_counts"]["sealed_final_test"] == 3
+    assert parsed["summary"]["sealed_custody_present"] is True
+    assert parsed["se00_manifest"]["valid"] is True
+    assert parsed["readiness"]["status"] == "NOT_READY"
+    assert set(path.name for path in out.parent.iterdir()) == {"declared.json"}
+    md = tmp_path / "out" / "declared.md"
+    assert (
+        inv.main(
+            [
+                "--repo-root",
+                str(root),
+                "--format",
+                "markdown",
+                "--out",
+                str(md),
+                "--se00-manifest",
+                str(manifest_path),
+                "--now",
+                NOW,
+            ]
+        )
+        == 0
+    )
+    markdown = md.read_text(encoding="utf-8")
+    assert "Declared SE-00 manifest" in markdown
+    assert "sealed_custody: present=yes" in markdown
+    assert "| fx-1 | fixtures | fam-alpha | fit |" in markdown
+    assert _snapshot(root) == before
+    capsys.readouterr()
+
+
+def test_custody_only_and_manifest_plus_external_custody_inputs(tmp_path: Path) -> None:
+    root = build_repo(tmp_path)
+    baseline = inv.collect_inventory(root)
+    manifest = _build_se00_manifest(baseline)
+    custody_records = manifest["custody"]
+    custody_path = tmp_path / "declared-custody.json"
+    _write_json(custody_path, custody_records)
+
+    # Custody-only evidence: present but split hash unverified (no manifest => no splits).
+    custody_only = inv.collect_inventory(root, se00_custody_path=custody_path, now=NOW)
+    assert custody_only["summary"]["split_counts"] == {
+        "fit": 0,
+        "validation": 0,
+        "sealed_final_test": 0,
+    }
+    assert custody_only["summary"]["sealed_custody_present"] is True
+    custody = custody_only["sealed_custody"]
+    assert custody["present"] is True
+    assert custody["split_sha_verified"] is False
+    assert custody_only["se00_manifest"]["supplied"] is False
+    gap_codes = {gap["code"] for gap in custody_only["global_gaps"]}
+    assert "sealed_custody_split_hash_unverified" in gap_codes
+    assert "sealed_final_test_missing" in gap_codes
+    assert any(
+        "split hash unverified" in item for item in custody_only["readiness"]["blocking_gaps"]
+    )
+    assert custody_only["readiness"]["status"] == "NOT_READY"
+
+    # Manifest with empty inline custody + explicit --se00-custody uses the external file,
+    # verifies its split hashes against the manifest and maps splits.
+    manifest2 = _build_se00_manifest(baseline)
+    manifest2["custody"] = []
+    _rehash(manifest2)
+    manifest_path = _write_manifest(tmp_path, manifest2)
+    combined = inv.collect_inventory(
+        root,
+        se00_manifest_path=manifest_path,
+        se00_custody_path=custody_path,
+        now=NOW,
+    )
+    assert combined["se00_manifest"]["valid"] is True
+    assert combined["se00_manifest"]["split_mapping_applied"] is True
+    assert combined["se00_manifest"]["custody_source"] == _rel_custody(custody_path, tmp_path)
+    assert combined["summary"]["split_counts"] == {
+        "fit": 1,
+        "validation": 1,
+        "sealed_final_test": 3,
+    }
+    assert combined["sealed_custody"]["present"] is True
+    assert combined["sealed_custody"]["split_sha_verified"] is True
+    assert combined["readiness"]["status"] == "NOT_READY"
+
+
+def _rel_custody(path: Path, base: Path) -> str:
+    # externally supplied custody paths are recorded relative to the scanned repo root;
+    # in this test the custody file is outside the repo, so it is recorded absolute.
+    return path.as_posix()
