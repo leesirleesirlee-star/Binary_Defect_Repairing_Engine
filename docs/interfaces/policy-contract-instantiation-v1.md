@@ -1,7 +1,8 @@
 # Policy-authorized contract instantiation interface (v1, proposed)
 
 Status: proposed (2026-12-21, module:contract / module:jobs). This document is a
-companion to ADR-0020. It is not an effective production specification until approved.
+companion to [ADR-0020](../adr/ADR-0020-policy-authorized-contract-instantiation-and-auto-freeze.md).
+It is not an effective production specification until approved.
 
 ## Authorization chain
 
@@ -9,6 +10,60 @@ PolicyPack content hash -> PolicyApprovalRecord (verified by TrustContext) ->
 RepairJobV1 (input_request_fingerprint + binary/facts/intent) -> deterministic
 ContractCompiler -> RepairContractV1 + CaseSetV3 + ContractInstantiationRecordV1 ->
 FreezeV2 -> Jobs execution gate -> M1 independent Verify (not implemented by M2).
+
+## Policy contract inputs and outputs
+
+| Direction | Item | Role / requirement |
+|---|---|---|
+| Input | RepairJobV1, deterministic facts, typed user intent | Request and binary-bound facts; intent is a user request, not approval; job/facts binding is checked deterministically. |
+| Input | Policy registry entry {policy pack, approval record} | Versioned, content-addressed policy content plus approval bound to its exact hash; registry order is not authority. |
+| Input | TrustContext + explicit now gate | P0-10 verifier boundary and explicit validity/revocation evaluation time; missing/invalid trust fails closed. |
+| Input | Parameter schema, CaseSet templates, optional AI suggestions | Parameter/template inputs are hash-bound; AI suggestions are non-binding and never widen scope or authority. |
+| Input | External Oracle precheck (for freeze) | M1 Guest/Verify produced Original Observation + OracleValidationRecordV1; missing/invalid fails closed. |
+| Output | Resolution status + reason codes | Deterministic matching/rejection state (see Resolution states); no execution right. |
+| Output | RepairContractV1, CaseSetV3, ContractInstantiationRecordV1, RepairContractFreezeV2 | Versioned artifacts with acyclic hash/ID domains; no verdict, trust root or execution approval. |
+| Output | Validation errors / no output | Fail-closed; unknown/missing fields, invalid versions, conflicts, expiry or revocation produce explicit rejection states, never partial success. |
+
+## Policy applicability, priority and rejection
+
+- **Applicability:** deterministic scope match only: request/facts values (input format,
+  architecture, binary type, OS ABI, defect class, required facts, risk tier), allowed
+  repair/execution backends, Oracle profile and execution policy, plus valid
+  approval/revocation/expiry at the explicit now gate. A missing or mismatching
+  fact/field makes the policy inapplicable (rejection reason), not a default match.
+- **Priority:** no implicit priority. Registry order, display order, newest timestamp,
+  display name, policy_version number, specificity or delegation do not choose among
+  policies. policy_version and supersedes_policy_sha256 are lineage/integrity bindings;
+  a supersedes chain does not act as a priority tie-breaker, and rollback/replay outside
+  the approved chain fails closed.
+- **Unique match / conflict:** exactly one applicable authorized policy is required. Zero
+  applicable policies, multiple applicable policies, conflicting equal candidates,
+  cyclic/unorderable supersedes lineage, ambiguous matches, or conflicting
+  facts/params/intent fail closed (needs_requirements / manual_review_required /
+  unsupported / invalid; ambiguity reason codes), never auto-freeze, never pick a
+  "best" policy and never execute.
+- **Expiry / revocation / version:** expired or not-yet-valid policy/approval,
+  revoked/rolled-back approval or stale revocation sequence, unknown/invalid schema or
+  version tags, and unsupported versions fail closed to
+  stale/revoked/invalid/unsupported/manual_review_required; no partial result, no retry
+  with a different policy, no default.
+
+## Authority boundary
+
+- Only a PolicyApprovalRecord bound to the exact policy pack content hash and verified by
+  a TrustContext under the P0-10 trust root authorizes policy auto-freeze. Policy JSON
+  cannot declare its own approval, approved status or approval hash; approval records
+  cannot self-assert trust root validity; callers cannot supply approval JSON,
+  approved=true or TrustContext JSON.
+- User intent, deterministic facts, request.policy_hint, AI suggestions/model output,
+  environment/host/toolchain, wall clock/current time, registry position and version
+  number are inputs or context, never approval authority. AI suggestions are
+  non-binding; environment/clock affect applicability/validity only through explicit
+  bindings and the explicit now gate; facts/intent cannot expand policy scope or edits.
+  Missing/unverifiable trust context, missing approval or conflicting authority fails
+  closed (trust_root_unavailable / approval_unverified /
+  policy_trust_context_required); production authorization still requires P0-10 trust
+  root/key custody and M1 independent verification.
 
 ## Hash and ID domains
 
@@ -26,6 +81,11 @@ FreezeV2 -> Jobs execution gate -> M1 independent Verify (not implemented by M2)
   branches human_frozen and policy_authorized_auto are mutually exclusive.
 - contract_id = rc_<16 hex> derived deterministically from canonical RepairContractV1
   content without contract_id; old V1/V2 canonical vectors unchanged.
+- Schema/version fail-closed: exact schema_version/version tags are required; unknown,
+  missing or extra fields and unsupported/invalid schema, version or tag values are
+  rejected, not defaulted, guessed or downgraded. Approval binds the exact policy
+  content hash (not a caller-supplied string); policy/approval content is immutable and
+  content-addressed; new versions are explicit successors, never in-place mutation.
 
 ## Deterministic compiler API (schemas/contract_compiler.py)
 
@@ -88,7 +148,9 @@ approval and not VERIFIED.
 Schema/hash/lifecycle (policy approved/missing/tampered/expired/revoked/rollback; FreezeV2
 branches; CaseSetV3 provenance; InstantiationRecord bindings; old vectors unchanged),
 matching/params (unique/zero/multiple, scope, facts, AI overreach, missing/conflicting
-params), tests/Oracle (deterministic templates, conflicting expectations, OracleProfile
+params), applicability/priority/conflict/authority (scope match, zero/multiple/
+conflicting/unorderable policies, unknown/missing/invalid fields and versions,
+expiry/revocation/rollback, user/model/environment not approval authority), tests/Oracle (deterministic templates, conflicting expectations, OracleProfile
 checks, original mismatch -> oracle_invalid, unsupported/not_run non-PASS), Jobs gate
 (CAS tamper, cross-job reuse, expired/revoked, missing trust/Oracle, direct service bypass,
 old path regression, deterministic double-run).
