@@ -1393,6 +1393,31 @@ def build_canonical_memory_from_ledger(
 # ---------------------------------------------------------------------------
 
 
+def _active_lifecycle(
+    document: Mapping[str, Any],
+    supplied: Mapping[str, Any] | None,
+    effective_now: str,
+    document_kind: str,
+) -> dict[str, Any]:
+    if supplied is not None:
+        return dict(supplied)
+    document_sha = (
+        document.get("snapshot_sha256")
+        if document_kind == canonical.SNAPSHOT_KIND
+        else document.get("library_sha256")
+    )
+    return {
+        "kind": canonical.LIFECYCLE_KIND,
+        "schema_version": 1,
+        "document_kind": document_kind,
+        "document_sha256": document_sha,
+        "status": "active",
+        "reason_codes": [],
+        "reasons": [],
+        "evaluated_at": effective_now,
+    }
+
+
 def _ensure_active(
     document: Mapping[str, Any],
     lifecycle: Mapping[str, Any] | None,
@@ -1535,9 +1560,10 @@ def retrieve_repair_memory_hints(
         expected_ledger_revision=expected_ledger_revision,
         expected_skill_provenance_sha256=expected_skill_provenance_sha256,
     )
-    _ensure_active(snapshot, lifecycle, now)
+    effective_now = _now_utc() if now is None else _require_utc(now, "now", "invalid_timestamp")
+    _ensure_active(snapshot, lifecycle, effective_now)
     if skill_library is not None:
-        _ensure_active(skill_library, skill_lifecycle, now)
+        _ensure_active(skill_library, skill_lifecycle, effective_now)
     if skill_library is not None and skill_evidence is None:
         raise BridgeError("invalid_retrieval", "skill_evidence is required with skill_library")
     canonical_result = canonical.retrieve_memory_hints(
@@ -1548,7 +1574,7 @@ def retrieve_repair_memory_hints(
         skill_evidence=skill_evidence,
         lifecycle=lifecycle,
         skill_lifecycle=skill_lifecycle,
-        now=now,
+        now=effective_now,
         max_episodes=max_episodes,
         max_skills=max_skills,
         max_attention_points=max_attention_points,
@@ -1590,6 +1616,61 @@ def retrieve_repair_memory_hints(
         "char_budget_skipped": len(char_skipped),
         "truncated": bool(canonical_budget.get("truncated") or filtered_out or char_skipped),
     }
+    episode_ids = [hint["hint_id"] for hint in kept if hint.get("hint_type") == "episode"]
+    skill_ids = [hint["hint_id"] for hint in kept if hint.get("hint_type") == "skill"]
+    canonical_view = dict(canonical_result)
+    canonical_view.update(
+        {
+            "hints": kept,
+            "prompt_block": prompt_block,
+            "prompt_hint_ids": prompt_ids,
+            "episode_ids": episode_ids,
+            "skill_ids": skill_ids,
+            "query": dict(query),
+            "claims": {
+                **dict(canonical_result.get("claims") or {}),
+                "memory_retrieved": bool(kept),
+            },
+        }
+    )
+    raw_block_kind = None
+    try:
+        raw_doc = json.loads(canonical_result.get("prompt_block") or "{}")
+        if isinstance(raw_doc, dict) and isinstance(raw_doc.get("kind"), str):
+            raw_block_kind = raw_doc["kind"]
+    except (TypeError, ValueError):
+        raw_block_kind = None
+    snapshot_lifecycle = _active_lifecycle(
+        snapshot, lifecycle, effective_now, canonical.SNAPSHOT_KIND
+    )
+    library_lifecycle = (
+        _active_lifecycle(
+            skill_library, skill_lifecycle, effective_now, canonical.SKILL_LIBRARY_KIND
+        )
+        if skill_library is not None
+        else None
+    )
+    expires_at = snapshot.get("expires_at")
+    skill_expires_at = skill_library.get("expires_at") if skill_library is not None else None
+    lifecycle_metadata = {
+        "expires_at": expires_at,
+        "skill_expires_at": skill_expires_at,
+        "lifecycle": snapshot_lifecycle,
+        "skill_lifecycle": library_lifecycle,
+        "revoked": False,
+        "revoked_at": None,
+        "revocation_reason": None,
+    }
+    export_bundle = {
+        "schema_version": 1,
+        "kind": "RepairMemoryHintsExportV1",
+        "retrieval_kind": REPAIR_RETRIEVAL_KIND,
+        "snapshot_sha256": snapshot["snapshot_sha256"],
+        "skill_library_sha256": skill_library["library_sha256"] if skill_library else None,
+        "ledger_sha256": lineage["ledger_sha256"],
+        "ledger_revision": lineage["ledger_revision"],
+        **lifecycle_metadata,
+    }
     return {
         "kind": REPAIR_RETRIEVAL_KIND,
         "authority": AUTHORITY_MODULE,
@@ -1607,13 +1688,25 @@ def retrieve_repair_memory_hints(
             "same_defect_class": True,
             "cross_binary_similarity_allowed": False,
         },
-        "canonical_retrieval": dict(canonical_result),
+        "canonical_retrieval": canonical_view,
+        "canonical_retrieval_raw": dict(canonical_result),
+        "block_mapping": {
+            "top_level_prompt_block_kind": HINT_BLOCK_KIND,
+            "canonical_raw_prompt_block_kind": raw_block_kind,
+            "canonical_retrieval_is_filtered_view": True,
+            "top_level_hint_count": len(kept),
+            "canonical_raw_hint_count": len(all_hints),
+            "scope_filtered_out_ids": list(filtered_out),
+            "char_budget_skipped_ids": list(char_skipped),
+        },
+        **lifecycle_metadata,
+        "export_bundle": export_bundle,
         "hints": kept,
         "repair_hints": [_repair_hint(hint) for hint in kept],
         "prompt_block": prompt_block,
         "prompt_hint_ids": prompt_ids,
-        "episode_ids": [hint["hint_id"] for hint in kept if hint.get("hint_type") == "episode"],
-        "skill_ids": [hint["hint_id"] for hint in kept if hint.get("hint_type") == "skill"],
+        "episode_ids": episode_ids,
+        "skill_ids": skill_ids,
         "budget": budget,
         "scope_filtered_out_ids": filtered_out,
         "char_budget_skipped_ids": char_skipped,
@@ -1633,6 +1726,25 @@ def retrieve_repair_memory_hints(
             "Unused hints are never success; canonical participation/proof is recorded separately.",
         ],
     }
+
+
+def export_repair_memory_hints_document(result: Mapping[str, Any]) -> dict[str, Any]:
+    # Return a #502-compatible wrapper document for genuine #495 repair hints output.
+    if not isinstance(result, Mapping) or result.get("kind") != REPAIR_RETRIEVAL_KIND:
+        raise BridgeError("invalid_retrieval", "repair retrieval result required")
+    wrapper: dict[str, Any] = {"retrieval": dict(result)}
+    for field in (
+        "expires_at",
+        "skill_expires_at",
+        "lifecycle",
+        "skill_lifecycle",
+        "revoked",
+        "revoked_at",
+        "revocation_reason",
+    ):
+        if field in result:
+            wrapper[field] = result[field]
+    return wrapper
 
 
 def retrieve_repair_hints_from_store(
@@ -1735,6 +1847,23 @@ def record_repair_memory_participation(
     ):
         raise BridgeError("invalid_retrieval", "repair retrieval result required")
     prompt_ids = list(bridge_retrieval.get("prompt_hint_ids") or [])
+    prompt_block = bridge_retrieval.get("prompt_block")
+    if not isinstance(prompt_block, str) or not prompt_block.strip():
+        raise BridgeError("invalid_retrieval", "non-empty prompt_block required")
+    try:
+        block_doc = json.loads(prompt_block)
+    except (TypeError, ValueError) as exc:
+        raise BridgeError("invalid_retrieval", "prompt_block is not valid JSON") from exc
+    if (
+        not isinstance(block_doc, dict)
+        or block_doc.get("kind") != HINT_BLOCK_KIND
+        or block_doc.get("schema_version") != 1
+        or not isinstance(block_doc.get("hints"), list)
+    ):
+        raise BridgeError("invalid_retrieval", "prompt_block shape mismatch")
+    block_ids = [hint.get("hint_id") for hint in block_doc["hints"] if isinstance(hint, dict)]
+    if block_ids != prompt_ids:
+        raise BridgeError("invalid_retrieval", "prompt_block hint ids mismatch prompt_hint_ids")
     if entered_prompt is None:
         entered = target_id in prompt_ids
     else:
