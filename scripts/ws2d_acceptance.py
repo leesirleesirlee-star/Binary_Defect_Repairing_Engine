@@ -48,6 +48,67 @@ TARGET_DIR = ROOT / "tests" / "ws2d" / "targets"
 TARGET_META_PATH = TARGET_DIR / "ws2d_guard.meta.json"
 EVIDENCE_SCHEMA = "WS2dAcceptanceEvidenceV1"
 APPROVER_LABEL = "human:ws2d-acceptance-reviewer"
+T1_FIXTURE_ACTOR = "t1-ws2d-fixture-operator"
+T1_FIXTURE_EVIDENCE = "0" * 64
+T1_FIXTURE_EXPIRES_AT = "2099-01-01T00:00:00Z"
+
+
+def _register_explicit_t1_authority(job_id: str) -> None:
+    """Test/harness-only explicit Jobs authority after GUI JSON approval.
+
+    Adds a far-future test expiry to the Task JSON approval, writes a scoped
+    OperatorAuthorizationV1 entry, and calls the public T1 register_approval
+    API. No store/private bypass and no production app change.
+    """
+    task_path = ROOT / "var" / "tasks" / f"{job_id}.json"
+    task = json.loads(task_path.read_text(encoding="utf-8"))
+    approval = dict(task["approval"])
+    approval["expires_at_utc"] = T1_FIXTURE_EXPIRES_AT
+    task["approval"] = approval
+    task_path.write_text(json.dumps(task, indent=2) + "\n", encoding="utf-8")
+    jobs_dir = ROOT / "var" / "jobs"
+    jobs_dir.mkdir(parents=True, exist_ok=True)
+    op_path = jobs_dir / "operator-authorizations.json"
+    entries: list[dict[str, Any]] = []
+    try:
+        document = json.loads(op_path.read_text(encoding="utf-8"))
+        if (
+            isinstance(document, dict)
+            and document.get("schema_version") == "OperatorAuthorizationV1"
+            and isinstance(document.get("authorizations"), list)
+        ):
+            entries = [entry for entry in document["authorizations"] if isinstance(entry, dict)]
+    except (OSError, json.JSONDecodeError):
+        entries = []
+    auth_id = f"op_t1_ws2d_fixture_{job_id}"
+    entry = {
+        "authorization_id": auth_id,
+        "actor": T1_FIXTURE_ACTOR,
+        "actions": ["register_approval"],
+        "job_ids": [job_id],
+        "valid_until_utc": T1_FIXTURE_EXPIRES_AT,
+    }
+    entries = [item for item in entries if item.get("authorization_id") != auth_id]
+    entries.append(entry)
+    op_path.write_text(
+        json.dumps(
+            {"schema_version": "OperatorAuthorizationV1", "authorizations": entries},
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    from pipeline.jobs import service_guard
+
+    result = service_guard.register_approval(
+        ROOT,
+        actor=T1_FIXTURE_ACTOR,
+        job_id=job_id,
+        reason="T1 explicit test authority",
+        evidence_digest=T1_FIXTURE_EVIDENCE,
+    )
+    if result.get("status") not in {"registered", "already_active"}:
+        raise AcceptanceError(f"unexpected T1 registration result: {result}")
 GUEST_ENV_PREFIX = "BDRE_GUEST_"
 
 
@@ -758,6 +819,7 @@ def prepare_review_job(
         ):
             raise AcceptanceError("approval binding fields are not exact")
         result["approval"] = approval
+        _register_explicit_t1_authority(job_id)
     return result
 
 
