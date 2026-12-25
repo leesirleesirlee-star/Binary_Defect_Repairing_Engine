@@ -1,7 +1,7 @@
 # S1 guest observations (generic RepairJobV1 / S1InputContextV1 inputs)
 
-**Module:** guest (M3). **Slice:** WS2b guest prerequisite before the M3
-behaviour-proof interface and WS2b-3.
+**Module:** guest (M1; formerly M3 before ADR-0017). **Slice:** WS2b guest
+prerequisite before the verifier behaviour-proof interface and WS2b-3.
 
 ## Purpose and boundary
 
@@ -9,7 +9,8 @@ behaviour-proof interface and WS2b-3.
 frozen S1 case-set twice (original binary and candidate binary) and record raw
 evidence. It never compares original vs candidate, never evaluates
 `expected_exit_code` or stdout/stderr expectations and never produces a verdict.
-The M3 verifier owns all oracle judgement and builds the behaviour proof.
+The verifier (currently M1-owned `pipeline/verify` under ADR-0017) owns all
+oracle judgement and builds the behaviour proof.
 
 ## Isolation contract (attested per session)
 
@@ -204,7 +205,7 @@ The 2026-12-16 Lima run and raw JSON are in
 
 ## Not in this PR
 
-- M3 `pipeline/verify` wiring of the production backend and attestation
+- Verify (`pipeline/verify`) wiring of the production backend and attestation
   (#282: `_resolve_backend()` -> `resolve_guest_backend()`, attestation
   validation in the behaviour proof). Until then real general jobs stay
   `not_run`.

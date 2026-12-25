@@ -2,6 +2,8 @@
 
 **Status — 2026-12-15. Audit baseline: `bc03639`; plan/34 and the WS1 evidence ledger are merged. Current evidence denominators and canonical paths are in [plan/35](docs/plan/35-evidence-ledger.md).**
 
+> **Current state (2026-12-25 SGT):** see [plan/45 — Current project state 2026-12-25](docs/plan/45-current-project-state-2026-12-25.md) for the live-verified snapshot (main `dd6bc071`, open PRs/issues, Batch2A, P0-A…H, M1 decision queue, governance/D-03 and non-claims). The dated material below is preserved as history; re-check GitHub for live heads, CI and approvals.
+
 This repository is a research prototype for repairing known memory-safety
 defects in Linux x86-64 ELF binaries without original source. The verifier,
 not the model, writes the verdict. The active direction is **open strategy
@@ -38,6 +40,7 @@ The current evidence ledger is [plan/35](docs/plan/35-evidence-ledger.md), backe
 
 ## Read first
 
+0. **[Current state — 2026-12-25](docs/plan/45-current-project-state-2026-12-25.md)** — live-verified snapshot and entry pointer (main `dd6bc071`, open PR/issue counts, Batch2A, P0-A…H, M1 decision queue, governance/D-03, non-claims).
 1. **[Generality delivery plan](docs/plan/34-generality-delivery-plan.md)** — approved architecture, two-proof gate, S1 core, Scribe second backend and workstreams.
 2. **[Evidence ledger](docs/plan/35-evidence-ledger.md)** — canonical evidence paths, current denominators, allowed/forbidden claim wording and checksum status.
 3. **[Generality progress reset and cleanup register](docs/plan/33-generality-progress-reset.md)** — historical blocker register and cleanup record; its numbers are superseded by plan/35.

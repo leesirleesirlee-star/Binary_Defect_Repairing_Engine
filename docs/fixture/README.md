@@ -1,6 +1,6 @@
 # Fixture notes
 
-Owner: M3 (`fixture` module). Gate: G1.
+Current owner: M1 (`fixture` module, after ADR-0017 / D-01A; formerly M3). Gate: G1.
 
 Contents: build recipe, toolchain, provenance, corpus rationale, original
 observations, and the freeze record.

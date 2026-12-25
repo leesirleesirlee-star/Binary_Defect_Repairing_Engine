@@ -1,0 +1,197 @@
+# ruff: noqa -- archived evidence script; formatting preserved from local Wave 5A harness
+#!/usr/bin/env python3
+"""R-W2-01 deterministic concurrency/idempotency reproduction for execute-s1.
+
+Runs on a clean checkout of PR #414 head (or current main+equivalent) using the
+existing tests/jobs fixture world. Does not modify product code.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import statistics
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+
+def build_world(repo_root: Path, base: Path):
+    sys.path.insert(0, str(repo_root))
+    from pipeline.ai.strategy_authoring import APPROVAL_SCHEMA_VERSION, approval_digest
+    from tests.jobs.test_s1_service import _make_job
+
+    job, descriptor, root = _make_job(base)
+    digest = approval_digest(job["job_id"], job["provenance"]["request_fingerprint"], descriptor)
+    approval = {
+        "approved": True,
+        "binding_digest": digest,
+        "strategy_sha256": descriptor["sha256"],
+        "job_request_fingerprint": job["provenance"]["request_fingerprint"],
+        "job_id": job["job_id"],
+        "strategy_artifact": descriptor,
+        "schema_version": APPROVAL_SCHEMA_VERSION,
+    }
+    task_path = root / "var" / "tasks" / (job["job_id"] + ".json")
+    task_path.parent.mkdir(parents=True, exist_ok=True)
+    task_path.write_text(
+        json.dumps(
+            {
+                "id": job["job_id"],
+                "repair_job": job,
+                "strategy_artifact": descriptor,
+                "approval": approval,
+                "review_binding_digest": digest,
+            }
+        ),
+        encoding="utf-8",
+    )
+    payload = {
+        "root": str(root),
+        "job": job,
+        "strategy_artifact": descriptor,
+        "approval": approval,
+        "review_binding_digest": digest,
+    }
+    return payload, root, descriptor, task_path
+
+
+def run_one_cli(repo_root: Path, wrapper: Path, log_path: Path, payload: dict, attempt_id: str, env_extra=None):
+    env = os.environ.copy()
+    env["REPO_ROOT"] = str(repo_root)
+    env["APPLY_LOG"] = str(log_path)
+    env["ATTEMPT_ID"] = attempt_id
+    if env_extra:
+        env.update(env_extra)
+    return subprocess.Popen(
+        [sys.executable, str(wrapper)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+        cwd=str(repo_root),
+    )
+
+
+def parse_apply_events(log_path: Path):
+    if not log_path.exists():
+        return []
+    events = []
+    for line in log_path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line:
+            events.append(json.loads(line))
+    return events
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--repo", required=True)
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--sizes", default="2,4,8")
+    parser.add_argument("--rounds", type=int, default=3)
+    args = parser.parse_args()
+    repo_root = Path(args.repo).resolve()
+    out_dir = Path(args.out).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    wrapper = out_dir / "rw201_cli_wrapper.py"
+    sizes = [int(x) for x in args.sizes.split(",")]
+    results = {"generated_at_unix": time.time(), "sizes": sizes, "rounds": args.rounds, "groups": [], "control": None}
+
+    for n in sizes:
+        group = {"n": n, "rounds": []}
+        for round_index in range(args.rounds):
+            base = out_dir / "rw201_logs" / f"n{n}_r{round_index}"
+            if base.exists():
+                shutil.rmtree(base)
+            payload, root, descriptor, task_path = build_world(repo_root, base)
+            log_path = base / "apply-events.jsonl"
+            env = os.environ.copy()
+            env["REPO_ROOT"] = str(repo_root)
+            env["APPLY_LOG"] = str(log_path)
+            procs = []
+            for i in range(n):
+                e = env.copy()
+                e["ATTEMPT_ID"] = f"n{n}_r{round_index}_a{i}"; e["ROUND_ID"] = f"n{n}_r{round_index}"; e["N"] = str(n)
+                procs.append(
+                    subprocess.Popen(
+                        [sys.executable, str(wrapper)],
+                        stdin=subprocess.PIPE,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
+                        text=True,
+                        env=e,
+                        cwd=str(repo_root),
+                    )
+                )
+            outputs = []
+            for i, proc in enumerate(procs):
+                try:
+                    stdout, stderr = proc.communicate(input=json.dumps(payload), timeout=120)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    stdout, stderr = proc.communicate()
+                outputs.append({"attempt": i, "returncode": proc.returncode, "stdout": stdout[-2000:], "stderr": stderr[-2000:]})
+            events = parse_apply_events(log_path)
+            apply_enters = [x for x in events if x.get("event") == "apply_enter"]
+            apply_exits = [x for x in events if x.get("event") == "apply_exit"]
+            apply_errors = [x for x in events if x.get("event") == "apply_error"]
+            parsed = []
+            for item in outputs:
+                try:
+                    data = json.loads(item["stdout"]) if item["stdout"].strip() else None
+                except Exception:
+                    data = None
+                parsed.append({"returncode": item["returncode"], "error": (data or {}).get("error") if isinstance(data, dict) else None,
+                               "execution_status": (((data or {}).get("execution") or {}).get("status")) if isinstance(data, dict) else None,
+                               "claim_status": (data or {}).get("claim_status") if isinstance(data, dict) else None})
+            entry = {
+                "round": round_index,
+                "job_id": payload["job"]["job_id"],
+                "root": str(root),
+                "returncodes": [x["returncode"] for x in outputs],
+                "apply_enter_count": len(apply_enters),
+                "apply_exit_count": len(apply_exits),
+                "apply_error_count": len(apply_errors),
+                "parsed": parsed,
+                "apply_event_log": str(log_path),
+            }
+            group["rounds"].append(entry)
+            print(json.dumps({"n": n, "round": round_index, **{k: entry[k] for k in ("returncodes", "apply_enter_count", "apply_exit_count", "apply_error_count")}}, ensure_ascii=True))
+        enters = [r["apply_enter_count"] for r in group["rounds"]]
+        group["apply_enter_counts"] = enters
+        group["max_apply_enters"] = max(enters)
+        group["min_apply_enters"] = min(enters)
+        group["duplicate_apply_rounds"] = sum(1 for x in enters if x > 1)
+        results["groups"].append(group)
+
+    # Control: remove the persisted task approval and run one CLI attempt.
+    base = out_dir / "rw201_logs" / "control_missing_task"
+    if base.exists():
+        shutil.rmtree(base)
+    payload, root, descriptor, task_path = build_world(repo_root, base)
+    task_path.unlink()
+    log_path = base / "apply-events.jsonl"
+    e = os.environ.copy()
+    e.update({"REPO_ROOT": str(repo_root), "APPLY_LOG": str(log_path), "ATTEMPT_ID": "control_missing_task", "ROUND_ID": "control_missing_task", "N": "0"})
+    proc = subprocess.run(
+        [sys.executable, str(wrapper)],
+        input=json.dumps(payload), capture_output=True, text=True, env=e, cwd=str(repo_root), timeout=120,
+    )
+    control_events = parse_apply_events(log_path)
+    results["control"] = {
+        "returncode": proc.returncode,
+        "stdout": proc.stdout[-1000:],
+        "stderr": proc.stderr[-1000:],
+        "apply_enter_count": sum(1 for x in control_events if x.get("event") == "apply_enter"),
+    }
+    print("CONTROL", json.dumps(results["control"], ensure_ascii=True))
+    (out_dir / "rw201_results.json").write_text(json.dumps(results, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print("WROTE", out_dir / "rw201_results.json")
+
+
+if __name__ == "__main__":
+    main()
