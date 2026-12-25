@@ -1191,6 +1191,7 @@ def _build_accepted_critic_provenance(
     entry_reasons: list[str],
     gate_payload: dict[str, Any],
     critic_record: dict[str, Any] | None,
+    critic_raw_output: Any | None = None,
 ) -> dict[str, Any]:
     """Build the canonical gate-bound critic_record provenance envelope.
 
@@ -1240,12 +1241,16 @@ def _build_accepted_critic_provenance(
         verdict = critic_record.get("verdict")
         if not isinstance(verdict, dict):
             _fail("critic_record_verdict_invalid")
-        if "output" in critic_record:
+        if critic_raw_output is not None:
+            raw_output = copy.deepcopy(critic_raw_output)
+        elif "output" in critic_record:
             raw_output = copy.deepcopy(critic_record.get("output"))
         elif "raw_verdict" in critic_record:
             raw_output = copy.deepcopy(critic_record.get("raw_verdict"))
         else:
             _fail("critic_record_output_required")
+        if not isinstance(raw_output, dict):
+            _fail("critic_raw_output_invalid")
         output_sha = _sha256_document(raw_output)
         if "output_sha256" in critic_record:
             declared_output_sha = _require_hex(
@@ -1314,6 +1319,7 @@ def _attach_accepted_gate_provenance(
     gate_payload: dict[str, Any],
     verifier: dict[str, Any],
     critic_record: dict[str, Any] | None,
+    critic_raw_output: Any | None = None,
 ) -> dict[str, Any]:
     """Attach canonical payload/critic_record/decision provenance to accepted entry."""
     if (
@@ -1340,6 +1346,7 @@ def _attach_accepted_gate_provenance(
         entry_reasons=reasons,
         gate_payload=gate_payload,
         critic_record=critic_record,
+        critic_raw_output=critic_raw_output,
     )
     critic_sha = _sha256_document(critic)
     evidence = {
@@ -1497,6 +1504,7 @@ def orchestrate_gate(
     out_dir: str | Path | None = None,
     raw_inputs: dict[str, bytes] | None = None,
     critic_record: dict[str, Any] | None = None,
+    critic_raw_output: Any | None = None,
 ) -> dict[str, Any]:
     """Validate hard gate inputs, evaluate gate, and let the gate write the ledger.
 
@@ -1561,6 +1569,7 @@ def orchestrate_gate(
             gate_payload=gate_payload,
             verifier=verifier,
             critic_record=critic_record,
+            critic_raw_output=critic_raw_output,
         )
     gate_bytes = _pretty_bytes(gate_payload)
     ledger_bytes = _pretty_bytes(next_ledger)
