@@ -127,7 +127,14 @@ def test_cross_stage_register_a414_defects_fixed_vs_residuals_open() -> None:
         "PENDING",
         "FIXED_ON_PR_HEAD",
         "FIXED_ON_MAIN",
-        "IMPLEMENTED_PENDING_M1_REREVIEW",
+        "ACCEPTED_NON_PRODUCTION_BY_M1_6497344569",
+        "6497344569",
+        "39f4da49",
+        "NOT pending re-review",
+        "T1 implementation is PENDING / not implemented",
+        "Option A strict explicit registration/migration",
+        "module:gui writer T2",
+        "P0-10 trust root",
         "6492448066",
         "test_g01_concurrent_duplicate_must_not_quarantine_inflight_claim",
         "test_g05_previously_revoked_approval_binding_must_not_be_resurrected",
@@ -141,10 +148,16 @@ def test_cross_stage_register_a414_defects_fixed_vs_residuals_open() -> None:
     ):
         assert token in text, token
     a414_topics = {
-        "A414-01": ("Approval/SQLite", "IMPLEMENTED_PENDING_M1_REREVIEW"),
-        "A414-02": ("issuer unsigned", "OPEN"),
-        "A414-03": ("raw SQLite tamper", "OPEN"),
-        "A414-04": ("E03 engine primitive", "OPEN"),
+        "A414-01": ("Approval/SQLite", "ACCEPTED_NON_PRODUCTION_BY_M1_6497344569"),
+        "A414-02": ("issuer unsigned", "OPEN_PRODUCTION_ACCEPTED_NON_PRODUCTION_BY_M1_6492448066"),
+        "A414-03": (
+            "raw SQLite tamper",
+            "OPEN_PRODUCTION_ACCEPTED_NON_PRODUCTION_BY_M1_6492448066",
+        ),
+        "A414-04": (
+            "E03 engine primitive",
+            "OPEN_PRODUCTION_ACCEPTED_NON_PRODUCTION_BY_M1_6492448066",
+        ),
     }
     rows = [line for line in text.splitlines() if line.startswith("| A414-")]
     assert len(rows) == 4
@@ -195,7 +208,7 @@ def test_cross_stage_register_auth04_residual_classification() -> None:
     assert "residual_status=OPEN" in cells[1]
     assert "apply_count_required=1" in cells[1]
     assert "EXPECTED_SAFE_REJECTION" in cells[1]
-    assert cells[7] == "IMPLEMENTED_PENDING_M1_REREVIEW"
+    assert cells[7] == "ACCEPTED_NON_PRODUCTION_BY_M1_6497344569"
     tooling = next(line for line in text.splitlines() if line.startswith("- Result classes:"))
     assert "AUTH-04 on current main is `EXPECTED_SAFE_REJECTION`" in tooling
     assert "apply_count_required=0" in tooling
@@ -255,11 +268,11 @@ def test_p0_attack_matrix_evidence_refs_exist_and_reference_new_register() -> No
 def test_current_main_live_facts_and_36_case_boundary_recorded() -> None:
     text = REGISTER_DOC.read_text(encoding="utf-8")
     for token in (
-        "dd6bc071ea53e41655a2b101689dbd044362df0a",
-        "77 open PRs",
-        "27 open non-PR issues",
-        "P0 37 / P1 24 / P2 7",
-        "Batch 2A: 13 PRs, 0 formal reviews",
+        "febc6936746b6b856f29bef5a063d802f11c35a1",
+        "66 open PRs",
+        "26 open non-PR issues",
+        "P0 33 / P1 23 / P2 7",
+        "Batch 2A was 13 PRs",
         "#414 `1cc2139`",
         "#461 `dd6bc07`",
         "#460 `3e85fa1`",
@@ -269,12 +282,29 @@ def test_current_main_live_facts_and_36_case_boundary_recorded() -> None:
         "#288–#299",
         "#360/#361/#364/#366",
         "#469/#470/#471",
+        "#469/#470/#471 merged",
+        "#442/#443/#444 closed unmerged as superseded",
+        "#420 closed",
+        "#411 accepted/closed",
+        "#468 T1 design merged",
+        "39f4da49",
+        "T1 implementation is PENDING / not implemented",
+        "Option A strict explicit registration/migration",
+        "module:gui writer T2",
+        "P0-10 trust root",
+        "Replay stack **DEFERRED / NOT ACTIVATED**",
+        "8062697815",
+        "#473",
+        "G0 / #466",
+        "NOT ADOPTED as drafted / Owner decision required / NOT EFFECTIVE",
+        "2026-12-31 23:59:59 SGT",
         "8024303940",
         "P0-8 register unchanged",
         "36 cases",
         "18 PASS / 9 PARTIAL / 4 REPRODUCED / 5 NOT_RUN",
         "P08-R001–R010",
         "P0-10 remains BLOCKED",
+        "2026-12-25T11:53:33Z",
     ):
         assert token in text, token
     legacy = LEGACY_DOC.read_text(encoding="utf-8")
@@ -282,7 +312,84 @@ def test_current_main_live_facts_and_36_case_boundary_recorded() -> None:
         "#354 is CLOSED",
         "#460 is MERGED",
         "#462 is OPEN",
-        "current main dd6bc071",
+        "current main febc693",
         "17 tests evidence-only",
+        "#469 `95d63e94`",
+        "#470 `b216fa54`",
+        "#471 `21f26eef`",
+        "#442/#443/#444 closed unmerged as superseded",
+        "DEFERRED / NOT ACTIVATED",
+        "G0/#466 is **NOT ADOPTED",
+        "T1 design merged",
+        "66 open PRs",
     ):
         assert token in legacy, token
+
+
+def test_current_snapshot_and_no_stale_m1_or_open_original_claims() -> None:
+    import json
+
+    snapshot = json.loads(
+        (ACCEPTANCE / "p0-current-state-snapshot-2026-12-25.json").read_text(encoding="utf-8")
+    )
+    assert snapshot["base_main_sha"] == "febc6936746b6b856f29bef5a063d802f11c35a1"
+    assert snapshot["cutoff_at_utc"] == "2026-12-25T11:53:33Z"
+    assert snapshot["open_pr_count"] == 66
+    assert snapshot["open_non_pr_issue_count"] == 26
+    assert snapshot["open_pr_priorities"] == {
+        "priority:P0": 33,
+        "priority:P1": 23,
+        "priority:P2": 7,
+        "unlabeled": 3,
+    }
+    assert snapshot["merged_pr_count"] == 245
+    assert snapshot["closed_unmerged_pr_count"] == 38
+    for number in (414, 460, 461, 468, 469, 470, 471, 473, 476, 416, 417, 464, 465, 475):
+        assert number in snapshot["merged_pr_numbers"]
+    for number in (442, 443, 444, 420, 437):
+        assert number in snapshot["closed_unmerged_pr_numbers"]
+
+    # Regression guard: M1 review 6506792999 found superseded decisions recorded
+    # as pending/current. These stale claims must not silently recur in the
+    # refresh docs, matrix, runner, or gate map.
+    stale = (
+        "pending M1 re-review",
+        "IMPLEMENTED_PENDING_M1_REREVIEW",
+        "PENDING_M1_REREVIEW",
+        "77 open PRs",
+        "27 open non-PR issues",
+        "P0 37 / P1 24 / P2 7",
+        "#442–#444 remain open",
+        "#469/#470/#471 open",
+        "Replay stack **PENDING ACTIVATION**",
+        "D6 questions are pending",
+        "T1 design remains awaiting a decision",
+    )
+    files = [
+        ACCEPTANCE / "cross-stage-residual-risk-register.md",
+        ACCEPTANCE / "legacy-retirement-checklist.md",
+        ACCEPTANCE / "clj1-stack-version-audit-2026-12-24.md",
+        ACCEPTANCE / "compiler-runtime-snapshot-negative-audit-2026-12-24.md",
+        ACCEPTANCE / "replay-v2-compatibility-matrix-2026-12-24.md",
+        ACCEPTANCE / "p0-8-current-main-four-surface-audit.md",
+        ACCEPTANCE / "gui-preview-policy-decision-brief-2026-12-24.md",
+        ACCEPTANCE / "production-trust-root-operations.md",
+        ACCEPTANCE / "p0-attack-matrix.json",
+        ACCEPTANCE / "p0-current-state-snapshot-2026-12-25.json",
+        ROOT / "scripts" / "audit" / "p0_attack_matrix.py",
+        ROOT / "scripts" / "audit" / "p0_gate_a_e_evidence_map.py",
+    ]
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        for token in stale:
+            assert token not in text, (path.name, token)
+
+    # Gate A-E evidence status vocabulary is UNKNOWN/PENDING/FAIL only; test-node
+    # PASS in the attack matrix is local evidence, never Gate/acceptance PASS.
+    gate = (ROOT / "scripts" / "audit" / "p0_gate_a_e_evidence_map.py").read_text(encoding="utf-8")
+    assert 'DEFAULT_MAIN_COMMIT = "febc6936746b6b856f29bef5a063d802f11c35a1"' in gate
+    assert 'statuses are restricted to UNKNOWN/PENDING/FAIL' in REGISTER_DOC.read_text(
+        encoding="utf-8"
+    )
+    matrix = (ACCEPTANCE / "p0-attack-matrix.json").read_text(encoding="utf-8")
+    assert "ACCEPTED_NON_PRODUCTION_BY_M1_6497344569" in matrix or "6497344569" in matrix

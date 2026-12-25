@@ -180,7 +180,7 @@ def _case(**overrides: Any) -> dict[str, Any]:
 def _matrix(cases: list[dict[str, Any]]) -> dict[str, Any]:
     return {
         "schema_version": "p0-attack-matrix-v1",
-        "base_main_sha": "dd6bc071ea53e41655a2b101689dbd044362df0a",
+        "base_main_sha": "febc6936746b6b856f29bef5a063d802f11c35a1",
         "cases": cases,
     }
 
@@ -212,7 +212,7 @@ def test_committed_matrix_is_valid_and_covers_all_categories() -> None:
     data = _committed()
     assert am.validate_attack_matrix(data) == []
     assert data["schema_version"] == "p0-attack-matrix-v1"
-    assert data["base_main_sha"] == "dd6bc071ea53e41655a2b101689dbd044362df0a"
+    assert data["base_main_sha"] == "febc6936746b6b856f29bef5a063d802f11c35a1"
     cases = data["cases"]
     assert len(cases) == 25
     ids = [case["case_id"] for case in cases]

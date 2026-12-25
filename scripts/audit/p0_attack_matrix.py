@@ -23,7 +23,10 @@ fail-closed expected state. This runner:
   security_interpretation RESIDUAL_REPRODUCED and apply_count_required >= 1.
   The current main matrix has no residual-reproduction case: #414 merged at
   1cc2139 and AUTH-04 on current main is the SQLite formal-revoke safe
-  rejection (A414-01 fixed on main, pending M1 re-review; old raw-JSON
+  rejection (A414-01 fixed and accepted within the current non-production
+  boundary by M1 #414 review 6497344569, D-03-EX-04, NOT pending re-review;
+  T1 design merged as 39f4da49 with implementation PENDING/not implemented;
+  Replay is DEFERRED / NOT ACTIVATED with #473 audit-only; old raw-JSON
   reproduction is historical non-collected evidence);
 * never executes a test node that is absent on main or a case declaring
   main_status NOT_RUN: such cases are reported NOT_RUN (never PASS) with

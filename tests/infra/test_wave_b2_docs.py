@@ -37,6 +37,10 @@ REQUIRED_TOKENS = {
         "PENDING M1",
         "does not modify #448",
         "M1 exact-head review",
+        "6497344569",
+        "39f4da49",
+        "DEFERRED / NOT ACTIVATED",
+        "8062697815",
         "Input-change hash matrix",
         "Python",
         "Host environment",
@@ -83,6 +87,10 @@ REQUIRED_TOKENS = {
         "not-reviewed",
         "Proposed rebuild order only",
         "no code changes",
+        "6497344569",
+        "39f4da49",
+        "T1 implementation PENDING",
+        "DEFERRED / NOT ACTIVATED",
     ),
     "replay": (
         "e882d284",
@@ -106,11 +114,15 @@ REQUIRED_TOKENS = {
         "outcome_written",
         "evidence_bundle_written",
         "release_envelope_created",
-        "D6 Q1",
-        "D6 Q2",
-        "D6 Q3",
-        "PENDING M1",
-        "No #429 head change",
+        "DEFERRED / NOT ACTIVATED",
+        "8062697815",
+        "#473",
+        "audit record only",
+        "not activation",
+        "future reactivation",
+        "single-module proposal",
+        "exact-head review",
+        "e882d284",
         "environment_mismatch",
     ),
     "gui": (
@@ -122,6 +134,11 @@ REQUIRED_TOKENS = {
         "M2 recommendation: Option A",
         "M1 decision REQUIRED (PENDING)",
         "M1 decision on preview=1 semantics is PENDING",
+        "ece49b62c4eb",
+        "#477",
+        "6497344569",
+        "39f4da49",
+        "8062697815",
         "legacy_demo_route_separate",
         "mode=legacy",
         "previewMode",
@@ -151,6 +168,9 @@ REQUIRED_TOKENS = {
         "no production keys generated",
         "no production Trust Root exists",
         "test-only",
+        "6497344569",
+        "39f4da49",
+        "8062697815",
     ),
 }
 
@@ -183,7 +203,10 @@ def test_wave_b2_docs_have_required_sections_and_content() -> None:
         for token in tokens:
             assert token in text, (name, token)
         assert "non-claims" in text.lower(), name
-        assert "PENDING" in text, name
+        if name == "replay":
+            assert "DEFERRED / NOT ACTIVATED" in text, name
+        else:
+            assert "PENDING" in text, name
 
 
 def test_wave_b2_docs_make_no_positive_acceptance_or_trust_claims() -> None:

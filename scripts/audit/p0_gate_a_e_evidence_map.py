@@ -37,7 +37,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PLAN_REL = "docs/plan/37-project-closeout-execution-backlog.md"
 DEFAULT_REGISTER_REL = "docs/acceptance/p0-8-residual-register.json"
-DEFAULT_MAIN_COMMIT = "dd6bc071ea53e41655a2b101689dbd044362df0a"
+DEFAULT_MAIN_COMMIT = "febc6936746b6b856f29bef5a063d802f11c35a1"
 SCHEMA_VERSION = "p0-gate-a-e-evidence-map-v1"
 STATUSES = ("UNKNOWN", "PENDING", "FAIL")
 GATE_LETTERS = ("A", "B", "C", "D", "E")
@@ -825,7 +825,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--main-commit",
         default=DEFAULT_MAIN_COMMIT,
-        help="required main commit SHA for evidence (default: current main dd6bc071)",
+        help="required main commit SHA for evidence (default: current main febc693)",
     )
     parser.add_argument("--format", choices=("json", "md"), default="json")
     parser.add_argument(
