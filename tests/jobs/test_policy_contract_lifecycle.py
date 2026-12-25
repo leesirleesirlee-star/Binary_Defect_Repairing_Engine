@@ -416,21 +416,40 @@ def test_ai_suggestions_non_binding_in_jobs(tmp_path: Path) -> None:
 def test_execution_entry_forbids_caller_trust_context_and_time(tmp_path: Path) -> None:
     import inspect
 
+    import pipeline.jobs.__main__ as jobs_main
     from pipeline.jobs import service_guard
 
+    forbidden_params = {
+        "trust_context",
+        "now",
+        "approval",
+        "approved",
+        "provider",
+        "purpose",
+        "claim",
+        "fencing_token",
+    }
     for fn in (s1_service.execute_s1_job, service_guard.execute_guarded_s1_job):
-        params = inspect.signature(fn).parameters
-        assert "trust_context" not in params
-        assert "now" not in params
-    prepare_params = inspect.signature(s1_service.prepare_context).parameters
-    assert "trust_context" not in prepare_params
-    assert "now" not in prepare_params
+        params = set(inspect.signature(fn).parameters)
+        assert params.isdisjoint(forbidden_params), fn
+    prepare_params = set(inspect.signature(s1_service.prepare_context).parameters)
+    assert prepare_params.isdisjoint(forbidden_params)
     root, base, policy, approval, trust, facts, binary_sha = _setup(tmp_path)
     frozen = _resolve(root, base, policy, approval, trust, facts, binary_sha=binary_sha)["job"]
     with pytest.raises(TypeError):
         s1_service.prepare_context(frozen, {}, root=root, trust_context=trust)
     with pytest.raises(TypeError):
         s1_service.execute_s1_job(frozen, {}, root=root, trust_context=trust)
+    for field, value in (
+        ("trust_context", {"trust_root_id": "caller"}),
+        ("approval", {"approved": True}),
+        ("approved", True),
+        ("claim_id", "caller-claim"),
+    ):
+        payload = {"root": str(root), "job": frozen, "strategy_artifact": {}, field: value}
+        with pytest.raises(admission.AdmissionInputError) as exc:
+            jobs_main._execute_s1(payload, root)
+        assert exc.value.code == "caller_authority_rejected", field
 
 
 def test_repair_intent_is_trusted_and_mismatch_fails_closed(tmp_path: Path) -> None:
@@ -546,3 +565,44 @@ def test_provider_error_and_version_drift_fail_closed(tmp_path: Path) -> None:
         "approval_policy_binding_mismatch" in r or "policy_version" in r
         for r in drift["reason_codes"]
     )
+    stale = contract_lifecycle.validate_policy_execution_gate(
+        frozen, root=root, trust_context=TestTrustContext(revocation_seq=1), now=NOW
+    )
+    assert any("approval_revocation_stale" in e for e in stale), stale
+
+
+class _RaisingTrust(TestTrustContext):
+    def __init__(self, *, fail_verify: bool = False, fail_revoke: bool = False):
+        super().__init__()
+        self.fail_verify = fail_verify
+        self.fail_revoke = fail_revoke
+
+    def verify_approval(self, approval_record, policy_pack, now):
+        if self.fail_verify:
+            raise RuntimeError("provider verify unavailable")
+        return super().verify_approval(approval_record, policy_pack, now)
+
+    def revocation_state(self, policy_id, approval_id):
+        if self.fail_revoke:
+            raise RuntimeError("revocation state unavailable")
+        return super().revocation_state(policy_id, approval_id)
+
+
+def test_raising_provider_and_revocation_state_fail_closed(tmp_path: Path) -> None:
+    root, base, policy, approval, trust, facts, binary_sha = _setup(tmp_path)
+    for provider, expected in (
+        (_RaisingTrust(fail_verify=True), "approval_unverified"),
+        (_RaisingTrust(fail_revoke=True), "policy_revoked"),
+    ):
+        result = _resolve(
+            root,
+            base,
+            policy,
+            approval,
+            trust,
+            facts,
+            binary_sha=binary_sha,
+            trust_override=provider,
+        )
+        assert result["status"] != "auto_frozen", result["reason_codes"]
+        assert expected in result["reason_codes"], result["reason_codes"]
