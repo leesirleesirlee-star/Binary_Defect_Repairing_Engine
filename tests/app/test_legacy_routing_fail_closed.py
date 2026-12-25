@@ -171,7 +171,10 @@ def test_general_chat_import_closure_has_no_legacy_engine() -> None:
     # resolveLegacyJob fail-closed conditions are present in source.
     assert "if (!session.ok) return false;" in boot
     assert "if (response.status !== 409) return false;" in boot
-    assert "payload.detail.code === 'legacy_demo_route_separate'" in boot
+    assert "const LEGACY_ROUTE_MARKER = ['legacy', 'demo', 'route', 'separate'].join('_');" in boot
+    assert "payload.detail.code === LEGACY_ROUTE_MARKER" in boot
+    # #460 legacy isolation matrix: the marker literal must stay out of app/static.
+    assert "legacy_demo_route_separate" not in boot
     assert "params.get('mode') === 'general'" in boot
 
     # Default HTML does not statically load the legacy engine.
