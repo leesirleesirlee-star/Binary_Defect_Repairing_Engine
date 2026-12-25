@@ -7,7 +7,10 @@ engine. `preview=1` is not a legacy selector: it is not consulted by routing,
 and the current strict fail-closed default is that `/ui/chat/?preview=1` loads
 general Chat without importing the legacy engine. The legacy synthetic preview
 remains reachable only behind the explicit `?mode=legacy&preview=1` route.
-M1 preview decision is pending; see docs/gui/unified-workspaces.md.
+M1 Option A decision (comment 8024302612, 2026-12-24): a valid 409
+`legacy_demo_route_separate` fallback strips `preview` from the URL/fallback
+state and sets `mode=legacy`, so `preview=1` cannot persist as an implicit
+legacy selector; see docs/gui/unified-workspaces.md.
 """
 
 from __future__ import annotations
@@ -60,6 +63,11 @@ REQUIRED_PROBE_CASES = (
     "preview=1 + session not ok",
     "preview=1 + 409 legacy marker routes only by marker",
     "mode=legacy+preview=1 is explicit legacy only",
+    "legacy fallback strips preview=1 from fallback search",
+    "legacy fallback sets mode=legacy",
+    "legacy fallback preserves job id",
+    "legacy fallback replaceState URL",
+    "legacy fallback replaceState has no preview",
     "mode=general + 409 marker stays general",
 )
 
@@ -73,7 +81,7 @@ def test_fail_closed_routing_matrix() -> None:
     assert proc.returncode == 0, proc.stdout + proc.stderr
     payload = json.loads(proc.stdout.strip().splitlines()[-1])
     assert payload["failed"] == 0, payload
-    assert payload["total"] == 62, payload
+    assert payload["total"] == 67, payload
     assert all(item["pass"] for item in payload["results"])
     names = {item["name"] for item in payload["results"]}
     for required in REQUIRED_PROBE_CASES:
@@ -140,6 +148,25 @@ def test_general_chat_import_closure_has_no_legacy_engine() -> None:
     selector = re.search(r"function isLegacyRequest\(\) \{(?P<body>.*?)\n\}", boot, re.S)
     assert selector is not None
     assert "return params.get('mode') === 'legacy';" in selector.group("body")
+
+    # M1 Option A fail-closed URL cleanup: only the valid-409 fallback helper
+    # deletes preview and rewrites the URL; it is called only in the fallback block.
+    assert boot.count("params.delete('preview')") == 1
+    cleanup = re.search(
+        r"function applyLegacyFallbackSearch\(\) \{(?P<body>.*?)\n\}", boot, re.S
+    )
+    assert cleanup is not None
+    assert "params.delete('preview')" in cleanup.group("body")
+    assert "params.set('mode', 'legacy')" in cleanup.group("body")
+    assert "history.replaceState(null, '', location.pathname + '?' + search);" in cleanup.group(
+        "body"
+    )
+    fallback = re.search(
+        r"if \(!legacy && await resolveLegacyJob\(\)\) \{(?P<body>.*?)\n  \}", boot, re.S
+    )
+    assert fallback is not None
+    assert "applyLegacyFallbackSearch();" in fallback.group("body")
+    assert boot.count("applyLegacyFallbackSearch();") == 1
 
     # resolveLegacyJob fail-closed conditions are present in source.
     assert "if (!session.ok) return false;" in boot

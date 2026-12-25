@@ -278,41 +278,43 @@ other, missing or malformed body, 302, 400, 401, 403, 404, 429, 5xx, timeout /
 network error, and session `!ok`. `?mode=general` stays general even when the
 job would return the legacy 409 marker.
 
-### `preview=1` behavior (M1 decision pending)
+### `preview=1` behavior (M1 Option A — fail-closed URL cleanup)
 
-`preview=1` is **not** consulted by routing and does not expand legacy routing:
+M1 decided **Option A with fail-closed URL cleanup** on 2026-12-24 (PR #462
+comment 8024302612): `preview=1` must never select, expand, or implicitly
+activate legacy routing/imports. Only explicit `?mode=legacy` is the legacy
+selector; the general path ignores `preview`. Synthetic preview is allowed only
+at explicitly requested `?mode=legacy&preview=1`. After a valid 409
+`legacy_demo_route_separate` fallback, `chat-boot.mjs` strips `preview` from
+the URL/fallback state and sets `mode=legacy`, so `preview=1` cannot persist as
+an implicit legacy selector.
 
 | URL | Current behavior |
 | --- | --- |
 | `/ui/chat/?preview=1` | General Chat loads; no legacy engine import; no fetch by routing. |
-| `/ui/chat/?preview=1&job=<general job>` | General Chat; 200/4xx/5xx/timeout/session failures stay general. |
-| `/ui/chat/?preview=1&job=<legacy job>` | Legacy fallback only because the job's 409 `detail.code` is `legacy_demo_route_separate`; the marker, not `preview=1`, authorizes the switch. `preview=1` stays in the URL after the switch, so the legacy shell's own `previewMode` still selects the old `chatPreview` synthetic preview (M1 should also decide whether to strip `preview` on fallback). |
-| `/ui/chat/?mode=legacy&preview=1` | Explicit legacy compatibility route; old `chatPreview` synthetic preview remains available there. |
+| `/ui/chat/?preview=1&job=<general job>` | General Chat; 200/4xx/5xx/timeout/session failures stay general; `preview=1` is ignored. |
+| `/ui/chat/?preview=1&job=<legacy job>` | Legacy fallback only because the job's 409 `detail.code` is `legacy_demo_route_separate`; the marker, not `preview=1`, authorizes the switch. `applyLegacyFallbackSearch()` deletes `preview`, sets `mode=legacy` and replaces the URL, so the legacy shell loads without `preview=1` and the old `chatPreview` synthetic preview is not selected. |
+| `/ui/chat/?mode=legacy&preview=1` | Explicit legacy compatibility route; no fallback fetch; old `chatPreview` synthetic preview remains available only here. |
 
-M2 recommends that `preview=1` never expands legacy routing: keep the
-general-route default strict and keep synthetic preview only behind the
-explicit legacy route (or remove it). If M1 chooses removal, the exact change is
-to remove the `previewMode`/`chatPreview` branch and `chatPreview` import from
-`app/static/ui/chat/chat-app.mjs` (use `chatTask` unconditionally and
-`loadHistory()` unconditionally), remove the now-unused `chatPreview` export
-from `app/static/ui/chat/chat-stream.mjs` (the file has no other export), update
-the stale `?preview=1` references in `app/STATIC-SHELL.md`,
-`app/static/ui/README.md`, `docs/gui/s6-walkthrough.md`,
-`docs/gui/g4-walkthrough.md` and
-`docs/adr/0003-conversation-console-and-runner.md`, and keep the probe rows
-asserting `preview=1` never selects legacy.
+`applyLegacyFallbackSearch()` is invoked only by the valid 409 fallback branch;
+all other statuses/malformed/timeout/session-invalid cases stay general and do
+not import legacy modules.
 
 Test evidence:
 
 - `node tests/app/gui_routing_probe.mjs app/static/ui/chat/chat-boot.mjs`:
-  62/62 checks pass, including the full 200/302/400/401/403/404/409/429/5xx/
-  timeout/session matrix for both the normal and `preview=1` routes, and the
-  explicit `mode=legacy`, `mode=general` and `preview=1` alone rows.
+  67/67 checks pass, including the full 200/302/400/401/403/404/409/429/5xx/
+  timeout/session matrix for both the normal and `preview=1` routes, the
+  explicit `mode=legacy`, `mode=general` and `preview=1` alone rows, and five
+  fail-closed URL-cleanup checks (preview stripped, mode=legacy set, job
+  preserved, replaceState URL exact, no preview in replaced URL).
 - `python -m pytest tests/app/test_legacy_routing_fail_closed.py -q`:
   runs the Node probe and statically asserts that the default HTML/general
   Chat import closure contains none of `chat-app.mjs`, `chat-task.mjs`,
-  `chat-stream.mjs`, `route-activity.mjs`, `chat-live.mjs`, and that
-  `isLegacyRequest` reads only `mode`, never `preview`.
+  `chat-stream.mjs`, `route-activity.mjs`, `chat-live.mjs`, that
+  `isLegacyRequest` reads only `mode`, never `preview`, and that
+  `applyLegacyFallbackSearch()` deletes `preview`/`sets mode=legacy` and is
+  invoked only by the valid-409 fallback branch.
 
 ## Verification
 
