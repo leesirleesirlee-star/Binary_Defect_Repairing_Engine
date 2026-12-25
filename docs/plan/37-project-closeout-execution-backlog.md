@@ -1,5 +1,7 @@
 # 37 — Project closeout execution backlog and release gates
 
+> **Current-state pointer (2026-12-25):** see [plan/45 — Current project state 2026-12-25](45-current-project-state-2026-12-25.md); this dated Plan 37 snapshot/backlog is preserved as history and is not rewritten here.
+
 **Status:** execution plan, 2026-12-16; current-state snapshot refreshed 2026-12-16 18:39 SGT. This document decomposes the approved direction in [plan/34](34-generality-delivery-plan.md) and records the P0 backlog and release gates; it remains a dated plan, not evidence that open work, production isolation, generality or a pilot exists, and it is **not** an acceptance claim.  
 **Execution lead:** M2 under the 2026-12-15 project-owner direction.  
 **Module ownership:** each implementation PR is owned by exactly one module/seat; cross-module integration is coordinated through public interfaces and M1 review.  

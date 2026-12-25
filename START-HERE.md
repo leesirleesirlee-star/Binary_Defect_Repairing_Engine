@@ -1,5 +1,7 @@
 # START HERE — Binary Defect Repairing Engine
 
+> **CURRENT STATE — 2026-12-25 (read this first):** [plan/45 — Current project state 2026-12-25](docs/plan/45-current-project-state-2026-12-25.md) is the live-verified current snapshot and entry pointer (main `dd6bc071`; 77 open PRs at capture / 27 non-PR issues; Batch2A; P0-A…H; M1 decision queue; governance/D-03; non-claims). The 2026-12-16 blockquote and material below are preserved as history and are not the current state; re-check GitHub for live heads, CI and approvals.
+>
 > **CURRENT STATE — 2026-12-16 18:39 SGT (read this first).** This page is the
 > onboarding/handoff guide. Main is `63264f1e50c6a5a05835848edde3289eaa5063d4`
 > (`docs(infra): WS2c prep - legacy S1.1 API compatibility boundary and GUI handoff (#273)`).
