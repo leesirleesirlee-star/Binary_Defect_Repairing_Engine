@@ -24,14 +24,22 @@ Field contract (schema_version = EvolutionCorpusManifestV2):
   SHA-256("EvolutionCorpusSplitV1\n" + canonical_json({"split": split, "cases": sorted_cases}));
 - custody has exactly one record per split with split, split_sha256,
   custody_person, access_log, reason, timestamp, expiry; timestamps are
-  timezone-qualified ISO-8601 and expiry must be after timestamp;
+  timezone-qualified ISO-8601 and expiry must be after timestamp; sealed
+  custody must carry a non-empty access_log, while fit/validation custody may
+  carry an empty access_log;
 - manifest_sha256 = SHA-256("EvolutionCorpusManifestV2\n" + canonical_json(manifest
   without manifest_sha256));
-- unlock events (validated by validate_unlock_event/validate_unlock_events, not
-  stored inside the manifest) target sealed_final_test only, must match the
-  sealed split hash and sealed custody person, carry non-empty access_log,
-  reason, timestamp and expiry, must occur within the custody window, and at
-  most one sealed unlock event is allowed (one-time unlock);
+- unlock events (schema_version = EvolutionCorpusUnlockEventV2, validated by
+  validate_unlock_event/validate_unlock_events, not stored inside the manifest)
+  target sealed_final_test only; each event binds manifest_sha256 and
+  protocol_sha256 to the exact sealed manifest, carries a unique event_id and
+  a unique 64-hex nonce, matches the sealed split hash and sealed custody
+  person, carries non-empty access_log, reason, timestamp and expiry, must
+  occur within the custody window, and validation consumes a caller-owned
+  UnlockConsumptionState so the same event/nonce cannot be validated twice
+  (one-time unlock). Legacy unbound unlock events are rejected. Live unlock
+  validation requires an explicit now timestamp and fails closed when it is
+  missing or when the custody/unlock window has expired.
 - build_fit_only_view returns only fit-case facts (plus corpus/protocol/manifest
   commitments and fit count); it never exposes validation/sealed case ids,
   hashes, families, licenses, provenance, custody or unlock facts.
@@ -47,7 +55,7 @@ import copy
 import hashlib
 import json
 import re
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from pipeline.evolve.gate import EvolveError
@@ -84,7 +92,23 @@ CUSTODY_RECORD_KEYS = (
     "timestamp",
     "expiry",
 )
+UNLOCK_EVENT_SCHEMA_VERSION = "EvolutionCorpusUnlockEventV2"
+UNLOCK_CONSUMPTION_SCHEMA_VERSION = "EvolutionCorpusUnlockConsumptionV1"
 UNLOCK_EVENT_KEYS = (
+    "schema_version",
+    "event_id",
+    "split",
+    "split_sha256",
+    "manifest_sha256",
+    "protocol_sha256",
+    "custody_person",
+    "access_log",
+    "reason",
+    "timestamp",
+    "expiry",
+    "nonce",
+)
+LEGACY_UNLOCK_EVENT_KEYS = (
     "event_id",
     "split",
     "split_sha256",
@@ -330,6 +354,8 @@ def _validate_custody(
     cases_by_id: dict[str, dict[str, Any]],
     splits: dict[str, list[str]],
     split_sha256: dict[str, str],
+    *,
+    now_dt: datetime | None = None,
 ) -> list[dict[str, Any]]:
     if not isinstance(custody, list) or len(custody) != len(SPLITS):
         raise CorpusManifestError(
@@ -352,11 +378,22 @@ def _validate_custody(
             )
         _nonempty_str(record["custody_person"], "invalid_custody", "custody_person")
         _nonempty_str(record["reason"], "invalid_custody", "reason")
-        _validate_access_log(record["access_log"], allow_empty=True, field="custody.access_log")
+        _validate_access_log(
+            record["access_log"],
+            allow_empty=(split != SEALED_SPLIT),
+            field="custody.access_log",
+        )
         timestamp = _parse_timestamp(record["timestamp"], "invalid_timestamp", "custody.timestamp")
         expiry = _parse_timestamp(record["expiry"], "invalid_expiry", "custody.expiry")
         if expiry <= timestamp:
             raise CorpusManifestError("invalid_expiry", "custody expiry must be after timestamp")
+        if now_dt is not None:
+            if now_dt < timestamp:
+                raise CorpusManifestError(
+                    "custody_not_yet_valid", f"custody window for {split} has not started"
+                )
+            if now_dt >= expiry:
+                raise CorpusManifestError("custody_expired", f"custody window for {split} expired")
         records[split] = copy.deepcopy(record)
     if seen != set(SPLITS):
         raise CorpusManifestError("invalid_custody", "missing custody records")
@@ -378,13 +415,16 @@ def _split_hashes(cases: list[dict[str, Any]], splits: dict[str, list[str]]) -> 
     }
 
 
-def seal_corpus_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
+def seal_corpus_manifest(
+    manifest: dict[str, Any], *, now: str | datetime | None = None
+) -> dict[str, Any]:
     """Validate and seal a corpus manifest, returning a canonical new artifact.
 
     Cases, split id lists and custody records are canonicalized into a stable
     order before hashing. Existing split_sha256/manifest_sha256 values are
     verified if present; the input object is never mutated. Split overlap,
-    binary/family leakage, bad custody/timestamps and hash mismatches fail closed.
+    binary/family leakage, bad custody/timestamps, empty sealed access logs,
+    expired custody when now is supplied and hash mismatches fail closed.
     """
     if not isinstance(manifest, dict):
         raise CorpusManifestError("invalid_manifest", "manifest must be an object")
@@ -411,7 +451,10 @@ def seal_corpus_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
     body["splits"] = sorted_splits
     body["split_sha256"] = split_hashes
     cases_by_id = {case["case_id"]: case for case in sorted_cases}
-    body["custody"] = _validate_custody(body["custody"], cases_by_id, sorted_splits, split_hashes)
+    now_dt = _parse_now(now) if now is not None else None
+    body["custody"] = _validate_custody(
+        body["custody"], cases_by_id, sorted_splits, split_hashes, now_dt=now_dt
+    )
     manifest_digest = compute_manifest_sha256(body)
     if existing_manifest is not None:
         if not isinstance(existing_manifest, str) or not _HEX64.match(existing_manifest):
@@ -419,14 +462,21 @@ def seal_corpus_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
         if existing_manifest != manifest_digest:
             raise CorpusManifestError("manifest_hash_mismatch", "manifest SHA-256 mismatch")
     body["manifest_sha256"] = manifest_digest
-    return validate_corpus_manifest(body)
+    return validate_corpus_manifest(body, now=now)
 
 
-def validate_corpus_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
-    """Validate a sealed corpus manifest: fields, splits, leakage, hashes, custody."""
+def validate_corpus_manifest(
+    manifest: dict[str, Any], *, now: str | datetime | None = None
+) -> dict[str, Any]:
+    """Validate a sealed corpus manifest: fields, splits, leakage, hashes, custody.
+
+    When now is supplied, every custody record must be inside its
+    [timestamp, expiry) window; expired or not-yet-valid custody fails closed.
+    """
     if not isinstance(manifest, dict) or set(manifest) != _MANIFEST_KEYS:
         raise CorpusManifestError("invalid_manifest", "sealed manifest keys mismatch")
     _validate_meta(manifest)
+    now_dt = _parse_now(now) if now is not None else None
     _hex64(manifest["manifest_sha256"], "invalid_manifest_hash", "manifest_sha256")
     cases = _validate_cases(manifest["cases"])
     splits = _validate_splits(cases, manifest["splits"])
@@ -439,7 +489,11 @@ def validate_corpus_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
         if split_sha[split] != expected_splits[split]:
             raise CorpusManifestError("split_hash_mismatch", f"split_sha256 mismatch for {split}")
     _validate_custody(
-        manifest["custody"], {case["case_id"]: case for case in cases}, splits, expected_splits
+        manifest["custody"],
+        {case["case_id"]: case for case in cases},
+        splits,
+        expected_splits,
+        now_dt=now_dt,
     )
     expected_manifest = compute_manifest_sha256(manifest)
     if manifest["manifest_sha256"] != expected_manifest:
@@ -447,7 +501,9 @@ def validate_corpus_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
     return copy.deepcopy(manifest)
 
 
-def build_fit_only_view(manifest: dict[str, Any]) -> dict[str, Any]:
+def build_fit_only_view(
+    manifest: dict[str, Any], *, now: str | datetime | None = None
+) -> dict[str, Any]:
     """Return a fit-only proposer view that cannot expose validation/sealed facts.
 
     The manifest is fully validated first. Only fit cases (with their fit-case
@@ -455,7 +511,7 @@ def build_fit_only_view(manifest: dict[str, Any]) -> dict[str, Any]:
     exposed. Validation/sealed case ids, binary hashes, families, classes,
     licenses, provenance, custody records and unlock events are absent.
     """
-    validated = validate_corpus_manifest(manifest)
+    validated = validate_corpus_manifest(manifest, now=now)
     case_by_id = {case["case_id"]: case for case in validated["cases"]}
     fit_cases = [copy.deepcopy(case_by_id[cid]) for cid in sorted(validated["splits"]["fit"])]
     return {
@@ -490,14 +546,196 @@ def corpus_scale_facts(manifest: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+class UnlockConsumptionState:
+    """Caller-owned one-time sealed unlock consumption state.
+
+    validate_unlock_event/validate_unlock_events consume into this state.
+    Callers must persist to_dict()/from_dict() across processes; this library
+    never writes state files. The same event_id or nonce cannot be consumed
+    twice, including across changed manifests.
+    """
+
+    def __init__(
+        self,
+        *,
+        used_event_ids: list[str] | tuple[str, ...] = (),
+        used_nonces: list[str] | tuple[str, ...] = (),
+        records: list[dict[str, Any]] | None = None,
+    ) -> None:
+        ids = list(used_event_ids)
+        nonces = list(used_nonces)
+        for event_id in ids:
+            _slug(event_id, "invalid_unlock_state", "used_event_ids")
+        for nonce in nonces:
+            _hex64(nonce, "invalid_unlock_state", "used_nonces")
+        if records is not None and not isinstance(records, list):
+            raise CorpusManifestError("invalid_unlock_state", "records must be a list")
+        copied_records: list[dict[str, Any]] = []
+        for index, record in enumerate(records or []):
+            if not isinstance(record, dict):
+                raise CorpusManifestError(
+                    "invalid_unlock_state", f"records[{index}] must be an object"
+                )
+            event_id = record.get("event_id")
+            nonce = record.get("nonce")
+            _slug(event_id, "invalid_unlock_state", f"records[{index}].event_id")
+            _hex64(nonce, "invalid_unlock_state", f"records[{index}].nonce")
+            _hex64(
+                record.get("manifest_sha256"),
+                "invalid_unlock_state",
+                f"records[{index}].manifest_sha256",
+            )
+            _hex64(
+                record.get("split_sha256"),
+                "invalid_unlock_state",
+                f"records[{index}].split_sha256",
+            )
+            ids.append(event_id)
+            nonces.append(nonce)
+            copied_records.append(copy.deepcopy(record))
+        self._used_event_ids = set(ids)
+        self._used_nonces = set(nonces)
+        self._used_manifest_sha256s = {record["manifest_sha256"] for record in copied_records}
+        self._used_sealed_split_sha256s = {record["split_sha256"] for record in copied_records}
+        self._records = copied_records
+
+    @property
+    def used_event_ids(self) -> tuple[str, ...]:
+        return tuple(sorted(self._used_event_ids))
+
+    @property
+    def used_nonces(self) -> tuple[str, ...]:
+        return tuple(sorted(self._used_nonces))
+
+    @property
+    def records(self) -> list[dict[str, Any]]:
+        return copy.deepcopy(self._records)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema_version": UNLOCK_CONSUMPTION_SCHEMA_VERSION,
+            "used_event_ids": list(self.used_event_ids),
+            "used_nonces": list(self.used_nonces),
+            "records": copy.deepcopy(self._records),
+        }
+
+    @classmethod
+    def from_dict(cls, document: Any) -> UnlockConsumptionState:
+        if not isinstance(document, dict) or set(document) != {
+            "schema_version",
+            "used_event_ids",
+            "used_nonces",
+            "records",
+        }:
+            raise CorpusManifestError("invalid_unlock_state", "consumption state keys mismatch")
+        if document["schema_version"] != UNLOCK_CONSUMPTION_SCHEMA_VERSION:
+            raise CorpusManifestError("invalid_unlock_state", "consumption state schema mismatch")
+        if not isinstance(document["used_event_ids"], list) or not isinstance(
+            document["used_nonces"], list
+        ):
+            raise CorpusManifestError(
+                "invalid_unlock_state", "consumption state lists must be lists"
+            )
+        if not isinstance(document["records"], list):
+            raise CorpusManifestError(
+                "invalid_unlock_state", "consumption state records must be a list"
+            )
+        return cls(
+            used_event_ids=list(document["used_event_ids"]),
+            used_nonces=list(document["used_nonces"]),
+            records=list(document["records"]),
+        )
+
+    def _consume(
+        self,
+        event: dict[str, Any],
+        manifest: dict[str, Any],
+        *,
+        consumed_at: str,
+    ) -> None:
+        event_id = event["event_id"]
+        nonce = event["nonce"]
+        if event_id in self._used_event_ids:
+            raise CorpusManifestError(
+                "unlock_event_replayed", f"unlock event {event_id} was already consumed"
+            )
+        if nonce in self._used_nonces:
+            raise CorpusManifestError("unlock_nonce_replayed", "unlock nonce was already consumed")
+        manifest_sha256 = manifest["manifest_sha256"]
+        split_sha256 = event["split_sha256"]
+        if (
+            manifest_sha256 in self._used_manifest_sha256s
+            or split_sha256 in self._used_sealed_split_sha256s
+        ):
+            raise CorpusManifestError(
+                "sealed_already_unlocked",
+                "sealed_final_test was already unlocked; only one unlock is allowed",
+            )
+        self._used_event_ids.add(event_id)
+        self._used_nonces.add(nonce)
+        self._used_manifest_sha256s.add(manifest_sha256)
+        self._used_sealed_split_sha256s.add(split_sha256)
+        self._records.append(
+            {
+                "event_id": event_id,
+                "nonce": nonce,
+                "manifest_sha256": manifest_sha256,
+                "protocol_sha256": manifest["protocol_sha256"],
+                "split_sha256": split_sha256,
+                "custody_person": event["custody_person"],
+                "consumed_at": consumed_at,
+            }
+        )
+
+
+def _utc_text(value: datetime) -> str:
+    return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _require_unlock_context(
+    now: str | datetime | None, state: Any
+) -> tuple[datetime, UnlockConsumptionState]:
+    if now is None:
+        raise CorpusManifestError(
+            "explicit_now_required", "sealed unlock validation requires an explicit now timestamp"
+        )
+    if state is None:
+        raise CorpusManifestError(
+            "unlock_state_required", "sealed unlock validation requires UnlockConsumptionState"
+        )
+    if not isinstance(state, UnlockConsumptionState):
+        raise CorpusManifestError("invalid_unlock_state", "state must be UnlockConsumptionState")
+    return _parse_now(now), state
+
+
 def validate_unlock_event(
-    manifest: dict[str, Any], event: dict[str, Any], *, now: str | datetime | None = None
+    manifest: dict[str, Any],
+    event: dict[str, Any],
+    *,
+    now: str | datetime | None = None,
+    state: UnlockConsumptionState | None = None,
 ) -> dict[str, Any]:
-    """Validate one sealed_final_test unlock event against manifest/custody."""
-    validated = validate_corpus_manifest(manifest)
-    if not isinstance(event, dict) or set(event) != set(UNLOCK_EVENT_KEYS):
+    """Validate and consume one bound sealed_final_test unlock event.
+
+    Requires an explicit now timestamp and an UnlockConsumptionState; the
+    event is bound to manifest_sha256 and protocol_sha256, and one-time
+    consumption is recorded in state before returning.
+    """
+    now_dt, state = _require_unlock_context(now, state)
+    validated = validate_corpus_manifest(manifest, now=now)
+    if not isinstance(event, dict):
+        raise CorpusManifestError("invalid_unlock_event", "unlock event must be an object")
+    if set(event) == set(LEGACY_UNLOCK_EVENT_KEYS):
+        raise CorpusManifestError(
+            "legacy_unlock_event_missing_binding",
+            "unlock event lacks manifest/protocol/nonce binding; reissue a V2 unlock event",
+        )
+    if set(event) != set(UNLOCK_EVENT_KEYS):
         raise CorpusManifestError("invalid_unlock_event", "unlock event keys mismatch")
+    if event["schema_version"] != UNLOCK_EVENT_SCHEMA_VERSION:
+        raise CorpusManifestError("invalid_unlock_event", "unlock event schema mismatch")
     _slug(event["event_id"], "invalid_unlock_event", "event_id")
+    _hex64(event["nonce"], "invalid_unlock_event", "nonce")
     if event["split"] != SEALED_SPLIT:
         raise CorpusManifestError(
             "unlock_split_forbidden", "only sealed_final_test may be unlocked"
@@ -505,6 +743,16 @@ def validate_unlock_event(
     _hex64(event["split_sha256"], "invalid_unlock_event", "split_sha256")
     if event["split_sha256"] != validated["split_sha256"][SEALED_SPLIT]:
         raise CorpusManifestError("split_hash_mismatch", "unlock sealed split hash mismatch")
+    _hex64(event["manifest_sha256"], "invalid_unlock_event", "manifest_sha256")
+    if event["manifest_sha256"] != validated["manifest_sha256"]:
+        raise CorpusManifestError(
+            "manifest_binding_mismatch", "unlock manifest_sha256 does not match sealed manifest"
+        )
+    _hex64(event["protocol_sha256"], "invalid_unlock_event", "protocol_sha256")
+    if event["protocol_sha256"] != validated["protocol_sha256"]:
+        raise CorpusManifestError(
+            "protocol_binding_mismatch", "unlock protocol_sha256 does not match manifest protocol"
+        )
     custody = {record["split"]: record for record in validated["custody"]}
     sealed_custody = custody[SEALED_SPLIT]
     if event["custody_person"] != sealed_custody["custody_person"]:
@@ -533,12 +781,11 @@ def validate_unlock_event(
         raise CorpusManifestError(
             "unlock_expiry_exceeds_custody", "unlock expiry exceeds sealed custody expiry"
         )
-    if now is not None:
-        now_dt = _parse_now(now)
-        if now_dt < timestamp:
-            raise CorpusManifestError("unlock_not_yet_valid", "unlock event is not yet valid")
-        if now_dt >= expiry:
-            raise CorpusManifestError("unlock_expired", "unlock event has expired")
+    if now_dt < timestamp:
+        raise CorpusManifestError("unlock_not_yet_valid", "unlock event is not yet valid")
+    if now_dt >= expiry:
+        raise CorpusManifestError("unlock_expired", "unlock event has expired")
+    state._consume(event, validated, consumed_at=_utc_text(now_dt))
     return copy.deepcopy(event)
 
 
@@ -547,21 +794,25 @@ def validate_unlock_events(
     unlock_events: list[dict[str, Any]],
     *,
     now: str | datetime | None = None,
+    state: UnlockConsumptionState | None = None,
 ) -> list[dict[str, Any]]:
-    """Validate a list of unlock events; at most one sealed unlock is allowed."""
+    """Validate and consume at most one bound sealed unlock event.
+
+    An empty list is a no-op returning []. A non-empty list requires explicit
+    now and UnlockConsumptionState, and duplicate/replayed events/nonces fail.
+    """
     if not isinstance(unlock_events, list):
         raise CorpusManifestError("invalid_unlock_event", "unlock_events must be a list")
     if len(unlock_events) > 1:
         raise CorpusManifestError(
             "duplicate_unlock", "sealed_final_test may be unlocked at most once"
         )
-    seen_ids: set[str] = set()
+    if not unlock_events:
+        if now is not None:
+            validate_corpus_manifest(manifest, now=now)
+        return []
+    _require_unlock_context(now, state)
     validated: list[dict[str, Any]] = []
     for event in unlock_events:
-        checked = validate_unlock_event(manifest, event, now=now)
-        event_id = checked["event_id"]
-        if event_id in seen_ids:
-            raise CorpusManifestError("duplicate_unlock", f"duplicate unlock event {event_id}")
-        seen_ids.add(event_id)
-        validated.append(checked)
+        validated.append(validate_unlock_event(manifest, event, now=now, state=state))
     return validated

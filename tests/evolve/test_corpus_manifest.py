@@ -123,6 +123,8 @@ def _custody_for(
         record = _custody_record(split, digest)
         if split in overrides:
             record.update(overrides[split])  # type: ignore[arg-type]
+        if split == cm.SEALED_SPLIT and "access_log" not in overrides.get(split, {}):  # type: ignore[union-attr]
+            record["access_log"] = [_access_entry(action="freeze", reason="sealed custody freeze")]
         records.append(record)
     return records
 
@@ -155,9 +157,13 @@ def _sealed() -> dict:
 def _unlock_event(manifest: dict, **overrides: object) -> dict:
     sealed_custody = {record["split"]: record for record in manifest["custody"]}[cm.SEALED_SPLIT]
     event = {
+        "schema_version": cm.UNLOCK_EVENT_SCHEMA_VERSION,
         "event_id": "unlock-sealed-1",
         "split": cm.SEALED_SPLIT,
         "split_sha256": manifest["split_sha256"][cm.SEALED_SPLIT],
+        "manifest_sha256": manifest["manifest_sha256"],
+        "protocol_sha256": manifest["protocol_sha256"],
+        "nonce": "a" * 64,
         "custody_person": sealed_custody["custody_person"],
         "access_log": [_access_entry(action="unlock", reason="frozen candidate run")],
         "reason": "frozen candidate/prompt/config run",
@@ -473,6 +479,22 @@ def test_custody_records_validate_person_access_reason_timestamp_expiry() -> Non
     assert sealed["custody"][0]["access_log"] == [_access_entry()]
 
 
+def test_sealed_custody_requires_non_empty_access_log() -> None:
+    manifest = _sealed()
+    by_split = {record["split"]: record for record in manifest["custody"]}
+    assert by_split[cm.SEALED_SPLIT]["access_log"]
+    assert by_split["fit"]["access_log"] == []
+    assert by_split["validation"]["access_log"] == []
+
+    cases, splits = _cases_and_splits()
+    custody = _custody_for(cases, splits, sealed_final_test={"access_log": []})
+    _assert_code(
+        "invalid_access_log",
+        cm.seal_corpus_manifest,
+        _body(cases=cases, splits=splits, custody=custody),
+    )
+
+
 def test_manifest_and_split_hashes_detect_tampering() -> None:
     manifest = _sealed()
     tampered = copy.deepcopy(manifest)
@@ -513,96 +535,240 @@ def test_manifest_and_split_hashes_detect_tampering() -> None:
     assert exc.value.code == "split_hash_mismatch"
 
 
-def test_unlock_events_validate_window_access_person_and_one_time() -> None:
+def test_unlock_event_requires_binding_now_state_and_consumes_once() -> None:
     manifest = _sealed()
     event = _unlock_event(manifest)
-    assert cm.validate_unlock_event(manifest, event) == event
-    assert cm.validate_unlock_events(manifest, []) == []
-    assert cm.validate_unlock_events(manifest, [event]) == [event]
-    assert cm.validate_unlock_event(manifest, event, now="2026-12-24T12:00:00+08:00") == event
+    now = "2026-12-24T12:00:00+08:00"
+    state = cm.UnlockConsumptionState()
+    assert cm.validate_unlock_event(manifest, event, now=now, state=state) == event
+    assert state.used_event_ids == ("unlock-sealed-1",)
+    assert state.used_nonces == ("a" * 64,)
+    assert state.records[0]["manifest_sha256"] == manifest["manifest_sha256"]
+    assert state.records[0]["protocol_sha256"] == manifest["protocol_sha256"]
+    assert state.records[0]["consumed_at"] == "2026-12-24T04:00:00Z"
 
+    # Same event cannot be validated/consumed again in the same state.
     _assert_code(
-        "unlock_split_forbidden",
+        "unlock_event_replayed",
         cm.validate_unlock_event,
         manifest,
-        _unlock_event(manifest, split="fit"),
+        event,
+        now=now,
+        state=state,
+    )
+    # A fresh event id with the same nonce is also a replay.
+    _assert_code(
+        "unlock_nonce_replayed",
+        cm.validate_unlock_event,
+        manifest,
+        _unlock_event(manifest, event_id="unlock-sealed-2"),
+        now=now,
+        state=state,
+    )
+    # A fresh nonce with the same event id is a replay.
+    _assert_code(
+        "unlock_event_replayed",
+        cm.validate_unlock_event,
+        manifest,
+        _unlock_event(manifest, nonce="b" * 64),
+        now=now,
+        state=state,
+    )
+    # A second distinct unlock event for the same sealed manifest/split is rejected.
+    _assert_code(
+        "sealed_already_unlocked",
+        cm.validate_unlock_event,
+        manifest,
+        _unlock_event(manifest, event_id="unlock-sealed-2", nonce="b" * 64),
+        now=now,
+        state=state,
+    )
+
+    # Consumed state survives serialization; replay still fails after reload.
+    reloaded = cm.UnlockConsumptionState.from_dict(state.to_dict())
+    assert reloaded.used_event_ids == state.used_event_ids
+    assert reloaded.used_nonces == state.used_nonces
+    assert reloaded.records == state.records
+    _assert_code(
+        "unlock_event_replayed",
+        cm.validate_unlock_event,
+        manifest,
+        event,
+        now=now,
+        state=reloaded,
+    )
+
+    # Empty list is a no-op; a single list entry consumes through the state.
+    assert cm.validate_unlock_events(manifest, []) == []
+    state2 = cm.UnlockConsumptionState()
+    assert cm.validate_unlock_events(manifest, [event], now=now, state=state2) == [event]
+    _assert_code(
+        "unlock_event_replayed",
+        cm.validate_unlock_events,
+        manifest,
+        [event],
+        now=now,
+        state=state2,
     )
     _assert_code(
-        "split_hash_mismatch",
+        "duplicate_unlock",
+        cm.validate_unlock_events,
+        manifest,
+        [event, _unlock_event(manifest, event_id="unlock-sealed-2", nonce="b" * 64)],
+        now=now,
+        state=cm.UnlockConsumptionState(),
+    )
+
+    # Missing obvious time/state safeguards fail closed rather than validating statelessly.
+    _assert_code(
+        "explicit_now_required",
         cm.validate_unlock_event,
         manifest,
-        _unlock_event(manifest, split_sha256="0" * 64),
+        event,
+        state=cm.UnlockConsumptionState(),
+    )
+    _assert_code("unlock_state_required", cm.validate_unlock_event, manifest, event, now=now)
+    _assert_code(
+        "explicit_now_required",
+        cm.validate_unlock_events,
+        manifest,
+        [event],
+        state=cm.UnlockConsumptionState(),
+    )
+    _assert_code("unlock_state_required", cm.validate_unlock_events, manifest, [event], now=now)
+
+
+def test_unlock_event_legacy_and_binding_mismatches_fail_closed() -> None:
+    manifest = _sealed()
+    event = _unlock_event(manifest)
+    now = "2026-12-24T12:00:00+08:00"
+    legacy = {
+        k: v
+        for k, v in event.items()
+        if k not in ("schema_version", "manifest_sha256", "protocol_sha256", "nonce")
+    }
+    _assert_code(
+        "legacy_unlock_event_missing_binding",
+        cm.validate_unlock_event,
+        manifest,
+        legacy,
+        now=now,
+        state=cm.UnlockConsumptionState(),
     )
     _assert_code(
-        "unlock_custody_mismatch",
+        "manifest_binding_mismatch",
         cm.validate_unlock_event,
         manifest,
-        _unlock_event(manifest, custody_person="someone-else"),
+        _unlock_event(manifest, manifest_sha256="f" * 64),
+        now=now,
+        state=cm.UnlockConsumptionState(),
     )
     _assert_code(
-        "invalid_access_log",
+        "protocol_binding_mismatch",
         cm.validate_unlock_event,
         manifest,
-        _unlock_event(manifest, access_log=[]),
+        _unlock_event(manifest, protocol_sha256="e" * 64),
+        now=now,
+        state=cm.UnlockConsumptionState(),
+    )
+
+    # Changing a fit-only record keeps the same sealed split/custody but changes manifest_sha256.
+    cases, splits = _cases_and_splits()
+    for case in cases:
+        if case["case_id"] in splits["fit"]:
+            case["provenance"]["source_ref"] = "fixture://changed-fit"
+            break
+    changed = cm.seal_corpus_manifest(_body(cases=cases, splits=splits))
+    assert changed["manifest_sha256"] != manifest["manifest_sha256"]
+    assert changed["split_sha256"][cm.SEALED_SPLIT] == manifest["split_sha256"][cm.SEALED_SPLIT]
+    assert changed["protocol_sha256"] == manifest["protocol_sha256"]
+    _assert_code(
+        "manifest_binding_mismatch",
+        cm.validate_unlock_event,
+        changed,
+        event,
+        now=now,
+        state=cm.UnlockConsumptionState(),
+    )
+    # Once unlocked, even a correctly rebound event for a changed manifest
+    # targeting the same sealed split/custody is rejected (one-time seal unlock).
+    consumed_state = cm.UnlockConsumptionState()
+    cm.validate_unlock_event(manifest, event, now=now, state=consumed_state)
+    changed_event = _unlock_event(changed, event_id="unlock-sealed-2", nonce="c" * 64)
+    _assert_code(
+        "sealed_already_unlocked",
+        cm.validate_unlock_event,
+        changed,
+        changed_event,
+        now=now,
+        state=consumed_state,
+    )
+
+    # A fresh consumption state (e.g. a new process that never consumed the
+    # manifest) can consume a correctly rebound event; replay then fails.
+    changed_state = cm.UnlockConsumptionState()
+    assert (
+        cm.validate_unlock_event(changed, changed_event, now=now, state=changed_state)
+        == changed_event
     )
     _assert_code(
-        "invalid_unlock_event",
+        "unlock_event_replayed",
         cm.validate_unlock_event,
-        manifest,
-        {k: v for k, v in event.items() if k != "reason"},
+        changed,
+        changed_event,
+        now=now,
+        state=changed_state,
     )
-    _assert_code(
-        "invalid_unlock_event",
-        cm.validate_unlock_event,
-        manifest,
-        {**event, "extra": "x"},
-    )
-    _assert_code(
-        "invalid_unlock_event",
-        cm.validate_unlock_event,
-        manifest,
-        _unlock_event(manifest, event_id="bad id"),
-    )
-    _assert_code(
-        "invalid_timestamp",
-        cm.validate_unlock_event,
-        manifest,
-        _unlock_event(manifest, timestamp="2026-12-24T00:00:00"),
-    )
-    _assert_code(
-        "invalid_expiry",
-        cm.validate_unlock_event,
-        manifest,
-        _unlock_event(manifest, expiry="2026-12-24T00:00:00+08:00"),
-    )
-    _assert_code(
-        "unlock_before_custody",
-        cm.validate_unlock_event,
-        manifest,
-        _unlock_event(manifest, timestamp="2026-12-22T00:00:00+08:00"),
-    )
-    _assert_code(
-        "unlock_after_custody_expiry",
-        cm.validate_unlock_event,
-        manifest,
-        _unlock_event(
-            manifest,
-            timestamp="2027-01-01T00:00:00+08:00",
-            expiry="2027-01-02T00:00:00+08:00",
+
+
+def test_unlock_event_window_and_field_validation_fail_closed() -> None:
+    manifest = _sealed()
+    event = _unlock_event(manifest)
+    now = "2026-12-24T12:00:00+08:00"
+    for code, candidate in (
+        ("unlock_split_forbidden", _unlock_event(manifest, split="fit")),
+        ("split_hash_mismatch", _unlock_event(manifest, split_sha256="0" * 64)),
+        ("unlock_custody_mismatch", _unlock_event(manifest, custody_person="someone-else")),
+        ("invalid_access_log", _unlock_event(manifest, access_log=[])),
+        ("invalid_unlock_event", {k: v for k, v in event.items() if k != "reason"}),
+        ("invalid_unlock_event", {**event, "extra": "x"}),
+        ("invalid_unlock_event", _unlock_event(manifest, event_id="bad id")),
+        ("invalid_unlock_event", _unlock_event(manifest, nonce="abc")),
+        (
+            "invalid_unlock_event",
+            _unlock_event(manifest, schema_version="EvolutionCorpusUnlockEventV1"),
         ),
-    )
-    _assert_code(
-        "unlock_expiry_exceeds_custody",
-        cm.validate_unlock_event,
-        manifest,
-        _unlock_event(manifest, expiry="2027-01-02T00:00:00+08:00"),
-    )
+        ("invalid_timestamp", _unlock_event(manifest, timestamp="2026-12-24T00:00:00")),
+        ("invalid_expiry", _unlock_event(manifest, expiry="2026-12-24T00:00:00+08:00")),
+        ("unlock_before_custody", _unlock_event(manifest, timestamp="2026-12-22T00:00:00+08:00")),
+        (
+            "unlock_after_custody_expiry",
+            _unlock_event(
+                manifest,
+                timestamp="2027-01-01T00:00:00+08:00",
+                expiry="2027-01-02T00:00:00+08:00",
+            ),
+        ),
+        (
+            "unlock_expiry_exceeds_custody",
+            _unlock_event(manifest, expiry="2027-01-02T00:00:00+08:00"),
+        ),
+    ):
+        _assert_code(
+            code,
+            cm.validate_unlock_event,
+            manifest,
+            candidate,
+            now=now,
+            state=cm.UnlockConsumptionState(),
+        )
     _assert_code(
         "unlock_not_yet_valid",
         cm.validate_unlock_event,
         manifest,
         event,
         now="2026-12-23T12:00:00+08:00",
+        state=cm.UnlockConsumptionState(),
     )
     _assert_code(
         "unlock_expired",
@@ -610,12 +776,19 @@ def test_unlock_events_validate_window_access_person_and_one_time() -> None:
         manifest,
         event,
         now="2026-12-30T23:59:59+08:00",
+        state=cm.UnlockConsumptionState(),
     )
     _assert_code(
-        "duplicate_unlock",
-        cm.validate_unlock_events,
+        "custody_not_yet_valid",
+        cm.validate_corpus_manifest,
         manifest,
-        [event, {**event, "event_id": "unlock-sealed-2"}],
+        now="2026-12-22T23:59:59+08:00",
+    )
+    _assert_code(
+        "custody_expired",
+        cm.validate_corpus_manifest,
+        manifest,
+        now="2026-12-31T23:59:59+08:00",
     )
 
 
@@ -684,7 +857,12 @@ def test_fit_only_view_cannot_expose_validation_or_sealed_facts() -> None:
         reason="SEALED-UNLOCK-REASON",
         access_log=[_access_entry(actor="SEALED-UNLOCK-ACTOR")],
     )
-    cm.validate_unlock_event(manifest, event)
+    cm.validate_unlock_event(
+        manifest,
+        event,
+        now="2026-12-24T12:00:00+08:00",
+        state=cm.UnlockConsumptionState(),
+    )
     view = cm.build_fit_only_view(manifest)
     assert view["schema_version"] == cm.FIT_VIEW_SCHEMA_VERSION
     assert view["split"] == "fit"
