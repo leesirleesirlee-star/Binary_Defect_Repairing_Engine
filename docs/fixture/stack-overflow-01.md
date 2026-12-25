@@ -1,6 +1,6 @@
 ﻿# Fixture design 鈥?stack-overflow-01 (x86-64, ADR 0001)
 
-Owner: M3 (fixture + verifier).
+Current owner: M1 (fixture + verifier; former M3 authorship and sign-off history retained below).
 
 ## Scope
 
