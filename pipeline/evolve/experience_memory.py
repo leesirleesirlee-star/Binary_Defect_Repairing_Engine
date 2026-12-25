@@ -1337,11 +1337,10 @@ def retrieve_memory_hints(
         raise ExperienceMemoryError(
             "invalid_query", "preregistration supplied without allow_cross_binary_similarity"
         )
-    if now is not None:
-        _require_utc(now, "now", "invalid_timestamp")
-        expires_at = snapshot["expires_at"]
-        if expires_at is not None and _parse_utc(now) >= _parse_utc(expires_at):
-            raise ExperienceMemoryError("memory_expired", f"expired at {expires_at}")
+    effective_now = _now_utc() if now is None else _require_utc(now, "now", "invalid_timestamp")
+    expires_at = snapshot["expires_at"]
+    if expires_at is not None and _parse_utc(effective_now) >= _parse_utc(expires_at):
+        raise ExperienceMemoryError("memory_expired", f"expired at {expires_at}")
     _validate_lifecycle_gate_record(
         lifecycle, document_kind=SNAPSHOT_KIND, document_sha256=snapshot["snapshot_sha256"]
     )
@@ -1359,9 +1358,10 @@ def retrieve_memory_hints(
                 "invalid_evidence_refs", "skill evidence files not verified"
             )
         library = skill_library
-        if now is not None and library["expires_at"] is not None:
-            if _parse_utc(now) >= _parse_utc(library["expires_at"]):
-                raise ExperienceMemoryError("memory_expired", "skill library expired")
+        if library["expires_at"] is not None and _parse_utc(effective_now) >= _parse_utc(
+            library["expires_at"]
+        ):
+            raise ExperienceMemoryError("memory_expired", "skill library expired")
         _validate_lifecycle_gate_record(
             skill_lifecycle,
             document_kind=SKILL_LIBRARY_KIND,
@@ -1607,6 +1607,67 @@ def _validate_participation_rules(
         raise ExperienceMemoryError("invalid_participation", "unused does not match entered_prompt")
 
 
+def _validate_participation_retrieval_binding(
+    *,
+    retrieval: Mapping[str, Any] | None,
+    snapshot_hash: str,
+    library_hash: str | None,
+    target: str,
+    case: str,
+    prompt_hash: str,
+    entered_prompt: bool,
+) -> None:
+    # Bind an entered/verified participation record to its retrieval proof.
+    # Entered-prompt records must carry retrieval: snapshot/library hashes,
+    # query.case_id equal to record case_id, prompt_block hash == prompt_sha256,
+    # and target in prompt_hint_ids. Unused records may omit retrieval.
+    if retrieval is None:
+        if entered_prompt:
+            raise ExperienceMemoryError(
+                "retrieval_binding_required",
+                "entered_prompt/verified participation requires retrieval binding",
+            )
+        return
+    if not isinstance(retrieval, Mapping):
+        raise ExperienceMemoryError("invalid_participation", "retrieval must be a mapping")
+    if retrieval.get("snapshot_sha256") != snapshot_hash:
+        raise ExperienceMemoryError("invalid_participation", "retrieval snapshot mismatch")
+    if library_hash is not None and retrieval.get("skill_library_sha256") != library_hash:
+        raise ExperienceMemoryError("invalid_participation", "retrieval skill library mismatch")
+    query = retrieval.get("query")
+    if not isinstance(query, Mapping):
+        raise ExperienceMemoryError(
+            "retrieval_binding_required", "retrieval query binding is required"
+        )
+    query_case = query.get("case_id")
+    if not isinstance(query_case, str) or not query_case:
+        raise ExperienceMemoryError(
+            "retrieval_binding_required", "retrieval query.case_id is required"
+        )
+    if query_case != case:
+        raise ExperienceMemoryError(
+            "case_binding_mismatch", f"retrieval query case {query_case!r} != {case!r}"
+        )
+    prompt_block = retrieval.get("prompt_block")
+    if not isinstance(prompt_block, str):
+        raise ExperienceMemoryError(
+            "retrieval_binding_required", "retrieval prompt_block binding is required"
+        )
+    if _sha256(prompt_block.encode("utf-8")) != prompt_hash:
+        raise ExperienceMemoryError(
+            "prompt_hash_mismatch", "prompt_sha256 does not match retrieval prompt_block"
+        )
+    prompt_ids = retrieval.get("prompt_hint_ids")
+    if not isinstance(prompt_ids, list) or not all(
+        isinstance(item, str) and item for item in prompt_ids
+    ):
+        raise ExperienceMemoryError("invalid_participation", "retrieval prompt_hint_ids invalid")
+    if entered_prompt and target not in prompt_ids:
+        raise ExperienceMemoryError(
+            "hint_not_entered_prompt", "entered_prompt=true but hint is not in prompt_hint_ids"
+        )
+
+
 def record_participation(
     *,
     snapshot_sha256: str,
@@ -1652,45 +1713,50 @@ def record_participation(
         _require_hex64(item, "revoked_proof_sha256s entry", "invalid_participation")
         for item in revoked_proof_sha256s
     }
-    if verified:
+    entered = _require_bool(entered_prompt, "entered_prompt", "invalid_participation")
+    referenced_flag = _require_bool(referenced, "referenced", "invalid_participation")
+    affected_flag = _require_bool(affected_plan, "affected_plan", "invalid_participation")
+    applied_flag = _require_bool(applied, "applied", "invalid_participation")
+    verified_flag = _require_bool(verified, "verified", "invalid_participation")
+    if not entered and (referenced_flag or affected_flag or applied_flag or verified_flag):
+        raise ExperienceMemoryError(
+            "unused_hint_cannot_be_success",
+            "a hint that did not enter the prompt cannot be referenced/affected/applied/verified",
+        )
+    if verified_flag and not applied_flag:
+        raise ExperienceMemoryError("invalid_participation", "verified requires applied=true")
+    if verified_flag:
         if verification_proof is None:
             raise ExperienceMemoryError(
                 "invalid_participation", "verified requires verification_proof"
             )
         proof = _validate_proof_value(verification_proof)
-        if verification_proof_bytes is not None:
-            if not isinstance(verification_proof_bytes, bytes) or not verification_proof_bytes:
-                raise ExperienceMemoryError(
-                    "invalid_participation", "verification_proof_bytes invalid"
-                )
-            if _sha256(verification_proof_bytes) != proof["proof_sha256"]:
-                raise ExperienceMemoryError(
-                    "proof_hash_mismatch", "verification proof bytes mismatch"
-                )
         if proof["proof_sha256"] in revoked:
             raise ExperienceMemoryError("revoked_proof", proof["proof_sha256"])
+        if verification_proof_bytes is None:
+            raise ExperienceMemoryError(
+                "verification_proof_bytes_required",
+                "verified requires verification_proof_bytes matching proof_sha256",
+            )
+        if not isinstance(verification_proof_bytes, bytes) or not verification_proof_bytes:
+            raise ExperienceMemoryError("invalid_participation", "verification_proof_bytes invalid")
+        if _sha256(verification_proof_bytes) != proof["proof_sha256"]:
+            raise ExperienceMemoryError("proof_hash_mismatch", "verification proof bytes mismatch")
     else:
         if verification_proof is not None or verification_proof_bytes is not None:
             raise ExperienceMemoryError(
                 "invalid_participation", "verification_proof is only allowed when verified=true"
             )
         proof = None
-    if retrieval is not None:
-        if not isinstance(retrieval, Mapping):
-            raise ExperienceMemoryError("invalid_participation", "retrieval must be a mapping")
-        if retrieval.get("snapshot_sha256") != snapshot_hash:
-            raise ExperienceMemoryError("invalid_participation", "retrieval snapshot mismatch")
-        if library_hash is not None and retrieval.get("skill_library_sha256") != library_hash:
-            raise ExperienceMemoryError("invalid_participation", "retrieval skill library mismatch")
-        prompt_ids = retrieval.get("prompt_hint_ids")
-        if not isinstance(prompt_ids, list):
-            raise ExperienceMemoryError(
-                "invalid_participation", "retrieval prompt_hint_ids invalid"
-            )
-        if entered_prompt and target not in prompt_ids:
-            raise ExperienceMemoryError(
-                "hint_not_entered_prompt", "entered_prompt=true but hint is not in prompt_hint_ids"
-            )
+    _validate_participation_retrieval_binding(
+        retrieval=retrieval,
+        snapshot_hash=snapshot_hash,
+        library_hash=library_hash,
+        target=target,
+        case=case,
+        prompt_hash=prompt_hash,
+        entered_prompt=entered,
+    )
     core: dict[str, Any] = {
         "kind": PARTICIPATION_KIND,
         "schema_version": 1,
@@ -2537,10 +2603,15 @@ class ExperienceMemoryStore:
         return events
 
     def memory_lifecycle_status(
-        self, *, snapshot_sha256: str | None = None, library_sha256: str | None = None
+        self,
+        *,
+        snapshot_sha256: str | None = None,
+        library_sha256: str | None = None,
+        now: str | None = None,
     ) -> dict[str, Any]:
         if (snapshot_sha256 is None) == (library_sha256 is None):
             raise ExperienceMemoryError("invalid_lifecycle_event", "specify exactly one target")
+        effective_now = _now_utc() if now is None else _require_utc(now, "now", "invalid_timestamp")
         events = self.lifecycle_events(
             snapshot_sha256=snapshot_sha256, library_sha256=library_sha256
         )
@@ -2561,6 +2632,24 @@ class ExperienceMemoryStore:
             }
             for event in events
         ]
+        document = (
+            self.load_snapshot(snapshot_sha256)
+            if snapshot_sha256 is not None
+            else self.load_skill_library(library_sha256)
+        )
+        expires_at = document.get("expires_at")
+        if expires_at is not None and _parse_utc(effective_now) >= _parse_utc(expires_at):
+            reasons.append(
+                {
+                    "status": "expired",
+                    "reason_code": "memory_expired",
+                    "detail": f"expires_at={expires_at}",
+                    "proof_sha256": None,
+                    "created_at": effective_now,
+                }
+            )
+            if status in {"active", "stale"}:
+                status = "expired"
         return {"status": status, "reasons": reasons, "events": events}
 
     # -- participation ------------------------------------------------------
@@ -2572,10 +2661,36 @@ class ExperienceMemoryStore:
             if record.get("record_type") == "lifecycle" and record.get("status") == "revoked"
         }
 
-    def append_participation(self, record: dict[str, Any]) -> dict[str, Any]:
+    def append_participation(
+        self,
+        record: dict[str, Any],
+        *,
+        verification_proof_bytes: bytes | None = None,
+    ) -> dict[str, Any]:
         records = self.read_index()
         revoked = self._revoked_proofs(records)
         validate_participation_record(record, revoked_proof_sha256s=sorted(revoked))
+        proof_file = None
+        if record["verified"] is True:
+            if verification_proof_bytes is None:
+                raise ExperienceMemoryError(
+                    "verification_proof_bytes_required",
+                    "verified participation append requires verification_proof_bytes",
+                )
+            if not isinstance(verification_proof_bytes, bytes) or not verification_proof_bytes:
+                raise ExperienceMemoryError(
+                    "invalid_participation", "verification_proof_bytes invalid"
+                )
+            proof_hash = record["verification_proof"]["proof_sha256"]
+            if _sha256(verification_proof_bytes) != proof_hash:
+                raise ExperienceMemoryError(
+                    "proof_hash_mismatch", "verification proof bytes mismatch"
+                )
+        elif verification_proof_bytes is not None:
+            raise ExperienceMemoryError(
+                "invalid_participation",
+                "verification_proof_bytes is only allowed when verified=true",
+            )
         participation_id = record["participation_id"]
         if any(
             item.get("record_type") == "participation"
@@ -2609,6 +2724,12 @@ class ExperienceMemoryStore:
                 )
             if record["target_id"] not in {skill["skill_id"] for skill in library["skills"]}:
                 raise ExperienceMemoryError("unknown_target", record["target_id"])
+        if record["verified"] is True:
+            assert verification_proof_bytes is not None
+            proof_file = self._write_immutable(
+                f"proofs/{record['verification_proof']['proof_sha256']}.bin",
+                verification_proof_bytes,
+            )
         participation_bytes = _canonical_json(record).encode("utf-8") + b"\n"
         participation_file = self._write_immutable(
             f"participation/{participation_id}.json", participation_bytes
@@ -2631,6 +2752,10 @@ class ExperienceMemoryStore:
             "success": record["success"],
             "unused": record["unused"],
             "participation_file": participation_file,
+            "verification_proof_sha256": (
+                record["verification_proof"]["proof_sha256"] if record["verified"] is True else None
+            ),
+            "verification_proof_file": proof_file,
         }
         return self._append_index_record(payload)
 
@@ -2679,8 +2804,14 @@ class ExperienceMemoryStore:
         now: str | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
-        status = self.memory_lifecycle_status(snapshot_sha256=snapshot_sha256)
+        effective_now = _now_utc() if now is None else _require_utc(now, "now", "invalid_timestamp")
+        status = self.memory_lifecycle_status(snapshot_sha256=snapshot_sha256, now=effective_now)
         if status["status"] != "active":
+            if status["status"] == "expired":
+                raise ExperienceMemoryError(
+                    "memory_expired",
+                    f"expired reasons={[item['reason_code'] for item in status['reasons']]}",
+                )
             raise ExperienceMemoryError(
                 "memory_not_active",
                 f"status={status['status']} "
@@ -2690,8 +2821,16 @@ class ExperienceMemoryStore:
         library = None
         skill_evidence = None
         if skill_library_sha256 is not None:
-            lib_status = self.memory_lifecycle_status(library_sha256=skill_library_sha256)
+            lib_status = self.memory_lifecycle_status(
+                library_sha256=skill_library_sha256, now=effective_now
+            )
             if lib_status["status"] != "active":
+                if lib_status["status"] == "expired":
+                    raise ExperienceMemoryError(
+                        "memory_expired",
+                        "skill library expired reasons="
+                        f"{[item['reason_code'] for item in lib_status['reasons']]}",
+                    )
                 raise ExperienceMemoryError(
                     "memory_not_active",
                     f"skill library status={lib_status['status']}",
@@ -2706,6 +2845,6 @@ class ExperienceMemoryStore:
             skill_library=library,
             skill_evidence=skill_evidence,
             source_snapshot=bundle["snapshot"],
-            now=now,
+            now=effective_now,
             **kwargs,
         )
