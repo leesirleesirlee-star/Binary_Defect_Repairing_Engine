@@ -49,11 +49,20 @@ async function resolveLegacyJob() {
   }
 }
 
+function applyLegacyFallbackSearch() {
+  // M1 decision (Option A, fail-closed URL cleanup): a valid 409 legacy
+  // fallback must not carry preview forward as an implicit legacy selector.
+  params.delete('preview');
+  params.set('mode', 'legacy');
+  const search = params.toString();
+  history.replaceState(null, '', location.pathname + '?' + search);
+  return search;
+}
+
 async function start() {
   let legacy = isLegacyRequest();
   if (!legacy && await resolveLegacyJob()) {
-    params.set('mode', 'legacy');
-    history.replaceState(null, '', location.pathname + '?' + params.toString());
+    applyLegacyFallbackSearch();
     legacy = true;
   }
   if (legacy) {

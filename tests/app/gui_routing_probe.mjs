@@ -10,12 +10,13 @@ const bootPath = process.argv[2];
 const source = fs.readFileSync(bootPath, 'utf8');
 const cut = source.lastIndexOf('start().catch');
 if (cut < 0) throw new Error('start() not found');
-const routerSource = source.slice(0, cut) + '\nglobalThis.__routingTest = { resolveLegacyJob, isLegacyRequest };\n';
+const routerSource = source.slice(0, cut)
+  + '\nglobalThis.__routingTest = { resolveLegacyJob, isLegacyRequest, applyLegacyFallbackSearch };\n';
 
 async function load(search) {
   const tmp = path.join(os.tmpdir(), 'boot-probe-' + process.pid + '-' + Math.random().toString(36).slice(2) + '.mjs');
   fs.writeFileSync(tmp, routerSource, 'utf8');
-  globalThis.location = { search };
+  globalThis.location = { search, pathname: '/ui/chat/' };
   globalThis.history = { replaceState() {} };
   await import(pathToFileURL(tmp).href);
   return globalThis.__routingTest;
@@ -109,6 +110,22 @@ check('mode=legacy+preview=1 is explicit legacy only', legacyPreview.isLegacyReq
   globalThis.fetch = mock.fetchImpl;
   check('mode=legacy short-circuits without fetch', await legacyPreview.resolveLegacyJob(), false);
   check('mode=legacy fetch calls', mock.calls(), 0);
+}
+
+// M1 Option A fail-closed URL cleanup: only a valid 409 legacy fallback
+// invokes applyLegacyFallbackSearch(), which strips preview=1 and sets
+// mode=legacy so preview can never persist as an implicit legacy selector.
+{
+  const fallback = await load('?job=tsk_abc&mode=other&preview=1');
+  let replaced = null;
+  globalThis.history = { replaceState(_state, _title, url) { replaced = url; } };
+  const cleaned = fallback.applyLegacyFallbackSearch();
+  const cleanedParams = new URLSearchParams(cleaned);
+  check('legacy fallback strips preview=1 from fallback search', cleanedParams.get('preview'), null);
+  check('legacy fallback sets mode=legacy', cleanedParams.get('mode'), 'legacy');
+  check('legacy fallback preserves job id', cleanedParams.get('job'), 'tsk_abc');
+  check('legacy fallback replaceState URL', replaced, '/ui/chat/?' + cleaned);
+  check('legacy fallback replaceState has no preview', replaced.includes('preview'), false);
 }
 
 const mode = await load('?job=tsk_abc&mode=legacy');
