@@ -66,6 +66,13 @@ Input shapes
    exclusive; with neither, the default fixtures root
    tests/cloud/p0_live_ai_2026-12-18 is scanned.
 
+Current-main refresh (2026-12-25): current main is dd6bc071ea53e41655a2b101689dbd044362df0a;
+#414 (1cc2139), #461 (dd6bc07) and #460 (3e85fa1; #354 CLOSED) are merged.
+#360/#361/#364/#366 (and #370/#371) are closed unmerged and not main capability;
+the historical 7/7 Cloud candidate evidence is controlled historical evidence
+only, not main capability. Missing request_id/response_sha256/metadata remain
+MISSING/not_captured and are never backfilled; no full-verification claim.
+
 Statuses: OK, MISSING, MISMATCH, INVALID, UNKNOWN, UNSUPPORTED (plus NOT_RUN
 for absent matrix fixture directories). Missing request ID or response hash is
 always MISSING; nothing is inferred or backfilled.

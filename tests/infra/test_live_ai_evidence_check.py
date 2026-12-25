@@ -811,3 +811,43 @@ def test_matrix_cli_exit_codes_and_shape(tmp_path: Path) -> None:
     )
     assert both.returncode == 2
     assert json.loads(both.stdout)["error"] == "invalid_request"
+
+
+CURRENT_MAIN_SHA = "dd6bc071ea53e41655a2b101689dbd044362df0a"
+LIVE_EVIDENCE_DOCS = (
+    ROOT / "docs/evidence/live-ai/live-ai-fixture-evidence-2026-12-24.md",
+    ROOT / "docs/evidence/live-ai/live-ai-fixture-evidence-2026-12-24-pa4.md",
+)
+
+
+def test_current_main_refresh_docs_and_closed_unmerged_boundaries() -> None:
+    for path in LIVE_EVIDENCE_DOCS:
+        text = path.read_text(encoding="utf-8")
+        for token in (
+            CURRENT_MAIN_SHA,
+            "1cc2139",
+            "dd6bc07",
+            "3e85fa1",
+            "#354 CLOSED",
+            "#445-#453",
+            "77 open PRs",
+            "27 open non-PR issues",
+            "P0 37 / P1 24 / P2 7",
+            "Batch 2A 13 PRs / 0 formal reviews",
+            "#360/#361/#364/#366",
+            "closed unmerged",
+            "not main capability",
+            "7/7 Cloud candidate",
+            "MISSING/not_captured",
+            "never backfilled",
+            "OutcomeV2",
+            "guest observation",
+            "verifier verdict",
+            "No full-verification",
+        ):
+            assert token in text, (path.name, token)
+    assert "Current-main refresh (2026-12-25)" in check.__doc__
+    assert CURRENT_MAIN_SHA in check.__doc__
+    assert "#360/#361/#364/#366" in check.__doc__
+    assert "never backfilled" in check.__doc__
+    assert "no full-verification claim" in check.__doc__

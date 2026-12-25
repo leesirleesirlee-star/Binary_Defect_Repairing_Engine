@@ -514,3 +514,47 @@ def test_static_boundary_no_verifier_import_no_network_no_writes() -> None:
     assert '"-m", "pipeline.jobs", command' in source
     assert "outcome-validate" in source
     assert "evidence-validate" in source
+
+
+CURRENT_MAIN_SHA = "dd6bc071ea53e41655a2b101689dbd044362df0a"
+LIVE_EVIDENCE_DOCS = (
+    ROOT / "docs/evidence/live-ai/live-ai-fixture-evidence-2026-12-24.md",
+    ROOT / "docs/evidence/live-ai/live-ai-fixture-evidence-2026-12-24-pa4.md",
+)
+
+
+def test_current_main_refresh_docs_and_outcome_binding_boundaries() -> None:
+    for path in LIVE_EVIDENCE_DOCS:
+        text = path.read_text(encoding="utf-8")
+        for token in (
+            CURRENT_MAIN_SHA,
+            "1cc2139",
+            "dd6bc07",
+            "3e85fa1",
+            "#445-#453",
+            "77 open PRs",
+            "27 open non-PR issues",
+            "P0 37 / P1 24 / P2 7",
+            "Batch 2A 13 PRs / 0 formal reviews",
+            "#360/#361/#364/#366",
+            "closed unmerged",
+            "not main capability",
+            "7/7 Cloud candidate",
+            "OutcomeV2",
+            "binary hash",
+            "guest observation",
+            "verifier verdict",
+            "No full-verification",
+            "MISSING/not_captured",
+            "never backfilled",
+        ):
+            assert token in text, (path.name, token)
+    assert "Current-main refresh (2026-12-25)" in audit.__doc__
+    assert CURRENT_MAIN_SHA in audit.__doc__
+    assert "add no" in audit.__doc__ and "OutcomeV2 fields" in audit.__doc__
+    assert "distinct evidence layers" in audit.__doc__
+    assert "no full-verification" in audit.__doc__
+    assert "guest observation" in audit.__doc__
+    # The two scripts share the exact same package marker.
+    init_text = (ROOT / "scripts" / "audit" / "__init__.py").read_text(encoding="utf-8")
+    assert init_text == '"""Read-only P0 audit tooling (module:infra)."""' + chr(10)

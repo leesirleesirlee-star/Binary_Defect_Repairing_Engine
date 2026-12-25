@@ -1,1 +1,1 @@
-"""Read-only audit scripts (module:infra)."""
+"""Read-only P0 audit tooling (module:infra)."""

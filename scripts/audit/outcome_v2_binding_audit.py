@@ -34,6 +34,14 @@ guest_attestation_sha256, S1 execution.backend, RepairJob request backends),
 but remain marked direct_outcome_binding=false. Nothing is fabricated and
 schemas/outcome_integrity are not modified.
 
+Current-main refresh (2026-12-25): current main is dd6bc071ea53e41655a2b101689dbd044362df0a.
+Merged #414 (1cc2139), #461 (dd6bc07) and #460 (3e85fa1; #354 CLOSED) add no
+OutcomeV2 fields; CompilerRuntimeSnapshotV1 (#448) remains open and guest
+identity/attestation and backend identity remain non-direct OutcomeV2 gaps.
+OutcomeV2 binding, binary hash, guest observation and verifier verdict are
+distinct evidence layers; this audit makes no full-verification, P0
+acceptance, production Verified/Release or trusted-capture claim.
+
 Statuses per binding: OK, MISSING, MISMATCH, UNKNOWN, INVALID, UNSUPPORTED,
 NOT_APPLICABLE. Overall status is PASS only when every actual binding and every
 gap binding is OK/NOT_APPLICABLE; missing/mismatch/unknown always fail closed

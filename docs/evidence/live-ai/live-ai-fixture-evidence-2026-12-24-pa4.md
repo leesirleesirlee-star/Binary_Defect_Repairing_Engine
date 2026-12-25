@@ -1,4 +1,4 @@
-# PA-4 Refresh: OutcomeV2 Direct Bindings and Seven-Fixture Provider Evidence (2026-12-24)
+# PA-4 Refresh: OutcomeV2 Direct Bindings and Seven-Fixture Provider Evidence (2026-12-24; current-main refresh 2026-12-25)
 
 **Status: READ-ONLY AUDIT REFRESH; NO NEW LIVE RUN; PROVIDER METADATA MISSING/NOT_RUN.**
 PA-4 refresh of #464, module:infra. Worktree head before this refresh: 6feb6225.
@@ -8,6 +8,8 @@ It uses only existing tracked docs/fixtures/evidence; it does not call a network
 provider, model or verifier, does not write Outcome/Evidence/CAS, does not modify
 schemas or pipeline code, and never backfills missing fields.
 
+**Current-main refresh (2026-12-25):** current main is `dd6bc071ea53e41655a2b101689dbd044362df0a`; #414 merged at `1cc2139` (Service Guard + AUTH-04 SQLite approval authority), #461 at `dd6bc07`, #460 at `3e85fa1` (#354 CLOSED); #445-#453 remain open. Live read-only snapshot: 77 open PRs, 27 open non-PR issues, open PR priority P0 37 / P1 24 / P2 7, Batch 2A 13 PRs / 0 formal reviews. Closed-unmerged #360/#361/#364/#366 (and #370/#371) are not main capability; the historical 7/7 Cloud candidate evidence is controlled historical evidence only, NOT current main capability and not a full-verification claim. Missing provider request_id/response_sha256/metadata remain MISSING/not_captured and are never backfilled; no new live/provider run was made. Distinct evidence layers remain distinct: OutcomeV2 direct bindings (binary/candidate/contract/case_set/oracle/strategy/proof_refs/verification_result/job_id/mapped_from) versus binary hash binding, guest observation, and verifier verdict; compiler runtime snapshot, guest identity/attestation and backend identity are NOT direct OutcomeV2 bindings on current main (#448 remains open; merged #414/#461/#460 add no OutcomeV2 fields). No full-verification, P0 acceptance, production Verified/Release or trusted-capture claim.
+
 ## 1. Summary
 
 | Item | Status in this checkout |
@@ -16,7 +18,7 @@ schemas or pipeline code, and never backfills missing fields.
 | Compiler runtime snapshot, guest identity, backend identity | NOT direct OutcomeV2 bindings on main; MISSING/UNKNOWN gaps (optional indirect refs only) |
 | Seven-fixture 2026-12-18 Provider evidence | Raw evidence directory absent in checkout => NOT_RUN/MISSING; documented values marked (doc) only |
 | 2026-12-12 null-deref-01 live evidence | Present, but request_id, explicit response_sha256 and response metadata remain MISSING |
-| #360 / #361 / #366 / #370 / #371 | Recorded closed unmerged; not main capability |
+| #360 / #361 / #364 / #366 / #370 / #371 | Recorded closed unmerged; not main capability |
 | Provider metadata capture / three entrypoints | Not all three entrypoints save provider metadata; no merged capture path on main |
 | New live/provider call | NOT_RUN (read-only audit; synthetic test fixtures only) |
 
@@ -144,12 +146,15 @@ sha256(raw) for all three runs for audit only.
 
 ## 5. PR capability status and entrypoints
 
-Recorded per PA-4: **#360, #361, #366, #370 and #371 are closed unmerged and are
+Recorded per PA-4 and refreshed on current main 2026-12-25: **#360, #361, #364, #366, #370 and #371 are closed unmerged and are
 not main capability.**
+
+The historical **7/7 Cloud candidate** evidence (acceptance docs 14/27; runs 50162537343 and 50264568670) is controlled historical evidence tied to the #360-era closed-unmerged work; it is **not current main capability**, not a merged provider-metadata capture path, and not a full-verification claim. Current main `dd6bc071` has #414/#461/#460 merged but no #360/#361/#364/#366/#370/#371 capability; provider request IDs and explicit response SHA remain MISSING/not_captured and are never backfilled.
 
 - #360 (live candidates / cloud acceptance evidence): closed unmerged; not on
   main; not a production SUPPORTED/Verified capability.
 - #361 (guard_authoring): closed unmerged; not on main.
+- #364 (explicit audited legacy-repair adapter): closed unmerged; not on main.
 - #366 (provider response metadata capture): closed unmerged; not on main;
   pipeline/ai/provider.py on main has no extract_response_metadata /
   provider_request_id / request_id_status and run_plan does not persist them.
@@ -169,7 +174,7 @@ metadata:
    records it as direct call_chat without #366 metadata persistence. Current
    main has no merged guard_authoring provider-metadata path.
 
-No capture path from #360/#361/#366/#370/#371 is present as a main capability.
+No capture path from #360/#361/#364/#366/#370/#371 is present as a main capability.
 Current main's provider/run_auto paths therefore do not supply the complete
 provider metadata requested by this audit.
 
@@ -198,4 +203,4 @@ provider metadata requested by this audit.
   MISSING or documented-only; 2026-12-18 raw evidence is absent in checkout =>
   NOT_RUN/MISSING.
 - Not a P0 closure, production SUPPORTED/Verified, release or merge approval
-  claim; #360/#361/#366/#370/#371 remain closed unmerged and not main capability.
+  claim; #360/#361/#364/#366/#370/#371 remain closed unmerged and not main capability. The 7/7 Cloud candidate evidence is historical only, not main capability; OutcomeV2/binary binding, guest observation and verifier verdict are distinct evidence layers; no full-verification claim is made.

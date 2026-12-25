@@ -1,10 +1,12 @@
-# Live-AI Fixture Evidence Audit (2026-12-24, module:infra)
+# Live-AI Fixture Evidence Audit (2026-12-24; current-main refresh 2026-12-25, module:infra)
 
 **Status: READ-ONLY EVIDENCE INVENTORY; PROVIDER REQUEST METADATA MISSING/NOT_RUN.**
 This document uses existing repository fixture/evidence only. No live/provider call
 was made for this audit, no network/model call was made, no evidence was
 backfilled or rewritten, and no verifier/Outcome/verdict claim is made here.
-Base: main 4263e242. Scope: Sprint A A15/A16.
+Base: current main `dd6bc071ea53e41655a2b101689dbd044362df0a` (audit snapshot main 4263e242); refreshed 2026-12-25. Scope: Sprint A A15/A16.
+
+**Current-main refresh (2026-12-25):** current main is `dd6bc071ea53e41655a2b101689dbd044362df0a`; #414 merged at `1cc2139` (Service Guard + AUTH-04 SQLite approval authority), #461 at `dd6bc07`, #460 at `3e85fa1` (#354 CLOSED); #445-#453 remain open. Live read-only snapshot: 77 open PRs, 27 open non-PR issues, open PR priority P0 37 / P1 24 / P2 7, Batch 2A 13 PRs / 0 formal reviews. Closed-unmerged #360/#361/#364/#366 (and #370/#371) are not main capability; the historical 7/7 Cloud candidate evidence is controlled historical evidence only, NOT current main capability and not a full-verification claim. Missing provider request_id/response_sha256/metadata remain MISSING/not_captured and are never backfilled; no new live/provider run was made. Distinct evidence layers remain distinct: OutcomeV2 direct bindings (binary/candidate/contract/case_set/oracle/strategy/proof_refs/verification_result/job_id/mapped_from) versus binary hash binding, guest observation, and verifier verdict; compiler runtime snapshot, guest identity/attestation and backend identity are NOT direct OutcomeV2 bindings on current main (#448 remains open; merged #414/#461/#460 add no OutcomeV2 fields). No full-verification, P0 acceptance, production Verified/Release or trusted-capture claim.
 
 ## 1. Summary
 
@@ -41,7 +43,7 @@ Related existing records/audits (no new evidence added):
   request IDs not_captured for all 7 fixtures; over-read-01 response_sha256 not
   stored; raw provider envelope metadata not captured by existing tools.
 - docs/acceptance/p0-final-acceptance-2026-12-18/18-provider-metadata-review-and-overread-readiness.md:
-  capture code (#366/#370/#371) open/unmerged; old evidence limitations retained,
+  capture code (#366/#364/#370/#371) closed unmerged, not on main; old evidence limitations retained,
   not backfilled; over-read-01 raw response must not be reconstructed.
 - docs/acceptance/p0-final-acceptance-2026-12-18/27-provider-capture-evidence-boundary-audit.md:
   provider_request_id not_captured all 7; over-read response_sha256 not_captured;
@@ -126,3 +128,4 @@ boundaries. Synthetic documents are test fixtures, not live provider evidence.
 - Not a provider-metadata completeness PASS: status is MISSING/NOT_RUN.
 - Not a verifier, OutcomeV2, release or P0 acceptance claim; no existing
   candidate/guest/verdict evidence was modified or re-verified here.
+- The historical 7/7 Cloud candidate evidence (acceptance docs 14/27; #360-era closed-unmerged work) is controlled historical evidence only, not current main capability and not a full-verification claim; #360/#361/#364/#366 (and #370/#371) are closed unmerged, not on main. OutcomeV2 binding, binary hash, guest observation and verifier verdict are distinct evidence layers; no full-verification claim is made.
