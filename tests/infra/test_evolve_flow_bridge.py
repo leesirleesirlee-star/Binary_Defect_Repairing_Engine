@@ -114,8 +114,24 @@ def _hypothesis(
     failure_kind: str = "rejected",
     precondition: str = "fit failure is rejected at the CWE-134 format-string sink",
     behavior_change: str = "insert a bounded length guard before format output",
+    scope_by_case: dict[str, tuple[str, str]] | None = None,
 ) -> dict:
     evidence_ids = evidence_ids if evidence_ids is not None else [case_id]
+    scope_by_case = scope_by_case or {}
+    bindings = []
+    for evidence_id in evidence_ids:
+        binding_binary, binding_contract = scope_by_case.get(
+            evidence_id, (binary_sha256, contract_sha256)
+        )
+        bindings.append(
+            {
+                "case_id": evidence_id,
+                "binary_sha256": binding_binary,
+                "contract_sha256": binding_contract,
+                "failure_class": defect_class,
+                "verifier_failure_kind": failure_kind,
+            }
+        )
     return {
         "schema_version": "SkillHypothesisV1",
         "arm": "llm_proposer",
@@ -149,15 +165,7 @@ def _hypothesis(
             "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
             "token_budget": 256,
             "attempt_index": 1,
-            "evidence_bindings": [
-                {
-                    "case_id": evidence_ids[0],
-                    "binary_sha256": binary_sha256,
-                    "contract_sha256": contract_sha256,
-                    "failure_class": defect_class,
-                    "verifier_failure_kind": failure_kind,
-                }
-            ],
+            "evidence_bindings": bindings,
         },
     }
 
@@ -214,64 +222,367 @@ def _proposal(hypotheses: list[dict] | None = None, **overrides) -> dict:
     return proposal
 
 
-def _loop_proposal_from_source(source: dict) -> dict:
+_STRICT_RAW = {
+    "ok": True,
+    "reason": "strict deterministic critic: all hypotheses grounded in recorded fit evidence",
+}
+
+
+def _fit_evidence_for_proposal(proposal: dict) -> dict:
+    rows: dict[str, dict] = {}
+    for hypothesis in proposal["hypotheses"]:
+        binary_sha = hypothesis.get("binary_sha256") or SHA_A
+        contract_sha = hypothesis.get("contract_sha256") or SHA_B
+        for case_id in hypothesis["evidence"]:
+            existing = rows.get(case_id)
+            row = {
+                "case_id": case_id,
+                "defect_class": hypothesis["defect_class"],
+                "input_sha256": SHA_C,
+                "binary_sha256": binary_sha,
+                "contract_sha256": contract_sha,
+            }
+            if existing is not None and existing != row:
+                raise ValueError(f"test fixture scope conflict for {case_id}")
+            rows[case_id] = row
     return {
         "schema_version": 1,
-        "proposal_id": source["proposal_id"],
-        "hypotheses": [
+        "sweep_id": "cwe134-fit",
+        "failures": [rows[case_id] for case_id in sorted(rows)],
+    }
+
+
+def _judge_block(**overrides) -> dict:
+    block = {
+        "judge_id": "evolve.strict-deterministic-critic",
+        "judge_version": "1.0.0",
+        "prompt_sha256": SHA_A,
+        "mode": "production",
+    }
+    block.update(overrides)
+    return block
+
+
+def _critic_record(
+    proposal: dict,
+    fit_evidence: dict,
+    *,
+    raw: dict | None = None,
+    verdict: dict | None = None,
+    judge_id: str = "evolve.strict-deterministic-critic",
+    judge_version: str = "1.0.0",
+    prompt_sha256: str = SHA_A,
+    mode: str = "production",
+    judge_called: bool = True,
+    authority: str = "critic_advisory_not_verifier",
+    sealed_visible: bool = False,
+    visible_inputs: list | None = None,
+    proposal_sha256: str | None = None,
+    fit_evidence_sha256: str | None = None,
+    input_sha256: str | None = None,
+    output_sha256: str | None = None,
+    record_id: str | None = None,
+    output_present: bool = True,
+) -> dict:
+    raw_doc = copy.deepcopy(_STRICT_RAW if raw is None else raw)
+    if verdict is None:
+        verdict = {
+            "ok": raw_doc.get("ok") if isinstance(raw_doc, dict) else None,
+            "reason": raw_doc.get("reason") if isinstance(raw_doc, dict) else None,
+            "stage": "judge",
+        }
+    body = {
+        "schema_version": 1,
+        "proposal_id": proposal.get("proposal_id") if isinstance(proposal, dict) else None,
+        "proposal_sha256": proposal_sha256 or _sha(proposal),
+        "judge_id": judge_id,
+        "judge_version": judge_version,
+        "prompt_sha256": prompt_sha256,
+        "mode": mode,
+        "fit_evidence_sha256": fit_evidence_sha256 or _sha(fit_evidence),
+        "input_sha256": input_sha256 or _sha({"proposal": proposal, "fit_evidence": fit_evidence}),
+        "output_sha256": output_sha256 if output_sha256 is not None else _sha(raw_doc),
+        "judge_called": judge_called,
+        "verdict": verdict,
+        "visible_inputs": visible_inputs
+        if visible_inputs is not None
+        else ["proposal", "fit_evidence"],
+        "sealed_visible": sealed_visible,
+        "authority": authority,
+    }
+    record = {"record_id": record_id or _sha(body)}
+    record.update(body)
+    if output_present:
+        record["output"] = raw_doc
+    return record
+
+
+def _loop_proposal_from_source(source: dict) -> dict:
+    hypotheses = []
+    for item in source["hypotheses"]:
+        binding = item["provenance"]["evidence_bindings"][0]
+        hypotheses.append(
             {
                 "id": item["id"],
                 "defect_class": item["defect_class"],
                 "precondition": item["precondition"],
                 "behavior_change": item["behavior_change"],
                 "evidence": list(item["evidence_ids"]),
+                "binary_sha256": binding["binary_sha256"],
+                "contract_sha256": binding["contract_sha256"],
             }
-            for item in source["hypotheses"]
-        ],
-    }
-
-
-def _loop_result(proposal: dict, **overrides) -> dict:
-    proposal_sha = _sha(proposal)
-    critic_record = {
+        )
+    return {
         "schema_version": 1,
-        "record_id": "critic-record-001",
-        "proposal_id": proposal["proposal_id"],
-        "proposal_sha256": proposal_sha,
-        "judge_id": "evolve.strict-deterministic-critic",
-        "judge_version": "1.0.0",
-        "prompt_sha256": SHA_A,
-        "mode": "production",
-        "fit_evidence_sha256": SHA_B,
-        "input_sha256": SHA_C,
-        "output_sha256": SHA_D,
-        "judge_called": True,
-        "verdict": {"approved": True, "reasons": []},
-        "visible_inputs": ["proposal", "fit_evidence"],
-        "sealed_visible": False,
-        "authority": "critic_advisory_not_verifier",
+        "proposal_id": source["proposal_id"],
+        "hypotheses": hypotheses,
     }
+
+
+def _loop_result(
+    proposal: dict,
+    fit_evidence: dict | None = None,
+    *,
+    critic_record: dict | None = None,
+    **overrides,
+) -> dict:
+    fit = fit_evidence if fit_evidence is not None else _fit_evidence_for_proposal(proposal)
+    record = critic_record if critic_record is not None else _critic_record(proposal, fit)
     result = {
         "schema_version": 1,
         "proposal_id": proposal["proposal_id"],
-        "proposal_sha256": proposal_sha,
+        "proposal_sha256": _sha(proposal),
         "accepted": True,
         "stages": ["critic", "merge", "gate"],
-        "judge": {
-            "judge_id": "evolve.strict-deterministic-critic",
-            "judge_version": "1.0.0",
-            "prompt_sha256": SHA_A,
-            "mode": "production",
-        },
+        "judge": _judge_block(),
         "demo_only": False,
-        "fit_evidence_sha256": SHA_B,
-        "critic_records": [critic_record],
+        "fit_evidence_sha256": _sha(fit),
+        "critic_records": [record],
         "decisions": [{"stage": "gate", "accepted": True}],
         "revision": 1,
         "ledger": {"ledger_id": "evolve-test", "revision": 1, "active": {}, "history": []},
     }
     result.update(overrides)
     return result
+
+
+def _pregate_result(
+    proposal: dict,
+    fit_evidence: dict | None = None,
+    *,
+    critic_record: dict | None = None,
+    **overrides,
+) -> dict:
+    fit = fit_evidence if fit_evidence is not None else _fit_evidence_for_proposal(proposal)
+    record = critic_record if critic_record is not None else _critic_record(proposal, fit)
+    skills = []
+    for index, hypothesis in enumerate(proposal["hypotheses"]):
+        binary_sha = hypothesis.get("binary_sha256") or SHA_A
+        contract_sha = hypothesis.get("contract_sha256") or SHA_B
+        skill = {
+            "id": "consolidated-" + hypothesis["defect_class"] + "-" + str(index),
+            "defect_class": hypothesis["defect_class"],
+            "precondition": hypothesis["precondition"],
+            "behavior_change": hypothesis["behavior_change"],
+            "behavior_change_variants": [hypothesis["behavior_change"]],
+            "failure_signature": hypothesis["defect_class"] + "::" + hypothesis["id"],
+            "signature_sha256": _sha(hypothesis["id"]),
+            "support": 1,
+            "evidence": list(hypothesis["evidence"]),
+            "source_ids": [hypothesis["id"]],
+            "status": "active",
+            "binary_sha256": binary_sha,
+            "contract_sha256": contract_sha,
+        }
+        skills.append(skill)
+    merged = {
+        "schema_version": 1,
+        "skills": skills,
+        "stats": {
+            "input_hypotheses": len(proposal["hypotheses"]),
+            "consolidated_skills": len(skills),
+            "active_skills": len(skills),
+            "archived_skills": 0,
+            "injection_points_before": len(proposal["hypotheses"]),
+            "injection_points_after": len(skills),
+            "compression_ratio": 0.0,
+        },
+    }
+    gate_proposal = {
+        "schema_version": 1,
+        "proposal_id": "merged-" + _sha({"proposal_sha256": _sha(proposal), "skills": skills})[:16],
+        "hypotheses": copy.deepcopy(skills),
+        "routes": [],
+    }
+    active_ids = sorted(skill["id"] for skill in skills if skill["status"] == "active")
+    archived_ids = sorted(skill["id"] for skill in skills if skill["status"] != "active")
+    provenance = {
+        "proposal_sha256": _sha(proposal),
+        "fit_evidence_sha256": _sha(fit),
+        "merged_sha256": _sha(merged),
+        "gate_proposal_sha256": _sha(gate_proposal),
+        "gate_proposal_id": gate_proposal["proposal_id"],
+        "source_ids": sorted({source for skill in skills for source in skill["source_ids"]}),
+        "evidence_union": sorted({item for skill in skills for item in skill["evidence"]}),
+        "signature_sha256": {skill["id"]: skill["signature_sha256"] for skill in skills},
+        "active_skill_ids": active_ids,
+        "archived_skill_ids": archived_ids,
+    }
+    merge_record = {
+        "called": True,
+        "ok": True,
+        "merged_sha256": _sha(merged),
+        "stats": copy.deepcopy(merged["stats"]),
+        "active_skill_ids": active_ids,
+        "archived_skill_ids": archived_ids,
+    }
+    result = {
+        "schema_version": 1,
+        "status": "pre_gate_ready",
+        "proposal_id": proposal["proposal_id"],
+        "proposal_sha256": _sha(proposal),
+        "fit_evidence_sha256": _sha(fit),
+        "proposal": copy.deepcopy(proposal),
+        "fit_evidence": copy.deepcopy(fit),
+        "critic_records": [record],
+        "merged": merged,
+        "merge_record": merge_record,
+        "stages": ["propose", "critic", "merge"],
+        "gate_deferred": True,
+        "gate_called": False,
+        "merge_called": True,
+        "accepted": False,
+        "rejected": False,
+        "ledger_written": False,
+        "base_ledger_revision": 0,
+        "judge": _judge_block(),
+        "demo_only": False,
+        "gate_proposal": gate_proposal,
+        "provenance": provenance,
+    }
+    result.update(overrides)
+    return result
+
+
+def _fit_map_like_484(fit_evidence) -> tuple[dict | None, str | None]:
+    if not isinstance(fit_evidence, dict):
+        return None, "fit evidence is missing or not an object"
+    unknown = set(fit_evidence) - {"schema_version", "sweep_id", "failures"}
+    if unknown:
+        return None, "fit evidence has disallowed keys: " + ", ".join(sorted(unknown))
+    if fit_evidence.get("schema_version") != 1:
+        return None, "fit evidence has an unsupported schema_version"
+    failures = fit_evidence.get("failures")
+    if not isinstance(failures, list) or not failures:
+        return None, "fit evidence has no recorded failures"
+    mapping: dict[str, dict] = {}
+    for index, row in enumerate(failures):
+        if not isinstance(row, dict):
+            return None, f"fit evidence failures[{index}] is not an object"
+        case_id = row.get("case_id")
+        defect_class = row.get("defect_class")
+        input_sha = row.get("input_sha256")
+        if not isinstance(case_id, str) or not case_id or len(case_id) > 256:
+            return None, f"fit evidence failures[{index}] has an invalid case_id"
+        if not isinstance(defect_class, str) or not defect_class.strip():
+            return None, f"fit evidence failures[{index}] has an invalid defect_class"
+        if not isinstance(input_sha, str) or not input_sha.strip():
+            return None, f"fit evidence failures[{index}] has no input_sha256"
+        binary_sha = row.get("binary_sha256")
+        contract_sha = row.get("contract_sha256")
+        for field, value in (("binary_sha256", binary_sha), ("contract_sha256", contract_sha)):
+            if value is not None and (
+                not isinstance(value, str)
+                or len(value) != 64
+                or any(char not in "0123456789abcdef" for char in value)
+            ):
+                return None, f"fit evidence failures[{index}] has an invalid {field}"
+        if (binary_sha is None) != (contract_sha is None):
+            return None, (f"fit evidence failures[{index}] must provide both binary/contract scope")
+        if case_id in mapping:
+            return None, f"fit evidence has duplicate case id {case_id!r}"
+        mapping[case_id] = {
+            "defect_class": defect_class,
+            "binary_sha256": binary_sha,
+            "contract_sha256": contract_sha,
+        }
+    return mapping, None
+
+
+def _strict_grounding_violations_like_484(proposal: dict, fit_evidence: dict) -> list[str]:
+    violations: list[str] = []
+    fit_map, error = _fit_map_like_484(fit_evidence)
+    if error is not None or fit_map is None:
+        return [error or "fit evidence unavailable"]
+    allowed_proposal = {"schema_version", "proposal_id", "hypotheses", "routes"}
+    if set(proposal) - allowed_proposal:
+        return ["proposal has disallowed keys"]
+    allowed_hyp = {
+        "id",
+        "defect_class",
+        "precondition",
+        "behavior_change",
+        "evidence",
+        "binary_sha256",
+        "contract_sha256",
+    }
+    seen = set()
+    for index, hypothesis in enumerate(proposal["hypotheses"]):
+        if not isinstance(hypothesis, dict):
+            violations.append(f"hypotheses[{index}] not object")
+            continue
+        if set(hypothesis) - allowed_hyp:
+            violations.append(f"hypotheses[{index}] disallowed keys")
+            continue
+        hypothesis_id = hypothesis.get("id")
+        if not isinstance(hypothesis_id, str) or not hypothesis_id or hypothesis_id in seen:
+            violations.append(f"hypotheses[{index}] invalid id")
+            continue
+        seen.add(hypothesis_id)
+        defect_class = hypothesis.get("defect_class")
+        if not isinstance(defect_class, str) or not defect_class.strip():
+            violations.append(f"{hypothesis_id} invalid defect_class")
+            continue
+        for field in ("precondition", "behavior_change"):
+            if not isinstance(hypothesis.get(field), str) or not hypothesis[field].strip():
+                violations.append(f"{hypothesis_id} invalid {field}")
+        evidence = hypothesis.get("evidence")
+        if not isinstance(evidence, list) or not evidence:
+            violations.append(f"{hypothesis_id} no evidence")
+            continue
+        declared_binary = hypothesis.get("binary_sha256")
+        declared_contract = hypothesis.get("contract_sha256")
+        if (declared_binary is None) != (declared_contract is None):
+            violations.append(f"{hypothesis_id} partial scope")
+        elif declared_binary is not None and (
+            not isinstance(declared_binary, str)
+            or len(declared_binary) != 64
+            or not isinstance(declared_contract, str)
+            or len(declared_contract) != 64
+        ):
+            violations.append(f"{hypothesis_id} invalid scope")
+        cited_scopes = set()
+        for item in evidence:
+            recorded = fit_map.get(item)
+            if recorded is None:
+                violations.append(f"{hypothesis_id} ungrounded {item}")
+                continue
+            if recorded["defect_class"] != defect_class:
+                violations.append(f"{hypothesis_id} contradictory class {item}")
+            binary_sha = recorded.get("binary_sha256")
+            contract_sha = recorded.get("contract_sha256")
+            if binary_sha is None or contract_sha is None:
+                violations.append(f"{hypothesis_id} cited {item} without scope")
+            else:
+                cited_scopes.add((binary_sha, contract_sha))
+        if len(cited_scopes) > 1:
+            violations.append(f"{hypothesis_id} multiple scopes")
+        elif len(cited_scopes) == 1 and declared_binary is not None:
+            if (declared_binary, declared_contract) != next(iter(cited_scopes)):
+                violations.append(f"{hypothesis_id} declared scope mismatch")
+        if defect_class not in {record["defect_class"] for record in fit_map.values()}:
+            violations.append(f"{hypothesis_id} class not in fit evidence")
+    return violations
 
 
 # ---------------------------------------------------------------------------
@@ -662,6 +973,8 @@ def test_valid_proposal_maps_to_loop_schema_and_preserves_source_hash() -> None:
             "precondition": source["hypotheses"][0]["precondition"],
             "behavior_change": source["hypotheses"][0]["behavior_change"],
             "evidence": ["fit-001"],
+            "binary_sha256": SHA_A,
+            "contract_sha256": SHA_B,
         }
     ]
     assert set(loop["hypotheses"][0]) == {
@@ -670,6 +983,8 @@ def test_valid_proposal_maps_to_loop_schema_and_preserves_source_hash() -> None:
         "precondition",
         "behavior_change",
         "evidence",
+        "binary_sha256",
+        "contract_sha256",
     }
     assert result["loop_proposal_sha256"] == _sha(loop)
     sidecar = result["provenance_sidecar"]
@@ -680,6 +995,7 @@ def test_valid_proposal_maps_to_loop_schema_and_preserves_source_hash() -> None:
     stripped = sidecar["hypotheses"][0]
     assert stripped["id"] == "skill-fmt-001"
     assert stripped["source_evidence_ids"] == ["fit-001"]
+    assert stripped["scope"] == {"binary_sha256": SHA_A, "contract_sha256": SHA_B}
     assert stripped["expected_invariant"] == source["hypotheses"][0]["expected_invariant"]
     assert stripped["required_capability"] == "instruction_guard"
     assert stripped["uncertainty"] == source["hypotheses"][0]["uncertainty"]
@@ -689,18 +1005,9 @@ def test_valid_proposal_maps_to_loop_schema_and_preserves_source_hash() -> None:
     assert bridge.bridge_skill_hypothesis_proposal(source) == result
 
 
-def test_multiple_hypotheses_are_mapped_in_order() -> None:
+def test_multiple_hypotheses_are_mapped_in_order_with_scopes() -> None:
     first = _hypothesis("skill-a", case_id="fit-001")
-    second = _hypothesis("skill-b", case_id="fit-002")
-    second["provenance"]["evidence_bindings"] = [
-        {
-            "case_id": "fit-002",
-            "binary_sha256": SHA_A,
-            "contract_sha256": SHA_B,
-            "failure_class": FIT_CLASS,
-            "verifier_failure_kind": "rejected",
-        }
-    ]
+    second = _hypothesis("skill-b", case_id="fit-002", binary_sha256=SHA_C, contract_sha256=SHA_D)
     source = _proposal([first, second])
     result = bridge.bridge_skill_hypothesis_proposal(source)
     assert [h["id"] for h in result["loop_proposal"]["hypotheses"]] == ["skill-a", "skill-b"]
@@ -708,7 +1015,36 @@ def test_multiple_hypotheses_are_mapped_in_order() -> None:
         ["fit-001"],
         ["fit-002"],
     ]
+    assert [
+        (h["binary_sha256"], h["contract_sha256"]) for h in result["loop_proposal"]["hypotheses"]
+    ] == [(SHA_A, SHA_B), (SHA_C, SHA_D)]
     assert [h["id"] for h in result["provenance_sidecar"]["hypotheses"]] == ["skill-a", "skill-b"]
+    assert [h["scope"] for h in result["provenance_sidecar"]["hypotheses"]] == [
+        {"binary_sha256": SHA_A, "contract_sha256": SHA_B},
+        {"binary_sha256": SHA_C, "contract_sha256": SHA_D},
+    ]
+
+
+def test_mixed_scope_evidence_bindings_fail_closed() -> None:
+    hypothesis = _hypothesis(
+        "skill-mixed",
+        evidence_ids=["fit-001", "fit-002"],
+        scope_by_case={"fit-001": (SHA_A, SHA_B), "fit-002": (SHA_C, SHA_D)},
+    )
+    source = _proposal([hypothesis])
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.bridge_skill_hypothesis_proposal(source)
+    assert excinfo.value.code == "scope_conflict"
+
+
+def test_multi_evidence_same_scope_is_propagated() -> None:
+    hypothesis = _hypothesis("skill-multi", evidence_ids=["fit-001", "fit-002"])
+    source = _proposal([hypothesis])
+    result = bridge.bridge_skill_hypothesis_proposal(source)
+    loop_hypothesis = result["loop_proposal"]["hypotheses"][0]
+    assert loop_hypothesis["evidence"] == ["fit-001", "fit-002"]
+    assert loop_hypothesis["binary_sha256"] == SHA_A
+    assert loop_hypothesis["contract_sha256"] == SHA_B
 
 
 @pytest.mark.parametrize(
@@ -920,63 +1256,724 @@ def test_mapping_does_not_mutate_source() -> None:
 
 
 # ---------------------------------------------------------------------------
-# C. Optional SE-03 loop result/critic record -> SE-01 handoff
+# B2. FailureRecordSetV1 -> SE-03 fit_evidence (F8) + scope propagation
 # ---------------------------------------------------------------------------
 
 
-def test_loop_result_to_se01_handoff_valid() -> None:
+def _record_set_fixture():
+    cases = [
+        _fit_case("fit-001"),
+        _fit_case("fit-002", binary_sha256=SHA_C, contract_sha256=SHA_D),
+    ]
+    view = _fit_view(*cases)
+    failed, facts, metadata, budget = _evidence(
+        cases, failed={"fit-002": "crashed", "fit-001": "rejected"}
+    )
+    record_set = bridge.fit_view_to_failure_record_set(
+        view,
+        verifier_failures=failed,
+        binary_facts=facts,
+        repair_attempt_metadata=metadata,
+        provider_cost_budget=budget,
+    )
+    return view, record_set
+
+
+def test_failure_record_set_to_fit_evidence_exact_484_shape() -> None:
+    view, record_set = _record_set_fixture()
+    fit = bridge.failure_record_set_to_fit_evidence(record_set, view)
+    assert set(fit) == {"schema_version", "sweep_id", "failures"}
+    assert fit["schema_version"] == 1
+    assert fit["sweep_id"] == "cwe134-fit"
+    for forbidden in ("corpus_id", "records", "split", "record_set"):
+        assert forbidden not in json.dumps(fit)
+    assert fit["failures"] == [
+        {
+            "case_id": "fit-001",
+            "defect_class": FIT_CLASS,
+            "input_sha256": SHA_C,
+            "binary_sha256": SHA_A,
+            "contract_sha256": SHA_B,
+        },
+        {
+            "case_id": "fit-002",
+            "defect_class": FIT_CLASS,
+            "input_sha256": SHA_C,
+            "binary_sha256": SHA_C,
+            "contract_sha256": SHA_D,
+        },
+    ]
+    assert [set(row) for row in fit["failures"]] == [
+        {"case_id", "defect_class", "input_sha256", "binary_sha256", "contract_sha256"},
+        {"case_id", "defect_class", "input_sha256", "binary_sha256", "contract_sha256"},
+    ]
+    fit_map, error = _fit_map_like_484(fit)
+    assert error is None
+    assert fit_map == {
+        "fit-001": {
+            "defect_class": FIT_CLASS,
+            "binary_sha256": SHA_A,
+            "contract_sha256": SHA_B,
+        },
+        "fit-002": {
+            "defect_class": FIT_CLASS,
+            "binary_sha256": SHA_C,
+            "contract_sha256": SHA_D,
+        },
+    }
+    assert bridge.failure_record_set_to_fit_evidence(record_set, view) == fit
+    assert (
+        bridge.failure_record_set_to_fit_evidence(
+            record_set, input_sha256_by_case={"fit-001": SHA_C, "fit-002": SHA_C}
+        )
+        == fit
+    )
+    assert (
+        bridge.failure_record_set_to_fit_evidence(record_set, view, sweep_id="sweep-override")[
+            "sweep_id"
+        ]
+        == "sweep-override"
+    )
+
+
+def test_failure_record_set_to_fit_evidence_input_hash_requirements() -> None:
+    _, record_set = _record_set_fixture()
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.failure_record_set_to_fit_evidence(record_set)
+    assert excinfo.value.code == "missing_input_sha256"
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.failure_record_set_to_fit_evidence(
+            record_set, input_sha256_by_case={"fit-001": SHA_C}
+        )
+    assert excinfo.value.code == "invalid_input_sha256_mapping"
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.failure_record_set_to_fit_evidence(
+            record_set,
+            input_sha256_by_case={"fit-001": SHA_C, "fit-002": SHA_C, "fit-999": SHA_C},
+        )
+    assert excinfo.value.code == "invalid_input_sha256_mapping"
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.failure_record_set_to_fit_evidence(
+            record_set,
+            input_sha256_by_case={"fit-001": "", "fit-002": SHA_C},
+        )
+    assert excinfo.value.code == "missing_input_sha256"
+    # Facts fallback and conflict checks.
+    facts_copy = copy.deepcopy(record_set)
+    for record in facts_copy["records"]:
+        record["relevant_binary_facts"]["input_sha256"] = SHA_D
+    fit = bridge.failure_record_set_to_fit_evidence(facts_copy)
+    assert [row["input_sha256"] for row in fit["failures"]] == [SHA_D, SHA_D]
+    conflict = copy.deepcopy(facts_copy)
+    conflict["records"][0]["relevant_binary_facts"]["input_sha256"] = SHA_A
+    conflict["records"][0]["repair_attempt_metadata"]["input_sha256"] = SHA_D
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.failure_record_set_to_fit_evidence(conflict)
+    assert excinfo.value.code == "input_sha_mismatch"
+
+
+@pytest.mark.parametrize(
+    "mutate, code",
+    [
+        (
+            lambda rs: rs.update({"schema_version": "FailureRecordSetV0"}),
+            "invalid_failure_record_set",
+        ),
+        (lambda rs: rs.update({"split": "validation"}), "non_fit_split"),
+        (lambda rs: rs.update({"note": "extra"}), "invalid_failure_record_set"),
+        (lambda rs: rs.update({"records": []}), "invalid_failure_record_set"),
+        (lambda rs: rs["records"].append(copy.deepcopy(rs["records"][0])), "duplicate_case_id"),
+        (lambda rs: rs["records"][0].update({"extra": 1}), "invalid_failure_record"),
+        (lambda rs: rs["records"][0].update({"split": "validation"}), "non_fit_split"),
+        (lambda rs: rs["records"][0].update({"failure_class": ""}), "invalid_failure_record"),
+        (
+            lambda rs: rs["records"][0].update({"verifier_failure_kind": "verified"}),
+            "invalid_failure_record",
+        ),
+        (
+            lambda rs: rs["records"][0].update({"relevant_binary_facts": {}}),
+            "invalid_failure_record",
+        ),
+        (lambda rs: rs["records"][0]["relevant_binary_facts"].update({"hidden": 1}), "hidden_key"),
+        (lambda rs: rs["records"][0].update({"binary_sha256": "bad"}), "invalid_failure_record"),
+        (lambda rs: rs["records"][0].update({"provider_cost_budget": {}}), "invalid_budget"),
+    ],
+)
+def test_failure_record_set_to_fit_evidence_negative_records(mutate, code) -> None:
+    view, record_set = _record_set_fixture()
+    mutate(record_set)
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.failure_record_set_to_fit_evidence(record_set, view)
+    assert excinfo.value.code == code
+
+
+def test_failure_record_set_to_fit_evidence_fit_view_checks() -> None:
+    view, record_set = _record_set_fixture()
+    bad_view = copy.deepcopy(view)
+    bad_view["cases"][0]["binary_sha256"] = SHA_D
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.failure_record_set_to_fit_evidence(record_set, bad_view)
+    assert excinfo.value.code == "fit_view_mismatch"
+    bad_view = copy.deepcopy(view)
+    bad_view["cases"][0]["defect_class"] = "other-class"
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.failure_record_set_to_fit_evidence(record_set, bad_view)
+    assert excinfo.value.code == "fit_view_mismatch"
+    unknown_view = copy.deepcopy(view)
+    unknown_view["cases"] = [unknown_view["cases"][1]]
+    unknown_view["case_count"] = 1
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.failure_record_set_to_fit_evidence(record_set, unknown_view)
+    assert excinfo.value.code == "unknown_case_id"
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.failure_record_set_to_fit_evidence(record_set, view, sweep_id="   ")
+    assert excinfo.value.code == "invalid_sweep_id"
+
+
+def test_end_to_end_fit_view_record_set_proposal_fit_evidence_and_484_grounding() -> None:
+    view, record_set = _record_set_fixture()
+    fit = bridge.failure_record_set_to_fit_evidence(record_set, view)
     source = _proposal()
     bridged = bridge.bridge_skill_hypothesis_proposal(source)
     loop_proposal = bridged["loop_proposal"]
-    loop_result = _loop_result(loop_proposal)
-    handoff = bridge.loop_result_to_se01_handoff(loop_result, loop_proposal)
+    fit_map, error = _fit_map_like_484(fit)
+    assert error is None
+    assert fit_map is not None
+    assert _strict_grounding_violations_like_484(loop_proposal, fit) == []
+    hypothesis = loop_proposal["hypotheses"][0]
+    assert hypothesis["id"] == source["hypotheses"][0]["id"]
+    assert hypothesis["defect_class"] == source["hypotheses"][0]["defect_class"]
+    assert hypothesis["precondition"] == source["hypotheses"][0]["precondition"]
+    assert hypothesis["behavior_change"] == source["hypotheses"][0]["behavior_change"]
+    assert hypothesis["evidence"] == source["hypotheses"][0]["evidence_ids"]
+    assert hypothesis["binary_sha256"] == SHA_A
+    assert hypothesis["contract_sha256"] == SHA_B
+    # A misdeclared scope is rejected by #484-equivalent grounding.
+    bad_scope = copy.deepcopy(loop_proposal)
+    bad_scope["hypotheses"][0]["binary_sha256"] = SHA_D
+    assert _strict_grounding_violations_like_484(bad_scope, fit)
+    # A fit row without scope is also rejected by #484-equivalent grounding.
+    unscoped_fit = copy.deepcopy(fit)
+    unscoped_fit["failures"][0].pop("binary_sha256")
+    unscoped_fit["failures"][0].pop("contract_sha256")
+    assert _strict_grounding_violations_like_484(loop_proposal, unscoped_fit)
+    # An unscoped hypothesis is allowed by #484 strict grounding when fit rows
+    # carry the recorded scope (the loop derives it); scope is never invented.
+    unscoped_proposal = copy.deepcopy(loop_proposal)
+    unscoped_proposal["hypotheses"][0].pop("binary_sha256")
+    unscoped_proposal["hypotheses"][0].pop("contract_sha256")
+    assert _strict_grounding_violations_like_484(unscoped_proposal, fit) == []
+
+
+# ---------------------------------------------------------------------------
+# C. SE-03 loop result/critic record -> SE-01 handoff (F6/F7 + scope)
+# ---------------------------------------------------------------------------
+
+
+def _chain():
+    source = _proposal()
+    loop_proposal = bridge.bridge_skill_hypothesis_proposal(source)["loop_proposal"]
+    fit = _fit_evidence_for_proposal(loop_proposal)
+    return source, loop_proposal, fit
+
+
+def test_post_gate_handoff_valid_verifies_raw_output_and_scope() -> None:
+    _, loop_proposal, fit = _chain()
+    result = _loop_result(loop_proposal, fit)
+    handoff = bridge.loop_result_to_se01_handoff(result, loop_proposal, fit_evidence=fit)
     assert handoff["schema_version"] == "EvolveLoopSE01HandoffV1"
+    assert handoff["handoff_mode"] == "post_gate"
+    assert handoff["gate_deferred"] is False
     assert handoff["proposal"] == loop_proposal
     assert handoff["proposal_id"] == loop_proposal["proposal_id"]
     assert handoff["proposal_sha256"] == _sha(loop_proposal)
-    assert handoff["loop_result_sha256"] == _sha(loop_result)
-    assert handoff["critic_records"] == loop_result["critic_records"]
-    assert handoff["judge"] == loop_result["judge"]
+    assert handoff["fit_evidence"] == fit
+    assert handoff["fit_evidence_sha256"] == _sha(fit)
+    assert handoff["loop_result_sha256"] == _sha(result)
+    assert handoff["critic_records"] == result["critic_records"]
+    assert handoff["critic_records"][0]["output"] == _STRICT_RAW
+    assert handoff["critic_output_verified"] is True
+    assert handoff["critic_output_sha256_by_record_id"] == {
+        result["critic_records"][0]["record_id"]: _sha(_STRICT_RAW)
+    }
+    assert handoff["scope_bindings"] == {
+        loop_proposal["hypotheses"][0]["id"]: {
+            "binary_sha256": SHA_A,
+            "contract_sha256": SHA_B,
+        }
+    }
+    assert handoff["judge"] == result["judge"]
     assert handoff["accepted"] is True
     assert handoff["demo_only"] is False
     assert handoff["ledger_revision"] == 1
-    assert handoff["ledger_sha256"] == _sha(loop_result["ledger"])
+    assert handoff["ledger_sha256"] == _sha(result["ledger"])
     assert "SE-01" in handoff["handoff_note"]
-    assert bridge.loop_result_to_se01_handoff(loop_result, loop_proposal) == handoff
+    assert bridge.loop_result_to_se01_handoff(result, loop_proposal, fit_evidence=fit) == handoff
+    # Embedded proposal/fit evidence are also accepted for the post-gate shape.
+    embedded = copy.deepcopy(result)
+    embedded["proposal"] = copy.deepcopy(loop_proposal)
+    embedded["fit_evidence"] = copy.deepcopy(fit)
+    embedded_handoff = bridge.loop_result_to_se01_handoff(embedded)
+    assert embedded_handoff["loop_result_sha256"] == _sha(embedded)
+    embedded_handoff["loop_result_sha256"] = handoff["loop_result_sha256"]
+    assert embedded_handoff == handoff
 
 
-def test_loop_result_and_critic_record_negatives() -> None:
-    source = _proposal()
-    loop_proposal = bridge.bridge_skill_hypothesis_proposal(source)["loop_proposal"]
-    for mutate, code in (
-        (lambda r: r.update({"proposal_sha256": "0" * 64}), "hash_mismatch"),
-        (lambda r: r.update({"proposal_id": "other-id"}), "hash_mismatch"),
-        (lambda r: r.update({"critic_records": []}), "bad_loop_result"),
-        (lambda r: r.update({"schema_version": "1"}), "bad_loop_result"),
-        (lambda r: r.update({"fit_evidence_sha256": "0" * 64}), "bad_critic_record"),
-        (lambda r: r["critic_records"][0].update({"sealed_visible": True}), "bad_critic_record"),
+def test_handoff_accepts_explicit_critic_output_and_rejects_missing_raw_output() -> None:
+    _, loop_proposal, fit = _chain()
+    result = _loop_result(loop_proposal, fit)
+    raw = copy.deepcopy(result["critic_records"][0]["output"])
+    no_output = copy.deepcopy(result)
+    del no_output["critic_records"][0]["output"]
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(no_output, loop_proposal, fit_evidence=fit)
+    assert excinfo.value.code == "missing_critic_output"
+    via_single = bridge.loop_result_to_se01_handoff(
+        no_output, loop_proposal, fit_evidence=fit, critic_output=raw
+    )
+    assert via_single["critic_records"][0]["output"] == raw
+    assert via_single["critic_records"][0] == result["critic_records"][0]
+    record_id = result["critic_records"][0]["record_id"]
+    via_map = bridge.loop_result_to_se01_handoff(
+        no_output, loop_proposal, fit_evidence=fit, critic_outputs={record_id: raw}
+    )
+    assert via_map["critic_records"][0] == result["critic_records"][0]
+    via_list = bridge.loop_result_to_se01_handoff(
+        no_output, loop_proposal, fit_evidence=fit, critic_outputs=[raw]
+    )
+    assert via_list["critic_records"][0] == result["critic_records"][0]
+
+
+def test_pregate_handoff_valid_uses_pregate_fields_without_decisions_ledger_revision() -> None:
+    _, loop_proposal, fit = _chain()
+    pre = _pregate_result(loop_proposal, fit)
+    for absent in ("decisions", "ledger", "revision"):
+        assert absent not in pre
+    handoff = bridge.loop_result_to_se01_handoff(pre)
+    assert handoff["schema_version"] == "EvolveLoopSE01HandoffV1"
+    assert handoff["handoff_mode"] == "pre_gate"
+    assert handoff["gate_deferred"] is True
+    assert handoff["gate_called"] is False
+    assert handoff["ledger_written"] is False
+    assert handoff["status"] == "pre_gate_ready"
+    assert handoff["base_ledger_revision"] == 0
+    assert handoff["merge_called"] is True
+    assert handoff["accepted"] is False
+    assert handoff["rejected"] is False
+    assert handoff["stages"] == ["propose", "critic", "merge"]
+    assert handoff["proposal"] == loop_proposal
+    assert handoff["fit_evidence"] == fit
+    assert handoff["merged"] == pre["merged"]
+    assert handoff["merge_record"] == pre["merge_record"]
+    assert handoff["gate_proposal"] == pre["gate_proposal"]
+    assert handoff["gate_proposal_sha256"] == _sha(pre["gate_proposal"])
+    assert handoff["provenance"] == pre["provenance"]
+    assert handoff["critic_records"] == pre["critic_records"]
+    assert handoff["critic_output_verified"] is True
+    assert handoff["scope_bindings"] == {
+        loop_proposal["hypotheses"][0]["id"]: {
+            "binary_sha256": SHA_A,
+            "contract_sha256": SHA_B,
+        }
+    }
+    assert handoff["gate_scope_bindings"] == {
+        pre["gate_proposal"]["hypotheses"][0]["id"]: {
+            "binary_sha256": SHA_A,
+            "contract_sha256": SHA_B,
+        }
+    }
+    assert "decisions" not in handoff
+    assert "ledger" not in handoff
+    assert "ledger_revision" not in handoff
+    assert "SE-03B" in handoff["handoff_note"]
+    assert bridge.loop_result_to_se01_handoff(pre) == handoff
+    assert bridge.loop_result_to_se01_handoff(pre, loop_proposal, fit_evidence=fit) == handoff
+
+
+def test_pregate_handoff_accepts_old_shape_with_explicit_raw_output_and_rejects_missing() -> None:
+    _, loop_proposal, fit = _chain()
+    pre = _pregate_result(loop_proposal, fit)
+    raw = copy.deepcopy(pre["critic_records"][0]["output"])
+    del pre["critic_records"][0]["output"]
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(pre)
+    assert excinfo.value.code == "missing_critic_output"
+    handoff = bridge.loop_result_to_se01_handoff(pre, critic_output=raw)
+    assert handoff["critic_records"][0]["output"] == raw
+    assert handoff["critic_output_verified"] is True
+
+
+@pytest.mark.parametrize(
+    "mutate, code",
+    [
+        (lambda r: r.update({"decisions": []}), "mode_mismatch"),
+        (lambda r: r.update({"revision": 1}), "mode_mismatch"),
+        (lambda r: r.update({"ledger": {"revision": 0}}), "mode_mismatch"),
+        (lambda r: r.update({"gate": {"accepted": True}}), "mode_mismatch"),
+        (lambda r: r.update({"gate_called": True}), "mode_mismatch"),
+        (lambda r: r.update({"ledger_written": True}), "mode_mismatch"),
+        (lambda r: r.update({"accepted": True}), "mode_mismatch"),
+        (lambda r: r.update({"gate_deferred": False}), "mode_mismatch"),
+        (lambda r: r.pop("gate_deferred"), "mode_mismatch"),
+        (lambda r: r.update({"status": "critic_rejected"}), "bad_pregate_result"),
+        (lambda r: r.update({"rejected": True}), "bad_pregate_result"),
         (
-            lambda r: r["critic_records"][0].update(
-                {"visible_inputs": ["proposal", "sealed_final_test"]}
+            lambda r: r.update({"accepted": True, "rejected": False, "gate_deferred": True}),
+            "mode_mismatch",
+        ),
+        (lambda r: r.update({"stages": ["critic", "merge"]}), "bad_pregate_result"),
+        (lambda r: r.update({"base_ledger_revision": -1}), "bad_pregate_result"),
+        (lambda r: r.update({"base_ledger_revision": "0"}), "bad_pregate_result"),
+        (lambda r: r.update({"merge_called": False}), "bad_pregate_result"),
+        (lambda r: r.pop("merged"), "bad_loop_result"),
+        (lambda r: r.pop("merge_record"), "bad_loop_result"),
+        (lambda r: r.pop("gate_proposal"), "bad_loop_result"),
+        (lambda r: r.update({"demo_only": True}), "demo_judge_rejected"),
+        (lambda r: r["merge_record"].update({"merged_sha256": "0" * 64}), "bad_merge_record"),
+        (lambda r: r["merge_record"].update({"called": False}), "bad_merge_record"),
+        (lambda r: r["provenance"].update({"merged_sha256": "0" * 64}), "bad_provenance"),
+        (lambda r: r["provenance"].update({"gate_proposal_sha256": "0" * 64}), "bad_provenance"),
+        (lambda r: r["provenance"].pop("gate_proposal_id"), "bad_provenance"),
+        (
+            lambda r: r["gate_proposal"]["hypotheses"][0].update({"binary_sha256": SHA_D}),
+            "scope_mismatch",
+        ),
+        (lambda r: r["gate_proposal"]["hypotheses"][0].pop("binary_sha256"), "bad_gate_proposal"),
+        (
+            lambda r: r["gate_proposal"]["hypotheses"][0].update({"status": "archived"}),
+            "bad_gate_proposal",
+        ),
+        (lambda r: r["merged"]["skills"][0].pop("contract_sha256"), "bad_merged"),
+        (
+            lambda r: r["merged"]["skills"][0].update({"precondition": "different"}),
+            "bad_gate_proposal",
+        ),
+    ],
+)
+def test_pregate_handoff_rejects_shape_and_binding_mismatches(mutate, code) -> None:
+    _, loop_proposal, fit = _chain()
+    pre = _pregate_result(loop_proposal, fit)
+    mutate(pre)
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(pre)
+    assert excinfo.value.code == code
+
+
+def test_pregate_handoff_rejects_post_gate_markers_and_post_gate_rejects_pregate_markers() -> None:
+    _, loop_proposal, fit = _chain()
+    pre = _pregate_result(loop_proposal, fit)
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(pre, {"bad": "proposal"})
+    assert excinfo.value.code == "proposal_mismatch"
+    wrong_fit = copy.deepcopy(fit)
+    wrong_fit["failures"][0]["input_sha256"] = SHA_A
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(pre, fit_evidence=wrong_fit)
+    assert excinfo.value.code == "fit_evidence_mismatch"
+    for key, value in (
+        ("status", "pre_gate_ready"),
+        ("gate_deferred", True),
+        ("base_ledger_revision", 0),
+        ("ledger_written", False),
+    ):
+        mutated = _loop_result(loop_proposal, fit)
+        mutated[key] = value
+        with pytest.raises(bridge.FlowBridgeError) as excinfo:
+            bridge.loop_result_to_se01_handoff(mutated, loop_proposal, fit_evidence=fit)
+        assert excinfo.value.code in {"mode_mismatch", "bad_loop_result"}
+    # Post-gate shape with a pre-gate marker must be rejected, not silently
+    # converted into either mode.
+    for key, value in (
+        ("status", "pre_gate_ready"),
+        ("base_ledger_revision", 0),
+        ("ledger_written", False),
+        ("merge_record", {}),
+    ):
+        mutated = _loop_result(loop_proposal, fit)
+        mutated[key] = value
+        with pytest.raises(bridge.FlowBridgeError) as excinfo:
+            bridge.loop_result_to_se01_handoff(mutated, loop_proposal, fit_evidence=fit)
+        assert excinfo.value.code == "mode_mismatch"
+
+
+def test_post_gate_shape_negative_cases() -> None:
+    _, loop_proposal, fit = _chain()
+    cases = [
+        (lambda r: r.update({"proposal_sha256": "0" * 64}), "proposal_sha256_mismatch"),
+        (lambda r: r.update({"proposal_id": "other-id"}), "proposal_id_mismatch"),
+        (lambda r: r.update({"fit_evidence_sha256": "0" * 64}), "fit_evidence_sha256_mismatch"),
+        (lambda r: r.update({"decisions": "not-list"}), "bad_loop_result"),
+        (lambda r: r.update({"schema_version": 2}), "bad_loop_result"),
+        (lambda r: r.update({"unknown_extra": 1}), "bad_loop_result"),
+        (lambda r: r.update({"stages": ["propose", "critic", "gate"]}), "mode_mismatch"),
+        (lambda r: r.update({"demo_only": True}), "demo_judge_rejected"),
+        (lambda r: r.update({"judge": _judge_block(mode="demo")}), "demo_judge_rejected"),
+        (
+            lambda r: r.update({"judge": _judge_block(judge_id="evolve.offline-permissive-judge")}),
+            "demo_judge_rejected",
+        ),
+    ]
+    for mutate, code in cases:
+        result = _loop_result(loop_proposal, fit)
+        mutate(result)
+        with pytest.raises(bridge.FlowBridgeError) as excinfo:
+            bridge.loop_result_to_se01_handoff(result, loop_proposal, fit_evidence=fit)
+        assert excinfo.value.code == code
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(_loop_result(loop_proposal, fit), fit_evidence=fit)
+    assert excinfo.value.code == "missing_proposal"
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(_loop_result(loop_proposal, fit), loop_proposal)
+    assert excinfo.value.code == "missing_fit_evidence"
+    # No conflict: embedded output equals explicit output.
+    assert (
+        bridge.loop_result_to_se01_handoff(
+            _loop_result(loop_proposal, fit),
+            loop_proposal,
+            fit_evidence=fit,
+            critic_output=_STRICT_RAW,
+        )["critic_output_verified"]
+        is True
+    )
+
+
+def _critic_negative_cases():
+    return [
+        ("demo_mode", lambda p, f: _critic_record(p, f, mode="demo"), "demo_judge_rejected"),
+        (
+            "permissive_judge",
+            lambda p, f: _critic_record(p, f, judge_id="evolve.offline-permissive-judge"),
+            "demo_judge_rejected",
+        ),
+        (
+            "demo_version",
+            lambda p, f: _critic_record(p, f, judge_version="demo-1"),
+            "demo_judge_rejected",
+        ),
+        (
+            "verdict_false",
+            lambda p, f: _critic_record(p, f, raw={"ok": False, "reason": "rejected by critic"}),
+            "critic_verdict_not_approved",
+        ),
+        (
+            "judge_not_called",
+            lambda p, f: _critic_record(p, f, judge_called=False),
+            "critic_not_called",
+        ),
+        (
+            "verdict_stage_structure",
+            lambda p, f: _critic_record(
+                p,
+                f,
+                verdict={"ok": True, "reason": "x", "stage": "structure"},
             ),
             "bad_critic_record",
         ),
         (
-            lambda r: r["critic_records"][0].update({"proposal_sha256": "0" * 64}),
+            "fake_record_id",
+            lambda p, f: _critic_record(p, f, record_id="a" * 64),
+            "critic_record_id_mismatch",
+        ),
+        (
+            "sealed_visible",
+            lambda p, f: _critic_record(p, f, sealed_visible=True),
+            "critic_sealed_visible",
+        ),
+        (
+            "wrong_authority",
+            lambda p, f: _critic_record(p, f, authority="critic_can_approve"),
+            "critic_authority_invalid",
+        ),
+        (
+            "wrong_visible_inputs",
+            lambda p, f: _critic_record(p, f, visible_inputs=["proposal", "sealed_final_test"]),
             "bad_critic_record",
         ),
-        (lambda r: r["critic_records"][0].update({"patch_bytes": "x"}), "forbidden_key"),
-        (lambda r: r["critic_records"][0].update({"judge_id": ""}), "bad_critic_record"),
-    ):
-        loop_result = _loop_result(loop_proposal)
-        mutate(loop_result)
+        (
+            "tampered_proposal_sha_recomputed_id",
+            lambda p, f: _critic_record(p, f, proposal_sha256="0" * 64),
+            "critic_hash_mismatch",
+        ),
+        (
+            "tampered_fit_sha_recomputed_id",
+            lambda p, f: _critic_record(p, f, fit_evidence_sha256="0" * 64),
+            "critic_hash_mismatch",
+        ),
+        (
+            "tampered_input_sha_recomputed_id",
+            lambda p, f: _critic_record(p, f, input_sha256="0" * 64),
+            "critic_hash_mismatch",
+        ),
+        (
+            "tampered_output_sha_recomputed_id",
+            lambda p, f: _critic_record(p, f, output_sha256="0" * 64),
+            "critic_output_hash_mismatch",
+        ),
+        (
+            "tampered_raw_with_old_output_sha",
+            lambda p, f: _critic_record(
+                p,
+                f,
+                raw={"ok": True, "reason": "tampered after hashing"},
+                output_sha256=_sha(_STRICT_RAW),
+            ),
+            "critic_output_hash_mismatch",
+        ),
+        (
+            "verdict_mismatch_raw",
+            lambda p, f: _critic_record(
+                p,
+                f,
+                verdict={"ok": True, "reason": "different reason", "stage": "judge"},
+            ),
+            "critic_verdict_mismatch",
+        ),
+    ]
+
+
+def test_post_gate_handoff_critic_strict_validation_negatives() -> None:
+    _, loop_proposal, fit = _chain()
+    for name, make_record, code in _critic_negative_cases():
+        record = make_record(loop_proposal, fit)
+        result = _loop_result(loop_proposal, fit, critic_record=record)
         with pytest.raises(bridge.FlowBridgeError) as excinfo:
-            bridge.loop_result_to_se01_handoff(loop_result, loop_proposal)
-        assert excinfo.value.code == code
+            bridge.loop_result_to_se01_handoff(result, loop_proposal, fit_evidence=fit)
+        assert excinfo.value.code == code, name
+    # Record id recomputed over the body including output is not canonical for
+    # #484 (output is bound by output_sha256, not record_id).
+    record = _critic_record(loop_proposal, fit)
+    body = {key: record[key] for key in record if key != "record_id"}
+    record["record_id"] = _sha(body)
+    result = _loop_result(loop_proposal, fit, critic_record=record)
     with pytest.raises(bridge.FlowBridgeError) as excinfo:
-        bridge.loop_result_to_se01_handoff(_loop_result(loop_proposal), {"bad": "proposal"})
+        bridge.loop_result_to_se01_handoff(result, loop_proposal, fit_evidence=fit)
+    assert excinfo.value.code == "critic_record_id_mismatch"
+    # Missing raw output and tampered embedded raw output fail closed.
+    result = _loop_result(loop_proposal, fit)
+    del result["critic_records"][0]["output"]
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(result, loop_proposal, fit_evidence=fit)
+    assert excinfo.value.code == "missing_critic_output"
+    result = _loop_result(loop_proposal, fit)
+    result["critic_records"][0]["output"] = {"ok": True, "reason": "tampered raw"}
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(result, loop_proposal, fit_evidence=fit)
+    assert excinfo.value.code == "critic_output_hash_mismatch"
+    # Explicit conflicting raw output is rejected when the embedded output differs.
+    result = _loop_result(loop_proposal, fit)
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(
+            result,
+            loop_proposal,
+            fit_evidence=fit,
+            critic_output={"ok": True, "reason": "conflicting"},
+        )
+    assert excinfo.value.code == "critic_output_conflict"
+
+
+def test_pregate_handoff_critic_strict_validation_negatives() -> None:
+    _, loop_proposal, fit = _chain()
+    for name, make_record, code in _critic_negative_cases():
+        record = make_record(loop_proposal, fit)
+        pre = _pregate_result(loop_proposal, fit, critic_record=record)
+        with pytest.raises(bridge.FlowBridgeError) as excinfo:
+            bridge.loop_result_to_se01_handoff(pre)
+        assert excinfo.value.code == code, name
+    pre = _pregate_result(loop_proposal, fit)
+    del pre["critic_records"][0]["output"]
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(pre)
+    assert excinfo.value.code == "missing_critic_output"
+
+
+def test_handoff_scope_validation_negatives() -> None:
+    _, loop_proposal, fit = _chain()
+    # Missing scope in cited fit rows.
+    unscoped_fit = copy.deepcopy(fit)
+    unscoped_fit["failures"][0].pop("binary_sha256")
+    unscoped_fit["failures"][0].pop("contract_sha256")
+    result = _loop_result(loop_proposal, unscoped_fit)
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(result, loop_proposal, fit_evidence=unscoped_fit)
+    assert excinfo.value.code == "missing_fit_scope"
+    # Partial scope in fit row is malformed fit evidence.
+    partial_fit = copy.deepcopy(fit)
+    partial_fit["failures"][0].pop("contract_sha256")
+    result = _loop_result(loop_proposal, partial_fit)
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(result, loop_proposal, fit_evidence=partial_fit)
+    assert excinfo.value.code == "bad_fit_evidence"
+    # Declared scope mismatch.
+    bad_scope = copy.deepcopy(loop_proposal)
+    bad_scope["hypotheses"][0]["binary_sha256"] = SHA_D
+    result = _loop_result(loop_proposal, fit)
+    result["proposal_id"] = bad_scope["proposal_id"]
+    result["proposal_sha256"] = _sha(bad_scope)
+    record = _critic_record(bad_scope, fit)
+    result["critic_records"] = [record]
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(result, bad_scope, fit_evidence=fit)
+    assert excinfo.value.code == "scope_mismatch"
+    # Partial declaration on a hypothesis.
+    partial_hyp = copy.deepcopy(loop_proposal)
+    partial_hyp["hypotheses"][0].pop("contract_sha256")
+    result = _loop_result(partial_hyp, fit)
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(result, partial_hyp, fit_evidence=fit)
     assert excinfo.value.code == "bad_loop_proposal"
-    # Critic verdict is legitimate here and must not be rejected by B's verdict rule.
-    loop_result = _loop_result(loop_proposal)
-    handoff = bridge.loop_result_to_se01_handoff(loop_result, loop_proposal)
-    assert handoff["critic_records"][0]["verdict"] == {"approved": True, "reasons": []}
+    # Mixed scopes across cited cases.
+    mixed = copy.deepcopy(loop_proposal)
+    mixed["hypotheses"][0]["evidence"] = ["fit-001", "fit-002"]
+    mixed["hypotheses"][0]["binary_sha256"] = SHA_A
+    mixed["hypotheses"][0]["contract_sha256"] = SHA_B
+    mixed_fit = {
+        "schema_version": 1,
+        "sweep_id": "cwe134-fit",
+        "failures": [
+            {
+                "case_id": "fit-001",
+                "defect_class": FIT_CLASS,
+                "input_sha256": SHA_C,
+                "binary_sha256": SHA_A,
+                "contract_sha256": SHA_B,
+            },
+            {
+                "case_id": "fit-002",
+                "defect_class": FIT_CLASS,
+                "input_sha256": SHA_C,
+                "binary_sha256": SHA_C,
+                "contract_sha256": SHA_D,
+            },
+        ],
+    }
+    result = _loop_result(mixed, mixed_fit)
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(result, mixed, fit_evidence=mixed_fit)
+    assert excinfo.value.code == "scope_conflict"
+    # Fit evidence with disallowed outer keys is rejected.
+    bad_fit = copy.deepcopy(fit)
+    bad_fit["corpus_id"] = "cwe134-fit"
+    result = _loop_result(loop_proposal, fit)
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(result, loop_proposal, fit_evidence=bad_fit)
+    assert excinfo.value.code == "bad_fit_evidence"
+    # Post-gate optional gate_proposal with unscoped active skills is rejected.
+    result = _loop_result(loop_proposal, fit)
+    result["gate_proposal"] = {
+        "schema_version": 1,
+        "proposal_id": "merged-abc",
+        "hypotheses": [
+            {
+                "id": "consolidated-x",
+                "defect_class": FIT_CLASS,
+                "precondition": "p",
+                "behavior_change": "b",
+                "evidence": ["fit-001"],
+                "status": "active",
+            }
+        ],
+        "routes": [],
+    }
+    with pytest.raises(bridge.FlowBridgeError) as excinfo:
+        bridge.loop_result_to_se01_handoff(result, loop_proposal, fit_evidence=fit)
+    assert excinfo.value.code == "bad_gate_proposal"
