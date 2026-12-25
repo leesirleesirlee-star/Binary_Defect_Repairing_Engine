@@ -678,7 +678,13 @@ def build_general_job(
     auto_contract: bool = False,
     defect: str = "",
 ) -> dict[str, Any]:
-    """Build one general-upload RepairJobV1 from stored artifact references."""
+    """Build one general-upload RepairJobV1 from stored artifact references.
+
+    ``auto_contract`` is a strict optional boolean (default False); non-bool
+    callers are rejected with invalid_request before any artifact write.
+    """
+    if not isinstance(auto_contract, bool):
+        raise AdmissionInputError("invalid_request")
     request_doc = _resolve_request(request)
     root_path = Path(root) if root is not None else None
     raw_cases = []
