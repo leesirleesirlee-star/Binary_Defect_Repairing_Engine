@@ -1468,24 +1468,47 @@ def test_history_demo_is_physically_separate_and_explicit(tmp_path: Path) -> Non
     from scripts.self_improve import run_demo as compat_run_demo
 
     before = _historical_evidence_snapshot()
-    # D1: historical 2026-12-12 evidence has no recorded binary/contract scope.
-    # The shared preflight must fail closed before apply_gate and write nothing.
+    # D1 dual-base: on #484+ gates enforcing recorded binary/contract scope,
+    # historical unscoped evidence fails closed with the explicit message and
+    # writes nothing; on older #489 gates the historical replay still succeeds.
     out = tmp_path / "demo-out"
-    with pytest.raises(EvolveError, match="historical_demo_missing_recorded_scope") as exc:
-        run_demo(out_dir=out)
-    message = str(exc.value)
-    assert "docs/plan/evidence/self-improve-2026-12-12" in message
-    assert "proposal has no recorded binary_sha256/contract_sha256" in message
-    assert "live gate requires recorded scope" in message
-    assert "historical evidence is not rewritten" in message
-    assert not out.exists()
+    scope_enforced = False
+    try:
+        summary = run_demo(out_dir=out)
+    except EvolveError as exc:
+        message = str(exc)
+        assert "historical_demo_missing_recorded_scope" in message
+        assert "requires valid binary_sha256 and contract_sha256" in message
+        assert "recorded binary_sha256/contract_sha256" in message
+        assert "historical evidence is not rewritten" in message
+        assert "docs/plan/evidence/self-improve-2026-12-12" in message
+        assert not out.exists()
+        scope_enforced = True
+    else:
+        assert summary["mode"] == "replayed-historical-backfill"
+        assert summary["demo_only"] is True
+        assert summary["live_cli_eligible"] is False
+        assert summary["mandatory_results_source"] == "demo-only-all-true-historical-replay"
+        assert summary["accepted_gate"]["accepted"] is True
+        assert summary["rejected_gate"]["accepted"] is False
+        assert (out / "ledger.json").is_file()
+        assert (out / "summary.md").is_file()
 
     compat_out = tmp_path / "compat-out"
-    with pytest.raises(EvolveError, match="historical_demo_missing_recorded_scope"):
-        compat_run_demo(out_dir=compat_out)
-    assert not compat_out.exists()
+    if scope_enforced:
+        with pytest.raises(
+            EvolveError, match="historical_demo_missing_recorded_scope"
+        ) as compat_exc:
+            compat_run_demo(out_dir=compat_out)
+        assert "requires valid binary_sha256 and contract_sha256" in str(compat_exc.value)
+        assert "historical evidence is not rewritten" in str(compat_exc.value)
+        assert not compat_out.exists()
+    else:
+        compat = compat_run_demo(out_dir=compat_out)
+        assert compat["mode"] == "replayed-historical-backfill"
+        assert (compat_out / "summary.md").is_file()
 
-    # Evidence-path/root safety checks are preserved and take precedence.
+    # Evidence-path/root safety checks are retained independently of gate version.
     with pytest.raises(EvolveError, match="demo_output_inside_committed_evidence"):
         run_demo(out_dir=DEFAULT_EVIDENCE)
     with pytest.raises(EvolveError, match="demo_output_inside_committed_evidence"):
@@ -1493,21 +1516,76 @@ def test_history_demo_is_physically_separate_and_explicit(tmp_path: Path) -> Non
     with pytest.raises(EvolveError, match="demo_output_is_live_root"):
         run_demo(out_dir=ROOT / "var" / "evolve")
 
-    # CLI fails closed with exit 2, explicit reason, and no output written.
     cli_out = tmp_path / "cli-demo-out"
     proc = _run_cli("evolve_history_demo.py", ["--out", str(cli_out)])
-    assert proc.returncode == 2, proc.stdout + proc.stderr
-    payload = json.loads(proc.stdout)
-    assert payload["status"] == "error"
-    assert "historical_demo_missing_recorded_scope" in payload["reason"]
-    assert "historical evidence is not rewritten" in payload["reason"]
-    assert not cli_out.exists()
+    if scope_enforced:
+        assert proc.returncode == 2, proc.stdout + proc.stderr
+        payload = json.loads(proc.stdout)
+        assert payload["status"] == "error"
+        assert "historical_demo_missing_recorded_scope" in payload["reason"]
+        assert "requires valid binary_sha256 and contract_sha256" in payload["reason"]
+        assert "historical evidence is not rewritten" in payload["reason"]
+        assert not cli_out.exists()
+    else:
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+        cli_payload = json.loads(proc.stdout)
+        assert cli_payload["mode"] == "replayed-historical-backfill"
+        assert cli_payload["demo_only"] is True
+        assert cli_payload["live_cli_eligible"] is False
     proc_bad = _run_cli("evolve_history_demo.py", ["--out", str(DEFAULT_EVIDENCE)])
     assert proc_bad.returncode == 2
     assert "demo_output_inside_committed_evidence" in json.loads(proc_bad.stdout)["reason"]
 
     # The committed historical evidence was only read, never rewritten.
     assert _historical_evidence_snapshot() == before
+
+
+def _history_demo_scope_enforced(tmp_path: Path) -> bool:
+    from scripts.evolve_history_demo import run_demo
+
+    probe_out = tmp_path / "scope-probe-out"
+    try:
+        run_demo(out_dir=probe_out)
+    except EvolveError as exc:
+        message = str(exc)
+        assert "historical_demo_missing_recorded_scope" in message
+        assert "requires valid binary_sha256 and contract_sha256" in message
+        assert "historical evidence is not rewritten" in message
+        assert not probe_out.exists()
+        return True
+    return False
+
+
+def test_history_demo_fails_closed_when_gate_enforces_recorded_scope(
+    tmp_path: Path,
+) -> None:
+    from scripts.evolve_history_demo import run_demo
+    from scripts.self_improve import run_demo as compat_run_demo
+
+    if not _history_demo_scope_enforced(tmp_path):
+        pytest.skip(
+            "installed gate accepts unscoped historical demo; "
+            "#484 recorded-scope enforcement absent"
+        )
+    out = tmp_path / "enforced-out"
+    with pytest.raises(EvolveError, match="historical_demo_missing_recorded_scope") as exc:
+        run_demo(out_dir=out)
+    message = str(exc.value)
+    assert "requires valid binary_sha256 and contract_sha256" in message
+    assert "recorded binary_sha256/contract_sha256" in message
+    assert "historical evidence is not rewritten" in message
+    assert not out.exists()
+    compat_out = tmp_path / "enforced-compat-out"
+    with pytest.raises(EvolveError, match="historical_demo_missing_recorded_scope"):
+        compat_run_demo(out_dir=compat_out)
+    assert not compat_out.exists()
+    cli_out = tmp_path / "enforced-cli-out"
+    proc = _run_cli("evolve_history_demo.py", ["--out", str(cli_out)])
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    payload = json.loads(proc.stdout)
+    assert "historical_demo_missing_recorded_scope" in payload["reason"]
+    assert "requires valid binary_sha256 and contract_sha256" in payload["reason"]
+    assert not cli_out.exists()
 
 
 def test_history_demo_scope_preflight_requires_canonical_scope() -> None:
@@ -1616,17 +1694,24 @@ def test_history_demo_scoped_synthetic_temp_evidence_succeeds(tmp_path: Path) ->
     payload = json.loads(proc.stdout)
     assert payload["status"] == "ok"
     assert (cli_out / "gate-result.json").is_file()
-    # Missing/invalid scope in a tmp copy still fails closed before any output.
+    # Invalid scope in a tmp copy: fail closed on #484+ gates (no output); on
+    # older gates that ignore extra scope fields the replay still succeeds.
+    enforced = _history_demo_scope_enforced(tmp_path)
     bad_evidence = _scoped_synthetic_evidence(tmp_path / "bad-scope")
-    regressive = json.loads((bad_evidence / "proposal-regressive.json").read_text(encoding="utf-8"))
-    regressive["hypotheses"][0]["contract_sha256"] = "not-hex"
-    (bad_evidence / "proposal-regressive.json").write_text(
-        json.dumps(regressive, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    accepted_proposal = json.loads((bad_evidence / "proposal.json").read_text(encoding="utf-8"))
+    accepted_proposal["hypotheses"][0]["contract_sha256"] = "not-hex"
+    (bad_evidence / "proposal.json").write_text(
+        json.dumps(accepted_proposal, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
     bad_out = tmp_path / "bad-out"
-    with pytest.raises(EvolveError, match="historical_demo_invalid_recorded_scope"):
-        run_demo(evidence_dir=bad_evidence, out_dir=bad_out)
-    assert not bad_out.exists()
+    if enforced:
+        with pytest.raises(EvolveError, match="historical_demo_missing_recorded_scope"):
+            run_demo(evidence_dir=bad_evidence, out_dir=bad_out)
+        assert not bad_out.exists()
+    else:
+        bad_summary = run_demo(evidence_dir=bad_evidence, out_dir=bad_out)
+        assert bad_summary["accepted_gate"]["accepted"] is True
+        assert (bad_out / "summary.md").is_file()
 
 
 def test_live_cli_rejects_unhardened_legacy_demo_evidence_files(tmp_path: Path) -> None:

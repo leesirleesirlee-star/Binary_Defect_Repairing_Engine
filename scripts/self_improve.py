@@ -12,10 +12,13 @@ success.
 The historical replayed-historical-backfill demo is physically separate in
 scripts/evolve_history_demo.py. It is not a live default and cannot be used as
 live verifier evidence. run_demo below is retained only as an import
-compatibility shim for existing replay tests; it delegates to the shared
-preflight in evolve_history_demo.require_recorded_proposal_scope, which fails
-closed on historical evidence without recorded binary_sha256/contract_sha256
-scope before any gate evaluation, ledger application or output write.
+compatibility shim for existing replay tests; it delegates to
+scripts.evolve_history_demo.run_demo and its shared recorded-scope preflight.
+On gates enforcing #484 recorded scope, historical evidence without
+binary_sha256/contract_sha256 raises the explicit
+historical_demo_missing_recorded_scope error with no output written; on older
+gates that accept unscoped demo proposals the historical replay keeps its
+previous behavior.
 """
 
 from __future__ import annotations
