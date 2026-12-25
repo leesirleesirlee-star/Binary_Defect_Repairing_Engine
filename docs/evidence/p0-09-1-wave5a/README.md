@@ -11,7 +11,7 @@
 
 Wave 5A 的 R-W2-01/R-W2-02 证据此前只保存在本地工作区，M1/独立复核方无法直接取得原始文件。本目录把 Wave 5A 原始 telemetry、复算脚本、摘要、P0-8 执行记录与 T0-07 核验结果按分层归档并附 SHA-256 manifest，供独立复算与审查。
 
-**重要结论不变（归档时 2026-12-20 结论）：** R-W2-01 已复现未修复（25 轮/310 次调用，310 次进入 Apply，25/25 轮重复 Apply）；R-W2-02 已复现未修复（无 approval 直接调用 service 仍 Apply）。#414（原始 head 0028c38d）仅覆盖 public CLI approval 边界；M1 的 D1–D7 决策在归档时仍未回答（后续 M1 决策与 2026-12-24 当前状态见 summary/WAVE6_ARCHIVE_CURRENT_STATE_2026-12-24.md）；Wave 6B/6C 运行时代码保持 BLOCKED。
+**重要结论不变（归档时 2026-12-20 结论）：** R-W2-01 已复现未修复（25 轮/310 次调用，310 次进入 Apply，25/25 轮重复 Apply）；R-W2-02 已复现未修复（无 approval 直接调用 service 仍 Apply）。#414（原始 head 0028c38d）仅覆盖 public CLI approval 边界；M1 的 D1–D7 决策在归档时仍未回答（后续 M1 决策与 2026-12-25 当前状态见 summary/WAVE6_ARCHIVE_CURRENT_STATE_2026-12-25.md；2026-12-24 mapping 保留为历史）；Wave 6B/6C 运行时代码保持 BLOCKED。
 
 ## 分层结构
 
@@ -19,7 +19,7 @@ Wave 5A 的 R-W2-01/R-W2-02 证据此前只保存在本地工作区，M1/独立�
 - raw/legacy_recompute/：Wave 3/4 原始 310 次结果与 JSONL（用于独立复算 150+160、20/20+5/5 重复轮）及复算摘要。
 - raw/p0_8_execution/：36-case 执行记录（18 PASS / 9 PARTIAL / 4 REPRODUCED / 5 NOT_RUN）、三表报告、测试提案、main/#414/#409 JUnit/日志、GUI-02 探查、P0-5 CAS 13 passed、legacy facade 44 passed/2 skipped 日志。
 - raw/t0_07/：T0-07 加强核验 JSON/报告、参数化复算结果、原始/候选 provenance JSON、p2/p6/p12 等渲染图；**不包含 PDF 二进制**（原件与候选在本地只读保存，按 manifest/脚本复算）。
-- summary/：M1 交叉核对、一页决策书、决策索引、P0-8 残余映射、G-2/G-4 语义同步、#409 审查包、#415 变更清单、T0-07 独立复核包、P0-1/P0-3 replay 协议、Wave 5 决策包/transition table/C01–C20/调用图、2026-12-23e/2026-12-24 current-state mapping。
+- summary/：M1 交叉核对、一页决策书、决策索引、P0-8 残余映射、G-2/G-4 语义同步、#409 审查包、#415 变更清单、T0-07 独立复核包、P0-1/P0-3 replay 协议、Wave 5 决策包/transition table/C01–C20/调用图、2026-12-23e/2026-12-24/2026-12-25 current-state mapping。
 - scripts/：只读复算脚本（rw201_recompute.py、rw201_integrity_tests.py、t0_07_verify_reference.py）。仓库版 rw201_recompute.py 仅增加相对 log 路径 fallback，逻辑与 Wave 5 一致。telemetry repro/wrapper 归档为 .py.example（避免在 module:infra docs 中静态 import pipeline/tests）；从 raw/ 复算不需要运行它们。
 - manifest.json（revision 4）：files[] 只列 114 个内容文件，按相对 POSIX 路径字典序，不含 manifest.json 与 SHA256SUMS；SHA256SUMS：114 个内容文件 + 最终 manifest.json 共 115 项，按字典序，不含自身。REPRODUCE.md 记录复算与校验步骤。
 
@@ -58,3 +58,9 @@ python3 scripts/rw201_recompute.py --root raw/telemetry --out /tmp/recomputed-te
 
 - Adds summary/WAVE6_ARCHIVE_CURRENT_STATE_2026-12-24.md (live main 4263e242; merged #415 be5dca2, #419 2fd475d4 D-03-EX-02, #423 4263e242 D-03-EX-03; pending #414 5db5ab71, #448 1943914c [stack parent #447 1566840d], #461 f9c4f7a7, each exact CI success with 0 review; M1 decisions D1–D7 #455 comment 7999667354 and snapshot #448 comment 7999704790; #417/#455/#420 in progress; #460/#462 rebase in progress; Replay #429–#437 redesign in progress; #445–#453 pending snapshot review/reconciliation; #454 capture blocked; #354 OPEN; ADR-0019 not effective; R1/#395 separate; D-03 temporary active; P0 Gate A–E not passed) and updates README/REPRODUCE; manifest.files now lists 114 content files and SHA256SUMS has 115 entries (114 content + manifest.json). Raw evidence, old mapping files and historical source SHAs/run IDs are unchanged.
 - Historical Wave 5A base remains cd8c2cd and old evidence was generated on cd8c2cd/original PR heads, not on current main 4263e242. Current-state mapping is not clean-main acceptance or P0-8 acceptance.
+
+## Revision 5 (2026-12-25) current-state mapping
+
+- Adds summary/WAVE6_ARCHIVE_CURRENT_STATE_2026-12-25.md (live main dd6bc071; merged #409/#415/#419/#423/#460/#414/#461 verified as main ancestors; #354 CLOSED by M1 2026-12-24T14:15:13Z; pending #417/#455/#420/#416/#467/#454/#468/#463/#464/#465/#342 and Batch2A 13 (#445–#453, #469–#472) heads/base/CI/0 formal reviews; #445–#453 chain OK; review comments vs formal reviews; archive recompute/integrity/T0-07 availability checks; 81 open PRs at cutoff vs 77 brief because #473–#476 opened after brief); updates README/REPRODUCE/manifest/SHA index and adds shared scripts/audit/__init__.py exact content.
+- Root manifest revision 5 lists 115 content files; SHA256SUMS has 116 entries (115 content + manifest.json). Raw evidence (87 files), old mappings (2026-12-23e/2026-12-24), the 2026-12-24 increment and historical source SHAs/run IDs remain unchanged. Revision 4 manifest/SHA remain historical and recorded in the increment manifest.
+- Historical Wave 5A base remains cd8c2cd and old evidence is not regenerated on current main dd6bc071; current-state mapping is not clean-main/P0-8/P0-09/Gate/M1 acceptance.

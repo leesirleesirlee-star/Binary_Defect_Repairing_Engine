@@ -1,8 +1,8 @@
 {
   "schema_version": "wave5a-evidence-manifest-v2",
-  "manifest_revision": 4,
+  "manifest_revision": 5,
   "generated_at_utc": "2026-12-20T16:25:00Z",
-  "manifest_revised_at_utc": "2026-12-23T17:53:34Z",
+  "manifest_revised_at_utc": "2026-12-25T08:55:47Z",
   "base_main_sha": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
   "archive_commit_base_main": "cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0",
   "evidence_snapshot_commit": "2b97fdd76115cdcef1b13de45a00cca31d850907",
@@ -15,13 +15,13 @@
     "pymupdf_fitz": "available"
   },
   "coverage_rules": {
-    "manifest.files": "lists exactly the 114 content files (relative POSIX paths, lexicographic order); excludes manifest.json and SHA256SUMS",
-    "SHA256SUMS": "lists the 114 content files plus the final manifest.json (115 entries, lexicographic order); excludes SHA256SUMS itself",
+    "manifest.files": "lists exactly the 115 content files (relative POSIX paths, lexicographic order); excludes manifest.json, SHA256SUMS and scripts/audit/__init__.py",
+    "SHA256SUMS": "lists the 115 content files plus the final manifest.json (116 entries, lexicographic order); excludes SHA256SUMS itself and scripts/audit/__init__.py",
     "path_format": "relative POSIX paths using /; no absolute paths, no .., no symlinks, no duplicate paths",
     "manifest_self_reference": "forbidden; SHA256SUMS never lists itself",
     "hash_format": "sha256 lowercase 64-hex; bytes is exact file byte length"
   },
-  "supersedes_manifest_sha256": "09810e8c7a7bfa95ea678d6ed0ed97a8e1fd2da9e3207c6d8d439dbdf52c5bfd",
+  "supersedes_manifest_sha256": "fad0d6c34fb55f55df5eeae431a25c40717feb03201a613cf53f2a7001870b70",
   "correction_summary": {
     "wave": "Wave 6C-0",
     "resolves": [
@@ -46,17 +46,17 @@
   "files": [
     {
       "path": "README.md",
-      "bytes": 8114,
-      "sha256": "214f1f1cb82d9366c8eff56a20972ddce2fd4dd306615e4a99c67c39b5bb47c3",
+      "bytes": 9335,
+      "sha256": "a0948b9a2ddb0718c81000680abf30bbc4f03daf36ea1f5e4b39efcd262246ec",
       "layer": "index",
-      "source": "2026-12-24 archive current-state revision"
+      "source": "2026-12-25 archive current-state revision"
     },
     {
       "path": "REPRODUCE.md",
-      "bytes": 5553,
-      "sha256": "de376318d2b2a8682991555d9d5cc79c3d9092305d96818eccfcbd23e70783e5",
+      "bytes": 6396,
+      "sha256": "dead8447fc5cbf3ab39fa466d2c6c5879809848914e92af86ead9c25302f51a7",
       "layer": "index",
-      "source": "2026-12-24 archive current-state revision"
+      "source": "2026-12-25 archive current-state revision"
     },
     {
       "path": "raw/legacy_recompute/ext_logs/n32_r0/apply-events.jsonl",
@@ -773,6 +773,13 @@
       "source": "2026-12-24 archive current-state revision"
     },
     {
+      "path": "summary/WAVE6_ARCHIVE_CURRENT_STATE_2026-12-25.md",
+      "layer": "index",
+      "source": "2026-12-25 archive current-state revision",
+      "bytes": 15531,
+      "sha256": "236a19fbc4c737b8f0bcd0bd4e20b2f43578a5c53e1a38a20c636a548706f80d"
+    },
+    {
       "path": "summary/WAVE6_G2_G4_POLICY_SYNC.md",
       "bytes": 2947,
       "sha256": "1a379dd020699a440003803d6d5849f01095737c8ab5221906ddb7af9992c22e",
@@ -870,5 +877,24 @@
     "content_files": 114,
     "sha256sums_entries": 115,
     "note": "Current-state mapping revision; historical v2/v3 counts, raw evidence and old mapping files remain historical."
+  },
+  "revision_5": {
+    "date": "2026-12-25",
+    "added": [
+      "summary/WAVE6_ARCHIVE_CURRENT_STATE_2026-12-25.md"
+    ],
+    "updated": [
+      "README.md",
+      "REPRODUCE.md",
+      "manifest.json",
+      "SHA256SUMS"
+    ],
+    "also_added": [
+      "scripts/audit/__init__.py (shared package marker, exact content)"
+    ],
+    "raw_files_changed": 0,
+    "content_files": 115,
+    "sha256sums_entries": 116,
+    "note": "Current-state mapping revision; historical v2/v3/v4 counts, raw evidence, old mapping files and the 2026-12-24 increment remain historical/unchanged."
   }
 }
