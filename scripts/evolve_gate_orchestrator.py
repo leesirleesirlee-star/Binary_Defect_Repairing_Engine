@@ -1426,6 +1426,7 @@ def build_gate_manifest(
     gate_options: dict[str, Any],
     raw_inputs: dict[str, bytes] | None = None,
     prereg: dict[str, Any] | None = None,
+    manifest_extras: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build deterministic gate/ledger/input manifest; no timestamps/paths."""
     inputs: dict[str, Any] = {}
@@ -1442,7 +1443,7 @@ def build_gate_manifest(
         inputs["prereg"] = _input_digest(raw_inputs, "prereg", prereg)
     else:
         inputs["prereg"] = {"present": False, "sha256": None, "bytes": 0}
-    return {
+    manifest: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "kind": GATE_MANIFEST_KIND,
         "mode": LIVE_MODE,
@@ -1485,6 +1486,9 @@ def build_gate_manifest(
         "proposal_sha256": _sha256_document(proposal),
         "nonclaims": list(NONCLAIMS),
     }
+    if manifest_extras is not None:
+        manifest["bridge"] = manifest_extras
+    return manifest
 
 
 def orchestrate_gate(
@@ -1504,7 +1508,12 @@ def orchestrate_gate(
     out_dir: str | Path | None = None,
     raw_inputs: dict[str, bytes] | None = None,
     critic_record: dict[str, Any] | None = None,
+<<<<<<< HEAD
     critic_raw_output: Any | None = None,
+=======
+    participation: dict[str, Any] | None = None,
+    manifest_extras: dict[str, Any] | None = None,
+>>>>>>> 229fdbb (feat(evolve): add SE-01B single live gate/ledger bridge with critic record)
 ) -> dict[str, Any]:
     """Validate hard gate inputs, evaluate gate, and let the gate write the ledger.
 
@@ -1559,6 +1568,7 @@ def orchestrate_gate(
         gate=gate,
         proposal=proposal,
         heldout_id=str(heldout.get("heldout_id")),
+        participation=participation,
     )
     gate_payload = gate.as_dict()
     accepted_provenance: dict[str, Any] | None = None
@@ -1584,6 +1594,7 @@ def orchestrate_gate(
         gate_options=normalized_options,
         raw_inputs=raw_inputs,
         prereg=prereg,
+        manifest_extras=manifest_extras,
     )
     if accepted_provenance is not None:
         manifest["accepted_provenance"] = accepted_provenance
@@ -1624,7 +1635,7 @@ def _parse_cli_float(value: str | None, label: str) -> float | None:
         raise EvolveError(f"{label}_invalid:{value}") from exc
 
 
-def add_gate_arguments(parser: argparse.ArgumentParser) -> None:
+def add_gate_arguments(parser: argparse.ArgumentParser, *, require_proposal: bool = True) -> None:
     parser.add_argument("--baseline", required=True)
     parser.add_argument("--candidate", required=True)
     parser.add_argument("--heldout", required=True)
@@ -1633,7 +1644,7 @@ def add_gate_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--sealed", required=True)
     parser.add_argument("--verifier-evidence", default="")
     parser.add_argument("--prereg", default="")
-    parser.add_argument("--proposal", required=True)
+    parser.add_argument("--proposal", required=require_proposal)
     parser.add_argument("--ledger", default="var/evolve/ledger.json")
     parser.add_argument("--out", default="var/evolve")
     parser.add_argument("--cost", default=None)
@@ -1650,35 +1661,8 @@ def add_gate_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--min-improvement-rate", default=None)
 
 
-def run_gate_from_args(args: argparse.Namespace) -> dict[str, Any]:
-    """CLI adapter: load files, run the single live orchestrator, return gate."""
-    documents: dict[str, Any] = {}
-    raw_inputs: dict[str, bytes] = {}
-    for role, attribute in (
-        ("baseline", "baseline"),
-        ("candidate", "candidate"),
-        ("heldout", "heldout"),
-        ("sweep", "sweep"),
-        ("validation", "validation"),
-        ("sealed", "sealed"),
-    ):
-        document, raw = load_json_document(getattr(args, attribute), role)
-        documents[role] = document
-        raw_inputs[role] = raw
-    proposal, proposal_raw = load_json_document(args.proposal, "proposal")
-    raw_inputs["proposal"] = proposal_raw
-    verifier_evidence = None
-    if getattr(args, "verifier_evidence", ""):
-        verifier_evidence, raw = load_json_document(args.verifier_evidence, "verifier_evidence")
-        raw_inputs["verifier_evidence"] = raw
-    prereg = None
-    if getattr(args, "prereg", ""):
-        prereg, raw = load_json_document(args.prereg, "prereg")
-        raw_inputs["prereg"] = raw
-    ledger = None
-    ledger_path = Path(getattr(args, "ledger", "var/evolve/ledger.json"))
-    if ledger_path.is_file():
-        ledger, _raw = load_json_document(ledger_path, "ledger")
+def gate_options_from_args(args: argparse.Namespace) -> dict[str, Any]:
+    """Extract validated gate options from CLI arguments (shared by live CLIs)."""
     options: dict[str, Any] = {}
     if getattr(args, "cost", None) is not None:
         options["cost"] = _parse_cli_float(args.cost, "cost")
@@ -1711,6 +1695,39 @@ def run_gate_from_args(args: argparse.Namespace) -> dict[str, Any]:
         if value is not None:
             parsed = _parse_cli_json_or_file(value, key)
             options[key] = parsed
+    return options
+
+
+def run_gate_from_args(args: argparse.Namespace) -> dict[str, Any]:
+    """CLI adapter: load files, run the single live orchestrator, return gate."""
+    documents: dict[str, Any] = {}
+    raw_inputs: dict[str, bytes] = {}
+    for role, attribute in (
+        ("baseline", "baseline"),
+        ("candidate", "candidate"),
+        ("heldout", "heldout"),
+        ("sweep", "sweep"),
+        ("validation", "validation"),
+        ("sealed", "sealed"),
+    ):
+        document, raw = load_json_document(getattr(args, attribute), role)
+        documents[role] = document
+        raw_inputs[role] = raw
+    proposal, proposal_raw = load_json_document(args.proposal, "proposal")
+    raw_inputs["proposal"] = proposal_raw
+    verifier_evidence = None
+    if getattr(args, "verifier_evidence", ""):
+        verifier_evidence, raw = load_json_document(args.verifier_evidence, "verifier_evidence")
+        raw_inputs["verifier_evidence"] = raw
+    prereg = None
+    if getattr(args, "prereg", ""):
+        prereg, raw = load_json_document(args.prereg, "prereg")
+        raw_inputs["prereg"] = raw
+    ledger = None
+    ledger_path = Path(getattr(args, "ledger", "var/evolve/ledger.json"))
+    if ledger_path.is_file():
+        ledger, _raw = load_json_document(ledger_path, "ledger")
+    options = gate_options_from_args(args)
     result = orchestrate_gate(
         baseline=documents["baseline"],
         candidate=documents["candidate"],
