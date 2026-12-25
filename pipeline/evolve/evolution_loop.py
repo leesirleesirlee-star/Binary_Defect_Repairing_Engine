@@ -42,6 +42,7 @@ from pipeline.evolve.critic import (
     JudgeSpec,
     canonical_sha256,
     critique_recorded,
+    derive_hypothesis_scopes,
     offline_permissive_judge,
     sealed_key_path,
     strict_deterministic_judge,
@@ -240,6 +241,23 @@ def _base_result(
     return result
 
 
+def _scoped_hypotheses(
+    proposal: dict[str, Any], fit_evidence: dict[str, Any] | None
+) -> list[dict[str, Any]]:
+    """Attach recorded binary/contract scope to hypotheses before merge."""
+    scopes = derive_hypothesis_scopes(proposal, fit_evidence)
+    rows: list[dict[str, Any]] = []
+    for hypothesis in proposal["hypotheses"]:
+        row = copy.deepcopy(hypothesis)
+        scope = scopes.get(row.get("id"))
+        if scope is None:
+            raise EvolveError("cannot attach missing hypothesis scope")
+        row["binary_sha256"] = scope["binary_sha256"]
+        row["contract_sha256"] = scope["contract_sha256"]
+        rows.append(row)
+    return rows
+
+
 def run_evolution_loop(
     *,
     ledger: dict[str, Any],
@@ -334,9 +352,10 @@ def run_evolution_loop(
             },
         )
 
-    # Critic approved: merge is the next deterministic stage.
+    # Critic approved: derive recorded binary/contract scope, then merge.
     try:
-        merged = merge_hypotheses(proposal["hypotheses"], repaired_cases=repaired_cases)
+        scoped_hypotheses = _scoped_hypotheses(proposal, fit_evidence)
+        merged = merge_hypotheses(scoped_hypotheses, repaired_cases=repaired_cases)
     except EvolveError as error:
         reason = f"merge failed closed: {error}"
         new_ledger = record_rejection(

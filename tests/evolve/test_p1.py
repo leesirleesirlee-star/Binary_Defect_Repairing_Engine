@@ -112,7 +112,15 @@ def _rejected_gate(*, regressions: list[str]) -> GateResult:
 
 def _proposal(skill_ids: list[str]) -> dict:
     return {
-        "hypotheses": [{"id": skill_id, "defect_class": "x"} for skill_id in skill_ids],
+        "hypotheses": [
+            {
+                "id": skill_id,
+                "defect_class": "x",
+                "binary_sha256": "1" * 64,
+                "contract_sha256": "2" * 64,
+            }
+            for skill_id in skill_ids
+        ],
         "routes": [],
     }
 
@@ -510,6 +518,8 @@ def test_apply_gate_defaults_keep_the_pre_p1_ledger_byte_identical() -> None:
                 "defect_class": "x",
                 "precondition": "p",
                 "behavior_change": "b",
+                "binary_sha256": "1" * 64,
+                "contract_sha256": "2" * 64,
             }
         ],
         "routes": [{"defect_class": "x"}],
@@ -530,6 +540,8 @@ def test_apply_gate_defaults_keep_the_pre_p1_ledger_byte_identical() -> None:
                 "defect_class": "x",
                 "precondition": "p",
                 "behavior_change": "b",
+                "binary_sha256": "1" * 64,
+                "contract_sha256": "2" * 64,
                 "status": "active",
                 "added_revision": 1,
             }

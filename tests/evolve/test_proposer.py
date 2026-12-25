@@ -67,6 +67,8 @@ def _stub_writer_two_hypotheses(_context: ProposeContext) -> list[dict[str, Any]
             "precondition": "read length can exceed destination capacity",
             "behavior_change": "scan for NUL within capacity before the call",
             "evidence": ["sweep-oob-02"],
+            "binary_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
         },
         {
             "id": "skill-fmt-capacity",
@@ -74,6 +76,8 @@ def _stub_writer_two_hypotheses(_context: ProposeContext) -> list[dict[str, Any]
             "precondition": "format specifier reads beyond the argument list",
             "behavior_change": "cap format specifier expansion at the argument count",
             "evidence": ["sweep-fmt-01"],
+            "binary_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+            "contract_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
         },
     ]
 
@@ -192,6 +196,8 @@ def test_propose_produces_schema_valid_hypotheses() -> None:
             "precondition",
             "behavior_change",
             "evidence",
+            "binary_sha256",
+            "contract_sha256",
         }
         assert hypothesis["defect_class"] in {"buffer-over-read", "uncontrolled-format-string"}
         assert isinstance(hypothesis["precondition"], str) and hypothesis["precondition"]

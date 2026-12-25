@@ -57,6 +57,8 @@ def _sweep() -> dict[str, Any]:
                 "result": "rejected",
                 "reject_reason": "authoring_error",
                 "input_sha256": "a" * 64,
+                "binary_sha256": "1" * 64,
+                "contract_sha256": "2" * 64,
             },
             {
                 "id": "case-b",
@@ -64,6 +66,8 @@ def _sweep() -> dict[str, Any]:
                 "result": "rejected",
                 "reject_reason": "authoring_error",
                 "input_sha256": "b" * 64,
+                "binary_sha256": "1" * 64,
+                "contract_sha256": "2" * 64,
             },
         ],
     }
@@ -137,8 +141,14 @@ def _record_body_ok(record: dict[str, Any]) -> None:
         "authority",
     ):
         assert key in record, key
-    body = {key: value for key, value in record.items() if key != "record_id"}
+    body = {
+        key: value
+        for key, value in record.items()
+        if key not in {"record_id", "output"}
+    }
     assert canonical_sha256(body) == record["record_id"]
+    assert "output" in record
+    assert canonical_sha256(record["output"]) == record["output_sha256"]
 
 
 def test_loop_orders_critic_merge_gate_ledger_and_accepts_via_gate(

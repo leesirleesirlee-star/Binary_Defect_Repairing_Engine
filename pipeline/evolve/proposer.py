@@ -96,6 +96,8 @@ class SweepFailure:
     reject_reason: str | None
     defect_class: str | None
     input_sha256: str
+    binary_sha256: str | None = None
+    contract_sha256: str | None = None
 
     @property
     def reason(self) -> str:
@@ -103,7 +105,7 @@ class SweepFailure:
         return self.reject_reason or self.result
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "case_id": self.case_id,
             "result": self.result,
             "reject_reason": self.reject_reason,
@@ -111,6 +113,11 @@ class SweepFailure:
             "input_sha256": self.input_sha256,
             "reason": self.reason,
         }
+        if self.binary_sha256 is not None:
+            out["binary_sha256"] = self.binary_sha256
+        if self.contract_sha256 is not None:
+            out["contract_sha256"] = self.contract_sha256
+        return out
 
 
 @dataclass
@@ -137,15 +144,22 @@ class Hypothesis:
     precondition: str
     behavior_change: str
     evidence: list[str] = field(default_factory=list)
+    binary_sha256: str | None = None
+    contract_sha256: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "id": self.id,
             "defect_class": self.defect_class,
             "precondition": self.precondition,
             "behavior_change": self.behavior_change,
             "evidence": list(self.evidence),
         }
+        if self.binary_sha256 is not None:
+            out["binary_sha256"] = self.binary_sha256
+        if self.contract_sha256 is not None:
+            out["contract_sha256"] = self.contract_sha256
+        return out
 
 
 HypothesisWriter = Callable[[ProposeContext], list[dict[str, Any]]]
@@ -184,12 +198,32 @@ def extract_failures(sweep: dict[str, Any]) -> list[SweepFailure]:
         defect_class = case.get("defect_class")
         if defect_class is not None and not isinstance(defect_class, str):
             raise EvolveError(f"sweep failure {case_id!r} has a non-string defect_class")
+        binary_sha = case.get("binary_sha256")
+        contract_sha = case.get("contract_sha256")
+        for scope_field, value in (
+            ("binary_sha256", binary_sha),
+            ("contract_sha256", contract_sha),
+        ):
+            if value is not None and (
+                not isinstance(value, str)
+                or len(value) != 64
+                or any(char not in "0123456789abcdef" for char in value)
+            ):
+                raise EvolveError(
+                    f"sweep failure {case_id!r} has an invalid {scope_field}"
+                )
+        if (binary_sha is None) != (contract_sha is None):
+            raise EvolveError(
+                f"sweep failure {case_id!r} must provide both binary_sha256 and contract_sha256"
+            )
         failures[case_id] = SweepFailure(
             case_id=case_id,
             result=str(case["result"]),
             reject_reason=reject_reason,
             defect_class=defect_class,
             input_sha256=input_sha,
+            binary_sha256=binary_sha,
+            contract_sha256=contract_sha,
         )
     return [failures[case_id] for case_id in sorted(failures)]
 
@@ -228,12 +262,32 @@ def validate_hypothesis(
         raise EvolveError(
             f"hypothesis {hypothesis_id!r} cites unknown sweep cases: " + ", ".join(unknown)
         )
+    binary_sha = hypothesis.get("binary_sha256")
+    contract_sha = hypothesis.get("contract_sha256")
+    if (binary_sha is None) != (contract_sha is None):
+        raise EvolveError(
+            f"hypothesis {hypothesis_id!r} must declare both binary_sha256 and contract_sha256"
+        )
+    for scope_field, value in (
+        ("binary_sha256", binary_sha),
+        ("contract_sha256", contract_sha),
+    ):
+        if value is not None and (
+            not isinstance(value, str)
+            or len(value) != 64
+            or any(char not in "0123456789abcdef" for char in value)
+        ):
+            raise EvolveError(
+                f"hypothesis {hypothesis_id!r} has an invalid {scope_field}"
+            )
     return Hypothesis(
         id=hypothesis_id,
         defect_class=defect_class,
         precondition=precondition,
         behavior_change=behavior_change,
         evidence=sorted(set(evidence)),
+        binary_sha256=binary_sha,
+        contract_sha256=contract_sha,
     )
 
 

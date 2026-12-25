@@ -205,8 +205,17 @@ MAX_HYPOTHESIS_TEXT = 4096
 MAX_EVIDENCE_ID = 256
 PROPOSAL_KEYS = frozenset({"schema_version", "proposal_id", "hypotheses", "routes"})
 HYPOTHESIS_KEYS = frozenset(
-    {"id", "defect_class", "precondition", "behavior_change", "evidence"}
+    {
+        "id",
+        "defect_class",
+        "precondition",
+        "behavior_change",
+        "evidence",
+        "binary_sha256",
+        "contract_sha256",
+    }
 )
+SCOPE_FIELDS = ("binary_sha256", "contract_sha256")
 FIT_EVIDENCE_KEYS = frozenset({"schema_version", "sweep_id", "failures"})
 # Keys that would indicate sealed/held-out/gate data leaking into critic input.
 SEALED_KEY_TOKENS = (
@@ -247,8 +256,24 @@ def sealed_key_path(value: Any, path: str = "fit_evidence") -> str | None:
     return None
 
 
-def _fit_failure_map(fit_evidence: Any) -> tuple[dict[str, str] | None, str | None]:
-    """Validate recorded fit evidence and return case_id -> defect_class."""
+def _is_sha256_hex(value: Any) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) == 64
+        and all(char in "0123456789abcdef" for char in value)
+    )
+
+
+def _fit_failure_map(
+    fit_evidence: Any,
+) -> tuple[dict[str, dict[str, Any]] | None, str | None]:
+    """Validate recorded fit evidence and return case_id -> recorded fields.
+
+    Each failure row may carry recorded ``binary_sha256``/``contract_sha256``
+    scope (both or neither, 64-hex lowercase). The strict critic requires both
+    for every case cited by a hypothesis so skills can carry the recorded
+    binary/contract scope without inventing it.
+    """
     if not isinstance(fit_evidence, dict):
         return None, "fit evidence is missing or not an object"
     unknown = set(fit_evidence) - FIT_EVIDENCE_KEYS
@@ -259,7 +284,7 @@ def _fit_failure_map(fit_evidence: Any) -> tuple[dict[str, str] | None, str | No
     failures = fit_evidence.get("failures")
     if not isinstance(failures, list) or not failures:
         return None, "fit evidence has no recorded failures"
-    mapping: dict[str, str] = {}
+    mapping: dict[str, dict[str, Any]] = {}
     for index, row in enumerate(failures):
         if not isinstance(row, dict):
             return None, f"fit evidence failures[{index}] is not an object"
@@ -272,10 +297,99 @@ def _fit_failure_map(fit_evidence: Any) -> tuple[dict[str, str] | None, str | No
             return None, f"fit evidence failures[{index}] has an invalid defect_class"
         if not isinstance(input_sha, str) or not input_sha.strip():
             return None, f"fit evidence failures[{index}] has no input_sha256"
+        binary_sha = row.get("binary_sha256")
+        contract_sha = row.get("contract_sha256")
+        if binary_sha is not None and not _is_sha256_hex(binary_sha):
+            return None, f"fit evidence failures[{index}] has an invalid binary_sha256"
+        if contract_sha is not None and not _is_sha256_hex(contract_sha):
+            return None, f"fit evidence failures[{index}] has an invalid contract_sha256"
+        if (binary_sha is None) != (contract_sha is None):
+            return (
+                None,
+                f"fit evidence failures[{index}] must provide both "
+                "binary_sha256 and contract_sha256",
+            )
         if case_id in mapping:
             return None, f"fit evidence has duplicate case id {case_id!r}"
-        mapping[case_id] = defect_class
+        mapping[case_id] = {
+            "defect_class": defect_class,
+            "binary_sha256": binary_sha,
+            "contract_sha256": contract_sha,
+        }
     return mapping, None
+
+
+def derive_hypothesis_scopes(
+    proposal: dict[str, Any], fit_evidence: dict[str, Any] | None
+) -> dict[str, dict[str, str]]:
+    """Derive per-hypothesis recorded binary/contract scope from fit evidence.
+
+    Scope is never invented: every cited failure row must record both
+    ``binary_sha256`` and ``contract_sha256``; all cases cited by one hypothesis
+    must share the same pair; an optional hypothesis scope declaration must
+    match the recorded pair. Fails closed with EvolveError otherwise.
+    """
+    if not isinstance(proposal, dict) or not isinstance(proposal.get("hypotheses"), list):
+        raise EvolveError("cannot derive scope: proposal hypotheses invalid")
+    fit_map, fit_error = _fit_failure_map(fit_evidence)
+    if fit_error is not None or fit_map is None:
+        raise EvolveError(f"cannot derive scope: {fit_error or 'fit evidence unavailable'}")
+    scopes: dict[str, dict[str, str]] = {}
+    for hypothesis in proposal["hypotheses"]:
+        if not isinstance(hypothesis, dict):
+            raise EvolveError("cannot derive scope: hypothesis is not an object")
+        hypothesis_id = hypothesis.get("id")
+        evidence = hypothesis.get("evidence")
+        if not isinstance(hypothesis_id, str) or not hypothesis_id:
+            raise EvolveError("cannot derive scope: hypothesis has no id")
+        if not isinstance(evidence, list) or not evidence:
+            raise EvolveError(
+                f"cannot derive scope: hypothesis {hypothesis_id!r} cites no evidence"
+            )
+        if hypothesis_id in scopes:
+            raise EvolveError(f"cannot derive scope: duplicate hypothesis id {hypothesis_id!r}")
+        case_scopes: set[tuple[str, str]] = set()
+        for item in evidence:
+            record = fit_map.get(item) if isinstance(item, str) else None
+            if record is None:
+                raise EvolveError(
+                    f"cannot derive scope: hypothesis {hypothesis_id!r} cites "
+                    f"ungrounded case {item!r}"
+                )
+            binary_sha = record.get("binary_sha256")
+            contract_sha = record.get("contract_sha256")
+            if binary_sha is None or contract_sha is None:
+                raise EvolveError(
+                    f"cannot derive scope: case {item!r} cited by hypothesis {hypothesis_id!r} "
+                    "has no recorded binary_sha256/contract_sha256"
+                )
+            case_scopes.add((binary_sha, contract_sha))
+        if len(case_scopes) != 1:
+            raise EvolveError(
+                f"cannot derive scope: hypothesis {hypothesis_id!r} cites failures "
+                "from "
+                "multiple binary/contract scopes"
+            )
+        binary_sha, contract_sha = next(iter(case_scopes))
+        declared_binary = hypothesis.get("binary_sha256")
+        declared_contract = hypothesis.get("contract_sha256")
+        if (declared_binary is None) != (declared_contract is None):
+            raise EvolveError(
+                f"cannot derive scope: hypothesis {hypothesis_id!r} must declare both "
+                "binary_sha256 and contract_sha256"
+            )
+        if declared_binary is not None and (
+            declared_binary != binary_sha or declared_contract != contract_sha
+        ):
+            raise EvolveError(
+                f"cannot derive scope: hypothesis {hypothesis_id!r} declared scope does not "
+                "match recorded failure scope"
+            )
+        scopes[hypothesis_id] = {
+            "binary_sha256": binary_sha,
+            "contract_sha256": contract_sha,
+        }
+    return scopes
 
 
 def _strict_judge_violations(proposal: Any, fit_evidence: Any) -> list[str]:
@@ -340,22 +454,57 @@ def _strict_judge_violations(proposal: Any, fit_evidence: Any) -> list[str]:
         if not evidence:
             violations.append(f"hypothesis {hypothesis_id!r} cites no recorded fit evidence")
             continue
+        declared_binary = hypothesis.get("binary_sha256")
+        declared_contract = hypothesis.get("contract_sha256")
+        if (declared_binary is None) != (declared_contract is None):
+            violations.append(
+                f"hypothesis {hypothesis_id!r} must declare both binary_sha256 and contract_sha256"
+            )
+        elif declared_binary is not None:
+            if not _is_sha256_hex(declared_binary):
+                violations.append(f"hypothesis {hypothesis_id!r} has an invalid binary_sha256")
+            if not _is_sha256_hex(declared_contract):
+                violations.append(f"hypothesis {hypothesis_id!r} has an invalid contract_sha256")
+        cited_scopes: set[tuple[str, str]] = set()
         for item in evidence:
             if not isinstance(item, str) or not item or len(item) > MAX_EVIDENCE_ID:
                 violations.append(f"hypothesis {hypothesis_id!r} has an invalid evidence id")
                 continue
-            recorded_class = fit_map.get(item)
-            if recorded_class is None:
+            recorded = fit_map.get(item)
+            if recorded is None:
                 violations.append(
                     f"hypothesis {hypothesis_id!r} cites ungrounded case {item!r} "
                     "not in fit evidence"
                 )
-            elif recorded_class != defect_class:
+                continue
+            recorded_class = recorded["defect_class"]
+            if recorded_class != defect_class:
                 violations.append(
                     f"contradictory evidence: case {item!r} recorded as {recorded_class!r} "
                     f"but hypothesis {hypothesis_id!r} claims {defect_class!r}"
                 )
-        if defect_class not in set(fit_map.values()):
+            binary_sha = recorded.get("binary_sha256")
+            contract_sha = recorded.get("contract_sha256")
+            if binary_sha is None or contract_sha is None:
+                violations.append(
+                    f"hypothesis {hypothesis_id!r} cites case {item!r} without recorded "
+                    "binary_sha256/contract_sha256 scope"
+                )
+            else:
+                cited_scopes.add((binary_sha, contract_sha))
+        if len(cited_scopes) > 1:
+            violations.append(
+                f"contradictory scope: hypothesis {hypothesis_id!r} cites failures from "
+                "multiple binary/contract scopes"
+            )
+        elif len(cited_scopes) == 1 and declared_binary is not None:
+            scope = next(iter(cited_scopes))
+            if (declared_binary, declared_contract) != scope:
+                violations.append(
+                    f"contradictory scope: hypothesis {hypothesis_id!r} declared scope does not "
+                    "match recorded failure scope"
+                )
+        if defect_class not in {record["defect_class"] for record in fit_map.values()}:
             violations.append(
                 f"hypothesis {hypothesis_id!r} defect_class {defect_class!r} is not in fit evidence"
             )
@@ -446,6 +595,10 @@ class CriticRecord:
     visible_inputs: list[str]
     sealed_visible: bool = False
     authority: str = "critic_advisory_not_verifier"
+    # Raw judge output (or the structural verdict when the judge was not called).
+    # It is intentionally NOT part of the record_id body: output_sha256 commits
+    # to it (canonical SHA-256), and the #497 bridge can verify that binding.
+    output: Any = None
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -465,6 +618,7 @@ class CriticRecord:
             "visible_inputs": list(self.visible_inputs),
             "sealed_visible": self.sealed_visible,
             "authority": self.authority,
+            "output": copy.deepcopy(self.output),
         }
 
 
@@ -510,12 +664,14 @@ def critique_recorded(
     if structural is not None:
         verdict = CriticVerdict(ok=False, reason=structural, stage="structure")
         output_payload: Any = verdict.as_dict()
-        output_sha = canonical_sha256(output_payload)
+        raw_output = copy.deepcopy(output_payload)
+        output_sha = canonical_sha256(raw_output)
     else:
         raw = judge_spec.judge(copy.deepcopy(proposal_view), copy.deepcopy(fit_view))
         judge_called = True
         try:
             raw_copy = copy.deepcopy(raw)
+            raw_output = copy.deepcopy(raw_copy)
             output_sha = canonical_sha256(raw_copy)
         except (TypeError, ValueError) as error:
             raise EvolveError("critic judge output is not JSON-serializable") from error
@@ -561,6 +717,7 @@ def critique_recorded(
         visible_inputs=["proposal", "fit_evidence"],
         sealed_visible=False,
         authority="critic_advisory_not_verifier",
+        output=raw_output,
     )
     return verdict, record
 
