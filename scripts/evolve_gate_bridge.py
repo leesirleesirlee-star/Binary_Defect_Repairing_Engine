@@ -6,9 +6,14 @@ fit-evidence and critic records. It does NOT import unmerged SE-03 modules
 (pipeline.evolve.evolution_loop / #484); the JSON contract below is explicit.
 
 Live contract when the bridge is used:
-  - The SE-03 loop must defer the gate: it may run propose -> critic -> merge
-    and return a pre-gate result (gate_deferred=true, gate_called=false, no
-    gate/gate_result, no gate ledger revision, stages without gate/ledger).
+  - The SE-03 loop must defer the gate and return the SE-03B pre-gate result:
+    status=pre_gate_ready, stages exactly [propose, critic, merge],
+    gate_deferred=true, gate_called=false, ledger_written=false,
+    merge_called=true, accepted=false, rejected=false, no gate/gate_result,
+    merge_record matching merged, base_ledger_revision equal to the current
+    ledger revision (and optional base_ledger_sha256 matching the ledger),
+    plus applicable provenance. Stale/mismatched revisions, merge_record or
+    loop_guard fields are rejected before any write.
   - The bridge itself validates the critic record, proposal/merge provenance,
     and all hardened gate inputs/verifier evidence/denominators, then calls
     the single orchestrator exactly once. Gate.apply_gate writes the ledger
@@ -32,23 +37,35 @@ Critic record JSON (SE-03 CriticRecord.as_dict() shape, plain JSON):
   output_sha256, judge_called, verdict {ok, reason, stage}, visible_inputs
   [proposal, fit_evidence], sealed_visible=false,
   authority="critic_advisory_not_verifier".
-  record_id = sha256(canonical JSON of the record body without record_id).
-  proposal/fit/input hashes are recomputed from the supplied JSON; output
-  hash is validated as 64-hex, recomputed against explicit critic_output when
-  provided, and always bound into record_id and the bridge manifest.
+  record_id = sha256(canonical JSON of the original record body without
+  record_id and without optional raw-output envelope fields).
+  proposal/fit/input hashes are recomputed from the supplied JSON; raw critic
+  output is REQUIRED for live approval: critic_records[i].output (or alias
+  raw_verdict, or explicit/top-level critic_output) must be the raw judge
+  output object whose canonical SHA-256 equals output_sha256. Opaque
+  output_sha256, missing raw output, or critic_output_verified=false is
+  rejected before the gate. The verified raw-output hash and full record hash
+  are bound into the bridge manifest.
 
 Loop/merge result JSON:
-  - A loop pre-gate result may carry: schema_version, proposal, fit_evidence,
-    critic_records (or critic_record), merged {skills, stats}, participation,
+  - A loop pre-gate result may carry: schema_version, status=pre_gate_ready,
+    proposal, fit_evidence, critic_records (or critic_record), merged
+    {skills, stats}, merge_record, base_ledger_revision, participation,
     stages ["propose","critic","merge"], gate_deferred=true, gate_called=false,
-    merge_called=true, proposal_sha256, proposal_id, fit_evidence_sha256,
-    judge. Any gate output / gate-ledger revision / accepted=true is rejected.
+    ledger_written=false, merge_called=true, accepted=false, rejected=false,
+    proposal_sha256, proposal_id, fit_evidence_sha256, judge, provenance/
+    gate_proposal. Any gate output / gate-ledger revision / accepted=true or
+    stale/mismatched guard/merge_record/provenance is rejected.
   - Or a raw merge result ({skills, stats}) may be passed with explicit
     proposal, fit-evidence and critic-record inputs.
   - Merged skills must carry source_ids/evidence union/signature_sha256
-    provenance matching the original proposal hypotheses; active skills are
-    passed to the gate as a deterministic merged proposal; archived skills are
-    excluded (all-archived is rejected). Retired/rejected statuses are rejected.
+    provenance matching the original proposal hypotheses; active skills must
+    also carry contract_sha256/binary_sha256 scope (64-hex; required by #484
+    gate fail-closed). Proposal hypotheses and fit-evidence failure rows may
+    optionally carry both scope fields (validated 64-hex if present). Active
+    skills are passed to the gate as a deterministic merged proposal with
+    scope preserved; archived skills are excluded (all-archived is rejected).
+    Retired/rejected statuses are rejected.
 
 Bridge manifest: the orchestrator emits deterministic gate-result.json,
 ledger.json and gate-manifest.json; gate-manifest.json carries a bridge block
@@ -108,6 +125,11 @@ CRITIC_REQUIRED_KEYS = frozenset(
         "authority",
     }
 )
+CRITIC_OPTIONAL_KEYS = frozenset({"output", "raw_verdict"})
+CRITIC_ALLOWED_KEYS = CRITIC_REQUIRED_KEYS | CRITIC_OPTIONAL_KEYS
+CRITIC_BODY_KEYS = CRITIC_REQUIRED_KEYS - {"record_id"}
+SCOPE_FIELDS = ("contract_sha256", "binary_sha256")
+LOOP_STAGES = ["propose", "critic", "merge"]
 SEALED_KEY_TOKENS = (
     "sealed",
     "heldout",
@@ -211,8 +233,18 @@ def _validate_fit_evidence(fit_evidence: Any) -> dict[str, Any]:
             or fit_evidence.get("schema_version") != SCHEMA_VERSION
         ):
             _fail("fit_evidence_schema_version_invalid")
-    if "failures" in fit_evidence and not isinstance(fit_evidence.get("failures"), list):
-        _fail("fit_evidence_failures_not_a_list")
+    if "failures" in fit_evidence:
+        failures = fit_evidence.get("failures")
+        if not isinstance(failures, list):
+            _fail("fit_evidence_failures_not_a_list")
+        for index, row in enumerate(failures):
+            if not isinstance(row, dict):
+                _fail(f"fit_evidence_failure_not_an_object:{index}")
+            present = [field for field in SCOPE_FIELDS if field in row]
+            if present and len(present) != len(SCOPE_FIELDS):
+                _fail(f"fit_evidence_failure_scope_incomplete:{index}")
+            for field in present:
+                _require_hex(row.get(field), f"fit_evidence_failure_{field}:{index}")
     return fit_evidence
 
 
@@ -245,6 +277,11 @@ def _validate_proposal(proposal: Any) -> dict[str, Any]:
             or not all(isinstance(item, str) and item for item in evidence)
         ):
             _fail(f"proposal_hypothesis_evidence_invalid:{hypothesis_id}")
+        present_scope = [field for field in SCOPE_FIELDS if field in hypothesis]
+        if present_scope and len(present_scope) != len(SCOPE_FIELDS):
+            _fail(f"proposal_hypothesis_scope_incomplete:{hypothesis_id}")
+        for field in present_scope:
+            _require_hex(hypothesis.get(field), f"proposal_hypothesis_{field}:{hypothesis_id}")
     if "routes" in proposal and not isinstance(proposal.get("routes"), list):
         _fail("proposal_routes_not_a_list")
     if not isinstance(proposal_id, str) or not proposal_id:
@@ -266,7 +303,7 @@ def _validate_critic_record(
     missing = sorted(CRITIC_REQUIRED_KEYS - keys)
     if missing:
         _fail("critic_record_missing_fields:" + ",".join(missing))
-    extra = sorted(keys - CRITIC_REQUIRED_KEYS)
+    extra = sorted(keys - CRITIC_ALLOWED_KEYS)
     if extra:
         _fail("critic_record_unknown_fields:" + ",".join(extra))
     if record.get("schema_version") != SCHEMA_VERSION:
@@ -327,14 +364,35 @@ def _validate_critic_record(
         _fail("critic_record_fit_evidence_sha256_mismatch")
     if input_sha != expected_input_sha:
         _fail("critic_record_input_sha256_mismatch")
-    body = {key: record[key] for key in CRITIC_REQUIRED_KEYS if key != "record_id"}
+    # record_id remains the canonical hash of the original CriticRecord body;
+    # optional raw output fields (output/raw_verdict) are an envelope and are
+    # deliberately excluded from the record_id body.
+    body = {key: record[key] for key in CRITIC_BODY_KEYS}
     if record_id != _canonical_hash(body):
         _fail("critic_record_hash_mismatch")
-    output_verified = False
+    raw_candidates: list[tuple[str, Any]] = []
+    for field in ("output", "raw_verdict"):
+        if field in record:
+            raw_candidates.append(("critic_record_" + field, record[field]))
     if critic_output is not None:
-        if output_sha != _canonical_hash(critic_output):
-            _fail("critic_output_sha256_mismatch")
-        output_verified = True
+        raw_candidates.append(("critic_output", critic_output))
+    if not raw_candidates:
+        _fail(
+            "critic_raw_output_required: raw critic output required for output_sha256 verification"
+        )
+    raw_output_sha: str | None = None
+    for label, raw in raw_candidates:
+        if not isinstance(raw, dict):
+            _fail(f"critic_raw_output_invalid:{label}")
+        raw_sha = _canonical_hash(raw)
+        if raw_sha != output_sha:
+            _fail(f"critic_output_sha256_mismatch:{label}")
+        if raw_output_sha is not None and raw_output_sha != raw_sha:
+            _fail("critic_output_conflict: raw critic outputs differ")
+        raw_output_sha = raw_sha
+    output_verified = raw_output_sha == output_sha
+    if output_verified is not True:
+        _fail("critic_output_sha256_mismatch")
     if loop_result is not None:
         if (
             "proposal_sha256" in loop_result
@@ -367,6 +425,7 @@ def _validate_critic_record(
         "fit_evidence_sha256": expected_fit_sha,
         "input_sha256": expected_input_sha,
         "output_sha256": output_sha,
+        "raw_output_sha256": raw_output_sha,
         "output_verified": output_verified,
         "judge_id": judge_id,
         "judge_version": judge_version,
@@ -406,6 +465,7 @@ def _validate_merge_result(
     active: list[dict[str, Any]] = []
     archived: list[str] = []
     normalized_skills: list[dict[str, Any]] = []
+    scope_map: dict[str, dict[str, str]] = {}
     for index, raw_skill in enumerate(skills):
         if not isinstance(raw_skill, dict):
             _fail(f"merged_skill_not_an_object:{index}")
@@ -488,6 +548,16 @@ def _validate_merge_result(
         )
         if signature_sha != hashlib.sha256(signature.encode("utf-8")).hexdigest():
             _fail(f"merged_skill_signature_sha256_mismatch:{skill_id}")
+        present_scope = [field for field in SCOPE_FIELDS if field in raw_skill]
+        if present_scope and len(present_scope) != len(SCOPE_FIELDS):
+            _fail(f"merged_skill_scope_incomplete:{skill_id}")
+        if status == "active" and not present_scope:
+            _fail(f"merged_skill_scope_missing:{skill_id}")
+        if present_scope:
+            scope_map[skill_id] = {
+                field: _require_hex(raw_skill.get(field), f"merged_skill_{field}:{skill_id}")
+                for field in SCOPE_FIELDS
+            }
         normalized = copy.deepcopy(raw_skill)
         normalized["evidence"] = sorted(evidence)
         normalized["source_ids"] = sorted(source_ids)
@@ -540,6 +610,7 @@ def _validate_merge_result(
         "active_skill_ids": sorted(str(skill["id"]) for skill in active),
         "archived_skill_ids": sorted(archived),
         "skill_signature_sha256": signature_map,
+        "skill_scope": scope_map,
     }
     return {
         "merge_result": merge_result,
@@ -600,24 +671,104 @@ def _validate_ledger_state(ledger: Any) -> dict[str, Any]:
     }
 
 
+def _validate_merge_record(
+    merge_record: Any,
+    *,
+    merged: Any,
+) -> dict[str, Any]:
+    if merge_record is None:
+        _fail("loop_result_merge_record_missing")
+    if not isinstance(merge_record, dict):
+        _fail("loop_result_merge_record_invalid")
+    allowed = frozenset(
+        {
+            "called",
+            "ok",
+            "reason",
+            "merged_sha256",
+            "stats",
+            "active_skill_ids",
+            "archived_skill_ids",
+        }
+    )
+    unknown = sorted(set(merge_record) - allowed)
+    if unknown:
+        _fail("merge_record_unknown_fields:" + ",".join(unknown))
+    required = frozenset(
+        {
+            "called",
+            "ok",
+            "merged_sha256",
+            "stats",
+            "active_skill_ids",
+            "archived_skill_ids",
+        }
+    )
+    missing = sorted(required - set(merge_record))
+    if missing:
+        _fail("merge_record_missing_fields:" + ",".join(missing))
+    if type(merge_record.get("called")) is not bool or merge_record.get("called") is not True:
+        _fail("merge_record_not_called")
+    if type(merge_record.get("ok")) is not bool or merge_record.get("ok") is not True:
+        _fail("merge_record_not_ok")
+    if "reason" in merge_record and merge_record.get("reason") is not None:
+        _fail("merge_record_reason_not_allowed_for_ok")
+    if not isinstance(merged, dict):
+        _fail("merge_record_merged_missing")
+    merged_sha = _require_hex(merge_record.get("merged_sha256"), "merge_record_merged_sha256")
+    if merged_sha != _canonical_hash(merged):
+        _fail("merge_record_merged_sha256_mismatch")
+    merged_skills = merged.get("skills")
+    if not isinstance(merged_skills, list) or not merged_skills:
+        _fail("merge_record_merged_skills_invalid")
+    active_ids: list[str] = []
+    archived_ids: list[str] = []
+    for index, skill in enumerate(merged_skills):
+        if not isinstance(skill, dict):
+            _fail(f"merge_record_merged_skill_invalid:{index}")
+        skill_id = _require_str(skill.get("id"), f"merge_record_merged_skill_id:{index}")
+        if skill.get("status") == "active":
+            active_ids.append(skill_id)
+        else:
+            archived_ids.append(skill_id)
+    active_ids.sort()
+    archived_ids.sort()
+    if merge_record.get("active_skill_ids") != active_ids:
+        _fail("merge_record_active_skill_ids_mismatch")
+    if merge_record.get("archived_skill_ids") != archived_ids:
+        _fail("merge_record_archived_skill_ids_mismatch")
+    stats = merge_record.get("stats")
+    if not isinstance(stats, dict) or stats != merged.get("stats"):
+        _fail("merge_record_stats_mismatch")
+    return {
+        "merge_record_sha256": _canonical_hash(merge_record),
+        "merged_sha256": merged_sha,
+        "active_skill_ids": active_ids,
+        "archived_skill_ids": archived_ids,
+    }
+
+
 def _validate_loop_guard(
     loop_result: dict[str, Any],
     *,
     ledger_state: dict[str, Any],
     require_deferred_gate: bool,
+    merged: Any = None,
 ) -> dict[str, Any]:
     if not isinstance(loop_result, dict):
         _fail("loop_result_not_an_object")
     for key in LOOP_FORBIDDEN_TOP_KEYS:
         if key in loop_result:
             _fail(f"loop_result_contains_gate_input_or_sealed_data:{key}")
-    if "schema_version" in loop_result:
-        if (
-            type(loop_result.get("schema_version")) is not int
-            or loop_result.get("schema_version") != SCHEMA_VERSION
-        ):
-            _fail("loop_result_schema_version_invalid")
-    if loop_result.get("rejected") is True or loop_result.get("status") in {
+    if "schema_version" not in loop_result:
+        _fail("loop_result_schema_version_missing")
+    if (
+        type(loop_result.get("schema_version")) is not int
+        or loop_result.get("schema_version") != SCHEMA_VERSION
+    ):
+        _fail("loop_result_schema_version_invalid")
+    status = loop_result.get("status")
+    if status in {
         "rejected",
         "critic_rejected",
         "merge_rejected",
@@ -625,34 +776,62 @@ def _validate_loop_guard(
         "blocked",
     }:
         _fail("loop_result_rejected: proposal was not approved by the loop stage")
+    if "status" not in loop_result:
+        _fail("loop_result_status_missing")
+    if not isinstance(status, str) or status != "pre_gate_ready":
+        _fail("loop_result_status_invalid:" + str(status))
+    if "rejected" not in loop_result:
+        _fail("loop_result_rejected_flag_missing")
+    rejected = loop_result.get("rejected")
+    if type(rejected) is not bool:
+        _fail("loop_result_rejected_flag_invalid")
+    if rejected is not False:
+        _fail("loop_result_rejected: proposal was not approved by the loop stage")
     gate_deferred = loop_result.get("gate_deferred")
-    if "gate_deferred" in loop_result:
-        _require_bool(gate_deferred, "loop_result_gate_deferred")
-        if gate_deferred is not True:
-            _fail("conflicting_loop_gate_result: gate_deferred is false")
-    if require_deferred_gate and gate_deferred is not True:
-        _fail("deferred_gate_flag_required: loop result must set gate_deferred=true")
+    if "gate_deferred" not in loop_result:
+        if require_deferred_gate:
+            _fail("deferred_gate_flag_required: loop result must set gate_deferred=true")
+        _fail("loop_result_gate_deferred_required: loop result must set gate_deferred=true")
+    _require_bool(gate_deferred, "loop_result_gate_deferred")
+    if gate_deferred is not True:
+        _fail("conflicting_loop_gate_result: gate_deferred is false")
     for key in ("gate", "gate_result", "gate_payload"):
         if key in loop_result and loop_result.get(key) is not None:
             _fail("duplicate_gate_application: loop result already contains gate output")
-    if "gate_called" in loop_result:
-        gate_called = loop_result.get("gate_called")
-        _require_bool(gate_called, "loop_result_gate_called")
-        if gate_called is not False:
-            _fail("duplicate_gate_application: loop result gate_called=true")
+    if "gate_called" not in loop_result:
+        _fail("loop_result_gate_called_missing")
+    gate_called = loop_result.get("gate_called")
+    _require_bool(gate_called, "loop_result_gate_called")
+    if gate_called is not False:
+        _fail("duplicate_gate_application: loop result gate_called=true")
     if "ledger_changed" in loop_result:
         changed = _require_bool(loop_result.get("ledger_changed"), "loop_result_ledger_changed")
         if changed is not False:
             _fail("duplicate_gate_application: loop result already changed the ledger")
+    if "ledger_written" not in loop_result:
+        _fail("loop_result_ledger_written_missing")
+    ledger_written = loop_result.get("ledger_written")
+    _require_bool(ledger_written, "loop_result_ledger_written")
+    if ledger_written is not False:
+        _fail("duplicate_gate_application: loop result already wrote the ledger")
+    if "merge_called" not in loop_result:
+        _fail("loop_result_merge_called_missing")
+    merge_called = loop_result.get("merge_called")
+    _require_bool(merge_called, "loop_result_merge_called")
+    if merge_called is not True:
+        _fail("loop_result_merge_not_called")
     stages = loop_result.get("stages")
-    if stages is not None:
-        if not isinstance(stages, list) or not all(isinstance(item, str) for item in stages):
-            _fail("loop_result_stages_invalid")
-        if any(stage in ("gate", "ledger") for stage in stages):
-            _fail("duplicate_gate_application: loop stages include gate/ledger")
-        unknown_stages = sorted(set(stages) - LOOP_ALLOWED_STAGES)
-        if unknown_stages:
-            _fail("loop_result_stages_unknown:" + ",".join(unknown_stages))
+    if "stages" not in loop_result:
+        _fail("loop_result_stages_missing")
+    if not isinstance(stages, list) or not all(isinstance(item, str) for item in stages):
+        _fail("loop_result_stages_invalid")
+    if any(stage in ("gate", "ledger") for stage in stages):
+        _fail("duplicate_gate_application: loop stages include gate/ledger")
+    unknown_stages = sorted(set(stages) - LOOP_ALLOWED_STAGES)
+    if unknown_stages:
+        _fail("loop_result_stages_unknown:" + ",".join(unknown_stages))
+    if stages != LOOP_STAGES:
+        _fail("loop_result_stages_invalid: stages must be exactly " + str(LOOP_STAGES))
     decisions = loop_result.get("decisions")
     if decisions is not None:
         if not isinstance(decisions, list):
@@ -665,11 +844,12 @@ def _validate_loop_guard(
                 _fail("duplicate_gate_application: loop decisions include gate/ledger")
             if decision.get("accepted") is False or stage == "conflict":
                 _fail("loop_result_rejected: loop decision indicates rejection")
-    if "accepted" in loop_result:
-        accepted = loop_result.get("accepted")
-        _require_bool(accepted, "loop_result_accepted")
-        if accepted is not False:
-            _fail("conflicting_loop_gate_result: loop result accepted=true")
+    if "accepted" not in loop_result:
+        _fail("loop_result_accepted_missing")
+    accepted = loop_result.get("accepted")
+    _require_bool(accepted, "loop_result_accepted")
+    if accepted is not False:
+        _fail("conflicting_loop_gate_result: loop result accepted=true")
     if "revision" in loop_result:
         revision = _require_int(loop_result.get("revision"), "loop_result_revision")
         if revision != ledger_state["revision"]:
@@ -686,12 +866,44 @@ def _validate_loop_guard(
             _fail(
                 "conflicting_loop_gate_result: loop result ledger differs from bridge input ledger"
             )
+    if "base_ledger_revision" not in loop_result:
+        _fail("loop_result_base_ledger_revision_missing")
+    base_revision = _require_int(
+        loop_result.get("base_ledger_revision"), "loop_result_base_ledger_revision"
+    )
+    if base_revision != ledger_state["revision"]:
+        _fail(
+            "stale_base_ledger_revision: loop base_ledger_revision "
+            + str(base_revision)
+            + " != current ledger revision "
+            + str(ledger_state["revision"])
+        )
+    for field in ("base_ledger_sha256", "base_ledger_sha", "base_ledger_hash", "ledger_sha256"):
+        if field not in loop_result:
+            continue
+        expected_sha = (
+            _canonical_hash(ledger_state["ledger"]) if ledger_state["ledger"] is not None else None
+        )
+        if expected_sha is None:
+            _fail(f"stale_base_ledger_sha256: {field} supplied without bridge input ledger")
+        stated_sha = _require_hex(loop_result.get(field), f"loop_result_{field}")
+        if stated_sha != expected_sha:
+            _fail(f"stale_base_ledger_sha256: {field} differs from bridge input ledger")
+    merge_summary = _validate_merge_record(loop_result.get("merge_record"), merged=merged)
     return {
         "loop_result_present": True,
-        "gate_deferred": gate_deferred if "gate_deferred" in loop_result else None,
-        "gate_called": loop_result.get("gate_called", False),
-        "stages": list(stages) if stages is not None else None,
-        "merge_called": loop_result.get("merge_called"),
+        "status": status,
+        "gate_deferred": gate_deferred,
+        "gate_called": gate_called,
+        "ledger_written": ledger_written,
+        "merge_called": merge_called,
+        "accepted": accepted,
+        "rejected": rejected,
+        "stages": list(stages),
+        "base_ledger_revision": base_revision,
+        "base_ledger_revision_checked": True,
+        "merge_record_sha256": merge_summary["merge_record_sha256"],
+        "merged_sha256": merge_summary["merged_sha256"],
         "require_deferred_gate": require_deferred_gate,
     }
 
@@ -814,32 +1026,83 @@ def _validate_optional_provenance(
 ) -> None:
     if container is None:
         return
+    known = frozenset(
+        {
+            "proposal_sha256",
+            "fit_evidence_sha256",
+            "merged_sha256",
+            "gate_proposal_sha256",
+            "gate_proposal_id",
+            "source_ids",
+            "evidence",
+            "evidence_union",
+            "signature_sha256",
+            "skill_signature_sha256",
+            "active_skill_ids",
+            "archived_skill_ids",
+            "skill_scope",
+        }
+    )
+    list_fields = ("source_ids", "active_skill_ids", "archived_skill_ids")
+    hash_fields = (
+        "proposal_sha256",
+        "fit_evidence_sha256",
+        "merged_sha256",
+        "gate_proposal_sha256",
+    )
     for key in ("provenance", "merge_provenance"):
         block = container.get(key)
         if block is None:
             continue
         if not isinstance(block, dict):
             _fail(f"provenance_invalid:{label}.{key}")
-        known = {"source_ids", "evidence", "evidence_union", "signature_sha256", "signature"}
+        unknown_fields = sorted(set(block) - known)
+        if unknown_fields:
+            _fail(f"provenance_unknown_fields:{label}.{key}:" + ",".join(unknown_fields))
         if not any(field in block for field in known):
             _fail(f"provenance_invalid:{label}.{key}")
-        if "source_ids" in block:
-            source_ids = block.get("source_ids")
-            if not isinstance(source_ids, list) or sorted(source_ids) != derived["source_ids"]:
-                _fail(f"provenance_mismatch:{label}.{key}.source_ids")
-        evidence_key = "evidence_union" if "evidence_union" in block else "evidence"
-        if evidence_key in block:
+        for field in hash_fields:
+            if field in block and block.get(field) != derived.get(field):
+                _fail(f"provenance_mismatch:{label}.{key}.{field}")
+        if "gate_proposal_id" in block and block.get("gate_proposal_id") != derived.get(
+            "gate_proposal_id"
+        ):
+            _fail(f"provenance_mismatch:{label}.{key}.gate_proposal_id")
+        for field in list_fields:
+            if field in block:
+                value = block.get(field)
+                if not isinstance(value, list) or sorted(value) != derived[field]:
+                    _fail(f"provenance_mismatch:{label}.{key}.{field}")
+        for evidence_key in ("evidence_union", "evidence"):
+            if evidence_key not in block:
+                continue
             evidence = block.get(evidence_key)
             if not isinstance(evidence, list) or sorted(evidence) != derived["evidence_union"]:
                 _fail(f"provenance_mismatch:{label}.{key}.evidence")
-        if "signature_sha256" in block:
-            signatures = block.get("signature_sha256")
-            if not isinstance(signatures, dict) or signatures != derived["skill_signature_sha256"]:
-                _fail(f"provenance_mismatch:{label}.{key}.signature_sha256")
-    # A top-level loop/merge provenance signature field must also match.
-    if "signature_sha256" in container and isinstance(container.get("signature_sha256"), dict):
-        if container.get("signature_sha256") != derived["skill_signature_sha256"]:
-            _fail(f"provenance_mismatch:{label}.signature_sha256")
+        for sig_field in ("signature_sha256", "skill_signature_sha256"):
+            if sig_field in block:
+                signatures = block.get(sig_field)
+                if (
+                    not isinstance(signatures, dict)
+                    or signatures != derived["skill_signature_sha256"]
+                ):
+                    _fail(f"provenance_mismatch:{label}.{key}.{sig_field}")
+        if "skill_scope" in block:
+            scopes = block.get("skill_scope")
+            if not isinstance(scopes, dict) or scopes != derived.get("skill_scope"):
+                _fail(f"provenance_mismatch:{label}.{key}.skill_scope")
+    # Top-level provenance/signature fields on the container must also match.
+    for sig_field in ("signature_sha256", "skill_signature_sha256"):
+        if sig_field in container and isinstance(container.get(sig_field), dict):
+            if container.get(sig_field) != derived["skill_signature_sha256"]:
+                _fail(f"provenance_mismatch:{label}.{sig_field}")
+    for field in hash_fields:
+        if field in container and container.get(field) != derived.get(field):
+            _fail(f"provenance_mismatch:{label}.{field}")
+    if "gate_proposal_id" in container and container.get("gate_proposal_id") != derived.get(
+        "gate_proposal_id"
+    ):
+        _fail(f"provenance_mismatch:{label}.gate_proposal_id")
 
 
 def _validate_loop_gate_proposal(
@@ -907,13 +1170,23 @@ def bridge_gate(
     loop_participation: Any = None
     loop_output: Any = None
     if loop_result is not None:
+        loop_merged = (
+            loop_result.get("merged") or loop_result.get("merge_result") or loop_result.get("merge")
+        )
+        merged_hint = (
+            loop_merged
+            if isinstance(loop_merged, dict)
+            else merge_result
+            if isinstance(merge_result, dict)
+            else None
+        )
+        if merged_hint is None:
+            _fail("merge_result_required")
         loop_guard = _validate_loop_guard(
             loop_result,
             ledger_state=ledger_state,
             require_deferred_gate=require_deferred_gate,
-        )
-        loop_merged = (
-            loop_result.get("merged") or loop_result.get("merge_result") or loop_result.get("merge")
+            merged=merged_hint,
         )
         loop_proposal = loop_result.get("proposal")
         loop_fit = loop_result.get("fit_evidence")
@@ -922,6 +1195,8 @@ def bridge_gate(
             loop_output = loop_result.get("critic_output")
         elif "judge_output" in loop_result:
             loop_output = loop_result.get("judge_output")
+        elif "raw_verdict" in loop_result:
+            loop_output = loop_result.get("raw_verdict")
     if merge_result is None:
         if not isinstance(loop_merged, dict):
             _fail("merge_result_required")
@@ -971,8 +1246,10 @@ def bridge_gate(
         proposal_sha256=critic["proposal_sha256"],
     )
     _validate_loop_gate_proposal(loop_result, merge_info["gate_proposal"])
-    _validate_optional_provenance(merge_result, "merge_result", merge_info["provenance"])
-    _validate_optional_provenance(loop_result, "loop_result", merge_info["provenance"])
+    provenance_check = dict(merge_info["provenance"])
+    provenance_check["fit_evidence_sha256"] = critic["fit_evidence_sha256"]
+    _validate_optional_provenance(merge_result, "merge_result", provenance_check)
+    _validate_optional_provenance(loop_result, "loop_result", provenance_check)
     gate_proposal_sha = _canonical_hash(merge_info["gate_proposal"])
     if existing_manifest is not None:
         prior_bridge = (
@@ -1050,6 +1327,7 @@ def bridge_gate(
             "mode": "production",
         },
         "critic_output_verified": critic["output_verified"],
+        "critic_raw_output_sha256": critic["raw_output_sha256"],
         "provenance": provenance,
         "participation": participation,
         "loop_guard": loop_guard,
