@@ -232,3 +232,97 @@ def test_invalidated_freeze_rejected() -> None:
     freeze = copy.deepcopy(a["freeze"])
     freeze["invalidated"] = {"reason": "test", "invalidated_at": "2026-12-21T00:00:00Z"}
     assert "freeze_invalidated" in validate_contract_freeze_v2_semantics(freeze)
+
+
+def test_record_and_freeze_bind_original_policy_id_version_and_compiler() -> None:
+    a = _artifacts()
+    record = copy.deepcopy(a["instantiation_record"])
+    record["policy"]["policy_id"] = "rpp_0000000000000000"
+    record["template_selection"]["policy_id"] = "rpp_0000000000000000"
+    record["instantiation_record_id"] = derive_instantiation_record_id(record)
+    errors = validate_instantiation_record_semantics(record, a)
+    assert "policy_id_version_mismatch" in errors
+
+    record_version = copy.deepcopy(a["instantiation_record"])
+    record_version["policy"]["policy_version"] = 2
+    record_version["template_selection"]["policy_version"] = 2
+    record_version["instantiation_record_id"] = derive_instantiation_record_id(record_version)
+    errors = validate_instantiation_record_semantics(record_version, a)
+    assert "policy_id_version_mismatch" in errors
+
+    forged = {**a, "instantiation_record": record}
+    freeze = copy.deepcopy(a["freeze"])
+    freeze["policy_authorization"]["policy_id"] = "rpp_0000000000000000"
+    freeze["policy_authorization"]["instantiation_record_sha256"] = instantiation_record_sha256(
+        record
+    )
+    errors = validate_contract_freeze_v2_semantics(
+        freeze, forged, a["trust_context"], NOW
+    )
+    assert any(
+        "policy_id_version_mismatch" in e or "policy_authorization_policy_binding_mismatch" in e
+        for e in errors
+    ), errors
+
+    bad_compiler = copy.deepcopy(a["freeze"])
+    bad_compiler["freeze"]["compiler_version"] = "other-compiler"
+    errors = validate_contract_freeze_v2_semantics(
+        bad_compiler, a, a["trust_context"], NOW
+    )
+    assert "freeze_compiler_version_mismatch" in errors
+
+    bad_approval_binding = copy.deepcopy(a["freeze"])
+    bad_approval_binding["policy_authorization"]["approval_record_sha256"] = "0" * 64
+    errors = validate_contract_freeze_v2_semantics(
+        bad_approval_binding, a, a["trust_context"], NOW
+    )
+    assert "policy_authorization_approval_binding_mismatch" in errors
+
+
+def test_auto_freeze_expiry_revocation_and_trust_fail_closed() -> None:
+    a = _artifacts()
+    errors = validate_contract_freeze_v2_semantics(
+        a["freeze"], a, a["trust_context"], "2027-01-02T00:00:00Z"
+    )
+    assert any(e.startswith("policy_authorization:") and "expired" in e for e in errors), errors
+
+    revoked = TestTrustContext(revoked=True)
+    errors = validate_contract_freeze_v2_semantics(a["freeze"], a, revoked, NOW)
+    assert "policy_authorization:policy_revoked" in errors
+
+    stale = TestTrustContext(revocation_seq=1)
+    errors = validate_contract_freeze_v2_semantics(a["freeze"], a, stale, NOW)
+    assert "policy_authorization:approval_revocation_stale" in errors
+
+    errors = validate_contract_freeze_v2_semantics(a["freeze"], a, None, NOW)
+    assert "policy_authorization:trust_root_unavailable" in errors
+
+
+def test_manual_and_auto_freeze_boundaries_reject_cross_fields_and_versions() -> None:
+    a = _artifacts()
+    auto_with_human_fields = copy.deepcopy(a["freeze"])
+    auto_with_human_fields["freeze"] = {
+        "frozen_by": "human:reviewer",
+        "frozen_at": "2026-12-21T00:00:00Z",
+        "approval_kind": "human_frozen",
+        "review_record_sha256": "9" * 64,
+    }
+    assert schema_errors("RepairContractFreezeV2", auto_with_human_fields) != []
+
+    human_with_policy_fields = copy.deepcopy(a["freeze"])
+    human_with_policy_fields["authorization_mode"] = "human_frozen"
+    human_with_policy_fields["freeze"] = {
+        "frozen_by": "human:reviewer",
+        "frozen_at": "2026-12-21T00:00:00Z",
+        "approval_kind": "human_frozen",
+        "review_record_sha256": "9" * 64,
+    }
+    assert schema_errors("RepairContractFreezeV2", human_with_policy_fields) != []
+
+    bad_tag = copy.deepcopy(a["freeze"])
+    bad_tag["policy_version_tag"] = "ContractFreezeLifecycleV1"
+    assert schema_errors("RepairContractFreezeV2", bad_tag) != []
+
+    no_record = {**a, "instantiation_record": None}
+    errors = validate_contract_freeze_v2_semantics(a["freeze"], no_record, None, NOW)
+    assert "instantiation_record_missing" in errors

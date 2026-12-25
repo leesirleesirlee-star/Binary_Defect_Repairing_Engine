@@ -114,11 +114,14 @@ def validate_instantiation_record_semantics(
             errors.append("deterministic_facts_sha256_mismatch")
         policy_pack = artifacts.get("policy_pack")
         approval = artifacts.get("approval_record")
-        if (
-            isinstance(policy_pack, dict)
-            and policy_pack_sha256(policy_pack) != policy["policy_sha256"]
-        ):
-            errors.append("policy_sha256_mismatch")
+        if isinstance(policy_pack, dict):
+            if policy_pack_sha256(policy_pack) != policy["policy_sha256"]:
+                errors.append("policy_sha256_mismatch")
+            if (
+                policy_pack.get("policy_id") != policy["policy_id"]
+                or policy_pack.get("policy_version") != policy["policy_version"]
+            ):
+                errors.append("policy_id_version_mismatch")
         if (
             isinstance(approval, dict)
             and policy_approval_record_sha256(approval) != policy["approval_record_sha256"]
@@ -238,9 +241,22 @@ def validate_contract_freeze_v2_semantics(
                 req["deterministic_facts_sha256"] != record["deterministic_facts"]["sha256"]
             ):
                 errors.append("requirements_binding_mismatch")
+            if freeze["freeze"]["compiler_version"] != record["compiler"]["version"]:
+                errors.append("freeze_compiler_version_mismatch")
             policy_pack = artifacts.get("policy_pack")
             approval = artifacts.get("approval_record")
             if isinstance(policy_pack, dict) and isinstance(approval, dict):
+                if (
+                    policy_pack.get("policy_id") != auth["policy_id"]
+                    or policy_pack.get("policy_version") != auth["policy_version"]
+                    or policy_pack_sha256(policy_pack) != auth["policy_sha256"]
+                ):
+                    errors.append("policy_authorization_policy_binding_mismatch")
+                if (
+                    policy_approval_record_sha256(approval)
+                    != auth["approval_record_sha256"]
+                ):
+                    errors.append("policy_authorization_approval_binding_mismatch")
                 auth_errors = validate_policy_authorization(
                     policy_pack, approval, trust_context, now
                 )
