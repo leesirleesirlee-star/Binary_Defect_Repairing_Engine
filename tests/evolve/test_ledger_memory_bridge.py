@@ -32,6 +32,8 @@ PROVENANCE = {
     "custody": "test-owner",
 }
 EVAL_CASES = ["case-eval-1"]
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "ledger_memory_bridge"
+_SKILL_SCOPES = {"skill-a": (HEX_A, HEX_A), "skill-b": (HEX_A, HEX_B)}
 
 
 def _source_snapshot() -> dict:
@@ -111,15 +113,25 @@ def _skill_defs() -> dict[str, dict]:
     }
 
 
+def _with_scope(ledger: dict) -> dict:
+    for collection in ("active_skills", "retired_skills"):
+        for skill in ledger[collection]:
+            contract, binary = _SKILL_SCOPES[skill["id"]]
+            skill.setdefault("contract_sha256", contract)
+            skill.setdefault("binary_sha256", binary)
+    return ledger
+
+
 def _accepted_ledger(skill_ids: tuple[str, ...] = ("skill-a", "skill-b")) -> dict:
     defs = _skill_defs()
     ledger = new_ledger("ledger-1")
-    return apply_gate(
+    result = apply_gate(
         ledger,
         gate=GateResult(accepted=True, baseline_rate=0.5, candidate_rate=0.75),
         proposal={"hypotheses": [defs[skill_id] for skill_id in skill_ids], "routes": []},
         heldout_id="holdout-1",
     )
+    return _with_scope(result)
 
 
 def _retired_ledger() -> dict:
@@ -224,14 +236,17 @@ def test_ledger_to_library_and_snapshot_binds_gate_decision_evidence_and_hash() 
     assert snapshot["parent_snapshot_sha256"] == source["snapshot_sha256"]
     assert snapshot["provenance"]["source_kind"] == bridge.BRIDGE_SOURCE_KIND
     assert snapshot["provenance"]["source_sha256"] == ledger_sha
-    assert snapshot["provenance"]["builder"] == "evolve-ledger-memory-bridge@1:ledger-rev-1"
+    expected_builder = (
+        "evolve-ledger-memory-bridge@1:ledger-rev-1:skill-prov-" + report["skill_provenance_sha256"]
+    )
+    assert snapshot["provenance"]["builder"] == expected_builder
     assert snapshot["evaluation_exclusion"] == source["evaluation_exclusion"]
     assert [case["case_id"] for case in snapshot["train_cases"]] == ["case-a", "case-b"]
     assert [ep["episode_id"] for ep in snapshot["episodes"]] == ["ep-a", "ep-b"]
     assert library["kind"] == canonical.SKILL_LIBRARY_KIND
     assert library["source_snapshot_sha256"] == snapshot["snapshot_sha256"]
     assert library["provenance"]["source_sha256"] == ledger_sha
-    assert library["provenance"]["builder"] == "evolve-ledger-memory-bridge@1:ledger-rev-1"
+    assert library["provenance"]["builder"] == expected_builder
     skills = {skill["skill_id"]: skill for skill in library["skills"]}
     assert set(skills) == {"skill-a", "skill-b"}
     assert skills["skill-a"]["gate_status"] == "accepted"
@@ -349,7 +364,7 @@ def test_unapproved_duplicate_and_gate_mismatch_fail_closed() -> None:
     rejected_entry["revision"] = 2
     rejected_entry["accepted"] = False
     rejected_entry["gate"] = {"accepted": False, "reasons": ["no improvement"]}
-    rejected_entry["accepted_changes"] = {"hypotheses": [], "routes": []}
+    rejected_entry.pop("accepted_changes", None)
     rejected_rev["history"].append(rejected_entry)
     rejected_rev["revision"] = 2
     rejected_rev["active_skills"][0]["added_revision"] = 2
@@ -387,7 +402,7 @@ def test_unapproved_duplicate_and_gate_mismatch_fail_closed() -> None:
     assert exc.value.code == "source_snapshot_mismatch"
     # Ledger tamper after hash binding fails closed.
     tampered = copy.deepcopy(ledger)
-    tampered["revision"] = 2
+    tampered["ledger_id"] = "ledger-tampered"
     with pytest.raises(bridge.BridgeError) as exc:
         _build(tampered, source, expected_ledger_sha256=bridge.ledger_sha256(ledger))
     assert exc.value.code == "ledger_hash_mismatch"
@@ -411,7 +426,7 @@ def test_unapproved_duplicate_and_gate_mismatch_fail_closed() -> None:
     bad_bindings["skill-a"]["binary_sha256"] = HEX_B
     with pytest.raises(bridge.BridgeError) as exc:
         _build(ledger, source, bindings=bad_bindings)
-    assert exc.value.code == "skill_binding_mismatch"
+    assert exc.value.code == "skill_scope_mismatch"
     with pytest.raises(bridge.BridgeError) as exc:
         _build(ledger, source, bindings=_bindings(("skill-a",)))
     assert exc.value.code == "skill_binding_mismatch"
@@ -852,3 +867,384 @@ def test_no_hidden_truth_in_bridge_outputs_and_no_governance_changes(tmp_path: P
     assert report["claims"]["gate_written"] is False
     assert report["claims"]["ledger_written"] is False
     assert files_before == {}
+
+
+# ---------------------------------------------------------------------------
+# F1/F9 golden fixtures: real #484 gate.apply_gate + gate.record_rejection output
+# (source head 88751193, round-5 scoped skills contract) plus provenance tamper.
+# ---------------------------------------------------------------------------
+
+
+def _load_golden(name: str) -> dict:
+    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+
+
+def _golden_manifest() -> dict:
+    return json.loads((FIXTURES / "golden_manifest.json").read_text(encoding="utf-8"))
+
+
+def _canonical_sha(value: object) -> str:
+    return hashlib.sha256(
+        json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+
+
+def test_scoped_skills_required_and_no_unscoped_fallback() -> None:
+    source = _source_snapshot()
+    ledger = _accepted_ledger()
+    assert ledger["active_skills"][0]["contract_sha256"] == HEX_A
+    assert ledger["active_skills"][0]["binary_sha256"] == HEX_A
+    for field in ("contract_sha256", "binary_sha256"):
+        unscoped = copy.deepcopy(ledger)
+        del unscoped["active_skills"][0][field]
+        with pytest.raises(bridge.BridgeError) as exc:
+            _build(unscoped, source)
+        assert exc.value.code == "skill_scope_required"
+    bad_contract = _bindings()
+    bad_contract["skill-a"]["contract_sha256"] = HEX_B
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(ledger, source, bindings=bad_contract)
+    assert exc.value.code == "skill_scope_mismatch"
+    bad_binary = _bindings()
+    bad_binary["skill-a"]["binary_sha256"] = HEX_B
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(ledger, source, bindings=bad_binary)
+    assert exc.value.code == "skill_scope_mismatch"
+
+
+def test_se03_golden_rejection_history_full_provenance_and_retrieval() -> None:
+    manifest = _golden_manifest()
+    assert manifest["source_pr"] == 484
+    assert manifest["source_commit"] == "88751193ab15411e7ae75e0234c04ee3d412073c"
+    name = "se03_ledger_reject_accept.json"
+    fixture_bytes = (FIXTURES / name).read_bytes()
+    assert manifest["fixtures"][name]["sha256"] == hashlib.sha256(fixture_bytes).hexdigest()
+    ledger = _load_golden(name)
+    ledger_before = copy.deepcopy(ledger)
+    # Real #484 record_rejection entry: no gate object, stage/reasons/payload/critic_record.
+    rejection = ledger["history"][0]
+    assert rejection["revision"] == 1
+    assert "gate" not in rejection
+    assert rejection["accepted"] is False
+    assert rejection["stage"] == "critic"
+    assert rejection["payload"]["proposal_id"] == "proposal-rejected-pre"
+    assert rejection["critic_record"]["sealed_visible"] is False
+    assert rejection["critic_record"]["judge_id"] == "evolve.strict-deterministic-judge"
+    assert rejection["baseline_rate"] is None and rejection["candidate_rate"] is None
+    # Real #484 accepted gate entry: gate + decision/payload/critic_record + accepted_changes.
+    accepted_entry = ledger["history"][1]
+    assert accepted_entry["accepted"] is True
+    assert accepted_entry["gate"]["accepted"] is True
+    assert accepted_entry["accepted_changes"]["hypotheses"] == ["skill-a", "skill-b"]
+    assert (
+        accepted_entry["decision"]["critic_record"]["record_id"]
+        == (accepted_entry["critic_record"]["record_id"])
+    )
+    assert accepted_entry["payload"]["proposal_id"] == "proposal-accepted-1"
+    assert accepted_entry["heldout_id"] == "heldout-1"
+    active = {skill["id"]: skill for skill in ledger["active_skills"]}
+    assert active["skill-a"]["contract_sha256"] == HEX_A
+    assert active["skill-a"]["binary_sha256"] == HEX_A
+    assert active["skill-a"]["source_ids"] == ["hyp-1", "hyp-2"]
+    assert active["skill-a"]["evidence"] == ["ev-critic-1", "ev-critic-2"]
+    assert active["skill-a"]["failure_signature"] == "failure-signature:index-oob"
+    assert active["skill-a"]["signature_sha256"] == "8" * 64
+    assert active["skill-a"]["support"] == 3
+    assert active["skill-a"]["behavior_change_variants"] == [
+        "guard lower bound",
+        "guard upper bound",
+    ]
+    assert active["skill-b"]["contract_sha256"] == HEX_A
+    assert active["skill-b"]["binary_sha256"] == HEX_B
+    # Rejection revision is not an accepted gate decision and cannot approve a skill.
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.gate_decision_sha256(ledger, 1)
+    assert exc.value.code == "unapproved_skill"
+    expected_gate = bridge.gate_decision_sha256(ledger, 2)
+    source = _source_snapshot()
+    report = _build(ledger, source)
+    assert ledger == ledger_before  # bridge never mutates the ledger
+    assert report["ledger_revision"] == 2
+    assert report["rejection_history_revisions"] == [1]
+    assert report["gate_history_revisions"] == [2]
+    assert report["ledger_sha256"] == _canonical_sha(ledger)
+    assert report["accepted_skill_ids"] == ["skill-a", "skill-b"]
+    assert report["excluded_skills"] == []
+    assert report["gate_decision_sha256_by_skill"] == {
+        "skill-a": expected_gate,
+        "skill-b": expected_gate,
+    }
+    prov_sha = report["skill_provenance_sha256"]
+    assert len(prov_sha) == 64
+    assert report["skill_provenance"]["skill-a"]["source_ids"] == ["hyp-1", "hyp-2"]
+    assert report["skill_provenance"]["skill-a"]["evidence"] == [
+        "ev-critic-1",
+        "ev-critic-2",
+    ]
+    assert report["skill_provenance"]["skill-a"]["signature_sha256"] == "8" * 64
+    assert report["skill_provenance"]["skill-b"]["failure_signature"] == (
+        "failure-signature:double-free"
+    )
+    expected_builder = "evolve-ledger-memory-bridge@1:ledger-rev-2:skill-prov-" + prov_sha
+    snapshot = report["snapshot"]
+    library = report["skill_library"]
+    assert snapshot["provenance"]["builder"] == expected_builder
+    assert library["provenance"]["builder"] == expected_builder
+    assert library["provenance"]["source_sha256"] == report["ledger_sha256"]
+    assert snapshot["provenance"]["source_sha256"] == report["ledger_sha256"]
+    skills = {skill["skill_id"]: skill for skill in library["skills"]}
+    assert skills["skill-a"]["gate_decision_sha256"] == expected_gate
+    assert skills["skill-b"]["gate_decision_sha256"] == expected_gate
+    assert skills["skill-a"]["evidence_refs"] == ["ev-a"]
+    assert skills["skill-a"]["gate_status"] == "accepted"
+    # Canonical validation + deterministic rebuild + retrieval with full provenance.
+    evidence, skill_evidence = _report_evidence(report)
+    assert (
+        canonical.validate_experience_memory_snapshot(snapshot, evidence=evidence)["valid"] is True
+    )
+    assert (
+        canonical.validate_skill_library(
+            library, evidence=skill_evidence, source_snapshot=snapshot
+        )["valid"]
+        is True
+    )
+    lineage = bridge.verify_bridge_lineage(
+        snapshot,
+        skill_library=library,
+        evidence=evidence,
+        skill_evidence=skill_evidence,
+        expected_ledger_sha256=report["ledger_sha256"],
+        expected_ledger_revision=2,
+        expected_skill_provenance_sha256=prov_sha,
+    )
+    assert lineage["skill_provenance_sha256"] == prov_sha
+    again = _build(ledger, source)
+    assert again["snapshot_sha256"] == report["snapshot_sha256"]
+    assert again["library_sha256"] == report["library_sha256"]
+    result = bridge.retrieve_repair_memory_hints(
+        snapshot,
+        evidence=evidence,
+        query=_query(),
+        skill_library=library,
+        skill_evidence=skill_evidence,
+        expected_ledger_sha256=report["ledger_sha256"],
+        expected_ledger_revision=2,
+        expected_skill_provenance_sha256=prov_sha,
+    )
+    assert result["episode_ids"] == ["ep-a"]
+    assert result["skill_ids"] == ["skill-a"]
+    assert result["repair_hints"][1]["gate_decision_sha256"] == expected_gate
+    assert result["claims"]["memory_retrieved"] is True
+    assert result["claims"]["s3_complete"] is False
+    assert result["claims"]["v2_claim"] is False
+
+
+def test_se03_golden_decision_critic_payload_and_provenance_tamper() -> None:
+    source = _source_snapshot()
+    ledger = _load_golden("se03_ledger_reject_accept.json")
+    base_gate = bridge.gate_decision_sha256(ledger, 2)
+    base_ledger_sha = bridge.ledger_sha256(ledger)
+    base_report = _build(ledger, source)
+    base_prov = base_report["skill_provenance_sha256"]
+    base_snapshot_hex = base_report["snapshot_sha256"]
+    base_library_hex = base_report["library_sha256"]
+    # Accepted history decision/critic_record/payload tamper changes the full-entry hash.
+    decision_mutators = [
+        lambda d: d["history"][1]["decision"]["critic_record"]["verdict"].__setitem__(
+            "reason", "tampered critic reason"
+        ),
+        lambda d: d["history"][1]["decision"].__setitem__("merged_stats", {"hypotheses": 99}),
+        lambda d: d["history"][1]["critic_record"].__setitem__("output_sha256", "0" * 64),
+        lambda d: d["history"][1]["payload"]["hypotheses"][0].__setitem__(
+            "behavior_change", "tampered behavior change"
+        ),
+        lambda d: d["history"][1].__setitem__("heldout_id", "heldout-tampered"),
+    ]
+    for mutate in decision_mutators:
+        tampered = copy.deepcopy(ledger)
+        mutate(tampered)
+        assert bridge.gate_decision_sha256(tampered, 2) != base_gate
+        with pytest.raises(bridge.BridgeError) as exc:
+            _build(
+                tampered,
+                source,
+                expected_gate_decision_sha256_by_skill={
+                    "skill-a": base_gate,
+                    "skill-b": base_gate,
+                },
+            )
+        assert exc.value.code == "gate_decision_mismatch"
+        with pytest.raises(bridge.BridgeError) as exc:
+            _build(tampered, source, expected_ledger_sha256=base_ledger_sha)
+        assert exc.value.code == "ledger_hash_mismatch"
+        changed = _build(tampered, source)
+        assert changed["snapshot_sha256"] != base_snapshot_hex
+        assert changed["library_sha256"] != base_library_hex
+    # Dropping an approved hypothesis from accepted_changes makes that active skill unapproved.
+    dropped = copy.deepcopy(ledger)
+    dropped["history"][1]["accepted_changes"]["hypotheses"] = ["skill-a"]
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(dropped, source)
+    assert exc.value.code == "unapproved_skill"
+    # Merged-skill provenance tamper changes gate hash + provenance digest + build outputs.
+    provenance_mutators = [
+        lambda d: d["active_skills"][0].__setitem__("source_ids", ["hyp-tampered"]),
+        lambda d: d["active_skills"][0].__setitem__("evidence", ["ev-tampered"]),
+        lambda d: d["active_skills"][0].__setitem__("signature_sha256", "f" * 64),
+        lambda d: d["active_skills"][0].__setitem__("support", 99),
+        lambda d: d["active_skills"][0].__setitem__(
+            "behavior_change_variants", ["tampered variant"]
+        ),
+    ]
+    for mutate in provenance_mutators:
+        tampered = copy.deepcopy(ledger)
+        mutate(tampered)
+        tampered_gate = bridge.gate_decision_sha256(tampered, 2)
+        assert tampered_gate != base_gate
+        tampered_builder = _build(tampered, source)
+        assert tampered_builder["skill_provenance_sha256"] != base_prov
+        with pytest.raises(bridge.BridgeError) as exc:
+            _build(
+                tampered,
+                source,
+                expected_skill_provenance_sha256=base_prov,
+            )
+        assert exc.value.code == "skill_provenance_mismatch"
+        with pytest.raises(bridge.BridgeError) as exc:
+            _build(
+                tampered,
+                source,
+                expected_gate_decision_sha256_by_skill={
+                    "skill-a": base_gate,
+                    "skill-b": base_gate,
+                },
+            )
+        assert exc.value.code == "gate_decision_mismatch"
+        changed = _build(tampered, source)
+        assert changed["library_sha256"] != base_library_hex
+    # Rejection payload tamper: validation fails unless hash is recomputed; if recomputed,
+    # gate decision hash for the accepted revision stays stable while ledger provenance changes.
+    tampered_rejection = copy.deepcopy(ledger)
+    tampered_rejection["history"][0]["payload"]["hypotheses"][0]["precondition"] = (
+        "tampered rejection payload"
+    )
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(tampered_rejection, source)
+    assert exc.value.code == "invalid_ledger"
+    tampered_rejection["history"][0]["proposal_sha256"] = _canonical_sha(
+        tampered_rejection["history"][0]["payload"]
+    )
+    assert bridge.gate_decision_sha256(tampered_rejection, 2) == base_gate
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(tampered_rejection, source, expected_ledger_sha256=base_ledger_sha)
+    assert exc.value.code == "ledger_hash_mismatch"
+    rejection_report = _build(tampered_rejection, source)
+    assert rejection_report["ledger_sha256"] != base_ledger_sha
+    assert rejection_report["rejection_history_revisions"] == [1]
+    assert rejection_report["gate_decision_sha256_by_skill"]["skill-a"] == base_gate
+    assert rejection_report["snapshot_sha256"] != base_snapshot_hex
+    assert rejection_report["library_sha256"] != base_library_hex
+    # Sealed-visible critic record flag is hidden-truth, never accepted.
+    sealed = copy.deepcopy(ledger)
+    sealed["history"][0]["critic_record"]["sealed_visible"] = True
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(sealed, source)
+    assert exc.value.code == "hidden_truth_forbidden"
+    # Retrieval enforces expected skill-provenance binding and rejects tampered snapshot.
+    evidence, skill_evidence = _report_evidence(base_report)
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.retrieve_repair_memory_hints(
+            base_report["snapshot"],
+            evidence=evidence,
+            query=_query(),
+            skill_library=base_report["skill_library"],
+            skill_evidence=skill_evidence,
+            expected_skill_provenance_sha256=HEX_P,
+        )
+    assert exc.value.code == "skill_provenance_mismatch"
+    tampered_snapshot = copy.deepcopy(base_report["snapshot"])
+    tampered_snapshot["provenance"]["builder"] = (
+        "evolve-ledger-memory-bridge@1:ledger-rev-2:skill-prov-" + "0" * 64
+    )
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.retrieve_repair_memory_hints(
+            tampered_snapshot,
+            evidence=evidence,
+            query=_query(),
+            skill_library=base_report["skill_library"],
+            skill_evidence=skill_evidence,
+        )
+    assert exc.value.code == "invalid_bridge_document"
+
+
+def test_se03_golden_later_rejection_retirement_and_reject_only() -> None:
+    source = _source_snapshot()
+    base_ledger = _load_golden("se03_ledger_reject_accept.json")
+    base_gate = bridge.gate_decision_sha256(base_ledger, 2)
+    base_build = _build(base_ledger, source)
+    # Later critic rejection after acceptance: rejection history preserved; active skills stay;
+    # accepted revision 2 gate hash is stable.
+    later = _load_golden("se03_ledger_reject_accept_reject.json")
+    assert later["revision"] == 3
+    assert [("gate" if "gate" in e else "rejection") for e in later["history"]] == [
+        "rejection",
+        "gate",
+        "rejection",
+    ]
+    assert bridge.gate_decision_sha256(later, 2) == base_gate
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.gate_decision_sha256(later, 3)
+    assert exc.value.code == "unapproved_skill"
+    report_later = _build(later, source)
+    assert report_later["ledger_revision"] == 3
+    assert report_later["rejection_history_revisions"] == [1, 3]
+    assert report_later["gate_history_revisions"] == [2]
+    assert report_later["accepted_skill_ids"] == ["skill-a", "skill-b"]
+    assert report_later["excluded_skills"] == []
+    assert report_later["gate_decision_sha256_by_skill"] == {
+        "skill-a": base_gate,
+        "skill-b": base_gate,
+    }
+    assert report_later["snapshot_sha256"] != base_build["snapshot_sha256"]
+    assert report_later["skill_provenance_sha256"] == base_build["skill_provenance_sha256"]
+    # Retirement: skill-b excluded/retired; skill-a remains; accepted rev2 gate hash stable.
+    retired = _load_golden("se03_ledger_reject_accept_retire.json")
+    assert [skill["id"] for skill in retired["active_skills"]] == ["skill-a"]
+    assert [skill["id"] for skill in retired["retired_skills"]] == ["skill-b"]
+    assert bridge.gate_decision_sha256(retired, 2) == base_gate
+    report_retired = _build(retired, source, bindings=_bindings(("skill-a",)))
+    assert report_retired["ledger_revision"] == 3
+    assert report_retired["rejection_history_revisions"] == [1]
+    assert report_retired["gate_history_revisions"] == [2, 3]
+    assert report_retired["accepted_skill_ids"] == ["skill-a"]
+    assert {"skill_id": "skill-b", "reason": "retired"} in report_retired["excluded_skills"]
+    assert report_retired["gate_decision_sha256_by_skill"] == {"skill-a": base_gate}
+    assert report_retired["skill_provenance_sha256"] != base_build["skill_provenance_sha256"]
+    assert [skill["skill_id"] for skill in report_retired["skill_library"]["skills"]] == ["skill-a"]
+    assert [ep["episode_id"] for ep in report_retired["snapshot"]["episodes"]] == ["ep-a"]
+    assert "skill-b" not in json.dumps(report_retired["skill_library"])
+    assert "ep-b" not in json.dumps(report_retired["snapshot"])
+    assert report_retired["skill_library"]["skills"][0]["gate_decision_sha256"] == base_gate
+    evidence, skill_evidence = _report_evidence(report_retired)
+    result = bridge.retrieve_repair_memory_hints(
+        report_retired["snapshot"],
+        evidence=evidence,
+        query=_query(),
+        skill_library=report_retired["skill_library"],
+        skill_evidence=skill_evidence,
+        expected_ledger_revision=3,
+    )
+    assert result["episode_ids"] == ["ep-a"]
+    assert result["skill_ids"] == ["skill-a"]
+    # Reject-only ledger is structurally valid but has no accepted active skills.
+    reject_only = _load_golden("se03_ledger_reject_only.json")
+    assert reject_only["revision"] == 1
+    assert reject_only["active_skills"] == [] and reject_only["retired_skills"] == []
+    assert reject_only["history"][0]["stage"] == "merge"
+    bridge._validate_ledger(reject_only)
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.gate_decision_sha256(reject_only, 1)
+    assert exc.value.code == "unapproved_skill"
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(reject_only, source, bindings={})
+    assert exc.value.code == "no_active_skills"

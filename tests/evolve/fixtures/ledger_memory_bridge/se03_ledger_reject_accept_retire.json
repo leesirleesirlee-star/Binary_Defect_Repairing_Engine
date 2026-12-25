@@ -1,0 +1,361 @@
+{
+  "active_skills": [
+    {
+      "added_revision": 2,
+      "behavior_change": "guard index bound",
+      "behavior_change_variants": [
+        "guard lower bound",
+        "guard upper bound"
+      ],
+      "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "defect_class": "cwe-121",
+      "evidence": [
+        "ev-critic-1",
+        "ev-critic-2"
+      ],
+      "failure_signature": "failure-signature:index-oob",
+      "id": "skill-a",
+      "precondition": "index candidate available",
+      "signature_sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+      "source_ids": [
+        "hyp-1",
+        "hyp-2"
+      ],
+      "status": "active",
+      "support": 3
+    }
+  ],
+  "history": [
+    {
+      "accepted": false,
+      "baseline_rate": null,
+      "candidate_rate": null,
+      "critic_record": {
+        "authority": "critic_advisory_not_verifier",
+        "fit_evidence_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "input_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "judge_called": true,
+        "judge_id": "evolve.strict-deterministic-judge",
+        "judge_version": "1",
+        "mode": "production",
+        "output_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "proposal_id": "proposal-rejected-pre",
+        "proposal_sha256": "92e3e17501b800dcfba49c983056c2a61e8b5d512968162c86c9364176980bc0",
+        "record_id": "86cd697229567a15fbab299daf581b965192ea1ab65dee293f448d097dc6cf46",
+        "schema_version": 1,
+        "sealed_visible": false,
+        "verdict": {
+          "ok": false,
+          "reason": "critic rejected",
+          "stage": "judge"
+        },
+        "visible_inputs": [
+          "proposal",
+          "fit_evidence"
+        ]
+      },
+      "heldout_id": "heldout-1",
+      "payload": {
+        "hypotheses": [
+          {
+            "behavior_change": "behavior not approved",
+            "behavior_change_variants": [
+              "variant rejected"
+            ],
+            "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "defect_class": "cwe-121",
+            "evidence": [
+              "ev-critic-r1"
+            ],
+            "failure_signature": "failure-signature:rejected-pre",
+            "id": "skill-rejected-pre",
+            "precondition": "precondition not approved",
+            "signature_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "source_ids": [
+              "hyp-r1"
+            ],
+            "support": 1
+          }
+        ],
+        "proposal_id": "proposal-rejected-pre",
+        "routes": [],
+        "schema_version": 1
+      },
+      "proposal_sha256": "92e3e17501b800dcfba49c983056c2a61e8b5d512968162c86c9364176980bc0",
+      "reasons": [
+        "critic rejected pre-gate proposal"
+      ],
+      "revision": 1,
+      "stage": "critic"
+    },
+    {
+      "accepted": true,
+      "accepted_changes": {
+        "hypotheses": [
+          "skill-a",
+          "skill-b"
+        ],
+        "routes": []
+      },
+      "baseline_rate": 0.5,
+      "candidate_rate": 0.75,
+      "critic_record": {
+        "authority": "critic_advisory_not_verifier",
+        "fit_evidence_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "input_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "judge_called": true,
+        "judge_id": "evolve.strict-deterministic-judge",
+        "judge_version": "1",
+        "mode": "production",
+        "output_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "proposal_id": "proposal-accepted-1",
+        "proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
+        "record_id": "960c3be8a91da757dec99d1e0da42d7244f11eec67ea4f75f4e217cd26153d25",
+        "schema_version": 1,
+        "sealed_visible": false,
+        "verdict": {
+          "ok": true,
+          "reason": "critic approved",
+          "stage": "judge"
+        },
+        "visible_inputs": [
+          "proposal",
+          "fit_evidence"
+        ]
+      },
+      "decision": {
+        "critic_record": {
+          "authority": "critic_advisory_not_verifier",
+          "fit_evidence_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "input_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "judge_called": true,
+          "judge_id": "evolve.strict-deterministic-judge",
+          "judge_version": "1",
+          "mode": "production",
+          "output_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+          "prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "proposal_id": "proposal-accepted-1",
+          "proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
+          "record_id": "960c3be8a91da757dec99d1e0da42d7244f11eec67ea4f75f4e217cd26153d25",
+          "schema_version": 1,
+          "sealed_visible": false,
+          "verdict": {
+            "ok": true,
+            "reason": "critic approved",
+            "stage": "judge"
+          },
+          "visible_inputs": [
+            "proposal",
+            "fit_evidence"
+          ]
+        },
+        "merged_stats": {
+          "hypotheses": 2,
+          "routes": 0,
+          "variants": 3
+        },
+        "payload": {
+          "hypotheses": [
+            {
+              "behavior_change": "guard index bound",
+              "behavior_change_variants": [
+                "guard upper bound",
+                "guard lower bound"
+              ],
+              "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "defect_class": "cwe-121",
+              "evidence": [
+                "ev-critic-1",
+                "ev-critic-2"
+              ],
+              "failure_signature": "failure-signature:index-oob",
+              "id": "skill-a",
+              "precondition": "index candidate available",
+              "signature_sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+              "source_ids": [
+                "hyp-1",
+                "hyp-2"
+              ],
+              "support": 3
+            },
+            {
+              "behavior_change": "reject duplicate free",
+              "behavior_change_variants": [
+                "reject repeated free"
+              ],
+              "binary_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "defect_class": "cwe-122",
+              "evidence": [
+                "ev-critic-3"
+              ],
+              "failure_signature": "failure-signature:double-free",
+              "id": "skill-b",
+              "precondition": "free candidate available",
+              "signature_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+              "source_ids": [
+                "hyp-3"
+              ],
+              "support": 2
+            }
+          ],
+          "proposal_id": "proposal-accepted-1",
+          "routes": [],
+          "schema_version": 1
+        },
+        "source_proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
+        "stage": "gate"
+      },
+      "gate": {
+        "accepted": true,
+        "baseline_rate": 0.5,
+        "candidate_rate": 0.75,
+        "contaminated": [],
+        "mandatory_failed": [],
+        "missing_candidate": [],
+        "reasons": [],
+        "regressions": [],
+        "schema_version": 1
+      },
+      "heldout_id": "heldout-1",
+      "payload": {
+        "hypotheses": [
+          {
+            "behavior_change": "guard index bound",
+            "behavior_change_variants": [
+              "guard upper bound",
+              "guard lower bound"
+            ],
+            "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "defect_class": "cwe-121",
+            "evidence": [
+              "ev-critic-1",
+              "ev-critic-2"
+            ],
+            "failure_signature": "failure-signature:index-oob",
+            "id": "skill-a",
+            "precondition": "index candidate available",
+            "signature_sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+            "source_ids": [
+              "hyp-1",
+              "hyp-2"
+            ],
+            "support": 3
+          },
+          {
+            "behavior_change": "reject duplicate free",
+            "behavior_change_variants": [
+              "reject repeated free"
+            ],
+            "binary_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "defect_class": "cwe-122",
+            "evidence": [
+              "ev-critic-3"
+            ],
+            "failure_signature": "failure-signature:double-free",
+            "id": "skill-b",
+            "precondition": "free candidate available",
+            "signature_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+            "source_ids": [
+              "hyp-3"
+            ],
+            "support": 2
+          }
+        ],
+        "proposal_id": "proposal-accepted-1",
+        "routes": [],
+        "schema_version": 1
+      },
+      "proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
+      "reasons": [],
+      "revision": 2
+    },
+    {
+      "accepted": false,
+      "attribution": {
+        "skills": {
+          "skill-b": [
+            "heldout-1"
+          ]
+        },
+        "unattributed_regressions": []
+      },
+      "baseline_rate": 0.5,
+      "candidate_rate": 0.25,
+      "gate": {
+        "accepted": false,
+        "baseline_rate": 0.5,
+        "candidate_rate": 0.25,
+        "contaminated": [],
+        "mandatory_failed": [],
+        "missing_candidate": [],
+        "reasons": [
+          "regression on holdout"
+        ],
+        "regressions": [
+          "heldout-1"
+        ],
+        "schema_version": 1
+      },
+      "heldout_id": "heldout-2",
+      "participation": {
+        "heldout-1": {
+          "skills": [
+            "skill-b"
+          ]
+        }
+      },
+      "proposal_sha256": "3f274ee1a457b7de27427e66ceef92c97c97efe5a21f9423ac1625c1a8b9172c",
+      "reasons": [
+        "regression on holdout"
+      ],
+      "retired": [
+        "skill-b"
+      ],
+      "revision": 3
+    }
+  ],
+  "ledger_id": "se03-golden-ledger",
+  "participation": [
+    {
+      "case_id": "heldout-1",
+      "recorded_revision": 3,
+      "skill_id": "skill-b"
+    }
+  ],
+  "retired_skills": [
+    {
+      "added_revision": 2,
+      "behavior_change": "reject duplicate free",
+      "behavior_change_variants": [
+        "reject repeated free"
+      ],
+      "binary_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "defect_class": "cwe-122",
+      "evidence": [
+        "ev-critic-3"
+      ],
+      "failure_signature": "failure-signature:double-free",
+      "id": "skill-b",
+      "precondition": "free candidate available",
+      "retired_revision": 3,
+      "signature_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+      "source_ids": [
+        "hyp-3"
+      ],
+      "status": "retired",
+      "support": 2
+    }
+  ],
+  "revision": 3,
+  "routes": [],
+  "schema_version": 1
+}

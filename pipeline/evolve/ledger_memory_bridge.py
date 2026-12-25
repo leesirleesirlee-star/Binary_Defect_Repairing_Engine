@@ -56,7 +56,9 @@ REPAIR_RETRIEVAL_KIND = "RepairMemoryHintsV1"
 HINT_BLOCK_KIND = "RepairMemoryHintBlockV1"
 AUTHORITY_MODULE = "pipeline.evolve.experience_memory"
 LEDGER_SCHEMA_VERSION = 1
-_BUILDER_RE = re.compile(r"^evolve-ledger-memory-bridge@1:ledger-rev-([0-9]+)$")
+_BUILDER_RE = re.compile(
+    r"^evolve-ledger-memory-bridge@1:ledger-rev-([0-9]+):skill-prov-([0-9a-f]{64})$"
+)
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _SLUG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
 _UTC = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
@@ -138,6 +140,11 @@ def _reject_hidden_truth(value: Any, path: str = "") -> None:
                 if child is not False:
                     raise BridgeError("hidden_truth_forbidden", f"{path}.{key}")
                 continue
+            if lowered == "sealed_visible":
+                # Legitimate #484 critic-record visibility flag; true means sealed data visible.
+                if child is not False:
+                    raise BridgeError("hidden_truth_forbidden", f"{path}.{key}")
+                continue
             if any(token in lowered for token in _HIDDEN_KEY_TOKENS):
                 raise BridgeError("hidden_truth_forbidden", f"{path}.{key}" if path else key)
             _reject_hidden_truth(child, f"{path}.{key}" if path else key)
@@ -156,6 +163,15 @@ def ledger_sha256(ledger: Mapping[str, Any]) -> str:
     if not isinstance(ledger, Mapping):
         raise BridgeError("invalid_ledger", "ledger must be an object")
     return _sha256_json(ledger)
+
+
+def _history_entry_kind(entry: Mapping[str, Any]) -> str:
+    """Classify a ledger history entry: gate-evaluated vs record_rejection."""
+    if "gate" in entry:
+        return "gate"
+    if "stage" in entry or "payload" in entry:
+        return "rejection"
+    return "unknown"
 
 
 def _validate_ledger(ledger: Any) -> dict[str, Any]:
@@ -197,23 +213,131 @@ def _validate_ledger(ledger: Any) -> dict[str, Any]:
             raise BridgeError(
                 "invalid_ledger", f"history revision {entry_rev} exceeds ledger revision {revision}"
             )
-        if not isinstance(entry.get("accepted"), bool):
+        accepted = entry.get("accepted")
+        if not isinstance(accepted, bool):
             raise BridgeError("invalid_ledger", f"history[{index}].accepted must be boolean")
-        gate = entry.get("gate")
-        if not isinstance(gate, dict):
-            raise BridgeError("invalid_ledger", f"history[{index}].gate must be an object")
-        if "accepted" in gate and gate["accepted"] is not entry["accepted"]:
-            raise BridgeError("ledger_inconsistent", f"history[{index}] accepted/gate mismatch")
         _require_hex64(
             entry.get("proposal_sha256"), f"history[{index}].proposal_sha256", "invalid_ledger"
         )
         _require_str(entry.get("heldout_id"), f"history[{index}].heldout_id", "invalid_ledger")
-        if "accepted_changes" in entry and not isinstance(entry["accepted_changes"], dict):
+        reasons = entry.get("reasons")
+        if not isinstance(reasons, list) or not all(
+            isinstance(reason, str) and reason for reason in reasons
+        ):
             raise BridgeError(
-                "invalid_ledger", f"history[{index}].accepted_changes must be an object"
+                "invalid_ledger", f"history[{index}].reasons must be a list of strings"
             )
-        if "retired" in entry and not isinstance(entry["retired"], list):
-            raise BridgeError("invalid_ledger", f"history[{index}].retired must be a list")
+        kind = _history_entry_kind(entry)
+        if kind == "gate":
+            gate = entry.get("gate")
+            if not isinstance(gate, dict):
+                raise BridgeError("invalid_ledger", f"history[{index}].gate must be an object")
+            if "accepted" in gate and gate["accepted"] is not accepted:
+                raise BridgeError("ledger_inconsistent", f"history[{index}] accepted/gate mismatch")
+            for rate_key in ("baseline_rate", "candidate_rate"):
+                if rate_key not in entry:
+                    raise BridgeError("invalid_ledger", f"history[{index}].{rate_key} required")
+                rate = entry[rate_key]
+                if rate is not None and (
+                    isinstance(rate, bool) or not isinstance(rate, (int, float))
+                ):
+                    raise BridgeError("invalid_ledger", f"history[{index}].{rate_key} invalid")
+            for key, value_type in (
+                ("decision", dict),
+                ("critic_record", dict),
+                ("retired", list),
+                ("attribution", dict),
+                ("participation", dict),
+            ):
+                if key in entry and not isinstance(entry[key], value_type):
+                    raise BridgeError("invalid_ledger", f"history[{index}].{key} type invalid")
+            if accepted:
+                accepted_changes = entry.get("accepted_changes")
+                if not isinstance(accepted_changes, dict):
+                    raise BridgeError(
+                        "invalid_ledger", f"history[{index}].accepted_changes must be an object"
+                    )
+                hypotheses = accepted_changes.get("hypotheses")
+                if not isinstance(hypotheses, list) or not all(
+                    isinstance(skill_id, str) and skill_id for skill_id in hypotheses
+                ):
+                    raise BridgeError(
+                        "invalid_ledger", f"history[{index}].accepted_changes.hypotheses invalid"
+                    )
+                if len(set(hypotheses)) != len(hypotheses):
+                    raise BridgeError(
+                        "invalid_ledger", f"history[{index}].accepted_changes.hypotheses duplicate"
+                    )
+                if "routes" in accepted_changes and not isinstance(
+                    accepted_changes["routes"], list
+                ):
+                    raise BridgeError(
+                        "invalid_ledger", f"history[{index}].accepted_changes.routes invalid"
+                    )
+            else:
+                if "accepted_changes" in entry:
+                    raise BridgeError(
+                        "invalid_ledger",
+                        f"history[{index}].accepted_changes is invalid on a rejected gate entry",
+                    )
+        elif kind == "rejection":
+            # #484 record_rejection: critic/merge fail-closed record, no gate object.
+            if accepted is not False:
+                raise BridgeError(
+                    "invalid_ledger", f"history[{index}] rejection must be accepted=false"
+                )
+            allowed = {
+                "revision",
+                "heldout_id",
+                "accepted",
+                "stage",
+                "reasons",
+                "baseline_rate",
+                "candidate_rate",
+                "proposal_sha256",
+                "payload",
+                "critic_record",
+            }
+            extra = set(entry) - allowed
+            if extra:
+                raise BridgeError(
+                    "invalid_ledger",
+                    f"history[{index}] rejection has disallowed keys {sorted(extra)}",
+                )
+            if "stage" not in entry:
+                raise BridgeError("invalid_ledger", f"history[{index}].stage required")
+            _require_str(entry.get("stage"), f"history[{index}].stage", "invalid_ledger")
+            if "payload" not in entry:
+                raise BridgeError("invalid_ledger", f"history[{index}].payload required")
+            if entry.get("baseline_rate") is not None or entry.get("candidate_rate") is not None:
+                raise BridgeError(
+                    "invalid_ledger", f"history[{index}] rejection rates must be null"
+                )
+            if not reasons:
+                raise BridgeError(
+                    "invalid_ledger", f"history[{index}] rejection reasons must be non-empty"
+                )
+            if "critic_record" in entry and not isinstance(entry["critic_record"], dict):
+                raise BridgeError(
+                    "invalid_ledger", f"history[{index}].critic_record must be an object"
+                )
+            if _sha256_json(entry["payload"]) != entry["proposal_sha256"]:
+                raise BridgeError(
+                    "invalid_ledger",
+                    f"history[{index}] rejection proposal_sha256 does not bind payload",
+                )
+        else:
+            raise BridgeError(
+                "invalid_ledger",
+                f"history[{index}] must be gate-evaluated (gate) or "
+                "record_rejection (stage/payload)",
+            )
+    sorted_revisions = sorted(history_revisions)
+    if sorted_revisions != list(range(1, revision + 1)):
+        raise BridgeError(
+            "invalid_ledger",
+            f"history revisions must be contiguous 1..{revision}, got {sorted_revisions}",
+        )
     for index, entry in enumerate(ledger["active_skills"]):
         if not isinstance(entry, dict):
             raise BridgeError("invalid_ledger", f"active_skills[{index}] must be an object")
@@ -227,41 +351,86 @@ def _validate_ledger(ledger: Any) -> dict[str, Any]:
             if not isinstance(entry, dict):
                 raise BridgeError("invalid_ledger", f"revoked_skills[{index}] must be an object")
             _require_slug(entry.get("id"), f"revoked_skills[{index}].id", "invalid_ledger")
-    history_retired: set[str] = set()
     for entry in ledger["history"]:
         for skill_id in entry.get("retired", []):
             if not isinstance(skill_id, str) or not skill_id:
                 raise BridgeError("invalid_ledger", "history retired skill id invalid")
-            history_retired.add(skill_id)
-    if history_retired - {entry["id"] for entry in ledger["retired_skills"]}:
-        # Rejected history retirement is still valid; no failure, but reject malformed history.
-        pass
     return ledger
 
 
+def _skill_provenance_entry(entry: Mapping[str, Any]) -> dict[str, Any]:
+    """Full merged-skill provenance fields, excluding mutable lifecycle bookkeeping."""
+    return {key: value for key, value in entry.items() if key not in {"status", "retired_revision"}}
+
+
+def _merged_skill_entries(
+    ledger_doc: Mapping[str, Any], revision: int, hypotheses: Sequence[str]
+) -> list[dict[str, Any]]:
+    """Full merged-skill provenance for an accepted revision (active or later-retired)."""
+    wanted = set(hypotheses)
+    collected: dict[str, dict[str, Any]] = {}
+    for collection in (ledger_doc["active_skills"], ledger_doc["retired_skills"]):
+        for entry in collection:
+            skill_id = entry.get("id")
+            if skill_id not in wanted or entry.get("added_revision") != revision:
+                continue
+            if skill_id in collected:
+                raise BridgeError("ledger_inconsistent", f"duplicate merged skill entry {skill_id}")
+            collected[skill_id] = _skill_provenance_entry(entry)
+    missing = sorted(wanted - set(collected))
+    if missing:
+        raise BridgeError(
+            "ledger_inconsistent", f"accepted hypotheses lack merged skill entries: {missing}"
+        )
+    return [collected[skill_id] for skill_id in sorted(collected)]
+
+
 def gate_decision_sha256(ledger: Mapping[str, Any], revision: int) -> str:
-    """Deterministic SHA-256 of the accepted gate decision at ledger revision."""
+    """SHA-256 binding full accepted history entry + merged-skill provenance.
+
+    Binds the complete accepted history entry (gate, revision, heldout_id,
+    proposal_sha256, accepted_changes, decision/critic_record/payload and any
+    other fields) plus the full active/retired merged-skill entries for that
+    revision (including source_ids/evidence/failure_signature/signature_sha256/
+    support/variants/scope). Non-gate record_rejection entries are never
+    accepted decisions and fail closed here.
+    """
     ledger_doc = _validate_ledger(dict(ledger))
     revision = _require_int(revision, "revision", "invalid_ledger", minimum=1)
     entry = next((item for item in ledger_doc["history"] if item.get("revision") == revision), None)
     if entry is None:
         raise BridgeError("unapproved_skill", f"no gate history at revision {revision}")
+    if _history_entry_kind(entry) != "gate":
+        raise BridgeError(
+            "unapproved_skill", f"revision {revision} is a rejection record, not an accepted gate"
+        )
     if entry.get("accepted") is not True or entry["gate"].get("accepted") is not True:
         raise BridgeError("unapproved_skill", f"gate revision {revision} is not accepted")
     accepted_changes = entry.get("accepted_changes")
     if not isinstance(accepted_changes, dict):
         raise BridgeError("unapproved_skill", f"gate revision {revision} has no accepted_changes")
+    hypotheses = accepted_changes.get("hypotheses")
+    if not isinstance(hypotheses, list):
+        raise BridgeError("unapproved_skill", f"gate revision {revision} has no hypotheses")
+    merged_skills = _merged_skill_entries(ledger_doc, revision, hypotheses)
     decision = {
-        "domain": "evolve-gate-decision-v1",
+        "domain": "evolve-gate-decision-v2",
         "ledger_id": ledger_doc["ledger_id"],
         "revision": revision,
-        "heldout_id": entry["heldout_id"],
-        "accepted": True,
-        "gate": entry["gate"],
-        "proposal_sha256": entry["proposal_sha256"],
-        "accepted_changes": accepted_changes,
+        "history_entry": entry,
+        "merged_skills": merged_skills,
     }
     return _sha256_json(decision)
+
+
+def _skill_provenance_digest(
+    ledger_doc: Mapping[str, Any], accepted: Mapping[str, Mapping[str, Any]]
+) -> str:
+    payload = {
+        "domain": "evolve-merged-skill-provenance-v1",
+        "skills": {skill_id: accepted[skill_id]["skill_entry"] for skill_id in sorted(accepted)},
+    }
+    return _sha256_json(payload)
 
 
 def _resolve_active_skills(
@@ -274,7 +443,7 @@ def _resolve_active_skills(
     for entry in ledger["history"]:
         for skill_id in entry.get("retired", []):
             history_retired.add(skill_id)
-        if entry.get("accepted") is False:
+        if entry.get("accepted") is False and _history_entry_kind(entry) == "gate":
             for skill_id in entry.get("retired", []):
                 rejected_history_ids.add(skill_id)
     excluded: dict[str, str] = {}
@@ -319,6 +488,12 @@ def _resolve_active_skills(
         history_entry = history_by_revision.get(added_revision)
         if history_entry is None:
             raise BridgeError("unapproved_skill", f"{skill_id}: no accepted gate history")
+        if _history_entry_kind(history_entry) != "gate":
+            raise BridgeError(
+                "unapproved_skill",
+                f"{skill_id}: revision {added_revision} is a rejection record, "
+                "not an accepted gate",
+            )
         if (
             history_entry.get("accepted") is not True
             or history_entry["gate"].get("accepted") is not True
@@ -333,7 +508,11 @@ def _resolve_active_skills(
         if not isinstance(hypotheses, list) or skill_id not in hypotheses:
             raise BridgeError("unapproved_skill", f"{skill_id}: not in accepted_changes.hypotheses")
         for later in ledger["history"]:
-            if later.get("revision", 0) > added_revision and skill_id in later.get("retired", []):
+            if (
+                later.get("revision", 0) > added_revision
+                and _history_entry_kind(later) == "gate"
+                and skill_id in later.get("retired", [])
+            ):
                 excluded.setdefault(skill_id, "retired")
         if skill_id in excluded:
             continue
@@ -346,6 +525,12 @@ def _resolve_active_skills(
         behavior = _require_str(
             entry.get("behavior_change"), f"{skill_id}.behavior_change", "invalid_skill"
         )
+        contract = _require_hex64(
+            entry.get("contract_sha256"), f"{skill_id}.contract_sha256", "skill_scope_required"
+        )
+        binary = _require_hex64(
+            entry.get("binary_sha256"), f"{skill_id}.binary_sha256", "skill_scope_required"
+        )
         gate_hash = gate_decision_sha256(ledger, added_revision)
         accepted[skill_id] = {
             "skill_id": skill_id,
@@ -353,6 +538,9 @@ def _resolve_active_skills(
             "precondition": precondition,
             "behavior_change": behavior,
             "added_revision": added_revision,
+            "contract_sha256": contract,
+            "binary_sha256": binary,
+            "skill_entry": _skill_provenance_entry(entry),
         }
         gate_hashes[skill_id] = gate_hash
     excluded_list = [
@@ -371,6 +559,7 @@ def _apply_bridge_lineage(
     *,
     expected_ledger_sha256: str | None,
     expected_ledger_revision: int | None,
+    expected_skill_provenance_sha256: str | None = None,
 ) -> dict[str, Any]:
     provenance = document.get("provenance")
     if not isinstance(provenance, Mapping):
@@ -383,8 +572,12 @@ def _apply_bridge_lineage(
     builder = provenance.get("builder")
     match = _BUILDER_RE.fullmatch(builder) if isinstance(builder, str) else None
     if match is None:
-        raise BridgeError("invalid_bridge_document", "provenance.builder missing ledger revision")
+        raise BridgeError(
+            "invalid_bridge_document",
+            "provenance.builder missing ledger revision or merged-skill provenance digest",
+        )
     revision = int(match.group(1))
+    provider_digest = match.group(2)
     if expected_ledger_sha256 is not None:
         wanted = _require_hex64(expected_ledger_sha256, "expected_ledger_sha256", "invalid_field")
         if wanted != source_sha:
@@ -397,7 +590,22 @@ def _apply_bridge_lineage(
             raise BridgeError(
                 "stale_ledger_revision", f"expected rev {wanted_rev}, bound rev {revision}"
             )
-    return {"ledger_sha256": source_sha, "ledger_revision": revision}
+    if expected_skill_provenance_sha256 is not None:
+        wanted_prov = _require_hex64(
+            expected_skill_provenance_sha256,
+            "expected_skill_provenance_sha256",
+            "invalid_field",
+        )
+        if wanted_prov != provider_digest:
+            raise BridgeError(
+                "skill_provenance_mismatch",
+                f"expected skill provenance {wanted_prov}, bound {provider_digest}",
+            )
+    return {
+        "ledger_sha256": source_sha,
+        "ledger_revision": revision,
+        "skill_provenance_sha256": provider_digest,
+    }
 
 
 def verify_bridge_lineage(
@@ -408,8 +616,9 @@ def verify_bridge_lineage(
     skill_evidence: Mapping[str, bytes] | None = None,
     expected_ledger_sha256: str | None = None,
     expected_ledger_revision: int | None = None,
+    expected_skill_provenance_sha256: str | None = None,
 ) -> dict[str, Any]:
-    """Verify canonical bridge snapshot/library provenance and ledger revision/hash binding."""
+    """Verify canonical bridge snapshot/library provenance and ledger/hash/skill provenance."""
     if not isinstance(snapshot, Mapping):
         raise BridgeError("invalid_bridge_document", "snapshot must be an object")
     if snapshot.get("kind") == canonical.LEGACY_SNAPSHOT_KIND:
@@ -426,6 +635,7 @@ def verify_bridge_lineage(
         snapshot,
         expected_ledger_sha256=expected_ledger_sha256,
         expected_ledger_revision=expected_ledger_revision,
+        expected_skill_provenance_sha256=expected_skill_provenance_sha256,
     )
     if skill_library is not None:
         if (
@@ -443,6 +653,7 @@ def verify_bridge_lineage(
             skill_library,
             expected_ledger_sha256=expected_ledger_sha256,
             expected_ledger_revision=expected_ledger_revision,
+            expected_skill_provenance_sha256=expected_skill_provenance_sha256,
         )
         if lib_lineage != lineage:
             raise BridgeError(
@@ -546,6 +757,11 @@ def _validate_bindings(
         contract = _require_hex64(
             binding.get("contract_sha256"), f"{skill_id}.contract_sha256", "skill_binding_mismatch"
         )
+        if skill["binary_sha256"] != binary or skill["contract_sha256"] != contract:
+            raise BridgeError(
+                "skill_scope_mismatch",
+                f"{skill_id}: active skill scope differs from binding/source scope",
+            )
         source_episode_ids = binding.get("source_episode_ids")
         if not isinstance(source_episode_ids, list) or not source_episode_ids:
             raise BridgeError("skill_binding_required", f"{skill_id}: source_episode_ids required")
@@ -694,6 +910,7 @@ def build_canonical_memory_from_ledger(
     expected_ledger_sha256: str | None = None,
     expected_source_snapshot_sha256: str | None = None,
     expected_gate_decision_sha256_by_skill: Mapping[str, str] | None = None,
+    expected_skill_provenance_sha256: str | None = None,
     parent_snapshot_sha256: str | None = None,
     parent_library_sha256: str | None = None,
     custody: str = "evolve-gate-ledger-bridge",
@@ -733,6 +950,26 @@ def build_canonical_memory_from_ledger(
     accepted, excluded, gate_hashes = _resolve_active_skills(ledger_doc)
     if not accepted:
         raise BridgeError("no_active_skills", "no gate-accepted active skills to bridge")
+    skill_prov_digest = _skill_provenance_digest(ledger_doc, accepted)
+    if expected_skill_provenance_sha256 is not None:
+        wanted_prov = _require_hex64(
+            expected_skill_provenance_sha256,
+            "expected_skill_provenance_sha256",
+            "invalid_field",
+        )
+        if wanted_prov != skill_prov_digest:
+            raise BridgeError(
+                "skill_provenance_mismatch",
+                f"expected skill provenance {wanted_prov}, actual {skill_prov_digest}",
+            )
+    rejection_history_revisions = sorted(
+        entry["revision"]
+        for entry in ledger_doc["history"]
+        if _history_entry_kind(entry) == "rejection"
+    )
+    gate_history_revisions = sorted(
+        entry["revision"] for entry in ledger_doc["history"] if _history_entry_kind(entry) == "gate"
+    )
     skills, library_evidence, child_payload, extra = _validate_bindings(
         accepted,
         skill_bindings,
@@ -741,7 +978,7 @@ def build_canonical_memory_from_ledger(
         gate_hashes,
         expected_gate_decision_sha256_by_skill,
     )
-    builder = f"{BRIDGE_VERSION}:ledger-rev-{revision}"
+    builder = f"{BRIDGE_VERSION}:ledger-rev-{revision}:skill-prov-{skill_prov_digest}"
     provenance = {
         "source_kind": BRIDGE_SOURCE_KIND,
         "source_sha256": ledger_hash,
@@ -869,6 +1106,12 @@ def build_canonical_memory_from_ledger(
         "accepted_skill_ids": sorted(accepted),
         "excluded_skills": excluded,
         "gate_decision_sha256_by_skill": dict(sorted(gate_hashes.items())),
+        "gate_history_revisions": gate_history_revisions,
+        "rejection_history_revisions": rejection_history_revisions,
+        "skill_provenance": {
+            skill_id: accepted[skill_id]["skill_entry"] for skill_id in sorted(accepted)
+        },
+        "skill_provenance_sha256": skill_prov_digest,
         "source_snapshot_sha256": source["snapshot_sha256"],
         "snapshot_sha256": snapshot["snapshot_sha256"],
         "library_sha256": library["library_sha256"],
@@ -885,6 +1128,12 @@ def build_canonical_memory_from_ledger(
             "source_snapshot_sha256": source["snapshot_sha256"],
             "source_snapshot_parent_sha256": snapshot["parent_snapshot_sha256"],
             "gate_decision_sha256_by_skill": dict(sorted(gate_hashes.items())),
+            "gate_history_revisions": gate_history_revisions,
+            "rejection_history_revisions": rejection_history_revisions,
+            "skill_provenance": {
+                skill_id: accepted[skill_id]["skill_entry"] for skill_id in sorted(accepted)
+            },
+            "skill_provenance_sha256": skill_prov_digest,
             "skill_evidence_refs": extra["skill_evidence_refs"],
             "source_snapshot_episodes": sorted(
                 {
@@ -1030,6 +1279,7 @@ def retrieve_repair_memory_hints(
     now: str | None = None,
     expected_ledger_sha256: str | None = None,
     expected_ledger_revision: int | None = None,
+    expected_skill_provenance_sha256: str | None = None,
     max_episodes: int = 2,
     max_skills: int = 2,
     max_attention_points: int = 5,
@@ -1054,6 +1304,7 @@ def retrieve_repair_memory_hints(
         skill_evidence=skill_evidence,
         expected_ledger_sha256=expected_ledger_sha256,
         expected_ledger_revision=expected_ledger_revision,
+        expected_skill_provenance_sha256=expected_skill_provenance_sha256,
     )
     _ensure_active(snapshot, lifecycle, now)
     if skill_library is not None:
@@ -1164,6 +1415,7 @@ def retrieve_repair_hints_from_store(
     now: str | None = None,
     expected_ledger_sha256: str | None = None,
     expected_ledger_revision: int | None = None,
+    expected_skill_provenance_sha256: str | None = None,
     max_episodes: int = 2,
     max_skills: int = 2,
     max_attention_points: int = 5,
@@ -1202,6 +1454,7 @@ def retrieve_repair_hints_from_store(
         now=now,
         expected_ledger_sha256=expected_ledger_sha256,
         expected_ledger_revision=expected_ledger_revision,
+        expected_skill_provenance_sha256=expected_skill_provenance_sha256,
         max_episodes=max_episodes,
         max_skills=max_skills,
         max_attention_points=max_attention_points,
