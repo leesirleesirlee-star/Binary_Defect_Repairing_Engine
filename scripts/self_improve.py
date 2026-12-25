@@ -43,10 +43,16 @@ def _validate_mandatory_results(
     """Legacy a-priori boolean helper retained from #483 for compatibility.
 
     Live gate execution no longer accepts caller-supplied mandatory boolean
-    mappings; it requires a verifier evidence file (candidate hash, case rows,
-    verdicts and verdict SHA-256) through the orchestrator. This helper keeps
-    the #483 fail-closed checks for explicit boolean maps and is not a live
-    evidence path.
+    mappings; it requires raw-artifact-bound verifier evidence through the
+    orchestrator. This helper keeps the #483 fail-closed checks for explicit
+    boolean maps and is not a live evidence path.
+
+    WARNING (#483 standalone caveat): PR #483 at its own head still exposes
+    --mandatory/--mandatory-results and can be bypassed with --mandatory [];
+    do not merge/use #483 standalone. This #489 live path always derives
+    mandatory cases from sweep failures (or an identical prereg binding) and
+    rejects the legacy flags via argparse. #483 must merge with #489 (or be
+    rebased onto it) so the live CLI is the hardened one.
     """
     if not isinstance(mandatory, list):
         raise EvolveError("mandatory cases must be a list")

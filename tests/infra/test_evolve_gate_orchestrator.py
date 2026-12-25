@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -26,8 +28,16 @@ BIN_B = "2" * 64
 CON_A = "3" * 64
 CON_B = "4" * 64
 INPUT_S = "5" * 64
-VERDICT_SHA = "6" * 64
+VERIFIER_ID = "verifier:evolve-test-verifier"
+VERIFIER_VERSION = "1.0.0"
+RAW_VERDICT_KIND = "EvolveVerifierRawVerdictV1"
 MANDATORY_ID = "mandatory-s-1"
+
+
+def _canon_sha(value: Any) -> str:
+    return hashlib.sha256(
+        json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
 
 
 def _case(
@@ -121,19 +131,75 @@ def _base_docs() -> dict[str, dict]:
     }
 
 
+def _raw_case(
+    case_id: str = MANDATORY_ID,
+    verdict: str = "verified",
+    *,
+    candidate: str = CANDIDATE,
+    overrides: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    raw = {
+        "case_id": case_id,
+        "candidate_sha256": candidate,
+        "verdict": verdict,
+        "verifier_id": VERIFIER_ID,
+        "verifier_version": VERIFIER_VERSION,
+        "commit": COMMIT,
+        "oracle_version": ORACLE,
+        "input_sha256": INPUT_S,
+        "evidence_refs": [
+            f"evidence/{case_id}/verdict.json",
+            f"evidence/{case_id}/observations.json",
+        ],
+    }
+    if overrides:
+        raw.update(overrides)
+    return raw
+
+
 def _row(
     case_id: str = MANDATORY_ID,
     verdict: str = "verified",
     *,
     candidate: str = CANDIDATE,
-    verdict_sha: str = VERDICT_SHA,
+    verdict_sha: str | None = None,
+    raw_case: dict[str, Any] | None = None,
+    overrides: dict[str, Any] | None = None,
 ) -> dict:
-    return {
+    raw = raw_case if raw_case is not None else _raw_case(case_id, verdict, candidate=candidate)
+    row = {
         "case_id": case_id,
         "candidate_sha256": candidate,
         "verdict": verdict,
-        "verdict_sha256": verdict_sha,
+        "verdict_sha256": verdict_sha if verdict_sha is not None else _canon_sha(raw),
+        "raw_verdict": raw,
     }
+    if overrides:
+        row.update(overrides)
+    return row
+
+
+def _raw_artifact(
+    raw_cases: list[dict[str, Any]],
+    *,
+    candidate: str = CANDIDATE,
+    commit: str = COMMIT,
+    oracle: str = ORACLE,
+    overrides: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    artifact = {
+        "schema_version": 1,
+        "kind": RAW_VERDICT_KIND,
+        "verifier_id": VERIFIER_ID,
+        "verifier_version": VERIFIER_VERSION,
+        "candidate_sha256": candidate,
+        "commit": commit,
+        "oracle_version": oracle,
+        "cases": copy.deepcopy(raw_cases),
+    }
+    if overrides:
+        artifact.update(overrides)
+    return artifact
 
 
 def _evidence(
@@ -150,11 +216,26 @@ def _evidence(
         "no_verdict": "no_verdict",
         "not_run": "no_verdict",
     }
+    raw_cases: list[dict[str, Any]] = []
+    raw_seen: set[str] = set()
+    for item in rows:
+        raw = item.get("raw_verdict")
+        if not isinstance(raw, dict):
+            raw = _raw_case(item["case_id"], item["verdict"], candidate=candidate)
+        raw_case_id = raw.get("case_id")
+        if isinstance(raw_case_id, str) and raw_case_id not in raw_seen:
+            raw_seen.add(raw_case_id)
+            raw_cases.append(copy.deepcopy(raw))
     for item in rows:
         counts[category[item["verdict"]]] += 1
+    artifact = _raw_artifact(raw_cases, candidate=candidate)
     doc = {
         "schema_version": 1,
         "candidate_sha256": candidate,
+        "verifier_id": VERIFIER_ID,
+        "verifier_version": VERIFIER_VERSION,
+        "verdict_sha256": _canon_sha(artifact),
+        "raw_verdict": artifact,
         "total": len(rows),
         **counts,
         "cases": rows,
@@ -414,25 +495,117 @@ def test_verifier_candidate_hash_mismatch_is_rejected() -> None:
 
 def test_verdict_sha_is_required_and_must_be_lowercase_hex() -> None:
     docs = _base_docs()
-    for bad in ("", "abc", "A" * 64, "z" * 64, None):
+    for bad in ("", "abc", "A" * 64, "z" * 64):
         row = _row(verdict_sha=bad)
         with pytest.raises(EvolveError, match="verdict_sha256"):
             _run(docs, _evidence([row]))
+    missing = _row()
+    missing.pop("verdict_sha256")
+    with pytest.raises(EvolveError, match="verdict_sha256"):
+        _run(docs, _evidence([missing]))
 
 
-def test_verdict_sha_mismatch_between_top_level_and_rows_is_detected_when_declared() -> None:
+def test_verifier_raw_verdict_binding_rejects_dummy_and_forged_rows(tmp_path: Path) -> None:
     docs = _base_docs()
-    evidence = _evidence([_row(verdict_sha="6" * 64)])
-    # There is no required top-level verdict digest; the row digest is bound into
-    # the orchestrator manifest inputs. A different row digest produces a
-    # different manifest and cannot reuse the same manifest hash.
-    other = _evidence([_row(verdict_sha="7" * 64)])
-    a = _run(docs, evidence)
-    b = _run(docs, other)
-    assert (
-        a["manifest"]["inputs"]["verifier_evidence"]["sha256"]
-        != (b["manifest"]["inputs"]["verifier_evidence"]["sha256"])
-    )
+    # Dummy / degenerate row or top-level verdict hashes fail closed.
+    with pytest.raises(
+        EvolveError, match="verifier_evidence_verdict_sha256:mandatory-s-1_degenerate"
+    ):
+        _run(docs, _evidence([_row(verdict_sha="0" * 64)]))
+    with pytest.raises(
+        EvolveError, match="verifier_evidence_verdict_sha256:mandatory-s-1_degenerate"
+    ):
+        _run(docs, _evidence([_row(verdict_sha="deadbeef" * 8)]))
+    zero_top = _evidence()
+    zero_top["verdict_sha256"] = "0" * 64
+    with pytest.raises(EvolveError, match="verifier_evidence_verdict_sha256_degenerate"):
+        _run(docs, zero_top)
+    missing_top = _evidence()
+    missing_top.pop("verdict_sha256")
+    with pytest.raises(EvolveError, match="verifier_evidence_verdict_sha256_missing"):
+        _run(docs, missing_top)
+    # Self-declared-only (no raw verdict artifact / no per-case raw object).
+    no_raw = _evidence()
+    no_raw.pop("raw_verdict")
+    with pytest.raises(EvolveError, match="verifier_raw_verdict_required"):
+        _run(docs, no_raw)
+    no_row_raw = _evidence()
+    no_row_raw["cases"][0].pop("raw_verdict")
+    with pytest.raises(EvolveError, match="verifier_raw_verdict_row_required"):
+        _run(docs, no_row_raw)
+    # Top-level hash must bind the raw artifact content; row hash must bind the
+    # per-case raw verdict content.
+    tampered_top = _evidence()
+    tampered_top["raw_verdict"]["cases"][0]["evidence_refs"].append("extra/ref")
+    with pytest.raises(EvolveError, match="verifier_verdict_sha256_mismatch:top_level"):
+        _run(docs, tampered_top)
+    forged_row_hash = _evidence([_row(verdict_sha=_canon_sha({"forged": "row"}))])
+    with pytest.raises(EvolveError, match="verifier_verdict_sha256_mismatch:mandatory-s-1"):
+        _run(docs, forged_row_hash)
+    # Row raw_verdict must equal the raw artifact case and its hash.
+    row_mismatch = _evidence()
+    row_raw = row_mismatch["cases"][0]["raw_verdict"]
+    row_raw["evidence_refs"] = ["forged/ref"]
+    row_mismatch["cases"][0]["verdict_sha256"] = _canon_sha(row_raw)
+    with pytest.raises(EvolveError, match="verifier_raw_verdict_row_mismatch:mandatory-s-1"):
+        _run(docs, row_mismatch)
+    # Raw artifact cases must exactly match mandatory/evidence cases.
+    missing_raw_case = _evidence()
+    missing_raw_case["raw_verdict"]["cases"] = []
+    missing_raw_case["verdict_sha256"] = _canon_sha(missing_raw_case["raw_verdict"])
+    with pytest.raises(EvolveError, match="verifier_raw_verdict_case_missing:mandatory-s-1"):
+        _run(docs, missing_raw_case)
+    extra_raw_case = _evidence()
+    extra_raw_case["raw_verdict"]["cases"].append(_raw_case("mandatory-extra", "verified"))
+    extra_raw_case["verdict_sha256"] = _canon_sha(extra_raw_case["raw_verdict"])
+    with pytest.raises(EvolveError, match="verifier_raw_verdict_case_unexpected:mandatory-extra"):
+        _run(docs, extra_raw_case)
+    # Raw case required fields, identity, evidence references and candidate.
+    for missing_field, code in (
+        ("case_id", "case_id"),
+        ("candidate_sha256", "candidate_sha256"),
+        ("verdict", "verdict"),
+        ("verifier_id", "verifier_id"),
+        ("verifier_version", "verifier_version"),
+        ("evidence_refs", "evidence_refs"),
+    ):
+        raw_case = _raw_case()
+        raw_case.pop(missing_field)
+        with pytest.raises(EvolveError, match=code):
+            _run(docs, _evidence([_row(raw_case=raw_case)]))
+    no_refs_raw = _raw_case(overrides={"evidence_refs": []})
+    with pytest.raises(EvolveError, match="evidence_refs_invalid"):
+        _run(docs, _evidence([_row(raw_case=no_refs_raw)]))
+    for bad_refs in ([""], ["   "], ["0" * 64]):
+        bad_refs_raw = _raw_case(overrides={"evidence_refs": bad_refs})
+        with pytest.raises(EvolveError, match="evidence_refs"):
+            _run(docs, _evidence([_row(raw_case=bad_refs_raw)]))
+    bad_candidate_raw = _raw_case(candidate="8" * 64)
+    with pytest.raises(EvolveError, match="candidate_sha256_mismatch"):
+        _run(docs, _evidence([_row(raw_case=bad_candidate_raw)]))
+    bad_identity_raw = _raw_case(overrides={"verifier_id": "other-verifier"})
+    with pytest.raises(EvolveError, match="identity_mismatch"):
+        _run(docs, _evidence([_row(raw_case=bad_identity_raw)]))
+    bad_commit_raw = _raw_case(overrides={"commit": "b" * 40})
+    with pytest.raises(EvolveError, match="commit_mismatch"):
+        _run(docs, _evidence([_row(raw_case=bad_commit_raw)]))
+    bad_oracle_raw = _raw_case(overrides={"oracle_version": "other-oracle"})
+    with pytest.raises(EvolveError, match="oracle_version_mismatch"):
+        _run(docs, _evidence([_row(raw_case=bad_oracle_raw)]))
+    # Top-level verifier identity is required and cannot be dummy/offline.
+    for field in ("verifier_id", "verifier_version"):
+        missing_identity = _evidence()
+        missing_identity.pop(field)
+        with pytest.raises(EvolveError, match=f"verifier_evidence_{field}_invalid"):
+            _run(docs, missing_identity)
+    dummy_identity = _evidence(overrides={"verifier_id": "demo-verifier"})
+    with pytest.raises(EvolveError, match="verifier_evidence_verifier_id_forbidden_marker"):
+        _run(docs, dummy_identity)
+    # No output/ledger is written on rejected forged verifier evidence.
+    out = tmp_path / "forged-out"
+    with pytest.raises(EvolveError):
+        _run(docs, _evidence([_row(verdict_sha="0" * 64)]), out_dir=out)
+    assert not out.exists()
 
 
 def test_malformed_verifier_evidence_schema_rejected() -> None:
@@ -924,6 +1097,50 @@ def test_live_cli_requires_verifier_evidence_and_rejects_legacy_mandatory_flags(
         ["gate", *_cli_args(paths, out), "--mandatory", str(paths["sweep"])],
     )
     assert proc3.returncode == 2
+    assert not (out / "ledger.json").exists()
+    # Explicit regression for the #483 standalone --mandatory [] bypass: even
+    # with a valid verifier evidence file and sweep failures, the operator
+    # --mandatory empty-list override is not accepted by #489; mandatory cases
+    # remain sweep-derived and no gate output/ledger is written.
+    evidence_path = tmp_path / "verifier.json"
+    evidence_path.write_text(
+        json.dumps(_verdict_evidence("verified"), indent=2, sort_keys=True) + chr(10),
+        encoding="utf-8",
+    )
+    empty_mandatory = tmp_path / "empty-mandatory.json"
+    empty_mandatory.write_text("[]" + chr(10), encoding="utf-8")
+    empty_results = tmp_path / "empty-results.json"
+    empty_results.write_text("{}" + chr(10), encoding="utf-8")
+    out_bypass = tmp_path / "bypass-out"
+    base_args = [
+        "gate",
+        *_cli_args(paths, out_bypass),
+        "--verifier-evidence",
+        str(evidence_path),
+    ]
+    for extra in (
+        ["--mandatory", str(empty_mandatory)],
+        ["--mandatory-results", str(empty_results)],
+        ["--mandatory", str(empty_mandatory), "--mandatory-results", str(empty_results)],
+    ):
+        proc_bypass = _run_cli("self_improve.py", [*base_args, *extra])
+        assert proc_bypass.returncode == 2, extra
+        assert "unrecognized arguments" in proc_bypass.stderr, proc_bypass.stderr
+        assert not (out_bypass / "ledger.json").exists()
+        assert not (out_bypass / "gate-manifest.json").exists()
+    # Control: without any mandatory override the same sweep/evidence is accepted
+    # with mandatory cases derived from the sweep.
+    out_ok = tmp_path / "derived-ok"
+    proc_ok = _run_cli(
+        "self_improve.py",
+        ["gate", *_cli_args(paths, out_ok), "--verifier-evidence", str(evidence_path)],
+    )
+    assert proc_ok.returncode == 0, proc_ok.stdout + proc_ok.stderr
+    gate_ok = json.loads(proc_ok.stdout)
+    assert gate_ok["accepted"] is True
+    assert gate_ok["mandatory_failed"] == []
+    manifest_ok = json.loads((out_ok / "gate-manifest.json").read_text(encoding="utf-8"))
+    assert manifest_ok["mandatory_cases"] == [MANDATORY_ID]
 
 
 def test_live_cli_end_to_end_with_verifier_evidence_and_ledger_stack(tmp_path: Path) -> None:
