@@ -1,0 +1,28 @@
+{
+  "active_skills": [],
+  "history": [
+    {
+      "accepted": false,
+      "baseline_rate": null,
+      "candidate_rate": null,
+      "heldout_id": "heldout-1",
+      "payload": {
+        "hypotheses": [],
+        "proposal_id": "proposal-merge-conflict",
+        "routes": [],
+        "schema_version": 1
+      },
+      "proposal_sha256": "d5758f49437295b204e9e03918b3d3167f26bd1bf653a7b47d0862c01d8d44c8",
+      "reasons": [
+        "merge rejected conflicting proposal"
+      ],
+      "revision": 1,
+      "stage": "merge"
+    }
+  ],
+  "ledger_id": "se03-golden-reject-only",
+  "retired_skills": [],
+  "revision": 1,
+  "routes": [],
+  "schema_version": 1
+}
