@@ -113,3 +113,54 @@ instantiation and adds an independent verification handoff.
   declaring approval in policy JSON (self-certification); editing CaseSetV2 provenance to
   call policy-derived cases human-approved (false provenance); letting the compiler or AI
   select among policies (ambiguous authority).
+
+## Status refresh — 2026-12-25 (current-main, after status cleanup)
+
+**Status:** still proposed; not effective; no M1 approval and not merged. This addendum records
+current facts without rewriting the 2026-12-21 decisions above; historical sections and prior
+heads/review requests remain history. This refresh changes only these two docs on #445 and
+does not modify #446–#453 branches/heads or any runtime/schema/artifact.
+
+- **Base / PR state:** refreshed onto current main `febc6936746b6b856f29bef5a063d802f11c35a1`
+  (2026-12-25; re-check main at push/review). #445 remains OPEN, 0 formal reviews; diff vs main
+  is exactly these two docs. #446–#453 remain separate open stack PRs at their own heads; their
+  exact heads, CI, residuals and frozen-vector checks are recorded in the merged CLJ1 review
+  evidence package ([clj1-review-evidence-2026-12-25.md](../acceptance/clj1-review-evidence-2026-12-25.md)).
+  This refresh does not claim approval, merge-readiness, or a full B1–B12 security closure.
+- **M1 review / current-main facts:**
+  - **A414-01 accepted:** #414 is merged at `1cc213962aca476d564005610f1220860f630579`; M1
+    review `6497344569` accepted A414-01 on the limited Service Guard scope (persisted Task
+    approval at execute-s1 boundary; caller authority rejected). This covers the limited
+    non-production trusted-host boundary only: it does not close P0-09, does not provide a
+    production Trust Root/IAM, and bootstrap Option B plus the separate module:gui writer
+    remain open. #461 (`dd6bc071`) is also merged (system auto-contract requires human
+    approval; not Verified, not execution authorization).
+  - **T1 (#468) decisions made; implementation pending:** the T1 approval registration and
+    migration contract is merged at `39f4da4941` (decision/design record only). T1
+    implementation is pending: no register-approval/migrate-approval CLI and no Option A
+    strict implementation are effective on current main; the accepted temporary Option B
+    bootstrap remains limited. See [T1 contract](../jobs/T1_APPROVAL_REGISTRATION_MIGRATION_CONTRACT.md)
+    and [T1 decision review](../jobs/T1_DECISION_REVIEW_2026-12-25.md).
+  - **Replay DEFERRED / NOT ACTIVATED:** Wave 6D Replay (#429–#437) is not merged and not
+    active on current main; the replay security review is merged (#473,
+    [replay-security-review-2026-12-25.md](../acceptance/replay-security-review-2026-12-25.md))
+    and activation/rebase/merge order remains an M1 decision. No Replay capability, activation,
+    or consistency/Verified claim is made on main.
+  - **Status cleanup:** #469–#471, #473 and #476 are merged; #442–#444 are closed
+    (superseded by the merged docs successors); #420 is closed; #411 is closed; **G0 (#466) is
+    NOT ADOPTED** (proposal only, not effective). Related queue PRs #474, #463, #342 and #455
+    were refreshed/pushed and remain open/not merged at this refresh. The earlier Plan 45
+    snapshot ([45-current-project-state-2026-12-25.md](../plan/45-current-project-state-2026-12-25.md))
+    is a point-in-time capture; re-check live GitHub state for any later change.
+- **Layer/security residual carried forward (not changed by this refresh):** #450 Jobs
+  lifecycle uses frozen V1/V2 artifacts and Snapshot/Replay is **NOT wired**; #451 is
+  **rescoped decision B** (single authoritative #448 manifest, frozen V1/V2/old vectors,
+  staged OraclePrecheckBundleV1/ResourceBudgetV1/PolicyCaseTemplatesV1/policy_registries;
+  B1–B12 and PolicyPack/Record/Freeze V2/V3 migration deferred pending M1); #452
+  `contract_origin` and complete compiler replay are deferred; #453 OraclePrecheckBundle
+  validation is syntax/binding-only precheck (M2 never resolves attestation_ref, proves Guest
+  execution or claims full verification). Detailed deferred lists and B1–B12 statuses are in
+  the evidence package.
+- **Still not claimed:** effectiveness, M1 approval/merge, production P0-10 trust root, M1
+  Phase-4 independent Verify/Guest, M4 #324 domain policy content, P0-5 completion, full
+  CLJ1 B1–B12 closure, G0 adoption, Replay activation, or T1 implementation.

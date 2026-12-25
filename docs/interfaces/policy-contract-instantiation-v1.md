@@ -154,3 +154,45 @@ expiry/revocation/rollback, user/model/environment not approval authority), test
 checks, original mismatch -> oracle_invalid, unsupported/not_run non-PASS), Jobs gate
 (CAS tamper, cross-job reuse, expired/revoked, missing trust/Oracle, direct service bypass,
 old path regression, deterministic double-run).
+
+## Status refresh — 2026-12-25 (current-main, after status cleanup)
+
+Status remains **proposed**; not effective, not M1-approved, not merged. The historical design
+sections above are preserved. This addendum records current facts after the status cleanup;
+it changes only the two #445 docs and does not modify #446–#453 branches/heads or runtime code.
+
+- **Base / PR state:** refreshed onto current main `febc6936746b6b856f29bef5a063d802f11c35a1`
+  (2026-12-25; re-check main at push/review). #445 remains OPEN with 0 formal reviews; diff vs
+  main is only this interface and ADR-0020. #446–#453 remain separate open stack PRs at their
+  own heads; exact heads/bases/CI/schema hashes/B1–B12 status are in the merged evidence
+  package ([clj1-review-evidence-2026-12-25.md](../acceptance/clj1-review-evidence-2026-12-25.md)).
+- **Current-main M1/status facts:**
+  - **A414-01 accepted:** #414 merged at `1cc213962aca476d564005610f1220860f630579`; M1 review
+    `6497344569` accepted A414-01 on the limited Service Guard scope (persisted approval at
+    execute-s1; caller authority rejected). Limited non-production trusted-host boundary only:
+    P0-09 is not closed; production Trust Root/IAM, bootstrap Option B residual and the
+    separate module:gui writer remain open. #461 (`dd6bc071`) merged as system auto-contract
+    requiring human approval (not Verified/authorization).
+  - **T1 (#468) decisions made; implementation pending:** T1 contract merged at `39f4da4941`
+    (decision record only); no register-approval/migrate-approval CLI and no Option A strict
+    implementation are effective on current main; temporary Option B bootstrap remains
+    limited. See [T1 contract](../jobs/T1_APPROVAL_REGISTRATION_MIGRATION_CONTRACT.md) and
+    [T1 decision review](../jobs/T1_DECISION_REVIEW_2026-12-25.md).
+  - **Replay DEFERRED / NOT ACTIVATED:** Wave 6D Replay (#429–#437) is not merged/active on
+    current main; #473 replay security review is merged
+    ([replay-security-review-2026-12-25.md](../acceptance/replay-security-review-2026-12-25.md));
+    activation/rebase/merge needs M1 decision. No Replay capability/activation/Verified claim.
+  - **Status cleanup:** #469–#471, #473 and #476 merged; #442–#444 closed; #420 closed;
+    #411 closed; **G0 (#466) NOT ADOPTED** (proposal only). Queue PRs #474, #463, #342 and
+    #455 were refreshed/pushed and remain open/not merged. Plan 45
+    ([45-current-project-state-2026-12-25.md](../plan/45-current-project-state-2026-12-25.md))
+    is an earlier point-in-time snapshot; re-check live state.
+- **Implementation boundary for this interface (not changed by this refresh):** the Jobs
+  integration described above is implemented in open #450/#452, not on current main. #450 uses
+  frozen V1/V2 and does not wire the snapshot/replay path; #451 is rescoped decision B
+  (B1–B12 and PolicyPack/Record/Freeze V2/V3 migration deferred pending M1; single #448
+  CompilerManifestV1; frozen V1/V2/old vectors unchanged); #452 contract_origin and complete
+  compiler replay are deferred; #453 OraclePrecheckBundle validation is syntax/binding-only
+  precheck (no attestation resolution/Guest proof/full verification). No production policy
+  authorization, P0-5 completion, full B1–B12 closure, Replay activation, T1 implementation or
+  G0 adoption is claimed.
