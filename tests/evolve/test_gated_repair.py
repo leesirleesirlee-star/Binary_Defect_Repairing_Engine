@@ -170,19 +170,44 @@ def _proposal(specs: list[tuple[str, str]]) -> dict:
     }
 
 
-def _approved_ledger(specs: list[tuple[str, str]] | None = None) -> dict:
+def _scope_ledger(
+    ledger: dict,
+    *,
+    contract: str = CONTRACT,
+    binary: str = BINARY,
+) -> dict:
+    """Attach synthetic per-skill scope fields to every active skill.
+
+    F3: every active skill must carry exact contract_sha256/binary_sha256
+    scope (64-hex) matching the target; tests build scoped synthetic ledgers
+    here because main gate.apply_gate predates the #484 scope fields.
+    """
+    scoped = copy.deepcopy(ledger)
+    for skill in scoped.get("active_skills", []):
+        skill["contract_sha256"] = contract
+        skill["binary_sha256"] = binary
+    return scoped
+
+
+def _approved_ledger(
+    specs: list[tuple[str, str]] | None = None,
+    *,
+    contract: str = CONTRACT,
+    binary: str = BINARY,
+) -> dict:
     specs = specs or [
         ("skill-double-free-b", "double-free"),
         ("skill-double-free-a", "double-free"),
         ("skill-overread", "buffer-over-read"),
     ]
     ledger = new_ledger("se05-test")
-    return apply_gate(
+    approved = apply_gate(
         ledger,
         gate=_accepted_gate(),
         proposal=_proposal(specs),
         heldout_id="heldout-seven",
     )
+    return _scope_ledger(approved, contract=contract, binary=binary)
 
 
 def _snapshot(
@@ -191,12 +216,16 @@ def _snapshot(
     expires_at: str = EXPIRES,
     revoked: bool = False,
     defect_class: str = "double-free",
+    contract: str = CONTRACT,
+    binary: str = BINARY,
 ) -> dict:
     return build_gate_snapshot(
-        ledger if ledger is not None else _approved_ledger(),
+        ledger
+        if ledger is not None
+        else _approved_ledger(contract=contract, binary=binary),
         defect_class=defect_class,
-        contract_sha256=CONTRACT,
-        binary_sha256=BINARY,
+        contract_sha256=contract,
+        binary_sha256=binary,
         created_at=CREATED,
         expires_at=expires_at,
         revoked=revoked,
@@ -450,11 +479,13 @@ def test_ledger_revision_and_gate_revision_staleness_fail_closed() -> None:
 
     # A newer accepted gate revision with an added approved skill makes the
     # old snapshot stale; the new snapshot injects both approved skills.
-    ledger2 = apply_gate(
-        _approved_ledger(),
-        gate=_accepted_gate(),
-        proposal=_proposal([("skill-new", "double-free")]),
-        heldout_id="heldout-seven",
+    ledger2 = _scope_ledger(
+        apply_gate(
+            _approved_ledger(),
+            gate=_accepted_gate(),
+            proposal=_proposal([("skill-new", "double-free")]),
+            heldout_id="heldout-seven",
+        )
     )
     assert ledger2["revision"] == 2
     snapshot2 = _snapshot(ledger2)
@@ -534,11 +565,13 @@ def test_retire_and_rollback_only_via_new_immutable_ledger_revision() -> None:
     ]
     snapshot1_before = copy.deepcopy(snapshot1)
 
-    ledger2 = apply_gate(
-        ledger1,
-        gate=_accepted_gate(),
-        proposal=_proposal([("skill-b", "double-free")]),
-        heldout_id="heldout-seven",
+    ledger2 = _scope_ledger(
+        apply_gate(
+            ledger1,
+            gate=_accepted_gate(),
+            proposal=_proposal([("skill-b", "double-free")]),
+            heldout_id="heldout-seven",
+        )
     )
     snapshot2 = _snapshot(ledger2)
     assert _assemble(snapshot2)["evolve_injection_provenance"]["skill_ids"] == [
@@ -548,12 +581,14 @@ def test_retire_and_rollback_only_via_new_immutable_ledger_revision() -> None:
 
     # Roll back the newly added skill-b through a new immutable gate revision:
     # only skill-b is attributed and retired, skill-a stays active.
-    ledger3 = apply_gate(
-        ledger2,
-        gate=_rejected_gate(regressions=["h-121"]),
-        proposal=_proposal([("skill-b", "double-free")]),
-        heldout_id="heldout-seven",
-        participation={"h-121": {"skills": ["skill-b"]}},
+    ledger3 = _scope_ledger(
+        apply_gate(
+            ledger2,
+            gate=_rejected_gate(regressions=["h-121"]),
+            proposal=_proposal([("skill-b", "double-free")]),
+            heldout_id="heldout-seven",
+            participation={"h-121": {"skills": ["skill-b"]}},
+        )
     )
     assert ledger3["revision"] == 3
     assert [s["id"] for s in ledger3["active_skills"]] == ["skill-a"]
@@ -656,13 +691,12 @@ def test_no_matching_skill_injects_nothing_and_is_baseline() -> None:
     }
     assert "evolve_skipped_attention_points" not in assembled
 
-    # A skill-level contract constraint also excludes a non-matching skill.
+    # F3: a scoped skill for another target can no longer ride in a snapshot
+    # minted for this target; it is rejected, never silently selected.
     ledger2 = _approved_ledger([("skill-narrow", "double-free")])
     ledger2["active_skills"][0]["contract_sha256"] = "d" * 64
-    snapshot2 = _snapshot(ledger2)
-    assembled2 = _assemble(snapshot2)
-    assert assembled2["prompt_sha256"] == baseline["prompt_sha256"]
-    assert assembled2["evolve_injection_provenance"]["skill_ids"] == []
+    with pytest.raises(EvolveError, match="scope does not match snapshot target"):
+        _snapshot(ledger2)
 
 
 # --- injection/provenance/budgets -------------------------------------------
@@ -1393,18 +1427,238 @@ def test_invalid_snapshot_metadata_and_resign_checks() -> None:
             )
 
 
-# --- evidence ledger snapshot compatibility ---------------------------------
+# --- F3 scope fail-closed tests --------------------------------------------
 
 
-def test_current_main_evidence_ledger_snapshot_compatibility() -> None:
+def test_unscoped_and_malformed_skill_scope_fail_closed() -> None:
+    # Unscoped ledger (main apply_gate shape, no contract/binary fields) cannot
+    # mint a snapshot: missing scope is never match-any.
+    unscoped = apply_gate(
+        new_ledger("se05-unscoped"),
+        gate=_accepted_gate(),
+        proposal=_proposal([("skill-unscoped", "double-free")]),
+        heldout_id="heldout-seven",
+    )
+    assert "contract_sha256" not in unscoped["active_skills"][0]
+    assert "binary_sha256" not in unscoped["active_skills"][0]
+    with pytest.raises(EvolveError, match="missing contract_sha256 scope"):
+        build_gate_snapshot(
+            unscoped,
+            defect_class="double-free",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+
+    snapshot = _snapshot()
+
+    def _drop_contract(s: dict) -> None:
+        s["ledger"]["active_skills"][0].pop("contract_sha256")
+
+    def _drop_binary(s: dict) -> None:
+        s["ledger"]["active_skills"][0].pop("binary_sha256")
+
+    def _empty_contract(s: dict) -> None:
+        s["ledger"]["active_skills"][0]["contract_sha256"] = ""
+
+    def _wildcard(s: dict) -> None:
+        s["ledger"]["active_skills"][0]["contract_sha256"] = "*"
+
+    def _alias_only(s: dict) -> None:
+        skill = s["ledger"]["active_skills"][0]
+        skill.pop("contract_sha256")
+        skill["contract_fingerprint"] = CONTRACT
+
+    for mutate, pattern in (
+        (_drop_contract, "missing contract_sha256 scope"),
+        (_drop_binary, "missing binary_sha256 scope"),
+        (_empty_contract, "64-character hex SHA-256"),
+        (_wildcard, "64-character hex SHA-256"),
+        (_alias_only, "missing contract_sha256 scope"),
+    ):
+        tampered = copy.deepcopy(snapshot)
+        mutate(tampered)
+        tampered["snapshot_sha256"] = gate_snapshot_sha256(tampered)
+        with pytest.raises(EvolveError, match=pattern):
+            validate_gate_snapshot(
+                tampered,
+                expected_snapshot_sha256=tampered["snapshot_sha256"],
+                now=NOW,
+                defect_class="double-free",
+            )
+        with pytest.raises(EvolveError, match=pattern):
+            gate_approved_skills_for(
+                tampered,
+                defect_class="double-free",
+                contract_sha256=CONTRACT,
+                binary_sha256=BINARY,
+                expected_snapshot_sha256=tampered["snapshot_sha256"],
+                now=NOW,
+            )
+        with pytest.raises(EvolveError, match=pattern):
+            _assemble(tampered)
+
+
+def test_cross_contract_and_cross_binary_skills_fail_closed() -> None:
+    other_contract = "d" * 64
+    other_binary = "e" * 64
+
+    # A ledger scoped for another target cannot mint a snapshot for this target.
+    with pytest.raises(EvolveError, match="contract_sha256 scope does not match snapshot target"):
+        _snapshot(_approved_ledger(contract=other_contract))
+    with pytest.raises(EvolveError, match="binary_sha256 scope does not match snapshot target"):
+        _snapshot(_approved_ledger(binary=other_binary))
+
+    # Valid snapshots built for another target are rejected when used against
+    # this target (cross-contract and cross-binary), by validate and by assemble.
+    other_contract_snapshot = _snapshot(
+        _approved_ledger(contract=other_contract), contract=other_contract
+    )
+    with pytest.raises(EvolveError, match="contract_sha256"):
+        validate_gate_snapshot(
+            other_contract_snapshot,
+            now=NOW,
+            defect_class="double-free",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+        )
+    with pytest.raises(EvolveError, match="contract_sha256"):
+        _assemble(other_contract_snapshot)
+
+    other_binary_snapshot = _snapshot(
+        _approved_ledger(binary=other_binary), binary=other_binary
+    )
+    with pytest.raises(EvolveError, match="binary_sha256"):
+        validate_gate_snapshot(
+            other_binary_snapshot,
+            now=NOW,
+            defect_class="double-free",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+        )
+    with pytest.raises(EvolveError, match="binary_sha256"):
+        _assemble(other_binary_snapshot)
+
+    # Mixed-target ledger: one active skill approved for another binary/contract
+    # is rejected at snapshot mint rather than silently filtered/selected.
+    mixed = _approved_ledger([("skill-a", "double-free"), ("skill-b", "double-free")])
+    mixed["active_skills"][1]["binary_sha256"] = other_binary
+    with pytest.raises(EvolveError, match="binary_sha256 scope does not match snapshot target"):
+        _snapshot(mixed)
+    mixed = _approved_ledger([("skill-a", "double-free"), ("skill-b", "double-free")])
+    mixed["active_skills"][1]["contract_sha256"] = other_contract
+    with pytest.raises(EvolveError, match="contract_sha256 scope does not match snapshot target"):
+        _snapshot(mixed)
+
+    # Tampering a valid snapshot's active skill to another binary/contract and
+    # recomputing its hash is still rejected by validation.
+    tampered = copy.deepcopy(_snapshot())
+    tampered["ledger"]["active_skills"][0]["binary_sha256"] = other_binary
+    tampered["snapshot_sha256"] = gate_snapshot_sha256(tampered)
+    with pytest.raises(EvolveError, match="binary_sha256 scope does not match snapshot target"):
+        validate_gate_snapshot(
+            tampered,
+            expected_snapshot_sha256=tampered["snapshot_sha256"],
+            now=NOW,
+        )
+    tampered = copy.deepcopy(_snapshot())
+    tampered["ledger"]["active_skills"][0]["contract_sha256"] = other_contract
+    tampered["snapshot_sha256"] = gate_snapshot_sha256(tampered)
+    with pytest.raises(EvolveError, match="contract_sha256 scope does not match snapshot target"):
+        validate_gate_snapshot(
+            tampered,
+            expected_snapshot_sha256=tampered["snapshot_sha256"],
+            now=NOW,
+        )
+
+
+def test_ambiguous_skill_scope_aliases_fail_closed() -> None:
+    # Conflicting canonical/alias scope values are ambiguous and rejected.
+    ledger = _approved_ledger()
+    ledger["active_skills"][0]["contract_fingerprint"] = "d" * 64
+    with pytest.raises(EvolveError, match="conflicting or ambiguous contract_sha256"):
+        _snapshot(ledger)
+    tampered = copy.deepcopy(_snapshot())
+    tampered["ledger"]["active_skills"][0]["binary_fingerprint"] = "e" * 64
+    tampered["snapshot_sha256"] = gate_snapshot_sha256(tampered)
+    with pytest.raises(EvolveError, match="conflicting or ambiguous binary_sha256"):
+        validate_gate_snapshot(
+            tampered,
+            expected_snapshot_sha256=tampered["snapshot_sha256"],
+            now=NOW,
+        )
+    # A redundant alias with the same exact value is consistent (not wildcard),
+    # and injection still requires the exact target scope.
+    same_alias = _approved_ledger()
+    same_alias["active_skills"][0]["contract_fingerprint"] = CONTRACT
+    snapshot = _snapshot(same_alias)
+    assembled = _assemble(snapshot)
+    assert assembled["evolve_injection_provenance"]["skill_ids"] == [
+        "skill-double-free-a",
+        "skill-double-free-b",
+    ]
+
+
+# --- evidence ledger snapshot compatibility (synthetic scoped skills) -----
+
+
+def test_current_main_evidence_ledger_unscoped_fails_closed() -> None:
     repo_root = Path(__file__).resolve().parents[2]
     ledger_path = (
         repo_root / "docs" / "plan" / "evidence" / "evolve-corpus-run-2026-12-13" / "ledger.json"
     )
     original_bytes = ledger_path.read_bytes()
     ledger = json.loads(original_bytes)
+    # The main evidence ledger predates #484 scope fields; F3 requires explicit
+    # synthetic scope, so unscoped evidence must fail closed, never inject.
+    assert "contract_sha256" not in ledger["active_skills"][0]
+    assert "binary_sha256" not in ledger["active_skills"][0]
+    with pytest.raises(EvolveError, match="missing contract_sha256 scope"):
+        build_gate_snapshot(
+            ledger,
+            defect_class="uncontrolled-format-string",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    # A re-sealed snapshot carrying an unscoped active skill also fails validate.
+    scoped_snapshot = build_gate_snapshot(
+        _scope_ledger(ledger),
+        defect_class="uncontrolled-format-string",
+        contract_sha256=CONTRACT,
+        binary_sha256=BINARY,
+        created_at=CREATED,
+        expires_at=EXPIRES,
+        now=NOW,
+    )
+    tampered = copy.deepcopy(scoped_snapshot)
+    for skill in tampered["ledger"]["active_skills"]:
+        skill.pop("contract_sha256", None)
+        skill.pop("binary_sha256", None)
+    tampered["snapshot_sha256"] = gate_snapshot_sha256(tampered)
+    with pytest.raises(EvolveError, match="missing contract_sha256 scope"):
+        validate_gate_snapshot(
+            tampered,
+            expected_snapshot_sha256=tampered["snapshot_sha256"],
+            now=NOW,
+        )
+    assert ledger_path.read_bytes() == original_bytes
+
+
+def test_synthetic_scoped_evidence_ledger_snapshot_compatibility() -> None:
+    repo_root = Path(__file__).resolve().parents[2]
+    ledger_path = (
+        repo_root / "docs" / "plan" / "evidence" / "evolve-corpus-run-2026-12-13" / "ledger.json"
+    )
+    original_bytes = ledger_path.read_bytes()
+    ledger = json.loads(original_bytes)
+    scoped_ledger = _scope_ledger(ledger)
     snapshot = build_gate_snapshot(
-        ledger,
+        scoped_ledger,
         defect_class="uncontrolled-format-string",
         contract_sha256=CONTRACT,
         binary_sha256=BINARY,
@@ -1421,7 +1675,7 @@ def test_current_main_evidence_ledger_snapshot_compatibility() -> None:
         expected_gate_revision=4,
         now=NOW,
     )
-    assert validated["ledger"] == ledger
+    assert validated["ledger"] == scoped_ledger
     format_finding = {
         "defect_class": "uncontrolled-format-string",
         "cwe": "CWE-134",
