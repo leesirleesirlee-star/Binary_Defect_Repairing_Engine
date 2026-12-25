@@ -12,7 +12,10 @@ success.
 The historical replayed-historical-backfill demo is physically separate in
 scripts/evolve_history_demo.py. It is not a live default and cannot be used as
 live verifier evidence. run_demo below is retained only as an import
-compatibility shim for existing replay tests.
+compatibility shim for existing replay tests; it delegates to the shared
+preflight in evolve_history_demo.require_recorded_proposal_scope, which fails
+closed on historical evidence without recorded binary_sha256/contract_sha256
+scope before any gate evaluation, ledger application or output write.
 """
 
 from __future__ import annotations
@@ -98,7 +101,13 @@ def run_gate(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def run_demo(evidence_dir: Path = DEFAULT_EVIDENCE, out_dir: Path | None = None) -> dict[str, Any]:
-    """Compatibility shim; historical replay lives in evolve_history_demo."""
+    """Compatibility shim; historical replay lives in evolve_history_demo.
+
+    The delegated run_demo performs the shared fail-closed recorded-scope
+    preflight (require_recorded_proposal_scope) before any gate/ledger write,
+    so historical evidence without recorded binary_sha256/contract_sha256 scope
+    raises EvolveError here too, with no output written.
+    """
     from scripts.evolve_history_demo import run_demo as _run_demo
 
     return _run_demo(evidence_dir=evidence_dir, out_dir=out_dir)
