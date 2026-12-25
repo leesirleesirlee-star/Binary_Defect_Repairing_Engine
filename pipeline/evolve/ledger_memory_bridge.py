@@ -44,7 +44,7 @@ import hashlib
 import json
 import re
 from collections.abc import Mapping, Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from pipeline.evolve import experience_memory as canonical
@@ -130,6 +130,10 @@ def _require_utc(value: Any, field: str, code: str = "invalid_timestamp") -> str
     return value
 
 
+def _now_utc() -> str:
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def _reject_hidden_truth(value: Any, path: str = "") -> None:
     if isinstance(value, dict):
         for key, child in value.items():
@@ -151,6 +155,231 @@ def _reject_hidden_truth(value: Any, path: str = "") -> None:
     elif isinstance(value, (list, tuple)):
         for index, child in enumerate(value):
             _reject_hidden_truth(child, f"{path}[{index}]")
+
+
+_DANGEROUS_KEY_TOKENS = (
+    "truth",
+    "hidden",
+    "golden",
+    "answer_key",
+    "expected_candidate",
+    "expected_original",
+)
+
+
+def _check_hidden_key(key: Any, value: Any, path: str) -> None:
+    if not isinstance(key, str):
+        raise BridgeError("hidden_truth_forbidden", f"{path} key is not a string")
+    lowered = key.lower().replace("-", "_")
+    if lowered == "hidden_truth_included":
+        if value is not False:
+            raise BridgeError("hidden_truth_forbidden", path)
+        return
+    if lowered == "sealed_visible":
+        if value is not False:
+            raise BridgeError("hidden_truth_forbidden", path)
+        return
+    if any(token in lowered for token in _HIDDEN_KEY_TOKENS):
+        raise BridgeError("hidden_truth_forbidden", path)
+
+
+def _reject_dangerous_hidden(value: Any, path: str = "") -> None:
+    """Reject actual hidden/truth marker keys anywhere, allowing opaque metadata.
+
+    Raw critic output keys such as 'label' and participation case-id map keys such
+    as 'holdout-case-1' are legitimate gate/arm metadata and are not rejected;
+    actual hidden/truth markers (truth/hidden/golden/answer_key/expected_* keys,
+    sealed_visible=true) remain forbidden.
+    """
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if not isinstance(key, str):
+                raise BridgeError("hidden_truth_forbidden", f"{path} key is not a string")
+            lowered = key.lower().replace("-", "_")
+            if lowered == "hidden_truth_included":
+                if child is not False:
+                    raise BridgeError("hidden_truth_forbidden", f"{path}.{key}".lstrip("."))
+                continue
+            if lowered == "sealed_visible":
+                if child is not False:
+                    raise BridgeError("hidden_truth_forbidden", f"{path}.{key}".lstrip("."))
+                continue
+            if any(token in lowered for token in _DANGEROUS_KEY_TOKENS):
+                raise BridgeError("hidden_truth_forbidden", f"{path}.{key}".lstrip("."))
+            _reject_dangerous_hidden(child, f"{path}.{key}" if path else key)
+    elif isinstance(value, (list, tuple)):
+        for index, child in enumerate(value):
+            _reject_dangerous_hidden(child, f"{path}[{index}]")
+
+
+def _reject_ledger_hidden_truth(ledger: Mapping[str, Any]) -> None:
+    """Scoped hidden-truth guard for gate ledger metadata (MR-6).
+
+    Strict hidden/truth keys are rejected only at ledger top level, history entry
+    top level and memory-copied active/retired/revoked skill provenance; opaque
+    history payload/critic_record/decision/participation metadata is hashed and
+    bound but may contain legitimate fields such as 'label' or case names like
+    'holdout-case-1'. Actual hidden/truth marker keys (incl. sealed_visible=true)
+    remain forbidden everywhere.
+    """
+    for key in ledger:
+        _check_hidden_key(key, ledger[key], str(key))
+    for collection in ("active_skills", "retired_skills", "revoked_skills"):
+        for index, entry in enumerate(ledger.get(collection) or []):
+            _reject_hidden_truth(entry, f"{collection}[{index}]")
+    for index, entry in enumerate(ledger.get("history") or []):
+        if isinstance(entry, dict):
+            for key in entry:
+                _check_hidden_key(key, entry[key], f"history[{index}].{key}")
+    _reject_dangerous_hidden(ledger)
+
+
+def _validate_gate_entry_semantics(entry: Mapping[str, Any], index: int) -> None:
+    """MR-7: reject contradictory accepted-gate decision/payload/critic metadata.
+
+    The full entry remains hash-bound by gate_decision_sha256; this separately
+    fails closed when decision.accepted/gate, payload hashes, proposal hashes,
+    critic_record id/hash, critic_record output hash, source proposal hash or
+    accepted_changes contradict the entry or each other.
+    """
+    accepted = entry.get("accepted")
+    if "payload" in entry and "proposal_sha256" in entry:
+        if _sha256_json(entry["payload"]) != entry["proposal_sha256"]:
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}] entry proposal_sha256 does not bind payload",
+            )
+    critic = entry.get("critic_record")
+    if critic is not None and not isinstance(critic, dict):
+        raise BridgeError("invalid_ledger", f"history[{index}].critic_record must be an object")
+    decision = entry.get("decision")
+    if decision is None:
+        if isinstance(critic, dict):
+            _validate_critic_record_binding(critic, entry, index)
+        return
+    if not isinstance(decision, dict):
+        raise BridgeError("invalid_ledger", f"history[{index}].decision must be an object")
+    if "accepted" in decision and decision["accepted"] is not accepted:
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"history[{index}] decision.accepted does not match entry/gate accepted",
+        )
+    if "gate" in decision:
+        dgate = decision["gate"]
+        if not isinstance(dgate, dict):
+            raise BridgeError("invalid_ledger", f"history[{index}].decision.gate must be object")
+        if "accepted" in dgate and dgate["accepted"] is not accepted:
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}] decision.gate.accepted does not match entry accepted",
+            )
+    if "revision" in decision and decision["revision"] != entry.get("revision"):
+        raise BridgeError("ledger_inconsistent", f"history[{index}] decision.revision mismatch")
+    if "stage" in decision:
+        if decision["stage"] not in {"gate", "critic", "merge"}:
+            raise BridgeError("ledger_inconsistent", f"history[{index}] decision.stage invalid")
+        if accepted and decision["stage"] != "gate":
+            raise BridgeError(
+                "ledger_inconsistent", f"history[{index}] accepted decision stage must be gate"
+            )
+    if "accepted_changes" in decision and decision["accepted_changes"] != entry.get(
+        "accepted_changes"
+    ):
+        raise BridgeError(
+            "ledger_inconsistent", f"history[{index}] decision.accepted_changes mismatch"
+        )
+    if "payload" in decision:
+        payload = decision["payload"]
+        if "payload_sha256" in decision and _sha256_json(payload) != decision["payload_sha256"]:
+            raise BridgeError(
+                "ledger_inconsistent", f"history[{index}] decision.payload_sha256 mismatch"
+            )
+        if "payload" not in entry or entry["payload"] != payload:
+            raise BridgeError(
+                "ledger_inconsistent", f"history[{index}] decision.payload differs from entry"
+            )
+    elif "payload_sha256" in decision:
+        raise BridgeError(
+            "ledger_inconsistent", f"history[{index}] decision.payload_sha256 without payload"
+        )
+    if "critic_record" in decision:
+        dcritic = decision["critic_record"]
+        if not isinstance(dcritic, dict):
+            raise BridgeError(
+                "invalid_ledger", f"history[{index}].decision.critic_record must be object"
+            )
+        if "critic_record" not in entry or entry["critic_record"] != dcritic:
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}] decision.critic_record differs from entry critic_record",
+            )
+    if critic is None and isinstance(decision.get("critic_record"), dict):
+        critic = decision["critic_record"]
+    if isinstance(critic, dict):
+        _validate_critic_record_binding(critic, entry, index)
+    if "critic_record_id" in decision:
+        cid = decision["critic_record_id"]
+        if not isinstance(cid, str) or not _HEX64.fullmatch(cid):
+            raise BridgeError(
+                "ledger_inconsistent", f"history[{index}] decision.critic_record_id invalid"
+            )
+        if not isinstance(critic, dict) or critic.get("record_id") != cid:
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}] decision.critic_record_id does not bind critic_record.record_id",
+            )
+    if "critic_record_sha256" in decision:
+        csha = decision["critic_record_sha256"]
+        if not isinstance(csha, str) or not _HEX64.fullmatch(csha):
+            raise BridgeError(
+                "ledger_inconsistent", f"history[{index}] decision.critic_record_sha256 invalid"
+            )
+        if not isinstance(critic, dict) or _sha256_json(critic) != csha:
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}] decision.critic_record_sha256 does not bind critic_record",
+            )
+    if "source_proposal_sha256" in decision:
+        source = decision["source_proposal_sha256"]
+        if not isinstance(source, str) or not _HEX64.fullmatch(source):
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}] decision.source_proposal_sha256 invalid",
+            )
+        if not isinstance(critic, dict) or critic.get("proposal_sha256") != source:
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}] decision.source_proposal_sha256 does not bind "
+                "critic_record.proposal_sha256",
+            )
+
+
+def _validate_critic_record_binding(
+    critic: Mapping[str, Any], entry: Mapping[str, Any], index: int
+) -> None:
+    if "record_id" in critic:
+        rid = critic["record_id"]
+        if not isinstance(rid, str) or not _HEX64.fullmatch(rid):
+            raise BridgeError("ledger_inconsistent", f"history[{index}] critic record_id invalid")
+    if "proposal_sha256" in critic:
+        _require_hex64(
+            critic["proposal_sha256"],
+            f"history[{index}].critic_record.proposal_sha256",
+            "ledger_inconsistent",
+        )
+    if "output" in critic:
+        out_sha = critic.get("output_sha256")
+        if not isinstance(out_sha, str) or _sha256_json(critic["output"]) != out_sha:
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}] critic_record.output_sha256 does not bind output",
+            )
+    if "output_sha256" in critic:
+        _require_hex64(
+            critic["output_sha256"],
+            f"history[{index}].critic_record.output_sha256",
+            "ledger_inconsistent",
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -177,7 +406,7 @@ def _history_entry_kind(entry: Mapping[str, Any]) -> str:
 def _validate_ledger(ledger: Any) -> dict[str, Any]:
     if not isinstance(ledger, dict):
         raise BridgeError("invalid_ledger", "ledger must be an object")
-    _reject_hidden_truth(ledger)
+    _reject_ledger_hidden_truth(ledger)
     required = {
         "schema_version",
         "ledger_id",
@@ -280,6 +509,7 @@ def _validate_ledger(ledger: Any) -> dict[str, Any]:
                         "invalid_ledger",
                         f"history[{index}].accepted_changes is invalid on a rejected gate entry",
                     )
+            _validate_gate_entry_semantics(entry, index)
         elif kind == "rejection":
             # #484 record_rejection: critic/merge fail-closed record, no gate object.
             if accepted is not False:
@@ -1168,11 +1398,10 @@ def _ensure_active(
     lifecycle: Mapping[str, Any] | None,
     now: str | None,
 ) -> None:
-    if now is not None:
-        _require_utc(now, "now", "invalid_timestamp")
-        expires = document.get("expires_at")
-        if isinstance(expires, str) and now >= expires:
-            raise canonical.ExperienceMemoryError("memory_expired", f"expired at {expires}")
+    effective_now = _now_utc() if now is None else _require_utc(now, "now", "invalid_timestamp")
+    expires = document.get("expires_at")
+    if isinstance(expires, str) and effective_now >= expires:
+        raise canonical.ExperienceMemoryError("memory_expired", f"expired at {expires}")
     if lifecycle is not None:
         if not isinstance(lifecycle, Mapping):
             raise BridgeError("invalid_lifecycle", "lifecycle must be an object")
@@ -1425,8 +1654,16 @@ def retrieve_repair_hints_from_store(
     """Retrieve repair hints from canonical store; stale/revoked/expired memory blocks."""
     if not isinstance(store, canonical.ExperienceMemoryStore):
         raise BridgeError("invalid_store", "store must be canonical ExperienceMemoryStore")
-    snapshot_status = store.memory_lifecycle_status(snapshot_sha256=snapshot_sha256)
+    effective_now = _now_utc() if now is None else _require_utc(now, "now", "invalid_timestamp")
+    snapshot_status = store.memory_lifecycle_status(
+        snapshot_sha256=snapshot_sha256, now=effective_now
+    )
     if snapshot_status["status"] != "active":
+        if snapshot_status["status"] == "expired":
+            raise canonical.ExperienceMemoryError(
+                "memory_expired",
+                f"expired reasons={[item['reason_code'] for item in snapshot_status['reasons']]}",
+            )
         raise canonical.ExperienceMemoryError(
             "memory_not_active",
             f"status={snapshot_status['status']} "
@@ -1436,8 +1673,16 @@ def retrieve_repair_hints_from_store(
     library = None
     skill_evidence = None
     if skill_library_sha256 is not None:
-        library_status = store.memory_lifecycle_status(library_sha256=skill_library_sha256)
+        library_status = store.memory_lifecycle_status(
+            library_sha256=skill_library_sha256, now=effective_now
+        )
         if library_status["status"] != "active":
+            if library_status["status"] == "expired":
+                raise canonical.ExperienceMemoryError(
+                    "memory_expired",
+                    "skill library expired reasons="
+                    f"{[item['reason_code'] for item in library_status['reasons']]}",
+                )
             raise canonical.ExperienceMemoryError(
                 "memory_not_active",
                 f"skill library status={library_status['status']}",
@@ -1451,7 +1696,7 @@ def retrieve_repair_hints_from_store(
         query=query,
         skill_library=library,
         skill_evidence=skill_evidence,
-        now=now,
+        now=effective_now,
         expected_ledger_sha256=expected_ledger_sha256,
         expected_ledger_revision=expected_ledger_revision,
         expected_skill_provenance_sha256=expected_skill_provenance_sha256,
@@ -1502,6 +1747,8 @@ def record_repair_memory_participation(
         "snapshot_sha256": snapshot_sha,
         "skill_library_sha256": library_sha,
         "prompt_hint_ids": prompt_ids,
+        "query": bridge_retrieval.get("query"),
+        "prompt_block": bridge_retrieval.get("prompt_block", ""),
     }
     return canonical.record_participation(
         snapshot_sha256=snapshot_sha,
