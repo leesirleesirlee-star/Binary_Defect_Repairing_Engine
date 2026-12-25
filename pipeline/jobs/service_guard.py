@@ -1696,16 +1696,19 @@ def register_approval(
     job_id: str,
     reason: str,
     evidence_digest: str,
-    now: int | None = None,
 ) -> dict[str, Any]:
-    """Public Jobs API: explicitly register the canonical persisted Task approval."""
+    """Public Jobs API: explicitly register the canonical persisted Task approval.
+
+    T1-D4: no caller-injected now. Production time comes from the Jobs runtime;
+    deterministic tests use the private _register_approval_entry seam.
+    """
     return _register_approval_entry(
         root,
         actor=actor,
         job_id=job_id,
         reason=reason,
         evidence_digest=evidence_digest,
-        now=now,
+        now=None,
         registration_channel="jobs_api_register_approval",
     )
 
@@ -1844,9 +1847,12 @@ def migrate_approval(
     reason: str,
     evidence_digest: str,
     dry_run: bool,
-    now: int | None = None,
 ) -> dict[str, Any]:
-    """Public Jobs API: per-job legacy migration (dry_run required boolean)."""
+    """Public Jobs API: per-job legacy migration (dry_run required boolean).
+
+    T1-D4: no caller-injected now; deterministic tests use the private
+    _migrate_approval_entry seam.
+    """
     return _migrate_approval_entry(
         root,
         actor=actor,
@@ -1854,7 +1860,7 @@ def migrate_approval(
         reason=reason,
         evidence_digest=evidence_digest,
         dry_run=dry_run,
-        now=now,
+        now=None,
         registration_channel="jobs_api_migrate_approval",
     )
 
