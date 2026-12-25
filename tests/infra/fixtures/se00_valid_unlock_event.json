@@ -1,0 +1,21 @@
+{
+  "schema_version": "EvolutionCorpusUnlockEventV2",
+  "event_id": "se00-unlock-1",
+  "split": "sealed_final_test",
+  "split_sha256": "78eacd27b87285b15d3550a966d77c897276b65f446186a51eadded069678fc8",
+  "manifest_sha256": "d7bdb1ab94043673d4cfe6f9ee7fcff30bdd6fe0bdb44be9d19d329346016cde",
+  "protocol_sha256": "b07cc40186ca146f53a8e42f111119d60bbc80c399d80c41f508b912f7cc2f54",
+  "custody_person": "synthetic-custodian",
+  "access_log": [
+    {
+      "actor": "synthetic-custodian",
+      "action": "unlock",
+      "reason": "synthetic test unlock",
+      "timestamp": "2026-12-24T00:00:00+08:00"
+    }
+  ],
+  "reason": "synthetic test unlock",
+  "timestamp": "2026-12-24T00:00:00+08:00",
+  "expiry": "2026-12-26T00:00:00+08:00",
+  "nonce": "deeb22472956bf323be7d8d35197ab3b5b962d0cf5364ffb49ca3df118803a0e"
+}

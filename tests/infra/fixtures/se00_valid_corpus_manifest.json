@@ -1,0 +1,969 @@
+{
+  "cases": [
+    {
+      "binary_family_id": "family-format",
+      "binary_sha256": "a4b371b1f375165ca1f753bf9d3ea701fdb39f21ed85fa778602914c51ed7fb1",
+      "case_id": "fit-000",
+      "contract_sha256": "0ddd1d24853846cd4471a97af8bfa3bdc32675c52527cb587094f305f11bae73",
+      "defect_class": "uncontrolled-format-string",
+      "input_sha256": "0c36bb0b45e7ec4b44c112472f30fb11f157857f3c9c26426dfb30a479b9c65f",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://fit-000",
+        "source_sha256": "4deaae992c7de44bc416a5317a53c35d137a09007cd4c8b9a39300a4e9967ede"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-format",
+      "binary_sha256": "a4b371b1f375165ca1f753bf9d3ea701fdb39f21ed85fa778602914c51ed7fb1",
+      "case_id": "fit-001",
+      "contract_sha256": "0ddd1d24853846cd4471a97af8bfa3bdc32675c52527cb587094f305f11bae73",
+      "defect_class": "uncontrolled-format-string",
+      "input_sha256": "1bf87fb3714cc11950fed93ddcf901b447dc1359ab0a01491248ee2403f54eed",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://fit-001",
+        "source_sha256": "c77cae8c949455fa3e7bef19f576612ba472bc8c2985e0d27622f1edf0a1e3fb"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-format",
+      "binary_sha256": "a4b371b1f375165ca1f753bf9d3ea701fdb39f21ed85fa778602914c51ed7fb1",
+      "case_id": "fit-002",
+      "contract_sha256": "0ddd1d24853846cd4471a97af8bfa3bdc32675c52527cb587094f305f11bae73",
+      "defect_class": "uncontrolled-format-string",
+      "input_sha256": "33e5b89595ce60a214e6df95826d6e85fc9aa43f8462cb8903b10ecb17bf8188",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://fit-002",
+        "source_sha256": "0b14a77c1b42f99db240fa521680e3b9f6bddfaed7d8b15a8f2e308f47dbc080"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-format",
+      "binary_sha256": "a4b371b1f375165ca1f753bf9d3ea701fdb39f21ed85fa778602914c51ed7fb1",
+      "case_id": "fit-003",
+      "contract_sha256": "0ddd1d24853846cd4471a97af8bfa3bdc32675c52527cb587094f305f11bae73",
+      "defect_class": "uncontrolled-format-string",
+      "input_sha256": "00e60a600e83e6397b429361fc9ef73104f7b5ec33ed510fe660f74be7ffadf0",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://fit-003",
+        "source_sha256": "b01e5b8c8163b3be34fd53c41811057725906aafb561e5fd8517eb9a44d14507"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-000",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "2e949e14b593c316c3173d74675ec4e61cc3a380675bd7f1fbdf1cd7829fc269",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-000",
+        "source_sha256": "35feaffea9186002e009907d4289a780cf871a691a378cadd24605a1a2500c07"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-001",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "81ebc9989889e5ef75afd0c205cfd7e248f79713281edfcc2a3bdecf41c82bde",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-001",
+        "source_sha256": "e004ac631262be84d1f5e0796527cf4125e9e6b20482b58921e6cc5409469c47"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-002",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "98f1b657b598dd51bc7539996e762eca204953e04a17a02f6f3cdded2b18ba67",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-002",
+        "source_sha256": "fc3fe6ec664199946e70f7f0ba08fd5e82f899b4be6c05a69799ecb3cf5b6224"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-003",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "4ff414bc531bad6b37d6a36dbcedcd41b08b4cbdeb5bb8f8e3e4f2d02457b077",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-003",
+        "source_sha256": "162b4c04325f898b42e451cda8baa6d12272be2f719088ad1e37980f9ac82041"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-004",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "fe24025e65cf78430dd92bb0f5cd0574bd4f5b542e72887f0f18f5fc91fd3ee1",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-004",
+        "source_sha256": "fbcbfa46a4130aba16ad134a4d529ad04adac13d1c5c03c67c83a921da2108ce"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-005",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "9ba425eb0c142b8b2d2689febb9af7e403e339da43342a591f201d25fe5f9ed8",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-005",
+        "source_sha256": "73aca94189673aba47cf1aa4af91bee193ed131d5ab761e3ca3f42408f0fecfa"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-006",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "f914b3ae68e9e9659f0218b055ae35c21bb0fb3f4d60359e78f1accfff03be8f",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-006",
+        "source_sha256": "579b7311e0f974cfcf3fc45c7d0618661ebc356ccc1865bd7a1950b8fc896368"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-007",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "f978c0be4b04284b9a8f1c74c3ba97b55ed73a0ccf15261b1f432f428e0fc7e4",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-007",
+        "source_sha256": "b0d77c9df681e915eb82f7d209b1d8a590d0b1f539deff5cd2a5765e7ac0348a"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-008",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "57f890c6e0fafb30f790e3c7fa2c97efea84109d9452e6aff74653ba4f48eb2c",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-008",
+        "source_sha256": "774553c39aa43f644a6b589aec1ecc3482b4b06060672e1d40caa4d8c9c6003b"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-009",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "ed252344245b6bb38d1500272a348f3d21aa06128c984ab20190134377dba704",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-009",
+        "source_sha256": "c9484b76f14a798ba3b3e0ce14e2cd4907f292b86838d84e2e88e4eb582642a4"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-010",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "1838b1636e78d970f6c8cd5c90f9c8540eca2d5fe3c2fa97533b3fb212fbbc10",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-010",
+        "source_sha256": "eab258c46683a2b1703b068de8b8048c3fa7d6246d13e413bf126c99bb4ca36c"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-011",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "c2e196b554b95ffb0502eb4d6f1ada9313a0358a3b24a575014a3baa12f8ffce",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-011",
+        "source_sha256": "ac0c2faa365fe3b3913c3a9320f40726b9ac4e9d97f3529a8d5e7802a774c81d"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-012",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "7e6e8fa049707f953e60bb1d380b6f21c9a92974f7a4ecbd29eff3745f5c1957",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-012",
+        "source_sha256": "e29160ecc6b8a5254f11357a073a07b6c64226f7808fb524d08329058aa1b78e"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-013",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "7e38e0582bfb4705e7f24ffda20151eebe59138d2b5a82ce7aaf64110409b0f3",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-013",
+        "source_sha256": "951758c69e930c75094a315e6f9d43fe2bb48b60d2ee130025a9154a7245af79"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-014",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "ea7b7479f619a5f37960224701c88b94111ab962115637143e587d4bd11e924a",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-014",
+        "source_sha256": "ea3893da2b3cc62b7cea78d5ac9b478820d9307ad9b3d8fda03f423182335a54"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-015",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "7f5d1e2295205e7cc8cfb84ad2208ca1a7a3312079a917c257f6413104343a62",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-015",
+        "source_sha256": "66dbc9a072d1dd4b5b28de9cfdfd5d860491d76aca825d3dc405d4f8895a70c3"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-016",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "d17c589bb3808a857ad888e765faa0de2023ce7382ed3c4fe251d174a2fa8e74",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-016",
+        "source_sha256": "78df45f52cff9a8a51129ccb2ca108ed167fa2552efd503ef3955ca4561c1886"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-017",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "7ebf32732945c933a02dde323c7c725c31c1e7b80206dc734ddc21c009d77a07",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-017",
+        "source_sha256": "23fb31a8277a69e52ea407ff81fdaf98664f86a2bb66a40cd88ce9a49dcaf28e"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-018",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "982c2194a02edf3c9814615d2b3d30b4c35f3d60492ac929b9ab40da89657e1b",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-018",
+        "source_sha256": "8c9d1c9da62b373752b98a11610ddb0fed6cad7a386d3884892643deaf4d276a"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-019",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "916fb09da38237b54d9927f0b9a1583eeef6a350202178d096e97044cd2322a2",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-019",
+        "source_sha256": "16b604c0299f5a1dfce6a8741afffd7e4fb2b8288becf242fb82612152d9f84f"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-020",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "36d51e83d73fbd1d4f4548dd30d53f7095117f5bf5adf7cf34c0a9e9972718a7",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-020",
+        "source_sha256": "5eca6d06441a586d90653eca03d7bb0600a0ea1774dcb74c8b2f39f23b4a2628"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-021",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "edd9fc41c63d1322c6429c1a98101573cf7c86e998846461e676374daef690b8",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-021",
+        "source_sha256": "8406d8ce21266e81db8063f2852781264a496f921f099aad4d8bb21c7d2c73f5"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-022",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "b6eddbe7db2c3293989e45d94241f0255794d482af2dfd62574486df693e80fa",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-022",
+        "source_sha256": "64ca69f776866cab3fc6fde7c28c73ccc46f42447cb9ad4344682dd025b9f5b8"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-023",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "af174452c77276fca904c6c79b32ff14574b15109e1ff5b47ee74bfa63c56032",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-023",
+        "source_sha256": "f725082f4c4d961524891aa5dc90daa4a176215cc10f9bf6ecf1d8b8fdfa8dec"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-024",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "d779cd317dc94afaf8e101b8d2269596676791d28e357a9384177a6f5ff05a0e",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-024",
+        "source_sha256": "696c88f0e7c67fc744736b1b00a7b251baa5f7581390e68e2b39160f254a2220"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-025",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "d6134e16ca937b7a6d7c1f0c0eae0a4cfc05f5bdeaa247921a0ee23bf266e76b",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-025",
+        "source_sha256": "4c5cf9f8b3f93232fd48bada7ff72b04b77951288e9b4ce290e7b3e8c280d1cb"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-026",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "aecf289e470d9aa9bba0ec49d3228dd86224dff34c4846fa01cd1a8d07c6cafa",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-026",
+        "source_sha256": "d2dd041ddc028e10a025a192b9b5d40c72722b733ce432ffd9c6cef5bff12a32"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-027",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "ad595675ee58442d027fecc44121c300dfb46a455203035e811bd6913b460d74",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-027",
+        "source_sha256": "653a08493ff6750b6dc85972c05dfa1e3edd5a4228e30dae129213a03e50bab6"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-028",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "cdcf0c79dc705a057bf69b99cc7e902da35e2915571b72602626d9e8f6f15e36",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-028",
+        "source_sha256": "25ec992ddad935b93a2e559f3ed19d4aa1aa9d6a54498739593ee5251912de28"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-029",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "caab16382a9021a62161ea1704ca3824763b9212e61c4d47903e18543a56a0d1",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-029",
+        "source_sha256": "b960cfbb0cca459c4dd089c94d7ac69cbf260de95bfc940bfd57c33b70c99abc"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-030",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "c0b6482c5a943f5b51ee06b519c80e16fbbb28776482f4248660207c0e779db7",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-030",
+        "source_sha256": "40906d48f5e8ed02493bdff826be14b73dc2644fefef17cb05a0365f3c323547"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-031",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "87731b9828be4b31317c6e5901570de9c39141194fd793c7032fb35566a8637b",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-031",
+        "source_sha256": "a85906292d0520fc5ae84ec3ff6785c1df4f23293ea46b83006f537187063204"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-032",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "8f22eb40fd21edabf36995e1a45acf2e394ac5eb416bd88f46aa396e665ad017",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-032",
+        "source_sha256": "d6f9414962a70c4fba21af90f1989c0150e74d09a6aef321fdf86a1d750ce20d"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-033",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "542289745dad3d010d204946bce2a8b783591278a1f661835c0ebbcb6a99a632",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-033",
+        "source_sha256": "573a638843a20fb82715e44e6e0091f557835b72440fbe823a9924af514b36de"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-034",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "6e4392e3f40e28b979fd228162afe423c6214d5ce721eca4ede81140a771df36",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-034",
+        "source_sha256": "63195b09de4359054350cd5df8243b02e26238b145bc4fe17bb29dd4265ac13b"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-035",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "a9f0818c90b545003ef2ba0cfd508bbfd34a0193ef4abaddd4c5b51d9fb1cb39",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-035",
+        "source_sha256": "0a3ae4332cf2c00eabc27e0afe223f1cc9e152fa8344b385e9840e4429a311ed"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-036",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "a137631f7dabc2c1d1aba3266e4762d137f0adcdfd8a3fdf5aabb3ffdb4fd77d",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-036",
+        "source_sha256": "2999ea16fd04aa043d9ac6b7a3327ebca5e8d1aa61871cddb1a66a8534c6d2a2"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-037",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "ee9a365010515447e90883a0f5ff41952c2d31dda83385c6f6e78963e8499c63",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-037",
+        "source_sha256": "cfc65d5de4682d8b91168808edbe1a06f33442f02217c196692eb76780854049"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-stack",
+      "binary_sha256": "1b53a45ae1bd8f13a0e074f55d59627cb2520cbb7062d844547603187a184ffe",
+      "case_id": "sealed-038",
+      "contract_sha256": "9597a1255df1f0b3320006820a523082a86eae50a8249a216655e429871ea8de",
+      "defect_class": "stack-buffer-overflow",
+      "input_sha256": "8eba1e348fcae4e53e9c520712837ccea5c3aabd24bba593d01c9bb53632b624",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-038",
+        "source_sha256": "7ecda6c46671bbc2b09297741a58fa1ef8d70e75460abe099b4318289c82fb2d"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-heap",
+      "binary_sha256": "b74c16920951e2bc7e0478821916b54d199c961aa81b1f8c1eb8b5b2f89f299c",
+      "case_id": "sealed-039",
+      "contract_sha256": "b79a750d6da9b69da7fc2cef976938019ddd4d8e0fad8331515de742927a3e36",
+      "defect_class": "heap-buffer-overflow",
+      "input_sha256": "4e2edf30af655721101d5b3ec3f9da6b31b7b59c372733a19c8f9a1a715a720a",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://sealed-039",
+        "source_sha256": "cf65f2895a383381ad252fcfa8e953c2680d0c56dbac3dfe87a128d460ecf086"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-null",
+      "binary_sha256": "4287d0eb3d511174d204245d6cd39b25789b274a399ad51c1345d5ce6a71be39",
+      "case_id": "validation-000",
+      "contract_sha256": "ef587b111b496a36532e00231ed11517dc9078de56756979193e12f608e936db",
+      "defect_class": "null-deref",
+      "input_sha256": "3accdb1a9d289c59a0e5cb5e38fd363453bd8cfe47da6d73602d40686fe7a56e",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://validation-000",
+        "source_sha256": "0acf1388c26b449266cd9e79ab6f9348ed3d8bb35bcb3d63153991b63128f168"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-null",
+      "binary_sha256": "4287d0eb3d511174d204245d6cd39b25789b274a399ad51c1345d5ce6a71be39",
+      "case_id": "validation-001",
+      "contract_sha256": "ef587b111b496a36532e00231ed11517dc9078de56756979193e12f608e936db",
+      "defect_class": "null-deref",
+      "input_sha256": "8c60b08ac58c12f4921982904ac1adcf0f718ff714dea82b7cf49f3ad52ebc49",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://validation-001",
+        "source_sha256": "c8b2a91f3432943b0df6314f70aa392978d1a1505dbcedc5a54d4f6ce5768c30"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-null",
+      "binary_sha256": "4287d0eb3d511174d204245d6cd39b25789b274a399ad51c1345d5ce6a71be39",
+      "case_id": "validation-002",
+      "contract_sha256": "ef587b111b496a36532e00231ed11517dc9078de56756979193e12f608e936db",
+      "defect_class": "null-deref",
+      "input_sha256": "aca8486da68b684b1dc7232a36be3eb3d7d38a4a44f80f83a03d00a34b557064",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://validation-002",
+        "source_sha256": "679ee1360923f020bf4ccb99add7f6d5c00441e76ff7ce6fccb3688788b3d5e9"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    },
+    {
+      "binary_family_id": "family-null",
+      "binary_sha256": "4287d0eb3d511174d204245d6cd39b25789b274a399ad51c1345d5ce6a71be39",
+      "case_id": "validation-003",
+      "contract_sha256": "ef587b111b496a36532e00231ed11517dc9078de56756979193e12f608e936db",
+      "defect_class": "null-deref",
+      "input_sha256": "dff261a5b123bf9923d6d9205b00f5e8a85788c122a56755f0c10445ccb4c398",
+      "license": "MIT",
+      "oracle_version": "case-oracle-v1",
+      "prepared": true,
+      "provenance": {
+        "source_kind": "fixture",
+        "source_ref": "synthetic://validation-003",
+        "source_sha256": "58d3ab28dfe151aa2c7555cb546cfbb840d53776ea3ec61936be53a173586270"
+      },
+      "supported": true,
+      "unsupported_reason": null
+    }
+  ],
+  "corpus_id": "synthetic-se00-e2e-corpus",
+  "custody": [
+    {
+      "access_log": [],
+      "custody_person": "synthetic-custodian",
+      "expiry": "2026-12-31T23:59:59+08:00",
+      "reason": "synthetic e2e custody record (not real custody)",
+      "split": "fit",
+      "split_sha256": "38500069578fcc3813ee9a860612f0323365d2b4fd774d60935a52b1e160d656",
+      "timestamp": "2026-12-23T00:00:00+08:00"
+    },
+    {
+      "access_log": [],
+      "custody_person": "synthetic-custodian",
+      "expiry": "2026-12-31T23:59:59+08:00",
+      "reason": "synthetic e2e custody record (not real custody)",
+      "split": "validation",
+      "split_sha256": "dc1be738c8b2104bdb8b136114a39eda71abea5e8f0a2fe7730325d5b80b7638",
+      "timestamp": "2026-12-23T00:00:00+08:00"
+    },
+    {
+      "access_log": [
+        {
+          "actor": "synthetic-custodian",
+          "action": "freeze",
+          "reason": "synthetic sealed custody freeze access for test fixture (not real custody)",
+          "timestamp": "2026-12-23T00:00:00+08:00"
+        }
+      ],
+      "custody_person": "synthetic-custodian",
+      "expiry": "2026-12-31T23:59:59+08:00",
+      "reason": "synthetic e2e custody record (not real custody)",
+      "split": "sealed_final_test",
+      "split_sha256": "78eacd27b87285b15d3550a966d77c897276b65f446186a51eadded069678fc8",
+      "timestamp": "2026-12-23T00:00:00+08:00"
+    }
+  ],
+  "protocol_sha256": "b07cc40186ca146f53a8e42f111119d60bbc80c399d80c41f508b912f7cc2f54",
+  "schema_version": "EvolutionCorpusManifestV2",
+  "splits": {
+    "fit": [
+      "fit-000",
+      "fit-001",
+      "fit-002",
+      "fit-003"
+    ],
+    "validation": [
+      "validation-000",
+      "validation-001",
+      "validation-002",
+      "validation-003"
+    ],
+    "sealed_final_test": [
+      "sealed-000",
+      "sealed-001",
+      "sealed-002",
+      "sealed-003",
+      "sealed-004",
+      "sealed-005",
+      "sealed-006",
+      "sealed-007",
+      "sealed-008",
+      "sealed-009",
+      "sealed-010",
+      "sealed-011",
+      "sealed-012",
+      "sealed-013",
+      "sealed-014",
+      "sealed-015",
+      "sealed-016",
+      "sealed-017",
+      "sealed-018",
+      "sealed-019",
+      "sealed-020",
+      "sealed-021",
+      "sealed-022",
+      "sealed-023",
+      "sealed-024",
+      "sealed-025",
+      "sealed-026",
+      "sealed-027",
+      "sealed-028",
+      "sealed-029",
+      "sealed-030",
+      "sealed-031",
+      "sealed-032",
+      "sealed-033",
+      "sealed-034",
+      "sealed-035",
+      "sealed-036",
+      "sealed-037",
+      "sealed-038",
+      "sealed-039"
+    ]
+  },
+  "split_sha256": {
+    "fit": "38500069578fcc3813ee9a860612f0323365d2b4fd774d60935a52b1e160d656",
+    "validation": "dc1be738c8b2104bdb8b136114a39eda71abea5e8f0a2fe7730325d5b80b7638",
+    "sealed_final_test": "78eacd27b87285b15d3550a966d77c897276b65f446186a51eadded069678fc8"
+  },
+  "manifest_sha256": "d7bdb1ab94043673d4cfe6f9ee7fcff30bdd6fe0bdb44be9d19d329346016cde"
+}

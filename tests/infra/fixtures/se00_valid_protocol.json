@@ -1,0 +1,115 @@
+{
+  "approval_roles": [
+    "M1",
+    "M4",
+    "Owner"
+  ],
+  "arms": [
+    {
+      "arm_id": "A0",
+      "injection": "none",
+      "role": "baseline"
+    },
+    {
+      "arm_id": "A1",
+      "injection": "binary_only_memory",
+      "role": "binary_only_memory"
+    },
+    {
+      "arm_id": "A2",
+      "injection": "gate_approved_candidate_skill",
+      "role": "candidate_skill"
+    },
+    {
+      "arm_id": "A3",
+      "injection": "m1_approved_stable_skill_library",
+      "role": "human_approved_control"
+    }
+  ],
+  "baseline_document_sha256": "9fb456e1ae4e7b271c8048152f9019552fbc2c34609809a4f66c8cb45670451f",
+  "budgets": {
+    "attempts_per_case": 2,
+    "guest_seconds_per_case": 30,
+    "human_review_minutes_per_case": 5,
+    "provider_calls_per_case": 0,
+    "tokens_per_case": 1000,
+    "wall_seconds_per_case": 120
+  },
+  "changes": [],
+  "claims": {
+    "experiment_run": false,
+    "formal_approval_claimed": false,
+    "general_capability_claimed": false,
+    "provider_calls_made": false,
+    "v2_complete": false
+  },
+  "evidence_policy": {
+    "cross_kind_aggregation_allowed": false,
+    "separate_kinds": [
+      "historical_old_summary",
+      "live_summary",
+      "in_place_replay",
+      "corpus_run_10_case",
+      "negative_run",
+      "v2_formal_experiment"
+    ]
+  },
+  "fixed_controls": {
+    "engine_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+    "guest_profile": "synthetic-no-guest",
+    "model": {
+      "name": "synthetic-fixture-model",
+      "revision": "2026-12-25"
+    },
+    "oracle_version": "case-oracle-v1",
+    "provider": "offline-synthetic-fixture",
+    "repetitions": 2,
+    "sampling": {
+      "temperature": 0,
+      "top_p": 1
+    },
+    "seed": 7,
+    "system_prompt_sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "metrics": {
+    "primary": [
+      "case_level_end_to_end_verified_rate"
+    ],
+    "safety": [
+      "regression_count",
+      "regression_severity",
+      "unsupported_count",
+      "unmeasured_count",
+      "verifier_failures",
+      "oracle_failures"
+    ],
+    "secondary": [
+      "localization_success",
+      "cross_binary_transfer",
+      "rounds",
+      "tokens",
+      "guest_seconds",
+      "wall_seconds",
+      "candidate_generation_failures"
+    ]
+  },
+  "minimum_data": {
+    "binary_families": 2,
+    "defect_classes": 2,
+    "sealed_final_test_cases": 40
+  },
+  "protocol_id": "synthetic-se00-e2e-protocol",
+  "protocol_sha256": "b07cc40186ca146f53a8e42f111119d60bbc80c399d80c41f508b912f7cc2f54",
+  "protocol_version": 2,
+  "schema_version": "EvolutionExperimentProtocolV2",
+  "status": "FROZEN_PENDING_M1_M4_OWNER_APPROVAL_AND_SEALED_HOLDOUT",
+  "stop_rules": {
+    "allow_interim_efficacy_stop": false,
+    "stop_on_budget_exhaustion": true,
+    "stop_on_false_accept": true,
+    "stop_on_infrastructure_corruption": true,
+    "stop_on_oracle_failure": true,
+    "stop_on_verifier_failure": true
+  },
+  "supersedes": null
+}

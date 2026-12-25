@@ -6,32 +6,59 @@ records and an aggregated report against fixed JSON schemas. It never calls a
 model, provider, guest, network or subprocess, never reads provider keys, and
 writes no repository file unless an explicit CLI output path is supplied.
 
-The SE-00 protocol/corpus library (in flight) may feed canonical case records
-(case_id, family, defect_class, binary_sha256, license), split and custody
-documents through these pure JSON functions; this module does not import or
-modify that library's files. The V2 prereg validates, it does not fabricate
-data: every family, class, license, SHA, run result and sealed target must be
+The SE-00 protocol/corpus library (in flight) may feed canonical case records,
+split, custody and canonical protocol/corpus documents through these pure JSON
+functions; this module does not import or modify that library's files. V2
+preregistrations bind the SE-00 EvolutionExperimentProtocolV2 canonical SHA-256
+(evolve_protocol_sha256) and EvolutionCorpusManifestV2 canonical manifest
+SHA-256 (corpus_manifest_sha256) as required top-level fields; arm runs and
+reports must repeat the exact same values. Optional canonical SE-00 protocol
+and/or corpus manifest JSON can be supplied for full #485-equivalent canonical
+validation (exact keys/fields/arms/fixed controls/metrics/minimum data/budgets/
+stop rules/evidence/claims/version-supersedes-changes/baseline hash and cases/
+provenance/support status/splits/leakage/split_sha256/custody/access logs/
+timestamps/manifest hash; sealed custody access_log must be non-empty)
+followed by canonical-hash and case/split projection cross-checks, without
+importing #485. Error codes mirror #485 where feasible
+(e.g. invalid_protocol, invalid_manifest, invalid_arms, invalid_metrics,
+invalid_split_hash, split_overlap, binary_split_leakage, family_split_leakage,
+manifest_hash_mismatch, protocol_hash_mismatch, invalid_custody, invalid_unlock_event,
+legacy_unlock_event_missing_binding, manifest_binding_mismatch,
+protocol_binding_mismatch, explicit_now_required, unlock_state_required,
+invalid_unlock_state, unlock_event_replayed, unlock_nonce_replayed,
+sealed_already_unlocked, custody_expired, custody_not_yet_valid).
+Optional append-only protocol chain and canonical sealed unlock event list are
+validated with the same rules. Canonical SE-00 unlock events are
+EvolutionCorpusUnlockEventV2 (schema_version, event_id, split, split_sha256,
+manifest_sha256, protocol_sha256, custody_person, access_log, reason,
+timestamp, expiry, nonce): manifest/protocol/split/custody bound, non-empty
+access_log, explicit timezone-aware now, and a caller-owned one-time
+consumption state (Se00UnlockConsumptionState / UnlockConsumptionState or a
+compatible state mapping) are required for non-empty event lists; legacy
+8-key unbound events are rejected with legacy_unlock_event_missing_binding.
+Legacy evolve-v2-*-v1 unbound
+artifacts are rejected unless explicitly opted in via allow_legacy=True /
+--allow-legacy-unbound. The V2 prereg validates, it does not fabricate data:
+every case, family, class, license, SHA, run result and sealed target must be
 supplied and pass the fail-closed checks below before a report can be built.
-The frozen core binds an append-only prereg_version / supersedes_prereg_sha256
-chain based on #197 PREREGISTRATION_V2.
+The frozen core binds an append-only prereg_version /
+supersedes_prereg_sha256 chain based on #197 PREREGISTRATION_V2.
 
-**Standalone-of-record vs. binding scope:** this branch (#488) validates only
-the canonical frozen #197 baseline identity: protocol_baseline must reference
-the real frozen document SHA-256
-9fb456e1ae4e7b271c8048152f9019552fbc2c34609809a4f66c8cb45670451f. It has no
-canonical SE-00 EvolutionExperimentProtocolV2 / EvolutionCorpusManifestV2
-artifact binding or evolve_protocol_sha256 / corpus_manifest_sha256 fields.
-The stacked #498 PR adds those required binding fields plus full local
-canonical SE-00 protocol/corpus validation (and V2 unlock-event validation);
-full protocol/corpus hash binding requires the #488+#498 stack and #488 alone
-must not be treated as canonical V2/SE-00 evidence. validate_report requires
-the actual raw arm-run documents (runs=... / --runs/--run) and verifies every
-report source_runs hash/run_id/key against them; structural-only report
-self-consistency is not accepted as verified provenance. Separately, custody
-access_log ordering/actor authority and freeze_record_sha256 content are only
-schema-validated here (declared hex, not content-verified); raw custody
-evidence or the #498 canonical SE-00 binding is required before treating
-custody/freeze metadata as proven.
+**Stacked binding scope (this PR, #498 on #488):** this PR adds the required
+evolve_protocol_sha256 / corpus_manifest_sha256 binding fields plus full local
+canonical SE-00 protocol/corpus and V2 unlock-event validation; standalone
+#488 validates only the canonical frozen #197 baseline SHA-256
+9fb456e1ae4e7b271c8048152f9019552fbc2c34609809a4f66c8cb45670451f and must not
+be treated as canonical V2/SE-00 evidence alone. protocol_baseline must
+reference that frozen #197 baseline SHA-256 (bare SHA or canonical #197
+label+SHA); arbitrary self-declared values fail closed as
+protocol_baseline_mismatch. validate_report requires the actual raw arm-run
+documents (runs=... / raw_runs=... / --runs/--run) and verifies every report
+source_runs key/run_id/canonical SHA-256 against them; missing raw runs fail
+closed as raw_runs_required and forged/orphan/missing/duplicate raw runs are
+rejected. Custody access_log ordering/actor authority and
+freeze_record_sha256 content remain schema-validated only here; raw custody
+evidence or canonical SE-00 custody binding is required for provenance.
 
 Four arms:
     A0  baseline (no memory, no skill; reference arm)
@@ -39,8 +66,8 @@ Four arms:
     A2  candidate skill
     A3  human-approved control
 
-Schemas:
-    evolve-v2-prereg-v1  fixed model/prompt/provider/budget/guest/oracle,
+Schemas (current):
+    evolve-v2-prereg-v2  fixed model/prompt/provider/budget/guest/oracle,
                          engine_sha, case_sha, seeds, repetitions and stop
                          rules; four arms A0-A3; case records with license;
                          disjoint fit/validation/sealed_final_test split with
@@ -49,23 +76,34 @@ Schemas:
                          access log, freeze/expiry fields and at most one
                          sealed unlock event (once, after frozen_at; events are
                          excluded from the frozen core hash). Requires
-                         protocol_baseline, prereg_version and append-only
-                         supersedes_prereg_sha256.
-    evolve-v2-arm-run-v1 one arm x split x seed x repetition record:
+                         protocol_baseline, evolve_protocol_sha256 and
+                         corpus_manifest_sha256 (both lowercase 64-hex), plus
+                         prereg_version and append-only supersedes_prereg_sha256.
+    evolve-v2-arm-run-v2 one arm x split x seed x repetition record:
                          provider/model metadata, timestamps, sealed unlock
                          binding/expiry (sealed split only), complete per-case
-                         results (no denominator drift, cherry-pick or leakage)
-                         and bounded totals (per-run budget and stop rules;
-                         aggregate experiment budget is checked in the report).
-    evolve-v2-report-v1  complete four-arm x three-split x seeds x repetitions
+                         results (no denominator drift, cherry-pick or leakage),
+                         exact evolve_protocol_sha256 / corpus_manifest_sha256
+                         bindings to the prereg, and bounded totals (per-run
+                         budget and stop rules; aggregate experiment budget is
+                         checked in the report).
+    evolve-v2-report-v2  complete four-arm x three-split x seeds x repetitions
                          aggregate: per-class, macro and micro verified rates,
                          distinct binary count, unsupported/rejected/unmeasured/
                          no_verdict accounting, regression severity, localization,
                          cost/token/guest seconds, retries, confidence intervals,
-                         cost per verified repair and deltas vs A0. A complete
-                         report requires baseline A0 and exactly one run per
-                         (arm, split, seed, repetition); duplicate sealed runs
-                         after the single unlock are rejected.
+                         cost per verified repair and deltas vs A0; repeats the
+                         exact evolve_protocol_sha256 / corpus_manifest_sha256
+                         bindings. A complete report requires baseline A0 and
+                         exactly one run per (arm, split, seed, repetition);
+                         duplicate sealed runs after the single unlock are
+                         rejected.
+    legacy v1            evolve-v2-prereg-v1 / evolve-v2-arm-run-v1 /
+                         evolve-v2-report-v1 remain valid only with explicit
+                         allow_legacy=True or --allow-legacy-unbound; they are
+                         rejected with legacy_schema_unbound otherwise. v2 is
+                         required for newly generated preregistrations/runs/
+                         reports and for all SE-00 binding checks.
 
 CLI (exit 0 valid, 1 validation failure, 2 input/usage error):
     python scripts/evolve_v2_experiment.py validate-prereg --prereg PREREG.json
@@ -76,12 +114,50 @@ CLI (exit 0 valid, 1 validation failure, 2 input/usage error):
     (validate-report must be given the raw run documents via --runs DIR or --run FILE;
      it recomputes/verifies source_runs hashes, run_ids and arm/split/seed/repetition keys)
 
+Optional flags on each command:
+    --se00-protocol FILE           canonical EvolutionExperimentProtocolV2 JSON;
+                                   full #485-equivalent validation first, then
+                                   computed canonical SHA-256 must match the
+                                   prereg evolve_protocol_sha256
+    --se00-corpus-manifest FILE    canonical EvolutionCorpusManifestV2 JSON;
+                                   full #485-equivalent validation first, then
+                                   canonical manifest SHA-256 must match the
+                                   prereg corpus_manifest_sha256, its
+                                   protocol_sha256 must match, and its SE-00
+                                   cases/splits projection must equal the
+                                   prereg cases/split
+    --se00-protocol-chain FILE     JSON list of sealed protocol artifacts;
+                                   append-only chain rules (V2 start,
+                                   increment/supersedes/stability/no duplicates)
+                                   plus last-hash binding to the prereg
+    --se00-unlock-event FILE       canonical SE-00 EvolutionCorpusUnlockEventV2
+                                   sealed_final_test unlock event JSON
+                                   (repeatable; at most one; requires
+                                   --se00-corpus-manifest, --se00-unlock-now and
+                                   --se00-unlock-state); manifest/protocol/nonce
+                                   binding, access log, custody/event window,
+                                   explicit now and one-time consumption state
+                                   validated; legacy 8-key events rejected
+    --se00-unlock-now TIME         explicit timezone-aware ISO-8601 now required
+                                   with --se00-unlock-event (V2 unlock validation)
+    --se00-unlock-state FILE       caller-owned SE-00 unlock consumption state
+                                   JSON (EvolutionCorpusUnlockConsumptionV1 or
+                                   used-markers mapping); loaded if present (fresh
+                                   empty state if absent) and written on a
+                                   successful command when --se00-unlock-event is
+                                   supplied; replay/changed-manifest second
+                                   unlock fails closed across invocations
+    --allow-legacy-unbound         explicitly allow legacy v1 unbound
+                                   artifacts (no SHA binding); v2 remains the
+                                   default and is required for SE-00 binding
+
 No provider/guest run and no formal acceptance is performed by this harness.
 """
 
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import math
@@ -92,14 +168,183 @@ from pathlib import Path
 from statistics import NormalDist, stdev
 from typing import Any
 
-SCHEMA_PREREG = "evolve-v2-prereg-v1"
-SCHEMA_RUN = "evolve-v2-arm-run-v1"
-SCHEMA_REPORT = "evolve-v2-report-v1"
-PROTOCOL_BASELINE_SHA256 = "9fb456e1ae4e7b271c8048152f9019552fbc2c34609809a4f66c8cb45670451f"
+SCHEMA_PREREG = "evolve-v2-prereg-v2"
+SCHEMA_RUN = "evolve-v2-arm-run-v2"
+SCHEMA_REPORT = "evolve-v2-report-v2"
+LEGACY_SCHEMA_PREREG = "evolve-v2-prereg-v1"
+LEGACY_SCHEMA_RUN = "evolve-v2-arm-run-v1"
+LEGACY_SCHEMA_REPORT = "evolve-v2-report-v1"
+BINDING_FIELDS = ("evolve_protocol_sha256", "corpus_manifest_sha256")
+SE00_PROTOCOL_SCHEMA = "EvolutionExperimentProtocolV2"
+SE00_CORPUS_MANIFEST_SCHEMA = "EvolutionCorpusManifestV2"
+SE00_PROTOCOL_HASH_DOMAIN = "EvolutionExperimentProtocolV2\n"
+SE00_CORPUS_MANIFEST_HASH_DOMAIN = "EvolutionCorpusManifestV2\n"
+SE00_SPLIT_HASH_DOMAIN = "EvolutionCorpusSplitV1\n"
+SE00_BASELINE_DOCUMENT_SHA256 = "9fb456e1ae4e7b271c8048152f9019552fbc2c34609809a4f66c8cb45670451f"
+SE00_PROTOCOL_STATUS = "FROZEN_PENDING_M1_M4_OWNER_APPROVAL_AND_SEALED_HOLDOUT"
+SE00_APPROVAL_ROLES = ("M1", "M4", "Owner")
+SE00_MIN_BINARY_FAMILIES = 2
+SE00_MIN_DEFECT_CLASSES = 2
+SE00_MIN_SEALED_CASES = 40
+SE00_PRIMARY_METRIC = "case_level_end_to_end_verified_rate"
+SE00_REQUIRED_SAFETY_METRICS = (
+    "regression_count",
+    "regression_severity",
+    "unsupported_count",
+    "unmeasured_count",
+    "verifier_failures",
+    "oracle_failures",
+)
+SE00_REQUIRED_SECONDARY_METRICS = (
+    "localization_success",
+    "cross_binary_transfer",
+    "rounds",
+    "tokens",
+    "guest_seconds",
+    "wall_seconds",
+    "candidate_generation_failures",
+)
+SE00_REQUIRED_EVIDENCE_KINDS = (
+    "historical_old_summary",
+    "live_summary",
+    "in_place_replay",
+    "corpus_run_10_case",
+    "negative_run",
+    "v2_formal_experiment",
+)
+SE00_ARM_ORDER = ("A0", "A1", "A2", "A3")
+SE00_ARM_SPECS = {
+    "A0": ("baseline", "none"),
+    "A1": ("binary_only_memory", "binary_only_memory"),
+    "A2": ("candidate_skill", "gate_approved_candidate_skill"),
+    "A3": ("human_approved_control", "m1_approved_stable_skill_library"),
+}
+SE00_FIXED_CONTROL_KEYS = (
+    "model",
+    "provider",
+    "system_prompt_sha256",
+    "engine_sha256",
+    "guest_profile",
+    "oracle_version",
+    "sampling",
+    "seed",
+    "repetitions",
+)
+SE00_BUDGET_KEYS = (
+    "attempts_per_case",
+    "tokens_per_case",
+    "guest_seconds_per_case",
+    "wall_seconds_per_case",
+    "human_review_minutes_per_case",
+    "provider_calls_per_case",
+)
+SE00_STOP_RULES = {
+    "stop_on_false_accept": True,
+    "stop_on_verifier_failure": True,
+    "stop_on_oracle_failure": True,
+    "stop_on_infrastructure_corruption": True,
+    "stop_on_budget_exhaustion": True,
+    "allow_interim_efficacy_stop": False,
+}
+SE00_CLAIMS = {
+    "experiment_run": False,
+    "provider_calls_made": False,
+    "formal_approval_claimed": False,
+    "v2_complete": False,
+    "general_capability_claimed": False,
+}
+SE00_PROTOCOL_BODY_KEYS = (
+    "schema_version",
+    "protocol_version",
+    "protocol_id",
+    "baseline_document_sha256",
+    "supersedes",
+    "status",
+    "approval_roles",
+    "arms",
+    "fixed_controls",
+    "metrics",
+    "minimum_data",
+    "budgets",
+    "stop_rules",
+    "evidence_policy",
+    "changes",
+    "claims",
+)
+SE00_PROTOCOL_KEYS = (*SE00_PROTOCOL_BODY_KEYS, "protocol_sha256")
+SE00_MANIFEST_BODY_KEYS = {
+    "schema_version",
+    "corpus_id",
+    "protocol_sha256",
+    "cases",
+    "splits",
+    "custody",
+}
+SE00_MANIFEST_KEYS = SE00_MANIFEST_BODY_KEYS | {"split_sha256", "manifest_sha256"}
+SE00_CASE_KEYS = (
+    "case_id",
+    "binary_family_id",
+    "binary_sha256",
+    "defect_class",
+    "license",
+    "contract_sha256",
+    "input_sha256",
+    "provenance",
+    "prepared",
+    "supported",
+    "unsupported_reason",
+    "oracle_version",
+)
+SE00_PROJECTION_CASE_KEYS = (
+    "case_id",
+    "binary_family_id",
+    "defect_class",
+    "binary_sha256",
+    "license",
+)
+SE00_PROVENANCE_KEYS = ("source_kind", "source_ref", "source_sha256")
+SE00_ACCESS_LOG_KEYS = ("actor", "action", "reason", "timestamp")
+SE00_CUSTODY_KEYS = (
+    "split",
+    "split_sha256",
+    "custody_person",
+    "access_log",
+    "reason",
+    "timestamp",
+    "expiry",
+)
+SE00_UNLOCK_EVENT_SCHEMA_VERSION = "EvolutionCorpusUnlockEventV2"
+SE00_UNLOCK_CONSUMPTION_SCHEMA_VERSION = "EvolutionCorpusUnlockConsumptionV1"
+SE00_UNLOCK_EVENT_KEYS = (
+    "schema_version",
+    "event_id",
+    "split",
+    "split_sha256",
+    "manifest_sha256",
+    "protocol_sha256",
+    "custody_person",
+    "access_log",
+    "reason",
+    "timestamp",
+    "expiry",
+    "nonce",
+)
+SE00_LEGACY_UNLOCK_EVENT_KEYS = (
+    "event_id",
+    "split",
+    "split_sha256",
+    "custody_person",
+    "access_log",
+    "reason",
+    "timestamp",
+    "expiry",
+)
+_SE00_SLUG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
+PROTOCOL_BASELINE_SHA256 = SE00_BASELINE_DOCUMENT_SHA256
 PROTOCOL_BASELINE = "#197 PREREGISTRATION_V2_FROZEN.md SHA-256 " + PROTOCOL_BASELINE_SHA256
 STANDALONE_BINDING_NOTE = (
-    "standalone baseline-SHA validation only; full SE-00 protocol/corpus hashes "
-    "require the #488+#498 stack"
+    "stacked #488+#498; full SE-00 protocol/corpus binding requires this PR; "
+    "standalone #488 validates only the #197 baseline SHA"
 )
 
 ARM_DEFINITIONS: dict[str, dict[str, str]] = {
@@ -184,6 +429,8 @@ PREREG_FIELDS = (
     "status",
     "experiment_id",
     "protocol_baseline",
+    "evolve_protocol_sha256",
+    "corpus_manifest_sha256",
     "prereg_version",
     "supersedes_prereg_sha256",
     "arms",
@@ -194,6 +441,7 @@ PREREG_FIELDS = (
     "custody",
     "sealed_unlock_events",
 )
+PREREG_FIELDS_LEGACY = tuple(item for item in PREREG_FIELDS if item not in BINDING_FIELDS)
 ANALYSIS_PLAN_FIELDS = (
     "primary_endpoint",
     "secondary_endpoints",
@@ -254,6 +502,8 @@ RUN_FIELDS = (
     "schema",
     "experiment_id",
     "prereg_sha256",
+    "evolve_protocol_sha256",
+    "corpus_manifest_sha256",
     "run_id",
     "arm",
     "split",
@@ -270,6 +520,7 @@ RUN_FIELDS = (
     "totals",
     "case_results",
 )
+RUN_FIELDS_LEGACY = tuple(item for item in RUN_FIELDS if item not in BINDING_FIELDS)
 MODEL_RUN_FIELDS = ("name", "version")
 PROVIDER_RUN_FIELDS = ("name", "api_base", "request_ids")
 TOTALS_FIELDS = (
@@ -315,6 +566,8 @@ REPORT_FIELDS = (
     "schema",
     "experiment_id",
     "prereg_sha256",
+    "evolve_protocol_sha256",
+    "corpus_manifest_sha256",
     "engine_sha",
     "case_sha",
     "arms",
@@ -323,6 +576,7 @@ REPORT_FIELDS = (
     "source_runs",
     "nonclaims",
 )
+REPORT_FIELDS_LEGACY = tuple(item for item in REPORT_FIELDS if item not in BINDING_FIELDS)
 ARM_REPORT_FIELDS = ("label", "description", "splits", "overall")
 DENOMINATOR_FIELDS = (
     "total_cases",
@@ -403,6 +657,1408 @@ def sealed_manifest_sha256(cases: list[dict[str, Any]], split: dict[str, list[st
     return _sha256_json({"split": SEALED_SPLIT, "cases": records})
 
 
+def se00_protocol_sha256(protocol: dict[str, Any]) -> str:
+    """SE-00 #485 canonical SHA-256 of an EvolutionExperimentProtocolV2 body.
+
+    Domain-separated SHA-256 over canonical JSON of the protocol object without
+    its protocol_sha256 field. Plain dict/JSON only; no #485 module import.
+    """
+    if not isinstance(protocol, dict):
+        raise ValueError("SE-00 protocol artifact must be a JSON object")
+    body = {key: value for key, value in protocol.items() if key != "protocol_sha256"}
+    return hashlib.sha256(
+        (SE00_PROTOCOL_HASH_DOMAIN + _canonical_json(body)).encode("utf-8")
+    ).hexdigest()
+
+
+def se00_corpus_manifest_sha256(manifest: dict[str, Any]) -> str:
+    """SE-00 #485 canonical SHA-256 of an EvolutionCorpusManifestV2 body.
+
+    Domain-separated SHA-256 over canonical JSON of the manifest object without
+    its manifest_sha256 field. Plain dict/JSON only; no #485 module import.
+    """
+    if not isinstance(manifest, dict):
+        raise ValueError("SE-00 corpus manifest artifact must be a JSON object")
+    body = {key: value for key, value in manifest.items() if key != "manifest_sha256"}
+    return hashlib.sha256(
+        (SE00_CORPUS_MANIFEST_HASH_DOMAIN + _canonical_json(body)).encode("utf-8")
+    ).hexdigest()
+
+
+def project_se00_corpus(corpus: dict[str, Any]) -> dict[str, Any]:
+    """Project canonical SE-00 cases/splits to SE-06 case and split shapes.
+
+    SE-00 cases carry binary_family_id; SE-06 prereg cases carry family. This
+    pure projection accepts the canonical SE-00 case shape and returns sorted-
+    independent dicts; hash/field equality with the prereg is checked by
+    validate_prereg when a canonical corpus artifact is supplied.
+    """
+    if not isinstance(corpus, dict):
+        raise ValueError("corpus projection must be a JSON object")
+    raw_cases = corpus.get("cases")
+    raw_splits = corpus.get("splits")
+    if not isinstance(raw_cases, list) or not raw_cases:
+        raise ValueError("corpus projection requires a non-empty cases list")
+    if not isinstance(raw_splits, dict):
+        raise ValueError("corpus projection requires a splits object")
+    extra_splits = sorted(set(raw_splits) - set(SPLITS))
+    if extra_splits:
+        raise ValueError(f"corpus projection has unknown splits: {extra_splits}")
+    projected_cases: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for index, case in enumerate(raw_cases):
+        if not isinstance(case, dict):
+            raise ValueError(f"case {index} must be an object")
+        missing = [key for key in SE00_PROJECTION_CASE_KEYS if key not in case]
+        if missing:
+            raise ValueError(f"case {index} missing SE-00 fields: {missing}")
+        case_id = case["case_id"]
+        if not isinstance(case_id, str) or not case_id.strip():
+            raise ValueError(f"case {index} has invalid case_id")
+        if case_id in seen:
+            raise ValueError(f"duplicate case_id in corpus projection: {case_id}")
+        seen.add(case_id)
+        projected_cases.append(
+            {
+                "case_id": case_id,
+                "family": case["binary_family_id"],
+                "defect_class": case["defect_class"],
+                "binary_sha256": case["binary_sha256"],
+                "license": case["license"],
+            }
+        )
+    projected_split: dict[str, list[str]] = {}
+    for split in SPLITS:
+        if split not in raw_splits:
+            raise ValueError(f"corpus projection missing split {split}")
+        members = raw_splits[split]
+        if not isinstance(members, list) or not all(isinstance(item, str) for item in members):
+            raise ValueError(f"corpus projection split {split} must be a list of case ids")
+        projected_split[split] = list(members)
+    return {"cases": projected_cases, "split": projected_split}
+
+
+def _se00_slug(value: Any) -> bool:
+    return isinstance(value, str) and bool(_SE00_SLUG.fullmatch(value))
+
+
+def _se00_nonempty(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _se00_hex64(value: Any) -> bool:
+    return isinstance(value, str) and bool(HEX64.fullmatch(value))
+
+
+def _se00_parse_dt(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        return None
+    return parsed
+
+
+def _se00_parse_now(value: Any) -> datetime | None:
+    if isinstance(value, datetime):
+        if value.tzinfo is None or value.utcoffset() is None:
+            return None
+        return value
+    return _se00_parse_dt(value)
+
+
+def _se00_unique_str_list(
+    errors: list[dict[str, str]], value: Any, path: str, code: str
+) -> list[str] | None:
+    if not isinstance(value, list) or not value:
+        _issue(errors, code, path, "must be a non-empty list")
+        return None
+    out: list[str] = []
+    ok = True
+    for item in value:
+        if not _se00_nonempty(item):
+            _issue(errors, code, path, "entries must be non-empty strings")
+            ok = False
+        else:
+            out.append(item)
+    if ok and len(set(out)) != len(out):
+        _issue(errors, code, path, "contains duplicates")
+        ok = False
+    return out if ok else None
+
+
+def _se00_validate_arms(errors: list[dict[str, str]], value: Any, path: str) -> None:
+    if not isinstance(value, list) or len(value) != 4:
+        _issue(errors, "invalid_arms", path, "exactly four arms A0-A3 are required")
+        return
+    ids: list[str] = []
+    expected_arm_keys = {"arm_id", "role", "injection"}
+    for index, item in enumerate(value):
+        item_path = f"{path}[{index}]"
+        if not isinstance(item, dict) or set(item) != expected_arm_keys:
+            _issue(
+                errors, "invalid_arm", item_path, "arm keys must be exactly arm_id, role, injection"
+            )
+            continue
+        arm_id = item["arm_id"]
+        if not _se00_slug(arm_id):
+            _issue(errors, "invalid_arm", f"{item_path}.arm_id", "arm_id is not a valid identifier")
+            continue
+        ids.append(arm_id)
+        expected = SE00_ARM_SPECS.get(arm_id)
+        if expected is None:
+            _issue(errors, "invalid_arm", f"{item_path}.arm_id", f"unknown arm {arm_id}")
+        elif item["role"] != expected[0] or item["injection"] != expected[1]:
+            _issue(
+                errors,
+                "invalid_arm",
+                item_path,
+                f"{arm_id} must be role={expected[0]} injection={expected[1]}",
+            )
+    if tuple(ids) != SE00_ARM_ORDER:
+        _issue(errors, "invalid_arms", path, "arms must be ordered A0, A1, A2, A3")
+
+
+def _se00_validate_fixed_controls(errors: list[dict[str, str]], value: Any, path: str) -> None:
+    if not isinstance(value, dict) or set(value) != set(SE00_FIXED_CONTROL_KEYS):
+        _issue(
+            errors,
+            "invalid_fixed_controls",
+            path,
+            f"fixed_controls keys must be exactly {sorted(SE00_FIXED_CONTROL_KEYS)}",
+        )
+        return
+    model = value.get("model")
+    if not isinstance(model, dict) or set(model) != {"name", "revision"}:
+        _issue(
+            errors,
+            "invalid_fixed_controls",
+            f"{path}.model",
+            "fixed_controls.model keys must be exactly ['name', 'revision']",
+        )
+    else:
+        if not _se00_nonempty(model.get("name")):
+            _issue(
+                errors, "invalid_fixed_controls", f"{path}.model.name", "non-empty string required"
+            )
+        if not _se00_nonempty(model.get("revision")):
+            _issue(
+                errors,
+                "invalid_fixed_controls",
+                f"{path}.model.revision",
+                "non-empty string required",
+            )
+    for key in ("provider", "guest_profile", "oracle_version"):
+        if not _se00_nonempty(value.get(key)):
+            _issue(errors, "invalid_fixed_controls", f"{path}.{key}", "non-empty string required")
+    for key in ("system_prompt_sha256", "engine_sha256"):
+        if not _se00_hex64(value.get(key)):
+            _issue(errors, "invalid_fixed_controls", f"{path}.{key}", "64 lowercase hex required")
+    sampling = value.get("sampling")
+    if not isinstance(sampling, dict) or not sampling:
+        _issue(errors, "invalid_fixed_controls", f"{path}.sampling", "non-empty object required")
+    else:
+        try:
+            _canonical_json(sampling)
+        except (TypeError, ValueError):
+            _issue(
+                errors, "invalid_fixed_controls", f"{path}.sampling", "sampling is not canonical"
+            )
+    seed = value.get("seed")
+    if not _is_int(seed) or seed < 0:
+        _issue(errors, "invalid_fixed_controls", f"{path}.seed", "integer >= 0 required")
+    repetitions = value.get("repetitions")
+    if not _is_int(repetitions) or repetitions < 2:
+        _issue(errors, "invalid_fixed_controls", f"{path}.repetitions", "integer >= 2 required")
+
+
+def _se00_validate_metrics(errors: list[dict[str, str]], value: Any, path: str) -> None:
+    if not isinstance(value, dict) or set(value) != {"primary", "safety", "secondary"}:
+        _issue(
+            errors,
+            "invalid_metrics",
+            path,
+            "metrics keys must be exactly primary, safety, secondary",
+        )
+        return
+    primary = _se00_unique_str_list(
+        errors, value.get("primary"), f"{path}.primary", "invalid_metrics"
+    )
+    if primary is not None and primary != [SE00_PRIMARY_METRIC]:
+        _issue(
+            errors, "invalid_metrics", f"{path}.primary", f"must be exactly [{SE00_PRIMARY_METRIC}]"
+        )
+    for key, required in (
+        ("safety", SE00_REQUIRED_SAFETY_METRICS),
+        ("secondary", SE00_REQUIRED_SECONDARY_METRICS),
+    ):
+        values = _se00_unique_str_list(errors, value.get(key), f"{path}.{key}", "invalid_metrics")
+        if values is not None:
+            missing = sorted(set(required) - set(values))
+            if missing:
+                _issue(errors, "invalid_metrics", f"{path}.{key}", f"missing metrics: {missing}")
+
+
+def _se00_validate_minimum_data(errors: list[dict[str, str]], value: Any, path: str) -> None:
+    expected = ("binary_families", "defect_classes", "sealed_final_test_cases")
+    if not isinstance(value, dict) or set(value) != set(expected):
+        _issue(
+            errors,
+            "invalid_minimum_data",
+            path,
+            f"minimum_data keys must be exactly {sorted(expected)}",
+        )
+        return
+    limits = {
+        "binary_families": SE00_MIN_BINARY_FAMILIES,
+        "defect_classes": SE00_MIN_DEFECT_CLASSES,
+        "sealed_final_test_cases": SE00_MIN_SEALED_CASES,
+    }
+    for key, minimum in limits.items():
+        item = value.get(key)
+        if not _is_int(item) or item < minimum:
+            _issue(
+                errors, "invalid_minimum_data", f"{path}.{key}", f"integer >= {minimum} required"
+            )
+
+
+def _se00_validate_budgets(errors: list[dict[str, str]], value: Any, path: str) -> None:
+    if not isinstance(value, dict) or set(value) != set(SE00_BUDGET_KEYS):
+        _issue(
+            errors,
+            "invalid_budgets",
+            path,
+            f"budgets keys must be exactly {sorted(SE00_BUDGET_KEYS)}",
+        )
+        return
+    int_minimums = {"attempts_per_case": 1, "tokens_per_case": 0, "provider_calls_per_case": 0}
+    for key, minimum in int_minimums.items():
+        item = value.get(key)
+        if not _is_int(item) or item < minimum:
+            _issue(errors, "invalid_budgets", f"{path}.{key}", f"integer >= {minimum} required")
+    for key in ("guest_seconds_per_case", "wall_seconds_per_case", "human_review_minutes_per_case"):
+        item = value.get(key)
+        if not _is_number(item) or not math.isfinite(float(item)) or float(item) < 0.0:
+            _issue(errors, "invalid_budgets", f"{path}.{key}", "finite number >= 0 required")
+
+
+def _se00_validate_stop_rules(errors: list[dict[str, str]], value: Any, path: str) -> None:
+    if not isinstance(value, dict) or set(value) != set(SE00_STOP_RULES):
+        _issue(
+            errors,
+            "invalid_stop_rules",
+            path,
+            f"stop_rules keys must be exactly {sorted(SE00_STOP_RULES)}",
+        )
+        return
+    for key, required in SE00_STOP_RULES.items():
+        if value.get(key) is not required:
+            _issue(errors, "invalid_stop_rules", f"{path}.{key}", f"must be {required}")
+
+
+def _se00_validate_evidence_policy(errors: list[dict[str, str]], value: Any, path: str) -> None:
+    expected = {"separate_kinds", "cross_kind_aggregation_allowed"}
+    if not isinstance(value, dict) or set(value) != expected:
+        _issue(
+            errors,
+            "invalid_evidence_policy",
+            path,
+            "evidence_policy keys must be exactly separate_kinds, cross_kind_aggregation_allowed",
+        )
+        return
+    kinds = _se00_unique_str_list(
+        errors, value.get("separate_kinds"), f"{path}.separate_kinds", "invalid_evidence_policy"
+    )
+    if kinds is not None and set(kinds) != set(SE00_REQUIRED_EVIDENCE_KINDS):
+        _issue(
+            errors,
+            "invalid_evidence_policy",
+            f"{path}.separate_kinds",
+            "must contain exactly the SE-00 evidence kinds",
+        )
+    if value.get("cross_kind_aggregation_allowed") is not False:
+        _issue(
+            errors,
+            "invalid_evidence_policy",
+            f"{path}.cross_kind_aggregation_allowed",
+            "must be false",
+        )
+
+
+def _se00_validate_changes(
+    errors: list[dict[str, str]], value: Any, path: str, version: int | None
+) -> None:
+    if not isinstance(value, list):
+        _issue(errors, "invalid_changes", path, "changes must be a list")
+        return
+    cleaned: list[str] = []
+    for item in value:
+        if not _se00_nonempty(item):
+            _issue(errors, "invalid_changes", path, "changes entries must be non-empty strings")
+        else:
+            cleaned.append(item)
+    if len(set(cleaned)) != len(cleaned):
+        _issue(errors, "invalid_changes", path, "changes contains duplicates")
+    if version == 2 and cleaned:
+        _issue(errors, "invalid_changes", path, "frozen V2 baseline must not carry changes")
+    if version is not None and version > 2 and not cleaned:
+        _issue(errors, "invalid_changes", path, "a successor must disclose at least one change")
+
+
+def _se00_validate_claims(errors: list[dict[str, str]], value: Any, path: str) -> None:
+    if not isinstance(value, dict) or set(value) != set(SE00_CLAIMS):
+        _issue(errors, "invalid_claims", path, f"claims keys must be exactly {sorted(SE00_CLAIMS)}")
+        return
+    for key, required in SE00_CLAIMS.items():
+        if value.get(key) is not required:
+            _issue(errors, "invalid_claims", f"{path}.{key}", f"must be {required}")
+
+
+def _se00_validate_protocol_body(
+    errors: list[dict[str, str]], body: dict[str, Any], path: str
+) -> None:
+    if body.get("schema_version") != SE00_PROTOCOL_SCHEMA:
+        _issue(
+            errors, "invalid_schema", f"{path}.schema_version", f"must be {SE00_PROTOCOL_SCHEMA}"
+        )
+    version = body.get("protocol_version")
+    if not _is_int(version) or version < 2:
+        _issue(
+            errors, "invalid_protocol_version", f"{path}.protocol_version", "integer >= 2 required"
+        )
+        version = None
+    if not _se00_slug(body.get("protocol_id")):
+        _issue(errors, "invalid_protocol_id", f"{path}.protocol_id", "invalid protocol_id")
+    if body.get("baseline_document_sha256") != SE00_BASELINE_DOCUMENT_SHA256:
+        _issue(
+            errors,
+            "invalid_baseline_document",
+            f"{path}.baseline_document_sha256",
+            "protocol must bind the frozen #197 V2 document SHA-256",
+        )
+    supersedes = body.get("supersedes")
+    if version == 2:
+        if supersedes is not None:
+            _issue(
+                errors,
+                "invalid_supersedes",
+                f"{path}.supersedes",
+                "frozen V2 baseline must have supersedes=null",
+            )
+    elif version is not None:
+        if not _se00_hex64(supersedes):
+            _issue(errors, "invalid_supersedes", f"{path}.supersedes", "64 lowercase hex required")
+    if body.get("status") != SE00_PROTOCOL_STATUS:
+        _issue(errors, "invalid_status", f"{path}.status", f"must be {SE00_PROTOCOL_STATUS}")
+    roles = body.get("approval_roles")
+    if not (
+        isinstance(roles, list)
+        and all(_se00_nonempty(item) for item in roles)
+        and len(set(roles)) == len(roles)
+        and set(roles) == set(SE00_APPROVAL_ROLES)
+    ):
+        _issue(
+            errors,
+            "invalid_approval_roles",
+            f"{path}.approval_roles",
+            "must be exactly M1, M4 and Owner",
+        )
+    _se00_validate_arms(errors, body.get("arms"), f"{path}.arms")
+    _se00_validate_fixed_controls(errors, body.get("fixed_controls"), f"{path}.fixed_controls")
+    _se00_validate_metrics(errors, body.get("metrics"), f"{path}.metrics")
+    _se00_validate_minimum_data(errors, body.get("minimum_data"), f"{path}.minimum_data")
+    _se00_validate_budgets(errors, body.get("budgets"), f"{path}.budgets")
+    _se00_validate_stop_rules(errors, body.get("stop_rules"), f"{path}.stop_rules")
+    _se00_validate_evidence_policy(errors, body.get("evidence_policy"), f"{path}.evidence_policy")
+    _se00_validate_changes(errors, body.get("changes"), f"{path}.changes", version)
+    _se00_validate_claims(errors, body.get("claims"), f"{path}.claims")
+
+
+def se00_protocol_errors(protocol: Any, *, path: str = "se00_protocol") -> list[dict[str, str]]:
+    """Validate a sealed EvolutionExperimentProtocolV2 artifact like #485.
+
+    Full canonical checks (exact keys, body fields, version/supersedes/changes,
+    frozen baseline, arms, fixed controls, metrics, minimum data, budgets,
+    stop rules, evidence policy, claims and canonical hash). Returns #485 error
+    codes so non-canonical bodies fail closed; no #485 module is imported.
+    """
+    errors: list[dict[str, str]] = []
+    if not isinstance(protocol, dict) or set(protocol) != set(SE00_PROTOCOL_KEYS):
+        _issue(
+            errors,
+            "invalid_protocol",
+            path,
+            f"sealed protocol keys must be exactly {sorted(SE00_PROTOCOL_KEYS)}",
+        )
+        return errors
+    if not _se00_hex64(protocol.get("protocol_sha256")):
+        _issue(
+            errors,
+            "invalid_protocol_hash",
+            f"{path}.protocol_sha256",
+            "protocol_sha256 must be 64 hex",
+        )
+    body = {key: value for key, value in protocol.items() if key != "protocol_sha256"}
+    _se00_validate_protocol_body(errors, body, path)
+    try:
+        digest = se00_protocol_sha256(protocol)
+    except (TypeError, ValueError) as exc:
+        _issue(errors, "invalid_protocol", path, str(exc))
+        return errors
+    stated = protocol.get("protocol_sha256")
+    if _se00_hex64(stated) and stated != digest:
+        _issue(
+            errors,
+            "protocol_hash_mismatch",
+            f"{path}.protocol_sha256",
+            "sealed protocol SHA-256 does not match body",
+        )
+    return errors
+
+
+def se00_protocol_chain_errors(
+    protocols: Any, *, path: str = "se00_protocol_chain"
+) -> list[dict[str, str]]:
+    """Validate an append-only protocol chain starting at frozen V2."""
+    errors: list[dict[str, str]] = []
+    if not isinstance(protocols, list) or not protocols:
+        _issue(errors, "invalid_protocol_chain", path, "chain must be a non-empty list")
+        return errors
+    for index, item in enumerate(protocols):
+        item_errors = se00_protocol_errors(item, path=f"{path}[{index}]")
+        if item_errors:
+            errors.extend(item_errors)
+            return errors
+    first = protocols[0]
+    if first["protocol_version"] != 2 or first["supersedes"] is not None:
+        _issue(
+            errors,
+            "invalid_protocol_chain",
+            path,
+            "chain must start with frozen V2 (supersedes=null)",
+        )
+    seen: set[str] = set()
+    for index, item in enumerate(protocols):
+        digest = item["protocol_sha256"]
+        if digest in seen:
+            _issue(
+                errors,
+                "duplicate_protocol_hash",
+                f"{path}[{index}]",
+                "duplicate protocol hash in chain",
+            )
+        seen.add(digest)
+        if index == 0:
+            continue
+        previous = protocols[index - 1]
+        if item["protocol_version"] != previous["protocol_version"] + 1:
+            _issue(
+                errors,
+                "invalid_protocol_chain",
+                f"{path}[{index}].protocol_version",
+                "successor protocol_version must increment by exactly 1",
+            )
+        if item["supersedes"] != previous["protocol_sha256"]:
+            _issue(
+                errors,
+                "invalid_supersedes",
+                f"{path}[{index}].supersedes",
+                "successor must supersede the immediately previous hash",
+            )
+        if item["protocol_id"] != previous["protocol_id"]:
+            _issue(
+                errors,
+                "invalid_protocol_chain",
+                f"{path}[{index}].protocol_id",
+                "protocol_id must remain stable across versions",
+            )
+        if item["baseline_document_sha256"] != previous["baseline_document_sha256"]:
+            _issue(
+                errors,
+                "invalid_baseline_document",
+                f"{path}[{index}].baseline_document_sha256",
+                "baseline document binding must remain stable",
+            )
+    return errors
+
+
+def _se00_validate_provenance(errors: list[dict[str, str]], value: Any, path: str) -> None:
+    if not isinstance(value, dict) or set(value) != set(SE00_PROVENANCE_KEYS):
+        _issue(
+            errors,
+            "invalid_provenance",
+            path,
+            f"provenance keys must be exactly {sorted(SE00_PROVENANCE_KEYS)}",
+        )
+        return
+    for key in ("source_kind", "source_ref"):
+        if not _se00_nonempty(value.get(key)):
+            _issue(errors, "invalid_provenance", f"{path}.{key}", "non-empty string required")
+    if not _se00_hex64(value.get("source_sha256")):
+        _issue(errors, "invalid_provenance", f"{path}.source_sha256", "64 lowercase hex required")
+
+
+def _se00_validate_manifest_cases(
+    errors: list[dict[str, str]], value: Any, path: str
+) -> list[dict[str, Any]]:
+    if not isinstance(value, list) or not value:
+        _issue(errors, "invalid_cases", path, "cases must be a non-empty list")
+        return []
+    cleaned: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for index, case in enumerate(value):
+        case_path = f"{path}[{index}]"
+        if not isinstance(case, dict) or set(case) != set(SE00_CASE_KEYS):
+            _issue(
+                errors,
+                "invalid_case",
+                case_path,
+                f"case keys must be exactly {sorted(SE00_CASE_KEYS)}",
+            )
+            continue
+        for key in ("case_id", "binary_family_id", "defect_class"):
+            if not _se00_slug(case.get(key)):
+                _issue(errors, "invalid_case", f"{case_path}.{key}", "invalid identifier")
+        if not _se00_hex64(case.get("binary_sha256")):
+            _issue(
+                errors, "invalid_case", f"{case_path}.binary_sha256", "64 lowercase hex required"
+            )
+        if not _se00_nonempty(case.get("license")):
+            _issue(errors, "invalid_case", f"{case_path}.license", "non-empty string required")
+        for key in ("contract_sha256", "input_sha256"):
+            if not _se00_hex64(case.get(key)):
+                _issue(errors, "invalid_case", f"{case_path}.{key}", "64 lowercase hex required")
+        if not _se00_nonempty(case.get("oracle_version")):
+            _issue(
+                errors, "invalid_case", f"{case_path}.oracle_version", "non-empty string required"
+            )
+        _se00_validate_provenance(errors, case.get("provenance"), f"{case_path}.provenance")
+        prepared = case.get("prepared")
+        supported = case.get("supported")
+        reason = case.get("unsupported_reason")
+        if not isinstance(prepared, bool):
+            _issue(errors, "invalid_support_status", f"{case_path}.prepared", "boolean required")
+        if not isinstance(supported, bool):
+            _issue(errors, "invalid_support_status", f"{case_path}.supported", "boolean required")
+        if isinstance(supported, bool):
+            if supported:
+                if reason is not None:
+                    _issue(
+                        errors,
+                        "invalid_support_status",
+                        f"{case_path}.unsupported_reason",
+                        "supported=true requires unsupported_reason=null",
+                    )
+                if prepared is not True:
+                    _issue(
+                        errors,
+                        "invalid_support_status",
+                        f"{case_path}.prepared",
+                        "prepared=false cannot be supported=true",
+                    )
+            elif not _se00_nonempty(reason):
+                _issue(
+                    errors,
+                    "invalid_support_status",
+                    f"{case_path}.unsupported_reason",
+                    "non-empty string required when supported=false",
+                )
+        case_id = case.get("case_id")
+        if isinstance(case_id, str):
+            if case_id in seen:
+                _issue(
+                    errors,
+                    "duplicate_case_id",
+                    f"{case_path}.case_id",
+                    f"duplicate case_id {case_id}",
+                )
+            seen.add(case_id)
+        cleaned.append(case)
+    sha_family: dict[str, str] = {}
+    for index, case in enumerate(value):
+        if not isinstance(case, dict):
+            continue
+        sha = case.get("binary_sha256")
+        family = case.get("binary_family_id")
+        if not isinstance(sha, str) or not isinstance(family, str):
+            continue
+        previous = sha_family.get(sha)
+        if previous is not None and previous != family:
+            _issue(
+                errors,
+                "binary_family_mismatch",
+                f"{path}[{index}].binary_family_id",
+                f"binary_sha256 {sha} maps to multiple families ({previous}, {family})",
+            )
+        sha_family[sha] = family
+    return cleaned
+
+
+def _se00_validate_manifest_splits(
+    errors: list[dict[str, str]], cases: list[dict[str, Any]], value: Any, path: str
+) -> dict[str, list[str]] | None:
+    if not isinstance(value, dict) or set(value) != set(SPLITS):
+        _issue(
+            errors, "invalid_splits", path, "splits must contain fit, validation, sealed_final_test"
+        )
+        return None
+    case_by_id = {case["case_id"]: case for case in cases if isinstance(case.get("case_id"), str)}
+    assigned: dict[str, str] = {}
+    cleaned: dict[str, list[str]] = {}
+    for split in SPLITS:
+        ids = value.get(split)
+        split_path = f"{path}.{split}"
+        if not isinstance(ids, list) or not ids:
+            _issue(errors, "invalid_splits", split_path, "must be a non-empty list")
+            continue
+        seen: set[str] = set()
+        out: list[str] = []
+        for index, case_id in enumerate(ids):
+            if not isinstance(case_id, str) or not case_id:
+                _issue(
+                    errors, "invalid_splits", f"{split_path}[{index}]", "case id must be non-empty"
+                )
+                continue
+            if case_id in seen:
+                _issue(
+                    errors,
+                    "duplicate_split_assignment",
+                    split_path,
+                    f"duplicate {case_id} in splits.{split}",
+                )
+                continue
+            seen.add(case_id)
+            if case_id not in case_by_id:
+                _issue(errors, "unknown_case_reference", split_path, f"unknown case {case_id}")
+                continue
+            if case_id in assigned:
+                _issue(
+                    errors,
+                    "split_overlap",
+                    split_path,
+                    f"case {case_id} appears in both {assigned[case_id]} and {split}",
+                )
+                continue
+            assigned[case_id] = split
+            out.append(case_id)
+        cleaned[split] = out
+    missing = sorted(set(case_by_id) - set(assigned))
+    if missing:
+        _issue(errors, "unassigned_case", path, f"cases missing from splits: {missing}")
+    if errors:
+        return None
+    by_split = {split: [case_by_id[case_id] for case_id in cleaned[split]] for split in SPLITS}
+    sealed = by_split[SEALED_SPLIT]
+    sealed_bins = {case["binary_sha256"] for case in sealed}
+    sealed_families = {case["binary_family_id"] for case in sealed}
+    for other in ("fit", "validation"):
+        other_cases = by_split[other]
+        bin_overlap = sorted(sealed_bins & {case["binary_sha256"] for case in other_cases})
+        if bin_overlap:
+            _issue(
+                errors,
+                "binary_split_leakage",
+                path,
+                f"same binary_sha256 crosses {other} and {SEALED_SPLIT}: {bin_overlap}",
+            )
+        family_overlap = sorted(
+            sealed_families & {case["binary_family_id"] for case in other_cases}
+        )
+        if family_overlap:
+            _issue(
+                errors,
+                "family_split_leakage",
+                path,
+                f"same binary_family_id crosses {other} and {SEALED_SPLIT}: {family_overlap}",
+            )
+    return None if errors else cleaned
+
+
+def se00_split_sha256(split: str, cases: list[dict[str, Any]]) -> str:
+    """Canonical SE-00 SHA-256 for one split over sorted case records."""
+    if split not in SPLITS:
+        raise ValueError(f"unknown split {split!r}")
+    if not isinstance(cases, list):
+        raise ValueError("cases must be a list")
+    ordered = sorted(cases, key=lambda case: case["case_id"])
+    return hashlib.sha256(
+        (SE00_SPLIT_HASH_DOMAIN + _canonical_json({"split": split, "cases": ordered})).encode(
+            "utf-8"
+        )
+    ).hexdigest()
+
+
+def _se00_validate_access_log(
+    errors: list[dict[str, str]], value: Any, path: str, *, allow_empty: bool
+) -> None:
+    if not isinstance(value, list):
+        _issue(errors, "invalid_access_log", path, "must be a list")
+        return
+    if not value and not allow_empty:
+        _issue(errors, "invalid_access_log", path, "must not be empty")
+    for index, entry in enumerate(value):
+        entry_path = f"{path}[{index}]"
+        if not isinstance(entry, dict) or set(entry) != set(SE00_ACCESS_LOG_KEYS):
+            _issue(
+                errors,
+                "invalid_access_log",
+                entry_path,
+                f"access log entry keys must be exactly {sorted(SE00_ACCESS_LOG_KEYS)}",
+            )
+            continue
+        for key in ("actor", "action", "reason"):
+            if not _se00_nonempty(entry.get(key)):
+                _issue(
+                    errors, "invalid_access_log", f"{entry_path}.{key}", "non-empty string required"
+                )
+        if _se00_parse_dt(entry.get("timestamp")) is None:
+            _issue(
+                errors,
+                "invalid_access_log",
+                f"{entry_path}.timestamp",
+                "valid timezone-aware ISO-8601 timestamp required",
+            )
+
+
+def _se00_validate_manifest_custody(
+    errors: list[dict[str, str]],
+    custody: Any,
+    split_sha256: dict[str, str],
+    path: str,
+    *,
+    now_dt: datetime | None = None,
+) -> None:
+    if not isinstance(custody, list) or len(custody) != len(SPLITS):
+        _issue(errors, "invalid_custody", path, "custody must have exactly one record per split")
+        return
+    seen: set[str] = set()
+    for index, record in enumerate(custody):
+        record_path = f"{path}[{index}]"
+        if not isinstance(record, dict) or set(record) != set(SE00_CUSTODY_KEYS):
+            _issue(
+                errors,
+                "invalid_custody",
+                record_path,
+                f"custody record keys must be exactly {sorted(SE00_CUSTODY_KEYS)}",
+            )
+            continue
+        split = record.get("split")
+        if split not in SPLITS:
+            _issue(
+                errors,
+                "invalid_custody",
+                f"{record_path}.split",
+                f"unknown custody split {split!r}",
+            )
+            continue
+        if split in seen:
+            _issue(
+                errors, "duplicate_custody", record_path, f"duplicate custody record for {split}"
+            )
+            continue
+        seen.add(split)
+        record_split_sha = record.get("split_sha256")
+        if not _se00_hex64(record_split_sha):
+            _issue(
+                errors,
+                "invalid_custody",
+                f"{record_path}.split_sha256",
+                "64 lowercase hex required",
+            )
+        elif record_split_sha != split_sha256.get(split):
+            _issue(
+                errors,
+                "split_hash_mismatch",
+                f"{record_path}.split_sha256",
+                f"custody split_sha256 mismatch for {split}",
+            )
+        if not _se00_nonempty(record.get("custody_person")):
+            _issue(
+                errors,
+                "invalid_custody",
+                f"{record_path}.custody_person",
+                "non-empty string required",
+            )
+        if not _se00_nonempty(record.get("reason")):
+            _issue(errors, "invalid_custody", f"{record_path}.reason", "non-empty string required")
+        _se00_validate_access_log(
+            errors,
+            record.get("access_log"),
+            f"{record_path}.access_log",
+            allow_empty=(split != SEALED_SPLIT),
+        )
+        timestamp = _se00_parse_dt(record.get("timestamp"))
+        expiry = _se00_parse_dt(record.get("expiry"))
+        if timestamp is None:
+            _issue(
+                errors,
+                "invalid_timestamp",
+                f"{record_path}.timestamp",
+                "valid timezone-aware ISO-8601 timestamp required",
+            )
+        if expiry is None:
+            _issue(
+                errors,
+                "invalid_expiry",
+                f"{record_path}.expiry",
+                "valid timezone-aware ISO-8601 timestamp required",
+            )
+        if timestamp is not None and expiry is not None and expiry <= timestamp:
+            _issue(
+                errors,
+                "invalid_expiry",
+                f"{record_path}.expiry",
+                "custody expiry must be after timestamp",
+            )
+        elif now_dt is not None and timestamp is not None and expiry is not None:
+            if now_dt < timestamp:
+                _issue(
+                    errors,
+                    "custody_not_yet_valid",
+                    f"{record_path}.timestamp",
+                    f"custody window for {split} has not started",
+                )
+            elif now_dt >= expiry:
+                _issue(
+                    errors,
+                    "custody_expired",
+                    f"{record_path}.expiry",
+                    f"custody window for {split} expired",
+                )
+    if seen != set(SPLITS):
+        _issue(errors, "invalid_custody", path, "missing custody records")
+
+
+def se00_corpus_manifest_errors(
+    manifest: Any, *, path: str = "se00_corpus_manifest", now: Any = None
+) -> list[dict[str, str]]:
+    """Validate a sealed EvolutionCorpusManifestV2 artifact like #485.
+
+    Full canonical checks for metadata, case fields/provenance/support status,
+    split assignment/overlap/sealed binary-family isolation, split_sha256,
+    custody/access log/timestamps and canonical manifest hash. Sealed custody
+    access_log must be non-empty; fit/validation access_log may be empty. When
+    now is supplied, each custody window [timestamp, expiry) is enforced like
+    #485 (custody_not_yet_valid / custody_expired). Returns #485 error codes;
+    no #485 module is imported.
+    """
+    errors: list[dict[str, str]] = []
+    now_dt: datetime | None = None
+    if now is not None:
+        now_dt = _se00_parse_now(now)
+        if now_dt is None:
+            _issue(errors, "invalid_now", "now", "now must be a timezone-aware ISO-8601 string")
+    if not isinstance(manifest, dict) or set(manifest) != set(SE00_MANIFEST_KEYS):
+        _issue(
+            errors,
+            "invalid_manifest",
+            path,
+            f"sealed manifest keys must be exactly {sorted(SE00_MANIFEST_KEYS)}",
+        )
+        return errors
+    if manifest.get("schema_version") != SE00_CORPUS_MANIFEST_SCHEMA:
+        _issue(
+            errors,
+            "invalid_schema",
+            f"{path}.schema_version",
+            f"must be {SE00_CORPUS_MANIFEST_SCHEMA}",
+        )
+    if not _se00_slug(manifest.get("corpus_id")):
+        _issue(errors, "invalid_corpus_id", f"{path}.corpus_id", "invalid corpus_id")
+    if not _se00_hex64(manifest.get("protocol_sha256")):
+        _issue(
+            errors,
+            "invalid_protocol_sha256",
+            f"{path}.protocol_sha256",
+            "64 lowercase hex required",
+        )
+    if not _se00_hex64(manifest.get("manifest_sha256")):
+        _issue(
+            errors, "invalid_manifest_hash", f"{path}.manifest_sha256", "64 lowercase hex required"
+        )
+    if errors:
+        return errors
+    cases = _se00_validate_manifest_cases(errors, manifest.get("cases"), f"{path}.cases")
+    if errors:
+        return errors
+    splits = _se00_validate_manifest_splits(errors, cases, manifest.get("splits"), f"{path}.splits")
+    if errors or splits is None:
+        return errors
+    case_by_id = {case["case_id"]: case for case in cases}
+    expected_splits = {
+        split: se00_split_sha256(split, [case_by_id[case_id] for case_id in splits[split]])
+        for split in SPLITS
+    }
+    split_sha256 = manifest.get("split_sha256")
+    if not isinstance(split_sha256, dict) or set(split_sha256) != set(SPLITS):
+        _issue(errors, "invalid_split_hash", f"{path}.split_sha256", "split_sha256 keys mismatch")
+    else:
+        for split in SPLITS:
+            value = split_sha256.get(split)
+            if not _se00_hex64(value):
+                _issue(
+                    errors,
+                    "invalid_split_hash",
+                    f"{path}.split_sha256.{split}",
+                    "64 lowercase hex required",
+                )
+            elif value != expected_splits[split]:
+                _issue(
+                    errors,
+                    "split_hash_mismatch",
+                    f"{path}.split_sha256.{split}",
+                    f"split_sha256 mismatch for {split}",
+                )
+    if errors:
+        return errors
+    _se00_validate_manifest_custody(
+        errors,
+        manifest.get("custody"),
+        expected_splits,
+        f"{path}.custody",
+        now_dt=now_dt,
+    )
+    if errors:
+        return errors
+    try:
+        digest = se00_corpus_manifest_sha256(manifest)
+    except (TypeError, ValueError) as exc:
+        _issue(errors, "invalid_manifest", path, str(exc))
+        return errors
+    if manifest.get("manifest_sha256") != digest:
+        _issue(
+            errors,
+            "manifest_hash_mismatch",
+            f"{path}.manifest_sha256",
+            "manifest SHA-256 mismatch",
+        )
+    return errors
+
+
+class _Se00UnlockStateError(ValueError):
+    """Internal state-consumption failure carrying a #485-style error code."""
+
+    def __init__(self, code: str, message: str) -> None:
+        self.code = code
+        super().__init__(message)
+
+
+class Se00UnlockConsumptionState:
+    """Caller-owned one-time SE-00 sealed unlock consumption state (V1).
+
+    Mirrors #485 UnlockConsumptionState locally (no #485 import; plain dict
+    logic): the same event_id or nonce cannot be consumed twice, and a second
+    distinct event targeting the same manifest or sealed split is rejected as
+    sealed_already_unlocked. Callers own persistence (to_dict()/from_dict() or
+    a plain state mapping); this validator writes no state files by itself.
+    """
+
+    def __init__(
+        self,
+        *,
+        used_event_ids: list[str] | tuple[str, ...] = (),
+        used_nonces: list[str] | tuple[str, ...] = (),
+        records: list[dict[str, Any]] | None = None,
+    ) -> None:
+        ids = list(used_event_ids)
+        nonces = list(used_nonces)
+        for event_id in ids:
+            if not _se00_slug(event_id):
+                raise ValueError("used_event_ids: invalid identifier")
+        for nonce in nonces:
+            if not _se00_hex64(nonce):
+                raise ValueError("used_nonces: 64 lowercase hex required")
+        if records is not None and not isinstance(records, list):
+            raise ValueError("records must be a list")
+        copied_records: list[dict[str, Any]] = []
+        for index, record in enumerate(records or []):
+            if not isinstance(record, dict):
+                raise ValueError(f"records[{index}] must be an object")
+            event_id = record.get("event_id")
+            nonce = record.get("nonce")
+            if not _se00_slug(event_id):
+                raise ValueError(f"records[{index}].event_id: invalid identifier")
+            if not _se00_hex64(nonce):
+                raise ValueError(f"records[{index}].nonce: 64 lowercase hex required")
+            for key in ("manifest_sha256", "split_sha256"):
+                if not _se00_hex64(record.get(key)):
+                    raise ValueError(f"records[{index}].{key}: 64 lowercase hex required")
+            ids.append(event_id)
+            nonces.append(nonce)
+            copied_records.append(copy.deepcopy(record))
+        self._used_event_ids = set(ids)
+        self._used_nonces = set(nonces)
+        self._used_manifest_sha256s = {record["manifest_sha256"] for record in copied_records}
+        self._used_sealed_split_sha256s = {record["split_sha256"] for record in copied_records}
+        self._records = copied_records
+
+    @property
+    def used_event_ids(self) -> tuple[str, ...]:
+        return tuple(sorted(self._used_event_ids))
+
+    @property
+    def used_nonces(self) -> tuple[str, ...]:
+        return tuple(sorted(self._used_nonces))
+
+    @property
+    def records(self) -> list[dict[str, Any]]:
+        return copy.deepcopy(self._records)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema_version": SE00_UNLOCK_CONSUMPTION_SCHEMA_VERSION,
+            "used_event_ids": list(self.used_event_ids),
+            "used_nonces": list(self.used_nonces),
+            "records": copy.deepcopy(self._records),
+        }
+
+    @classmethod
+    def from_dict(cls, document: Any) -> Se00UnlockConsumptionState:
+        expected = {"schema_version", "used_event_ids", "used_nonces", "records"}
+        if not isinstance(document, dict) or set(document) != expected:
+            raise ValueError("consumption state keys mismatch")
+        if document["schema_version"] != SE00_UNLOCK_CONSUMPTION_SCHEMA_VERSION:
+            raise ValueError("consumption state schema mismatch")
+        if not isinstance(document["used_event_ids"], list) or not isinstance(
+            document["used_nonces"], list
+        ):
+            raise ValueError("consumption state lists must be lists")
+        if not isinstance(document["records"], list):
+            raise ValueError("consumption state records must be a list")
+        return cls(
+            used_event_ids=list(document["used_event_ids"]),
+            used_nonces=list(document["used_nonces"]),
+            records=list(document["records"]),
+        )
+
+    def _consume(
+        self,
+        event: dict[str, Any],
+        manifest: dict[str, Any],
+        *,
+        consumed_at: str,
+    ) -> None:
+        event_id = event["event_id"]
+        nonce = event["nonce"]
+        if event_id in self._used_event_ids:
+            raise _Se00UnlockStateError(
+                "unlock_event_replayed", f"unlock event {event_id} was already consumed"
+            )
+        if nonce in self._used_nonces:
+            raise _Se00UnlockStateError(
+                "unlock_nonce_replayed", "unlock nonce was already consumed"
+            )
+        manifest_sha256 = manifest["manifest_sha256"]
+        split_sha256 = event["split_sha256"]
+        if (
+            manifest_sha256 in self._used_manifest_sha256s
+            or split_sha256 in self._used_sealed_split_sha256s
+        ):
+            raise _Se00UnlockStateError(
+                "sealed_already_unlocked",
+                "sealed_final_test was already unlocked; only one unlock is allowed",
+            )
+        self._used_event_ids.add(event_id)
+        self._used_nonces.add(nonce)
+        self._used_manifest_sha256s.add(manifest_sha256)
+        self._used_sealed_split_sha256s.add(split_sha256)
+        self._records.append(
+            {
+                "event_id": event_id,
+                "nonce": nonce,
+                "manifest_sha256": manifest_sha256,
+                "protocol_sha256": manifest["protocol_sha256"],
+                "split_sha256": split_sha256,
+                "custody_person": event["custody_person"],
+                "consumed_at": consumed_at,
+            }
+        )
+
+
+# #485 public name alias for callers that mirror the upstream class name.
+UnlockConsumptionState = Se00UnlockConsumptionState
+SE00UnlockConsumptionState = Se00UnlockConsumptionState
+
+
+def _se00_utc_text(value: datetime) -> str:
+    return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _se00_state_from_mapping(document: Any) -> Se00UnlockConsumptionState:
+    """Accept #485 full state shape or a simplified used-markers mapping."""
+    if not isinstance(document, dict):
+        raise ValueError("state must be a mapping")
+    if "schema_version" in document:
+        return Se00UnlockConsumptionState.from_dict(document)
+    allowed = {"used_event_ids", "used_nonces", "records"}
+    keys = set(document)
+    if not keys or not keys <= allowed:
+        raise ValueError("consumption state keys mismatch")
+    for key in ("used_event_ids", "used_nonces"):
+        if key in document and not isinstance(document[key], list):
+            raise ValueError(f"consumption state {key} must be a list")
+    records = document.get("records", [])
+    if not isinstance(records, list):
+        raise ValueError("consumption state records must be a list")
+    return Se00UnlockConsumptionState(
+        used_event_ids=list(document.get("used_event_ids", [])),
+        used_nonces=list(document.get("used_nonces", [])),
+        records=list(records),
+    )
+
+
+def se00_unlock_events_errors(
+    manifest: Any,
+    unlock_events: Any,
+    *,
+    path: str = "se00_unlock_events",
+    now: Any = None,
+    state: Any = None,
+) -> list[dict[str, str]]:
+    """Validate canonical SE-00 EvolutionCorpusUnlockEventV2 events like #485.
+
+    The event is bound to the exact sealed manifest (manifest_sha256), its
+    protocol (protocol_sha256), sealed split hash, custody person and a unique
+    64-hex nonce; it carries schema_version, non-empty access_log/reason,
+    timestamp/expiry within the sealed custody window. Non-empty event lists
+    require an explicit timezone-aware now and a caller-owned consumption state
+    (Se00UnlockConsumptionState / alias UnlockConsumptionState, a full V1 state
+    mapping, or a simplified mapping with used_event_ids/used_nonces/records).
+    Consumption enforces one-time semantics (unlock_event_replayed,
+    unlock_nonce_replayed, sealed_already_unlocked), including across a
+    serialized/reloaded state. Legacy 8-key unbound events are rejected with
+    legacy_unlock_event_missing_binding. Empty lists are a no-op (and validate
+    custody windows when now is supplied). Errors use #485-style codes; no #485
+    module is imported.
+    """
+    errors: list[dict[str, str]] = []
+    if not isinstance(unlock_events, list):
+        _issue(errors, "invalid_unlock_event", path, "unlock_events must be a list")
+        return errors
+    if len(unlock_events) > 1:
+        _issue(errors, "duplicate_unlock", path, "sealed_final_test may be unlocked at most once")
+        return errors
+    manifest_errors = se00_corpus_manifest_errors(manifest, path="se00_corpus_manifest", now=now)
+    if manifest_errors:
+        return manifest_errors
+    if not unlock_events:
+        return errors
+
+    now_dt = _se00_parse_now(now) if now is not None else None
+    if now is None:
+        _issue(
+            errors,
+            "explicit_now_required",
+            "now",
+            "sealed unlock validation requires an explicit now timestamp",
+        )
+    elif now_dt is None:
+        _issue(errors, "invalid_now", "now", "now must be a timezone-aware ISO-8601 string")
+
+    state_obj: Se00UnlockConsumptionState | None = None
+    state_mapping: dict[str, Any] | None = None
+    if state is None:
+        _issue(
+            errors,
+            "unlock_state_required",
+            path,
+            "sealed unlock validation requires Se00UnlockConsumptionState "
+            "(or compatible state mapping)",
+        )
+    elif isinstance(state, Se00UnlockConsumptionState):
+        state_obj = state
+    elif isinstance(state, dict):
+        state_mapping = state
+        try:
+            state_obj = _se00_state_from_mapping(state)
+        except ValueError as exc:
+            _issue(errors, "invalid_unlock_state", path, str(exc))
+    else:
+        _issue(
+            errors,
+            "invalid_unlock_state",
+            path,
+            "state must be Se00UnlockConsumptionState or a consumption state mapping",
+        )
+
+    custody = {record["split"]: record for record in manifest["custody"]}
+    sealed_custody = custody[SEALED_SPLIT]
+    custody_timestamp = _se00_parse_dt(sealed_custody.get("timestamp"))
+    custody_expiry = _se00_parse_dt(sealed_custody.get("expiry"))
+
+    event = unlock_events[0]
+    event_path = f"{path}[0]"
+    if not isinstance(event, dict):
+        _issue(errors, "invalid_unlock_event", event_path, "unlock event must be an object")
+        return errors
+    if set(event) == set(SE00_LEGACY_UNLOCK_EVENT_KEYS):
+        _issue(
+            errors,
+            "legacy_unlock_event_missing_binding",
+            event_path,
+            "unlock event lacks manifest/protocol/nonce binding; reissue a V2 unlock event",
+        )
+        return errors
+    if set(event) != set(SE00_UNLOCK_EVENT_KEYS):
+        _issue(
+            errors,
+            "invalid_unlock_event",
+            event_path,
+            f"unlock event keys must be exactly {sorted(SE00_UNLOCK_EVENT_KEYS)}",
+        )
+        return errors
+    if event.get("schema_version") != SE00_UNLOCK_EVENT_SCHEMA_VERSION:
+        _issue(
+            errors,
+            "invalid_unlock_event",
+            f"{event_path}.schema_version",
+            f"must be {SE00_UNLOCK_EVENT_SCHEMA_VERSION}",
+        )
+    event_id = event.get("event_id")
+    if not _se00_slug(event_id):
+        _issue(errors, "invalid_unlock_event", f"{event_path}.event_id", "invalid identifier")
+    nonce = event.get("nonce")
+    if not _se00_hex64(nonce):
+        _issue(
+            errors,
+            "invalid_unlock_event",
+            f"{event_path}.nonce",
+            "64 lowercase hex required",
+        )
+    if event.get("split") != SEALED_SPLIT:
+        _issue(
+            errors,
+            "unlock_split_forbidden",
+            f"{event_path}.split",
+            "only sealed_final_test may be unlocked",
+        )
+    split_sha = event.get("split_sha256")
+    if not _se00_hex64(split_sha):
+        _issue(
+            errors,
+            "invalid_unlock_event",
+            f"{event_path}.split_sha256",
+            "64 lowercase hex required",
+        )
+    elif split_sha != manifest["split_sha256"][SEALED_SPLIT]:
+        _issue(
+            errors,
+            "split_hash_mismatch",
+            f"{event_path}.split_sha256",
+            "unlock sealed split hash mismatch",
+        )
+    manifest_sha = event.get("manifest_sha256")
+    if not _se00_hex64(manifest_sha):
+        _issue(
+            errors,
+            "invalid_unlock_event",
+            f"{event_path}.manifest_sha256",
+            "64 lowercase hex required",
+        )
+    elif manifest_sha != manifest["manifest_sha256"]:
+        _issue(
+            errors,
+            "manifest_binding_mismatch",
+            f"{event_path}.manifest_sha256",
+            "unlock manifest_sha256 does not match sealed manifest",
+        )
+    protocol_sha = event.get("protocol_sha256")
+    if not _se00_hex64(protocol_sha):
+        _issue(
+            errors,
+            "invalid_unlock_event",
+            f"{event_path}.protocol_sha256",
+            "64 lowercase hex required",
+        )
+    elif protocol_sha != manifest["protocol_sha256"]:
+        _issue(
+            errors,
+            "protocol_binding_mismatch",
+            f"{event_path}.protocol_sha256",
+            "unlock protocol_sha256 does not match manifest protocol",
+        )
+    if event.get("custody_person") != sealed_custody.get("custody_person"):
+        _issue(
+            errors,
+            "unlock_custody_mismatch",
+            f"{event_path}.custody_person",
+            "unlock custody_person must match sealed custody record",
+        )
+    if not _se00_nonempty(event.get("reason")):
+        _issue(errors, "invalid_unlock_event", f"{event_path}.reason", "non-empty string required")
+    _se00_validate_access_log(
+        errors, event.get("access_log"), f"{event_path}.access_log", allow_empty=False
+    )
+    timestamp = _se00_parse_dt(event.get("timestamp"))
+    expiry = _se00_parse_dt(event.get("expiry"))
+    if timestamp is None:
+        _issue(
+            errors,
+            "invalid_timestamp",
+            f"{event_path}.timestamp",
+            "valid timezone-aware ISO-8601 timestamp required",
+        )
+    if expiry is None:
+        _issue(
+            errors,
+            "invalid_expiry",
+            f"{event_path}.expiry",
+            "valid timezone-aware ISO-8601 timestamp required",
+        )
+    if timestamp is not None and expiry is not None and expiry <= timestamp:
+        _issue(
+            errors,
+            "invalid_expiry",
+            f"{event_path}.expiry",
+            "unlock expiry must be after timestamp",
+        )
+    if timestamp is not None and custody_timestamp is not None and timestamp < custody_timestamp:
+        _issue(
+            errors,
+            "unlock_before_custody",
+            f"{event_path}.timestamp",
+            "unlock timestamp precedes custody timestamp",
+        )
+    if timestamp is not None and custody_expiry is not None and timestamp > custody_expiry:
+        _issue(
+            errors,
+            "unlock_after_custody_expiry",
+            f"{event_path}.timestamp",
+            "unlock timestamp is after custody expiry",
+        )
+    if expiry is not None and custody_expiry is not None and expiry > custody_expiry:
+        _issue(
+            errors,
+            "unlock_expiry_exceeds_custody",
+            f"{event_path}.expiry",
+            "unlock expiry exceeds sealed custody expiry",
+        )
+    if now_dt is not None and timestamp is not None and now_dt < timestamp:
+        _issue(
+            errors,
+            "unlock_not_yet_valid",
+            f"{event_path}.timestamp",
+            "unlock event is not yet valid",
+        )
+    if now_dt is not None and expiry is not None and now_dt >= expiry:
+        _issue(errors, "unlock_expired", f"{event_path}.expiry", "unlock event has expired")
+    if errors or now_dt is None or state_obj is None:
+        return errors
+    try:
+        state_obj._consume(event, manifest, consumed_at=_se00_utc_text(now_dt))
+    except _Se00UnlockStateError as exc:
+        _issue(errors, exc.code, event_path, str(exc))
+        return errors
+    if state_mapping is not None:
+        updated = state_obj.to_dict()
+        state_mapping.clear()
+        state_mapping.update(updated)
+    return errors
+
+
 def _check_object(
     errors: list[dict[str, str]],
     value: Any,
@@ -435,6 +2091,163 @@ def _check_hex(errors: list[dict[str, str]], value: Any, path: str, length: int)
         _issue(errors, "invalid_hex", path, f"expected lowercase {length}-hex")
         return False
     return True
+
+
+def _check_binding_format(
+    errors: list[dict[str, str]], obj: dict[str, Any], *, path: str = ""
+) -> None:
+    for field in BINDING_FIELDS:
+        if field in obj:
+            target = f"{path}.{field}" if path else field
+            _check_hex(errors, obj.get(field), target, 64)
+
+
+def _check_binding_matches_prereg(
+    errors: list[dict[str, str]],
+    obj: dict[str, Any],
+    prereg: dict[str, Any],
+    *,
+    path: str = "",
+) -> None:
+    for field in BINDING_FIELDS:
+        if field in obj and obj.get(field) != prereg.get(field):
+            target = f"{path}.{field}" if path else field
+            _issue(
+                errors,
+                f"{field}_mismatch",
+                target,
+                f"expected {prereg.get(field)}",
+            )
+
+
+def _validate_se00_protocol_artifact(
+    errors: list[dict[str, str]],
+    prereg: dict[str, Any],
+    artifact: Any,
+    *,
+    path: str = "se00_protocol",
+) -> None:
+    artifact_errors = se00_protocol_errors(artifact, path=path)
+    if artifact_errors:
+        errors.extend(artifact_errors)
+        if isinstance(artifact, dict) and set(artifact) == set(SE00_PROTOCOL_KEYS):
+            try:
+                digest = se00_protocol_sha256(artifact)
+            except (TypeError, ValueError):
+                return
+            if digest != prereg.get("evolve_protocol_sha256"):
+                _issue(
+                    errors,
+                    "se00_protocol_binding_mismatch",
+                    "evolve_protocol_sha256",
+                    f"artifact canonical hash is {digest}",
+                )
+        return
+    digest = artifact["protocol_sha256"]
+    if digest != prereg.get("evolve_protocol_sha256"):
+        _issue(
+            errors,
+            "se00_protocol_binding_mismatch",
+            "evolve_protocol_sha256",
+            f"artifact canonical hash is {digest}",
+        )
+
+
+def _validate_se00_protocol_chain_artifact(
+    errors: list[dict[str, str]],
+    prereg: dict[str, Any],
+    chain: Any,
+    *,
+    path: str = "se00_protocol_chain",
+) -> None:
+    chain_errors = se00_protocol_chain_errors(chain, path=path)
+    if chain_errors:
+        errors.extend(chain_errors)
+        return
+    last_hash = chain[-1]["protocol_sha256"]
+    if last_hash != prereg.get("evolve_protocol_sha256"):
+        _issue(
+            errors,
+            "se00_protocol_binding_mismatch",
+            "evolve_protocol_sha256",
+            f"protocol chain last hash is {last_hash}",
+        )
+
+
+def _validate_se00_corpus_artifact(
+    errors: list[dict[str, str]],
+    prereg: dict[str, Any],
+    artifact: Any,
+    *,
+    path: str = "se00_corpus_manifest",
+) -> None:
+    artifact_errors = se00_corpus_manifest_errors(artifact, path=path)
+    if artifact_errors:
+        errors.extend(artifact_errors)
+        if isinstance(artifact, dict) and set(artifact) == set(SE00_MANIFEST_KEYS):
+            try:
+                digest = se00_corpus_manifest_sha256(artifact)
+            except (TypeError, ValueError):
+                return
+            if digest != prereg.get("corpus_manifest_sha256"):
+                _issue(
+                    errors,
+                    "se00_corpus_manifest_binding_mismatch",
+                    "corpus_manifest_sha256",
+                    f"artifact canonical manifest hash is {digest}",
+                )
+        return
+    digest = se00_corpus_manifest_sha256(artifact)
+    if digest != prereg.get("corpus_manifest_sha256"):
+        _issue(
+            errors,
+            "se00_corpus_manifest_binding_mismatch",
+            "corpus_manifest_sha256",
+            f"artifact canonical manifest hash is {digest}",
+        )
+    if artifact["protocol_sha256"] != prereg.get("evolve_protocol_sha256"):
+        _issue(
+            errors,
+            "se00_manifest_protocol_mismatch",
+            f"{path}.protocol_sha256",
+            "manifest protocol_sha256 differs from prereg evolve_protocol_sha256",
+        )
+    try:
+        projection = project_se00_corpus(artifact)
+    except (TypeError, ValueError) as exc:
+        _issue(errors, "se00_corpus_projection_invalid", path, str(exc))
+        return
+    expected_cases: dict[str, dict[str, Any]] = {}
+    raw_cases = prereg.get("cases")
+    if isinstance(raw_cases, list):
+        for item in raw_cases:
+            if isinstance(item, dict) and isinstance(item.get("case_id"), str):
+                expected_cases[item["case_id"]] = {key: item.get(key) for key in CASE_FIELDS}
+    actual_cases = {item["case_id"]: item for item in projection["cases"]}
+    if actual_cases != expected_cases:
+        _issue(
+            errors,
+            "se00_corpus_projection_mismatch",
+            f"{path}.cases",
+            "SE-00 corpus projection cases differ from prereg cases",
+        )
+    expected_split: dict[str, list[str]] = {}
+    raw_split = prereg.get("split")
+    for split in SPLITS:
+        values = raw_split.get(split, []) if isinstance(raw_split, dict) else []
+        expected_split[split] = (
+            sorted(values)
+            if isinstance(values, list) and all(isinstance(item, str) for item in values)
+            else []
+        )
+    actual_split = {split: sorted(projection["split"][split]) for split in SPLITS}
+    if actual_split != expected_split:
+        _issue(
+            errors,
+            "se00_corpus_projection_mismatch",
+            f"{path}.splits",
+            "SE-00 corpus projection split differs from prereg split",
+        )
 
 
 def _check_int(
@@ -1019,15 +2832,74 @@ def _check_case_bindings(
         )
 
 
-def validate_prereg(prereg: Any) -> list[dict[str, str]]:
-    """Validate a V2 four-arm preregistration; return all fail-closed issues."""
+def validate_prereg(
+    prereg: Any,
+    *,
+    allow_legacy: bool = False,
+    se00_protocol: Any = None,
+    se00_corpus_manifest: Any = None,
+    se00_protocol_chain: Any = None,
+    se00_unlock_events: Any = None,
+    se00_unlock_now: Any = None,
+    se00_unlock_state: Any = None,
+) -> list[dict[str, str]]:
+    """Validate a V2 four-arm preregistration; return all fail-closed issues.
+
+    v2 requires evolve_protocol_sha256 and corpus_manifest_sha256. Legacy v1
+    unbound artifacts are rejected with legacy_schema_unbound unless
+    allow_legacy=True. Optional SE-00 artifacts are validated against the full
+    canonical EvolutionExperimentProtocolV2 / EvolutionCorpusManifestV2 rules
+    (same error codes as #485 where feasible; plain local JSON logic, no #485
+    import), then cross-checked against the bound canonical hashes and the
+    projected SE-00 cases/splits. An optional protocol chain and canonical
+    sealed unlock event list are validated with the same canonical rules;
+    non-empty SE-00 unlock event lists additionally require explicit
+    se00_unlock_now and a caller-owned one-time consumption state
+    (se00_unlock_state: Se00UnlockConsumptionState/UnlockConsumptionState,
+    full V1 state mapping, or used-markers mapping), mirroring #485 V2.
+    """
     errors: list[dict[str, str]] = []
     if not isinstance(prereg, dict):
         _issue(errors, "invalid_type", "$", "preregistration must be an object")
         return errors
-    _check_object(errors, prereg, "$", required=PREREG_FIELDS, allowed=PREREG_FIELDS)
-    if prereg.get("schema") != SCHEMA_PREREG:
-        _issue(errors, "unsupported_schema", "schema", f"expected {SCHEMA_PREREG}")
+    schema = prereg.get("schema")
+    legacy = schema == LEGACY_SCHEMA_PREREG
+    fields = PREREG_FIELDS_LEGACY if legacy else PREREG_FIELDS
+    _check_object(errors, prereg, "$", required=fields, allowed=fields)
+    if schema == SCHEMA_PREREG:
+        _check_binding_format(errors, prereg)
+    elif schema == LEGACY_SCHEMA_PREREG:
+        if not allow_legacy:
+            _issue(
+                errors,
+                "legacy_schema_unbound",
+                "schema",
+                "legacy v1 has no SE-00 SHA binding; migrate to v2 with "
+                "evolve_protocol_sha256 and corpus_manifest_sha256 or pass "
+                "allow_legacy=True / --allow-legacy-unbound explicitly",
+            )
+        elif (
+            se00_protocol is not None
+            or se00_corpus_manifest is not None
+            or se00_protocol_chain is not None
+            or se00_unlock_events is not None
+            or se00_unlock_now is not None
+            or se00_unlock_state is not None
+        ):
+            _issue(
+                errors,
+                "legacy_binding_not_applicable",
+                "schema",
+                "legacy v1 cannot consume SE-00 protocol/corpus binding artifacts",
+            )
+    else:
+        _issue(
+            errors,
+            "unsupported_schema",
+            "schema",
+            f"expected {SCHEMA_PREREG} or explicit legacy {LEGACY_SCHEMA_PREREG}",
+        )
+        _check_binding_format(errors, prereg)
     if prereg.get("status") not in ("DRAFT", "FROZEN"):
         _issue(errors, "unsupported_value", "status", "expected DRAFT or FROZEN")
     experiment_id = prereg.get("experiment_id")
@@ -1077,6 +2949,31 @@ def validate_prereg(prereg: Any) -> list[dict[str, str]]:
         _check_case_bindings(errors, fixed, cases, split)
     _validate_custody(errors, prereg.get("custody"), cases, split, bindings_ok)
     _validate_unlock_events(errors, prereg)
+    if schema == SCHEMA_PREREG:
+        if se00_protocol is not None:
+            _validate_se00_protocol_artifact(errors, prereg, se00_protocol)
+        if se00_protocol_chain is not None:
+            _validate_se00_protocol_chain_artifact(errors, prereg, se00_protocol_chain)
+        if se00_corpus_manifest is not None:
+            _validate_se00_corpus_artifact(errors, prereg, se00_corpus_manifest)
+        if se00_unlock_events is not None:
+            if se00_corpus_manifest is None:
+                _issue(
+                    errors,
+                    "invalid_unlock_event",
+                    "se00_unlock_events",
+                    "se00_unlock_events requires se00_corpus_manifest",
+                )
+            elif not se00_corpus_manifest_errors(se00_corpus_manifest, path="se00_corpus_manifest"):
+                errors.extend(
+                    se00_unlock_events_errors(
+                        se00_corpus_manifest,
+                        se00_unlock_events,
+                        path="se00_unlock_events",
+                        now=se00_unlock_now,
+                        state=se00_unlock_state,
+                    )
+                )
     return errors
 
 
@@ -1332,7 +3229,10 @@ def _validate_run(prereg: dict[str, Any], run: Any) -> list[dict[str, str]]:
     if not isinstance(run, dict):
         _issue(errors, "invalid_type", "$", "arm run record must be an object")
         return errors
-    _check_object(errors, run, "$", required=RUN_FIELDS, allowed=RUN_FIELDS)
+    legacy = prereg.get("schema") == LEGACY_SCHEMA_PREREG
+    run_fields = RUN_FIELDS_LEGACY if legacy else RUN_FIELDS
+    expected_run_schema = LEGACY_SCHEMA_RUN if legacy else SCHEMA_RUN
+    _check_object(errors, run, "$", required=run_fields, allowed=run_fields)
     if prereg.get("status") != "FROZEN":
         _issue(
             errors,
@@ -1340,12 +3240,15 @@ def _validate_run(prereg: dict[str, Any], run: Any) -> list[dict[str, str]]:
             "prereg.status",
             "arm runs require a FROZEN preregistration",
         )
-    if run.get("schema") != SCHEMA_RUN:
-        _issue(errors, "unsupported_schema", "schema", f"expected {SCHEMA_RUN}")
+    if run.get("schema") != expected_run_schema:
+        _issue(errors, "unsupported_schema", "schema", f"expected {expected_run_schema}")
     if run.get("experiment_id") != prereg.get("experiment_id"):
         _issue(errors, "experiment_id_mismatch", "experiment_id")
     if run.get("prereg_sha256") != prereg_sha256(prereg):
         _issue(errors, "prereg_sha_mismatch", "prereg_sha256")
+    if not legacy:
+        _check_binding_format(errors, run)
+        _check_binding_matches_prereg(errors, run, prereg)
     if not _check_nonempty_str(errors, run.get("run_id"), "run_id"):
         pass
     arm = run.get("arm")
@@ -1514,9 +3417,9 @@ def _validate_run(prereg: dict[str, Any], run: Any) -> list[dict[str, str]]:
     return errors
 
 
-def validate_run(prereg: Any, run: Any) -> list[dict[str, str]]:
+def validate_run(prereg: Any, run: Any, *, allow_legacy: bool = False) -> list[dict[str, str]]:
     """Validate one arm run record against a valid V2 preregistration."""
-    prereg_errors = validate_prereg(prereg)
+    prereg_errors = validate_prereg(prereg, allow_legacy=allow_legacy)
     if prereg_errors:
         return prereg_errors
     assert isinstance(prereg, dict)
@@ -2018,6 +3921,7 @@ def validate_report(
     runs: Any = None,
     *,
     raw_runs: Any = None,
+    allow_legacy: bool = False,
 ) -> list[dict[str, str]]:
     """Validate a V2 aggregated report against a valid preregistration and raw runs.
 
@@ -2028,21 +3932,27 @@ def validate_report(
     structural-only validate_report call without raw runs fails closed with
     raw_runs_required; it is not accepted as provenance evidence.
     """
-    prereg_errors = validate_prereg(prereg)
+    prereg_errors = validate_prereg(prereg, allow_legacy=allow_legacy)
     if prereg_errors:
         return prereg_errors
     assert isinstance(prereg, dict)
+    legacy = prereg.get("schema") == LEGACY_SCHEMA_PREREG
+    report_fields = REPORT_FIELDS_LEGACY if legacy else REPORT_FIELDS
+    expected_report_schema = LEGACY_SCHEMA_REPORT if legacy else SCHEMA_REPORT
     errors: list[dict[str, str]] = []
     if not isinstance(report, dict):
         _issue(errors, "invalid_type", "$", "report must be an object")
         return errors
-    _check_object(errors, report, "$", required=REPORT_FIELDS, allowed=REPORT_FIELDS)
-    if report.get("schema") != SCHEMA_REPORT:
-        _issue(errors, "unsupported_schema", "schema", f"expected {SCHEMA_REPORT}")
+    _check_object(errors, report, "$", required=report_fields, allowed=report_fields)
+    if report.get("schema") != expected_report_schema:
+        _issue(errors, "unsupported_schema", "schema", f"expected {expected_report_schema}")
     if report.get("experiment_id") != prereg["experiment_id"]:
         _issue(errors, "experiment_id_mismatch", "experiment_id")
     if report.get("prereg_sha256") != prereg_sha256(prereg):
         _issue(errors, "prereg_sha_mismatch", "prereg_sha256")
+    if not legacy:
+        _check_binding_format(errors, report)
+        _check_binding_matches_prereg(errors, report, prereg)
     if report.get("engine_sha") != prereg["fixed"]["engine_sha"]:
         _issue(errors, "engine_sha_mismatch", "engine_sha")
     if report.get("case_sha") != prereg["fixed"]["case_sha"]:
@@ -2424,14 +4334,35 @@ def _delta(arm_metrics: dict[str, Any], baseline_metrics: dict[str, Any], key: s
     return float(arm_metrics[key]) - float(baseline_metrics[key])
 
 
-def build_report(prereg: Any, runs: Any) -> dict[str, Any]:
+def build_report(
+    prereg: Any,
+    runs: Any,
+    *,
+    allow_legacy: bool = False,
+    se00_protocol: Any = None,
+    se00_corpus_manifest: Any = None,
+    se00_protocol_chain: Any = None,
+    se00_unlock_events: Any = None,
+    se00_unlock_now: Any = None,
+    se00_unlock_state: Any = None,
+) -> dict[str, Any]:
     """Validate all 12 arm/split runs and build the deterministic V2 report."""
-    issues = validate_prereg(prereg)
+    issues = validate_prereg(
+        prereg,
+        allow_legacy=allow_legacy,
+        se00_protocol=se00_protocol,
+        se00_corpus_manifest=se00_corpus_manifest,
+        se00_protocol_chain=se00_protocol_chain,
+        se00_unlock_events=se00_unlock_events,
+        se00_unlock_now=se00_unlock_now,
+        se00_unlock_state=se00_unlock_state,
+    )
     if not issues and isinstance(prereg, dict) and prereg.get("status") != "FROZEN":
         issues = [_issue_dict("prereg_not_frozen", "status", "report requires FROZEN prereg")]
     if issues:
         raise ExperimentValidationError(issues)
     assert isinstance(prereg, dict)
+    legacy = prereg.get("schema") == LEGACY_SCHEMA_PREREG
     if not isinstance(runs, list) or not runs:
         raise ExperimentValidationError(
             [_issue_dict("invalid_type", "runs", "non-empty list of run records required")]
@@ -2539,42 +4470,49 @@ def build_report(prereg: Any, runs: Any) -> dict[str, Any]:
                 ),
             },
         }
-    report = {
-        "schema": SCHEMA_REPORT,
+    report: dict[str, Any] = {
+        "schema": LEGACY_SCHEMA_REPORT if legacy else SCHEMA_REPORT,
         "experiment_id": prereg["experiment_id"],
         "prereg_sha256": prereg_sha256(prereg),
-        "engine_sha": prereg["fixed"]["engine_sha"],
-        "case_sha": prereg["fixed"]["case_sha"],
-        "arms": arms_report,
-        "comparisons": comparisons,
-        "denominator": {
-            "total_cases": len(prereg["cases"]),
-            "split_sizes": {name: len(prereg["split"][name]) for name in SPLITS},
-            "sealed_target": len(prereg["split"][SEALED_SPLIT]),
-            "seeds": seeds,
-            "repetitions": repetitions,
-            "run_count": len(ARM_ORDER) * len(SPLITS) * len(seeds) * repetitions,
-            "families": sorted({item["family"] for item in prereg["cases"]}),
-            "defect_classes": sorted({item["defect_class"] for item in prereg["cases"]}),
-            "distinct_binary_count": len({item["binary_sha256"] for item in prereg["cases"]}),
-        },
-        "source_runs": [
-            {
-                "arm": arm,
-                "split": split,
-                "seed": seed,
-                "repetition": repetition,
-                "run_id": by_key[(arm, split, seed, repetition)]["run_id"],
-                "sha256": _sha256_json(by_key[(arm, split, seed, repetition)]),
-            }
-            for arm in ARM_ORDER
-            for split in SPLITS
-            for seed in seeds
-            for repetition in range(repetitions)
-        ],
-        "nonclaims": list(REPORT_NONCLAIMS),
     }
-    report_errors = validate_report(report, prereg, runs=validated)
+    if not legacy:
+        report["evolve_protocol_sha256"] = prereg["evolve_protocol_sha256"]
+        report["corpus_manifest_sha256"] = prereg["corpus_manifest_sha256"]
+    report.update(
+        {
+            "engine_sha": prereg["fixed"]["engine_sha"],
+            "case_sha": prereg["fixed"]["case_sha"],
+            "arms": arms_report,
+            "comparisons": comparisons,
+            "denominator": {
+                "total_cases": len(prereg["cases"]),
+                "split_sizes": {name: len(prereg["split"][name]) for name in SPLITS},
+                "sealed_target": len(prereg["split"][SEALED_SPLIT]),
+                "seeds": seeds,
+                "repetitions": repetitions,
+                "run_count": len(ARM_ORDER) * len(SPLITS) * len(seeds) * repetitions,
+                "families": sorted({item["family"] for item in prereg["cases"]}),
+                "defect_classes": sorted({item["defect_class"] for item in prereg["cases"]}),
+                "distinct_binary_count": len({item["binary_sha256"] for item in prereg["cases"]}),
+            },
+            "source_runs": [
+                {
+                    "arm": arm,
+                    "split": split,
+                    "seed": seed,
+                    "repetition": repetition,
+                    "run_id": by_key[(arm, split, seed, repetition)]["run_id"],
+                    "sha256": _sha256_json(by_key[(arm, split, seed, repetition)]),
+                }
+                for arm in ARM_ORDER
+                for split in SPLITS
+                for seed in seeds
+                for repetition in range(repetitions)
+            ],
+            "nonclaims": list(REPORT_NONCLAIMS),
+        }
+    )
+    report_errors = validate_report(report, prereg, runs=validated, allow_legacy=allow_legacy)
     if report_errors:
         raise ExperimentValidationError(report_errors)
     return report
@@ -2593,6 +4531,128 @@ def _emit_errors(errors: list[dict[str, str]]) -> int:
     return 1
 
 
+def _load_se00_unlock_state_file(path: str | None) -> Any:
+    """Load caller-owned SE-00 unlock consumption state for CLI validation.
+
+    Missing file starts a fresh empty state; an existing file must be a valid
+    EvolutionCorpusUnlockConsumptionV1 mapping (or simplified used-markers
+    mapping). Invalid content is returned as a mapping that the validator
+    reports as invalid_unlock_state (no state is consumed or written on
+    validation failure).
+    """
+    if not path:
+        return None
+    state_path = Path(path)
+    if not state_path.exists():
+        return Se00UnlockConsumptionState()
+    document = _load_json(state_path)
+    try:
+        return _se00_state_from_mapping(document)
+    except ValueError as exc:
+        return {"_invalid_state_error": str(exc)}
+
+
+def _save_se00_unlock_state_file(path: str | None, state: Any) -> None:
+    """Persist consumed SE-00 unlock state after a fully successful command."""
+    if not path or not isinstance(state, Se00UnlockConsumptionState):
+        return
+    state_path = Path(path)
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = state_path.with_name(state_path.name + ".tmp")
+    temporary.write_text(
+        json.dumps(state.to_dict(), indent=2, sort_keys=True, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+    temporary.replace(state_path)
+
+
+def _binding_artifacts(
+    args: argparse.Namespace,
+) -> tuple[Any, Any, Any, Any, Any, Any, str | None]:
+    protocol = (
+        _load_json(Path(args.se00_protocol)) if getattr(args, "se00_protocol", None) else None
+    )
+    manifest = (
+        _load_json(Path(args.se00_corpus_manifest))
+        if getattr(args, "se00_corpus_manifest", None)
+        else None
+    )
+    chain = (
+        _load_json(Path(args.se00_protocol_chain))
+        if getattr(args, "se00_protocol_chain", None)
+        else None
+    )
+    unlock_events: list[Any] | None = None
+    unlock_now = getattr(args, "se00_unlock_now", None)
+    unlock_state: Any = None
+    unlock_state_path: str | None = None
+    raw_events = getattr(args, "se00_unlock_event", None)
+    if raw_events:
+        unlock_events = []
+        for item in raw_events:
+            loaded = _load_json(Path(item))
+            if isinstance(loaded, list):
+                unlock_events.extend(loaded)
+            else:
+                unlock_events.append(loaded)
+        unlock_state_path = getattr(args, "se00_unlock_state", None)
+        unlock_state = _load_se00_unlock_state_file(unlock_state_path)
+    return protocol, manifest, chain, unlock_events, unlock_now, unlock_state, unlock_state_path
+
+
+def _add_binding_options(command: argparse.ArgumentParser) -> None:
+    command.add_argument(
+        "--se00-protocol",
+        help=(
+            "optional canonical EvolutionExperimentProtocolV2 JSON; full #485-equivalent "
+            "validation plus SHA-256 cross-check"
+        ),
+    )
+    command.add_argument(
+        "--se00-corpus-manifest",
+        help=(
+            "optional canonical EvolutionCorpusManifestV2 JSON; full #485-equivalent "
+            "validation plus SHA-256/projection cross-check"
+        ),
+    )
+    command.add_argument(
+        "--se00-protocol-chain",
+        help=(
+            "optional JSON list of sealed EvolutionExperimentProtocolV2 artifacts "
+            "(append-only chain)"
+        ),
+    )
+    command.add_argument(
+        "--se00-unlock-event",
+        action="append",
+        help=(
+            "optional canonical EvolutionCorpusUnlockEventV2 (V2 bound) sealed_final_test "
+            "unlock event JSON (repeatable; requires --se00-corpus-manifest, "
+            "--se00-unlock-now and --se00-unlock-state; legacy 8-key events rejected)"
+        ),
+    )
+    command.add_argument(
+        "--se00-unlock-now",
+        help=(
+            "explicit timezone-aware ISO-8601 now timestamp required with "
+            "--se00-unlock-event for V2 unlock window/custody checks"
+        ),
+    )
+    command.add_argument(
+        "--se00-unlock-state",
+        help=(
+            "caller-owned SE-00 unlock consumption state JSON path for one-time V2 "
+            "unlock validation; loaded if present (fresh empty state if absent) and "
+            "written on successful command when --se00-unlock-event is supplied"
+        ),
+    )
+    command.add_argument(
+        "--allow-legacy-unbound",
+        action="store_true",
+        help="explicitly allow legacy evolve-v2-*-v1 unbound artifacts (no SE-00 SHA binding)",
+    )
+
+
 def _run_paths(args: argparse.Namespace) -> list[Path]:
     paths: list[Path] = []
     if getattr(args, "run", None):
@@ -2607,41 +4667,83 @@ def _run_paths(args: argparse.Namespace) -> list[Path]:
 
 def _cmd_validate_prereg(args: argparse.Namespace) -> int:
     prereg = _load_json(Path(args.prereg))
-    errors = validate_prereg(prereg)
+    (
+        protocol,
+        manifest,
+        chain,
+        unlock_events,
+        unlock_now,
+        unlock_state,
+        unlock_state_path,
+    ) = _binding_artifacts(args)
+    allow_legacy = bool(args.allow_legacy_unbound)
+    errors = validate_prereg(
+        prereg,
+        allow_legacy=allow_legacy,
+        se00_protocol=protocol,
+        se00_corpus_manifest=manifest,
+        se00_protocol_chain=chain,
+        se00_unlock_events=unlock_events,
+        se00_unlock_now=unlock_now,
+        se00_unlock_state=unlock_state,
+    )
     if errors:
         return _emit_errors(errors)
+    _save_se00_unlock_state_file(unlock_state_path, unlock_state)
     assert isinstance(prereg, dict)
-    _print_json(
-        {
-            "ok": True,
-            "schema": SCHEMA_PREREG,
-            "status": prereg["status"],
-            "experiment_id": prereg["experiment_id"],
-            "prereg_sha256": prereg_sha256(prereg),
-            "case_sha": prereg["fixed"]["case_sha"],
-            "sealed_cases": len(prereg["split"][SEALED_SPLIT]),
-            "sealed_unlock_events": len(prereg["sealed_unlock_events"]),
-            "families": sorted({item["family"] for item in prereg["cases"]}),
-            "defect_classes": sorted({item["defect_class"] for item in prereg["cases"]}),
-        }
-    )
+    summary: dict[str, Any] = {
+        "ok": True,
+        "schema": prereg["schema"],
+        "status": prereg["status"],
+        "experiment_id": prereg["experiment_id"],
+        "prereg_sha256": prereg_sha256(prereg),
+        "case_sha": prereg["fixed"]["case_sha"],
+        "sealed_cases": len(prereg["split"][SEALED_SPLIT]),
+        "sealed_unlock_events": len(prereg["sealed_unlock_events"]),
+        "families": sorted({item["family"] for item in prereg["cases"]}),
+        "defect_classes": sorted({item["defect_class"] for item in prereg["cases"]}),
+    }
+    if prereg["schema"] == SCHEMA_PREREG:
+        summary["evolve_protocol_sha256"] = prereg["evolve_protocol_sha256"]
+        summary["corpus_manifest_sha256"] = prereg["corpus_manifest_sha256"]
+    _print_json(summary)
     return 0
 
 
 def _cmd_validate_run(args: argparse.Namespace) -> int:
     prereg = _load_json(Path(args.prereg))
-    prereg_errors = validate_prereg(prereg)
+    (
+        protocol,
+        manifest,
+        chain,
+        unlock_events,
+        unlock_now,
+        unlock_state,
+        unlock_state_path,
+    ) = _binding_artifacts(args)
+    allow_legacy = bool(args.allow_legacy_unbound)
+    prereg_errors = validate_prereg(
+        prereg,
+        allow_legacy=allow_legacy,
+        se00_protocol=protocol,
+        se00_corpus_manifest=manifest,
+        se00_protocol_chain=chain,
+        se00_unlock_events=unlock_events,
+        se00_unlock_now=unlock_now,
+        se00_unlock_state=unlock_state,
+    )
     if prereg_errors:
         return _emit_errors(prereg_errors)
     run = _load_json(Path(args.run))
-    errors = validate_run(prereg, run)
+    errors = validate_run(prereg, run, allow_legacy=allow_legacy)
     if errors:
         return _emit_errors(errors)
+    _save_se00_unlock_state_file(unlock_state_path, unlock_state)
     assert isinstance(run, dict)
     _print_json(
         {
             "ok": True,
-            "schema": SCHEMA_RUN,
+            "schema": run["schema"],
             "experiment_id": run["experiment_id"],
             "arm": run["arm"],
             "split": run["split"],
@@ -2655,36 +4757,78 @@ def _cmd_validate_run(args: argparse.Namespace) -> int:
 
 def _cmd_report(args: argparse.Namespace) -> int:
     prereg = _load_json(Path(args.prereg))
+    (
+        protocol,
+        manifest,
+        chain,
+        unlock_events,
+        unlock_now,
+        unlock_state,
+        unlock_state_path,
+    ) = _binding_artifacts(args)
+    allow_legacy = bool(args.allow_legacy_unbound)
     paths = _run_paths(args)
     if not paths:
         sys.stderr.write("no run records supplied; use --runs DIR or --run FILE\n")
         return 2
     runs = [_load_json(path) for path in paths]
     try:
-        report = build_report(prereg, runs)
+        report = build_report(
+            prereg,
+            runs,
+            allow_legacy=allow_legacy,
+            se00_protocol=protocol,
+            se00_corpus_manifest=manifest,
+            se00_protocol_chain=chain,
+            se00_unlock_events=unlock_events,
+            se00_unlock_now=unlock_now,
+            se00_unlock_state=unlock_state,
+        )
     except ExperimentValidationError as exc:
         return _emit_errors(exc.errors)
+    _save_se00_unlock_state_file(unlock_state_path, unlock_state)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(
         json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n", encoding="utf-8"
     )
-    _print_json(
-        {
-            "ok": True,
-            "schema": SCHEMA_REPORT,
-            "out": str(out),
-            "report_sha256": _sha256_json(report),
-            "source_runs": len(report["source_runs"]),
-            "sealed_target": report["denominator"]["sealed_target"],
-        }
-    )
+    summary: dict[str, Any] = {
+        "ok": True,
+        "schema": report["schema"],
+        "out": str(out),
+        "report_sha256": _sha256_json(report),
+        "source_runs": len(report["source_runs"]),
+        "sealed_target": report["denominator"]["sealed_target"],
+    }
+    if report["schema"] == SCHEMA_REPORT:
+        summary["evolve_protocol_sha256"] = report["evolve_protocol_sha256"]
+        summary["corpus_manifest_sha256"] = report["corpus_manifest_sha256"]
+    _print_json(summary)
     return 0
 
 
 def _cmd_validate_report(args: argparse.Namespace) -> int:
     prereg = _load_json(Path(args.prereg))
-    prereg_errors = validate_prereg(prereg)
+    (
+        protocol,
+        manifest,
+        chain,
+        unlock_events,
+        unlock_now,
+        unlock_state,
+        unlock_state_path,
+    ) = _binding_artifacts(args)
+    allow_legacy = bool(args.allow_legacy_unbound)
+    prereg_errors = validate_prereg(
+        prereg,
+        allow_legacy=allow_legacy,
+        se00_protocol=protocol,
+        se00_corpus_manifest=manifest,
+        se00_protocol_chain=chain,
+        se00_unlock_events=unlock_events,
+        se00_unlock_now=unlock_now,
+        se00_unlock_state=unlock_state,
+    )
     if prereg_errors:
         return _emit_errors(prereg_errors)
     report = _load_json(Path(args.report))
@@ -2693,14 +4837,15 @@ def _cmd_validate_report(args: argparse.Namespace) -> int:
         sys.stderr.write("no raw run records supplied; use --runs DIR or --run FILE\n")
         return 2
     runs = [_load_json(path) for path in paths]
-    errors = validate_report(report, prereg, runs=runs)
+    errors = validate_report(report, prereg, runs=runs, allow_legacy=allow_legacy)
     if errors:
         return _emit_errors(errors)
+    _save_se00_unlock_state_file(unlock_state_path, unlock_state)
     assert isinstance(report, dict)
     _print_json(
         {
             "ok": True,
-            "schema": SCHEMA_REPORT,
+            "schema": report["schema"],
             "experiment_id": report["experiment_id"],
             "arms": sorted(report["arms"]),
             "source_runs": len(report["source_runs"]),
@@ -2716,10 +4861,12 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     prereg_cmd = sub.add_parser("validate-prereg", help="validate a V2 preregistration")
     prereg_cmd.add_argument("--prereg", required=True)
+    _add_binding_options(prereg_cmd)
     prereg_cmd.set_defaults(func=_cmd_validate_prereg)
     run_cmd = sub.add_parser("validate-run", help="validate one arm run record")
     run_cmd.add_argument("--prereg", required=True)
     run_cmd.add_argument("--run", required=True)
+    _add_binding_options(run_cmd)
     run_cmd.set_defaults(func=_cmd_validate_run)
     report_cmd = sub.add_parser(
         "report",
@@ -2729,6 +4876,7 @@ def build_parser() -> argparse.ArgumentParser:
     report_cmd.add_argument("--runs", help="directory of *.json run records")
     report_cmd.add_argument("--run", action="append", help="explicit run record (repeatable)")
     report_cmd.add_argument("--out", required=True)
+    _add_binding_options(report_cmd)
     report_cmd.set_defaults(func=_cmd_report)
     validate_cmd = sub.add_parser(
         "validate-report",
@@ -2736,6 +4884,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     validate_cmd.add_argument("--prereg", required=True)
     validate_cmd.add_argument("--report", required=True)
+    _add_binding_options(validate_cmd)
     validate_cmd.add_argument("--runs", help="directory of raw *.json run records (required)")
     validate_cmd.add_argument(
         "--run", action="append", help="explicit raw run record (repeatable; required)"
