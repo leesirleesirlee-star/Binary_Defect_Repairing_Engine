@@ -509,6 +509,7 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
         expected_ledger_sha256=report["ledger_sha256"],
         expected_ledger_revision=1,
         max_episodes=5,
+        now=NOW,
     )
     assert result["kind"] == bridge.REPAIR_RETRIEVAL_KIND
     assert result["snapshot_sha256"] == snapshot["snapshot_sha256"]
@@ -532,6 +533,56 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
         by_type["repair_skill"]["gate_decision_sha256"]
         == report["gate_decision_sha256_by_skill"]["skill-a"]
     )
+    # #502/NF-3 compatibility shape: expiry/lifecycle metadata, filtered canonical view,
+    # raw canonical block mapping, export bundle/wrapper, and real-output fixture.
+    assert result["expires_at"] == EXPIRES
+    assert result["skill_expires_at"] == EXPIRES
+    assert result["revoked"] is False
+    assert result["revoked_at"] is None
+    assert result["revocation_reason"] is None
+    lifecycle = result["lifecycle"]
+    assert lifecycle["kind"] == canonical.LIFECYCLE_KIND
+    assert lifecycle["schema_version"] == 1
+    assert lifecycle["document_kind"] == canonical.SNAPSHOT_KIND
+    assert lifecycle["document_sha256"] == snapshot["snapshot_sha256"]
+    assert lifecycle["status"] == "active"
+    assert lifecycle["reason_codes"] == [] and lifecycle["reasons"] == []
+    assert lifecycle["evaluated_at"] == NOW
+    assert result["skill_lifecycle"]["document_sha256"] == library["library_sha256"]
+    assert result["skill_lifecycle"]["status"] == "active"
+    canonical_view = result["canonical_retrieval"]
+    assert canonical_view["kind"] == "ExperienceMemoryRetrievalV1"
+    for field in (
+        "hints",
+        "prompt_block",
+        "prompt_hint_ids",
+        "episode_ids",
+        "skill_ids",
+        "query",
+    ):
+        assert canonical_view[field] == result[field]
+    raw_view = result["canonical_retrieval_raw"]
+    assert raw_view["kind"] == "ExperienceMemoryRetrievalV1"
+    assert json.loads(raw_view["prompt_block"])["kind"] == "ExperienceMemoryHintBlockV1"
+    assert raw_view["hints"] == result["hints"]
+    assert result["block_mapping"]["top_level_prompt_block_kind"] == bridge.HINT_BLOCK_KIND
+    assert (
+        result["block_mapping"]["canonical_raw_prompt_block_kind"] == "ExperienceMemoryHintBlockV1"
+    )
+    assert result["block_mapping"]["canonical_retrieval_is_filtered_view"] is True
+    assert result["export_bundle"]["kind"] == "RepairMemoryHintsExportV1"
+    assert result["export_bundle"]["expires_at"] == EXPIRES
+    assert result["export_bundle"]["lifecycle"] == lifecycle
+    assert result["export_bundle"]["retrieval_kind"] == bridge.REPAIR_RETRIEVAL_KIND
+    wrapper = bridge.export_repair_memory_hints_document(result)
+    assert wrapper["retrieval"] == result
+    assert wrapper["expires_at"] == EXPIRES
+    assert wrapper["lifecycle"] == lifecycle
+    assert wrapper["skill_lifecycle"] == result["skill_lifecycle"]
+    fixture = json.loads(
+        (FIXTURES / "repair_memory_hints_v1_shape_fixture.json").read_text(encoding="utf-8")
+    )
+    assert result == fixture
     block = json.loads(result["prompt_block"])
     assert block["kind"] == bridge.HINT_BLOCK_KIND
     assert [hint["hint_id"] for hint in block["hints"]] == ["ep-a", "skill-a"]
@@ -709,6 +760,36 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
             created_at=NOW,
         )
     assert exc.value.code == "prompt_hash_mismatch"
+    # NF-6 (#495 layer): fabricated empty/mismatched prompt blocks are rejected before
+    # canonical participation; canonical-store proof trust root remains a documented residual.
+    fake_empty = copy.deepcopy(result)
+    fake_empty["prompt_block"] = ""
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.record_repair_memory_participation(
+            fake_empty,
+            target_kind="episode",
+            target_id="ep-a",
+            case_id="eval-case-1",
+            run_id="run-empty-block",
+            prompt_sha256=hashlib.sha256(b"").hexdigest(),
+            entered_prompt=True,
+            created_at=NOW,
+        )
+    assert exc.value.code == "invalid_retrieval"
+    fake_ids = copy.deepcopy(result)
+    fake_ids["prompt_hint_ids"] = ["ep-a"]
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.record_repair_memory_participation(
+            fake_ids,
+            target_kind="episode",
+            target_id="ep-a",
+            case_id="eval-case-1",
+            run_id="run-mismatched-block-ids",
+            prompt_sha256=prompt_sha,
+            entered_prompt=True,
+            created_at=NOW,
+        )
+    assert exc.value.code == "invalid_retrieval"
 
     # Stale/mismatched gate binding and tampered/legacy inputs fail closed on retrieval.
     with pytest.raises(bridge.BridgeError) as exc:
