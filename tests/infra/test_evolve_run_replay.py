@@ -14,7 +14,8 @@ from pathlib import Path
 from scripts import evolve_run_replay as replay
 
 ROOT = Path(__file__).resolve().parents[2]
-EXAMPLE_PATH = ROOT / "schemas" / "examples" / "EvolutionRunManifestV1.example.json"
+EXAMPLE_PATH = ROOT / "schemas" / "examples" / "EvolutionRunManifestV1-evolve.example.json"
+BASELINE_PATH = ROOT / "schemas" / "examples" / "EvolutionRunManifestV1-baseline.example.json"
 REF_KINDS = {
     "apply_intent_ref": "apply_intent",
     "apply_manifest_ref": "apply_manifest",
@@ -25,6 +26,10 @@ REF_KINDS = {
 
 def _example() -> dict:
     return json.loads(EXAMPLE_PATH.read_text(encoding="utf-8"))
+
+
+def _baseline() -> dict:
+    return json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
 
 
 def _sha(data: bytes) -> str:
@@ -67,11 +72,20 @@ def _codes(report: dict) -> set[str]:
 
 
 def test_manifest_canonical_digest_matches_contract_vector() -> None:
-    example = _example()
+    evolve = _example()
+    baseline = _baseline()
     assert (
-        replay.manifest_digest(example)
-        == "a2bf8c28165012f21594c3e5898a695b24a820a948f4643c40566bd9d3a3890b"
+        replay.manifest_digest(evolve)
+        == "fb20078cb0ac8c4a994a3bf4cfd3e2b8c7b84e2ff7b6a06c525f510dc2faf81e"
     )
+    assert (
+        replay.manifest_digest(baseline)
+        == "4a3bad64ff7f7244d06d04511a4872ed7a759fe2b644b56a7938c8a5b7943079"
+    )
+    assert evolve["run_mode"] == "evolve" and baseline["run_mode"] == "baseline"
+    assert not (ROOT / "schemas" / "examples" / "EvolutionRunManifestV1.example.json").exists()
+    assert EXAMPLE_PATH.name == "EvolutionRunManifestV1-evolve.example.json"
+    assert BASELINE_PATH.name == "EvolutionRunManifestV1-baseline.example.json"
 
 
 def test_valid_manifest_and_replay_report_read_only(tmp_path: Path) -> None:
@@ -295,3 +309,71 @@ def test_no_model_network_apply_calls_via_monkeypatch(tmp_path: Path, monkeypatc
     # No second state: root contents unchanged and no files added beside it.
     assert sorted(p.name for p in root.iterdir()) == ["evidence"]
     assert not (tmp_path / "run_manifest.json").exists()
+
+
+def test_baseline_manifest_nullability_and_run_mode_rules(tmp_path: Path) -> None:
+    baseline = _baseline()
+    root = tmp_path / "baseline"
+    root.mkdir()
+    report_path = baseline["artifacts"][0]["path"]
+    data = b'{"kind":"report","run_mode":"baseline"}'
+    baseline["artifacts"][0]["digest"] = _sha(data)
+    target = root / report_path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+    report = replay.validate_run_manifest(baseline, artifact_root=root)
+    assert report["valid"] is True, report["errors"]
+    assert report["errors"] == []
+    assert report["run_id"] == baseline["run_id"]
+    assert all(ref["status"] == "not_referenced" for ref in report["referenced_artifacts"].values())
+    assert report["artifact_count"] == 1
+    replayed = replay.replay_run(baseline, artifact_root=root)
+    assert replayed["valid"] is True and replayed["kind"] == "EvolutionRunReplayReportV1"
+    assert replayed["replay_claims"]["read_only"] is True
+    for field in (
+        "critic_record_id",
+        "critic_record_hash",
+        "merge_evidence_hash",
+        "gate_ledger_revision",
+        "gate_ledger_hash",
+        "approval_record_id",
+        "approval_record_hash",
+        "apply_intent_ref",
+        "apply_manifest_ref",
+        "guest_evidence_ref",
+        "verifier_attestation_ref",
+        "participation_id",
+        "memory_snapshot_sha256",
+        "memory_skill_library_sha256",
+    ):
+        bad = copy.deepcopy(baseline)
+        bad[field] = (
+            "evidence/runs/2026-12-27/apply-intent-0001.json"
+            if field.endswith("_ref")
+            else (1 if field == "gate_ledger_revision" else ("a" * 64))
+        )
+        report = replay.validate_run_manifest(bad, artifact_root=root)
+        assert report["valid"] is False, field
+        assert any(code.startswith("schema:") for code in _codes(report)), field
+    bad = copy.deepcopy(baseline)
+    bad["approval_status"] = "approved"
+    assert replay.validate_run_manifest(bad, artifact_root=root)["valid"] is False
+    bad = copy.deepcopy(_example())
+    bad["approval_status"] = "not_required"
+    report = replay.validate_run_manifest(bad, artifact_root=root)
+    assert report["valid"] is False
+    assert any(code.startswith("schema:") for code in _codes(report))
+    for field, value in (
+        ("critic_record_id", None),
+        ("critic_record_hash", None),
+        ("merge_evidence_hash", None),
+        ("gate_ledger_revision", None),
+        ("gate_ledger_hash", None),
+        ("approval_record_id", None),
+        ("approval_record_hash", None),
+    ):
+        bad = copy.deepcopy(_example())
+        bad[field] = value
+        report = replay.validate_run_manifest(bad, artifact_root=root)
+        assert report["valid"] is False, field
+        assert any(code.startswith("schema:") for code in _codes(report)), field

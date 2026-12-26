@@ -54,11 +54,19 @@ _SIGNED_FIELDS = (
     "verifier_version",
     "policy_version",
     "job_id",
+    "run_id",
     "candidate_digest",
     "original_binary_digest",
     "contract_digest",
+    "apply_intent_digest",
+    "apply_manifest_digest",
+    "case_digest",
+    "oracle_digest",
+    "strategy_digest",
     "result_digest",
+    "evidence_digest",
     "environment_ref",
+    "nonce",
 )
 _ALLOWED_FIELDS = frozenset(_SIGNED_FIELDS) | {"signature"}
 _FORBIDDEN_CALLER_CLAIMS = frozenset(
@@ -85,7 +93,21 @@ _EXPECTED_BINDING_ALIASES = {
     "result": "result_digest",
     "result_digest": "result_digest",
     "job_id": "job_id",
+    "run_id": "run_id",
+    "apply_intent": "apply_intent_digest",
+    "apply_intent_digest": "apply_intent_digest",
+    "apply_manifest": "apply_manifest_digest",
+    "apply_manifest_digest": "apply_manifest_digest",
+    "case": "case_digest",
+    "case_digest": "case_digest",
+    "oracle": "oracle_digest",
+    "oracle_digest": "oracle_digest",
+    "strategy": "strategy_digest",
+    "strategy_digest": "strategy_digest",
+    "evidence": "evidence_digest",
+    "evidence_digest": "evidence_digest",
     "environment_ref": "environment_ref",
+    "nonce": "nonce",
     "policy_version": "policy_version",
     "verifier_version": "verifier_version",
 }
@@ -301,10 +323,18 @@ def _expected_bindings_validate(
     *,
     expected_bindings: Any,
     expected_job_id: Any,
+    expected_run_id: Any,
     expected_candidate_digest: Any,
     expected_original_binary_digest: Any,
     expected_contract_digest: Any,
+    expected_apply_intent_digest: Any,
+    expected_apply_manifest_digest: Any,
+    expected_case_digest: Any,
+    expected_oracle_digest: Any,
+    expected_strategy_digest: Any,
     expected_result_digest: Any,
+    expected_evidence_digest: Any,
+    expected_nonce: Any,
 ) -> list[str]:
     reasons: list[str] = []
     expected: dict[str, Any] = {}
@@ -318,10 +348,18 @@ def _expected_bindings_validate(
             expected[canonical] = value
     direct = {
         "job_id": expected_job_id,
+        "run_id": expected_run_id,
         "candidate_digest": expected_candidate_digest,
         "original_binary_digest": expected_original_binary_digest,
         "contract_digest": expected_contract_digest,
+        "apply_intent_digest": expected_apply_intent_digest,
+        "apply_manifest_digest": expected_apply_manifest_digest,
+        "case_digest": expected_case_digest,
+        "oracle_digest": expected_oracle_digest,
+        "strategy_digest": expected_strategy_digest,
         "result_digest": expected_result_digest,
+        "evidence_digest": expected_evidence_digest,
+        "nonce": expected_nonce,
     }
     for field, value in direct.items():
         if value is not None:
@@ -345,10 +383,18 @@ def validate_verifier_attestation(
     signature_verifier: Any,
     expected_bindings: Any = None,
     expected_job_id: Any = None,
+    expected_run_id: Any = None,
     expected_candidate_digest: Any = None,
     expected_original_binary_digest: Any = None,
     expected_contract_digest: Any = None,
+    expected_apply_intent_digest: Any = None,
+    expected_apply_manifest_digest: Any = None,
+    expected_case_digest: Any = None,
+    expected_oracle_digest: Any = None,
+    expected_strategy_digest: Any = None,
     expected_result_digest: Any = None,
+    expected_evidence_digest: Any = None,
+    expected_nonce: Any = None,
     seen_attestation_digests: Iterable[str] | None = None,
     structural_only: bool = False,
 ) -> dict[str, Any]:
@@ -375,10 +421,18 @@ def validate_verifier_attestation(
     issuer_id: str | None = None
     expected_binding_values = (
         expected_job_id,
+        expected_run_id,
         expected_candidate_digest,
         expected_original_binary_digest,
         expected_contract_digest,
+        expected_apply_intent_digest,
+        expected_apply_manifest_digest,
+        expected_case_digest,
+        expected_oracle_digest,
+        expected_strategy_digest,
         expected_result_digest,
+        expected_evidence_digest,
+        expected_nonce,
     )
     if expected_bindings is None:
         has_expected = any(value is not None for value in expected_binding_values)
@@ -499,10 +553,18 @@ def validate_verifier_attestation(
             document,
             expected_bindings=expected_bindings,
             expected_job_id=expected_job_id,
+            expected_run_id=expected_run_id,
             expected_candidate_digest=expected_candidate_digest,
             expected_original_binary_digest=expected_original_binary_digest,
             expected_contract_digest=expected_contract_digest,
+            expected_apply_intent_digest=expected_apply_intent_digest,
+            expected_apply_manifest_digest=expected_apply_manifest_digest,
+            expected_case_digest=expected_case_digest,
+            expected_oracle_digest=expected_oracle_digest,
+            expected_strategy_digest=expected_strategy_digest,
             expected_result_digest=expected_result_digest,
+            expected_evidence_digest=expected_evidence_digest,
+            expected_nonce=expected_nonce,
         )
     )
     if reasons:

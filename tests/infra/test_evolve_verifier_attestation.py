@@ -14,7 +14,7 @@ EXAMPLE_PATH = ROOT / "schemas" / "examples" / "VerifierAttestationV1.example.js
 TEST_KEY = b"TEST-ONLY-HMAC-KEY-NOT-PRODUCTION-r13"
 ISSUER = "test.verifier.fixture"
 KEY_ID = "test-key-2026-12"
-NOW = "2026-12-26T13:00:00Z"
+NOW = "2026-12-27T13:00:00Z"
 
 
 def _valid_document() -> dict:
@@ -70,11 +70,11 @@ def test_canonicalization_domain_and_schema_example_vectors() -> None:
     # ADR-0021 canonical vectors (pre-domain body / full document) are preserved.
     assert (
         hashlib.sha256(raw_canonical).hexdigest()
-        == "c7230910306dd1e0aa32ae50c0a0fe94fecf23c657101eb966d494be8d6da962"
+        == "4e1295affb088da6496330ee93a1fbb2f2f09942274577c451e99475e38ffbb2"
     )
     assert (
         att.attestation_full_document_digest(example)
-        == "7f8cf5619d77382b215627db06d894184111e2f649f132ec70d3b2dbf9d7b543"
+        == "ac5b7659ebb49453b451d7e55a20389f1964ef7bf0c9fc95b6554d3de26fd150"
     )
     signing = att.attestation_signing_bytes(example)
     assert signing.startswith(b"bdre.verifier-attestation.v1\n")
@@ -197,7 +197,11 @@ def test_wrong_candidate_original_contract_result_binding_rejected() -> None:
     for field in fields:
         # Resign a tampered document: signature is valid, but expected binding rejects it.
         tampered = copy.deepcopy(document)
-        tampered[field] = ("f" * 64) if field.endswith("_digest") else "tsk_fedcba9876543210"
+        tampered[field] = (
+            hashlib.sha256(("tampered:" + field).encode()).hexdigest()
+            if field.endswith("_digest")
+            else "tsk_fedcba9876543210"
+        )
         resigned = att.test_only_sign_attestation(
             {k: v for k, v in tampered.items() if k != "signature"}, test_key=TEST_KEY
         )
@@ -217,12 +221,12 @@ def test_wrong_candidate_original_contract_result_binding_rejected() -> None:
 
 def test_time_window_expired_not_yet_valid_and_invalid_windows() -> None:
     document = _valid_document()
-    assert _call(document, now="2026-12-26T12:00:00Z")["status"] == "valid"
-    assert _call(document, now="2027-01-26T11:59:59Z")["status"] == "valid"
-    expired = _call(document, now="2027-01-26T12:00:00Z")
+    assert _call(document, now="2026-12-27T00:00:00Z")["status"] == "valid"
+    assert _call(document, now="2027-01-26T23:59:59Z")["status"] == "valid"
+    expired = _call(document, now="2027-01-28T00:00:00Z")
     assert expired["status"] == "expired" and "expired" in expired["reasons"]
-    assert _call(document, now="2027-01-27T00:00:00Z")["status"] == "expired"
-    not_yet = _call(document, now="2026-12-26T11:59:59Z")
+    assert _call(document, now="2027-01-28T00:00:00Z")["status"] == "expired"
+    not_yet = _call(document, now="2026-12-26T23:59:59Z")
     assert not_yet["status"] == "invalid" and "not_yet_valid" in not_yet["reasons"]
     assert _call(document, now=None)["status"] == "invalid"
     assert "now_required" in _call(document, now=None)["reasons"]
@@ -271,12 +275,67 @@ def test_key_rotation_and_key_validity_reject() -> None:
         ({"rotated_to": "next-key"}, "invalid", "key_rotated"),
         ({"status": "retired"}, "invalid", "key_rotated"),
         ({"not_before": "2027-01-01T00:00:00Z"}, "invalid", "key_not_yet_valid"),
-        ({"valid_until": "2026-12-26T12:30:00Z"}, "invalid", "key_expired"),
+        ({"valid_until": "2026-12-27T12:30:00Z"}, "invalid", "key_expired"),
         ({"not_before": "bad-time"}, "invalid", "key_validity_invalid"),
     ):
         result = _call(document, trusted_keys=_trusted(**metadata))
         assert result["status"] == expected_status, metadata
         assert reason in result["reasons"], metadata
+
+
+def test_new_23_field_signed_subject_and_expected_bindings() -> None:
+    document = _valid_document()
+    new_fields = (
+        "run_id",
+        "apply_intent_digest",
+        "apply_manifest_digest",
+        "case_digest",
+        "oracle_digest",
+        "strategy_digest",
+        "evidence_digest",
+        "nonce",
+    )
+    assert len(att._SIGNED_FIELDS) == 23
+    assert set(new_fields).issubset(document)
+    # Missing any new required field is rejected by the schema.
+    for field in new_fields:
+        missing = copy.deepcopy(document)
+        missing.pop(field)
+        result = _raw_call(missing, structural_only=True)
+        assert result["status"] == "invalid", field
+        assert any(reason.startswith("schema:") for reason in result["reasons"]), field
+    # Expected bindings match/mismatch for each new signed subject field.
+    expected_match = {field: document[field] for field in new_fields}
+    result = _raw_call(document, expected_bindings=expected_match)
+    assert result["status"] == "valid"
+    assert result["binding_checked"] is True
+    for field in new_fields:
+        if field.endswith("_digest"):
+            wrong = hashlib.sha256(("wrong:" + field).encode()).hexdigest()
+        elif field == "nonce":
+            wrong = "n-2026-12-27-wrong"
+        else:
+            wrong = "run_2026-12-27_wrong_0001"
+        mismatch = _raw_call(document, expected_bindings={field: wrong})
+        assert mismatch["status"] == "invalid", field
+        assert f"binding_mismatch:{field}" in mismatch["reasons"]
+        # Direct optional expected_* kwarg works and rejects mismatch.
+        kwarg = "expected_" + field
+        direct_match = _raw_call(document, **{kwarg: document[field]})
+        assert direct_match["status"] == "valid", field
+        direct_mismatch = _raw_call(document, **{kwarg: wrong})
+        assert direct_mismatch["status"] == "invalid", field
+        assert f"binding_mismatch:{field}" in direct_mismatch["reasons"]
+    # Canonical signed body covers all 23 fields and excludes signature.
+    body = {k: v for k, v in document.items() if k != "signature"}
+    assert set(body) == set(att._SIGNED_FIELDS)
+    signing = att.attestation_signing_bytes(document)
+    assert (
+        signing
+        == att.DOMAIN
+        + json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    )
+    assert att.attestation_digest(document) == hashlib.sha256(signing).hexdigest()
 
 
 def test_default_requires_expected_bindings_or_explicit_structural_only() -> None:
