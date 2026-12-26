@@ -1,0 +1,18 @@
+{
+  "schema_version": "VerifierAttestationV1",
+  "kind": "verifier_attestation",
+  "issuer_id": "test.verifier.fixture",
+  "key_id": "test-key-2026-12",
+  "issued_at": "2026-12-26T12:00:00Z",
+  "valid_until": "2027-01-26T12:00:00Z",
+  "revocation_ref": "revocation://test.verifier.fixture/revocations/2026-12",
+  "verifier_version": "verifier-1.0.0",
+  "policy_version": "policy-test-1",
+  "job_id": "tsk_0123456789abcdef",
+  "candidate_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "original_binary_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "contract_digest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "result_digest": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+  "environment_ref": "guest:linux-x86_64:sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+  "signature": "c2lnbmF0dXJlLXRlc3Qtb25seS1ub3QtYS1yZWFsLWtleQ=="
+}

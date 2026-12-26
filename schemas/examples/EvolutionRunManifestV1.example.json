@@ -1,0 +1,110 @@
+{
+  "schema_version": "EvolutionRunManifestV1",
+  "run_id": "run_2026-12-26_a0_0001",
+  "job_id": "tsk_0123456789abcdef",
+  "code_commit": "febc6936746b6b856f29bef5a063d802f11c35a1",
+  "corpus_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "protocol_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+  "contract_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+  "baseline_id": "baseline-a0-main",
+  "source_runs": [
+    "run_2026-12-26_a0_0000"
+  ],
+  "proposer_adapter_version": "evolve.llm-proposer-adapter@1.0.0",
+  "critic_record_id": "4444444444444444444444444444444444444444444444444444444444444444",
+  "critic_record_hash": "5555555555555555555555555555555555555555555555555555555555555555",
+  "merge_evidence_hash": "6666666666666666666666666666666666666666666666666666666666666666",
+  "gate_ledger_revision": 3,
+  "gate_ledger_hash": "7777777777777777777777777777777777777777777777777777777777777777",
+  "approval_record_id": "approval-0001",
+  "approval_record_hash": "8888888888888888888888888888888888888888888888888888888888888888",
+  "approval_status": "approved",
+  "apply_intent_ref": "evidence/runs/2026-12-26/apply-intent-0001.json",
+  "apply_manifest_ref": "evidence/runs/2026-12-26/apply-manifest-0001.json",
+  "guest_evidence_ref": "evidence/runs/2026-12-26/guest-0001.json",
+  "verifier_attestation_ref": "evidence/runs/2026-12-26/verifier-attestation-0001.json",
+  "participation_id": "part-0123456789abcdef",
+  "memory_snapshot_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+  "memory_skill_library_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "stage_transitions": [
+    {
+      "stage": "admission",
+      "status": "completed",
+      "at": "2026-12-26T12:00:00Z",
+      "attempt": 1
+    },
+    {
+      "stage": "snapshot_memory",
+      "status": "completed",
+      "at": "2026-12-26T12:00:05Z",
+      "attempt": 1
+    },
+    {
+      "stage": "prompt",
+      "status": "completed",
+      "at": "2026-12-26T12:00:06Z",
+      "attempt": 1
+    },
+    {
+      "stage": "provider",
+      "status": "completed",
+      "at": "2026-12-26T12:00:20Z",
+      "attempt": 1
+    },
+    {
+      "stage": "approval",
+      "status": "completed",
+      "at": "2026-12-26T12:01:00Z",
+      "attempt": 1
+    },
+    {
+      "stage": "apply",
+      "status": "completed",
+      "at": "2026-12-26T12:01:10Z",
+      "attempt": 1
+    },
+    {
+      "stage": "guest",
+      "status": "completed",
+      "at": "2026-12-26T12:01:30Z",
+      "attempt": 1
+    },
+    {
+      "stage": "verifier",
+      "status": "completed",
+      "at": "2026-12-26T12:01:40Z",
+      "attempt": 1
+    },
+    {
+      "stage": "participation",
+      "status": "completed",
+      "at": "2026-12-26T12:01:50Z",
+      "attempt": 1
+    },
+    {
+      "stage": "reporting",
+      "status": "completed",
+      "at": "2026-12-26T12:02:00Z",
+      "attempt": 1
+    }
+  ],
+  "failure": null,
+  "retry": null,
+  "cost": {
+    "provider_cost_usd": 0.0,
+    "guest_seconds": 0.0,
+    "tokens": 0
+  },
+  "artifacts": [
+    {
+      "path": "evidence/runs/2026-12-26/run-0001.json",
+      "kind": "report",
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "path": "evidence/runs/2026-12-26/verifier-attestation-0001.json",
+      "kind": "verifier_attestation",
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  ]
+}
