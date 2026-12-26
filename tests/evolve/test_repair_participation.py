@@ -296,9 +296,7 @@ def test_success_only_when_entered_applied_verified_and_replay_safe(tmp_path: Pa
         assert item["verified"] is True
         assert item["success"] is True
         assert item["unused"] is False
-    assert set(result["success_participation_ids"]) == {
-        r["participation_id"] for r in records
-    }
+    assert set(result["success_participation_ids"]) == {r["participation_id"] for r in records}
     assert result["unused_target_ids"] == []
     assert result["index"]["appended"] is True
     assert result["claims"]["no_trust_root_or_p0_10_claim"] is True
@@ -447,8 +445,478 @@ def test_forged_revoked_cross_job_scope_and_hidden_truth_fail_closed(tmp_path: P
     # Expired memory snapshot.
     with pytest.raises(rp.RepairParticipationError) as exc:
         _persist(store, report, now=EXPIRED_NOW)
-    assert exc.value.code == "memory_snapshot_expired"
+    assert exc.value.code == "memory_expired"
     # Nothing was persisted by any of the failed calls.
     assert not [x for x in store.read_index() if x.get("record_type") == "participation"]
     assert not (tmp_path / "repair_participation_index.jsonl").exists()
     assert not (Path(store.root) / "proofs").exists()
+
+
+# --- round-11: idempotency, lifecycle, concurrency, reader/projection ---
+
+NOW2 = "2026-12-26T13:00:00Z"
+
+
+def _single_gated(report: dict) -> dict:
+    gated = _gated(report)
+    gated["memory_hints_provenance"]["prompt_hint_ids"] = []
+    gated["memory_hints_provenance"]["retrieved_hint_ids"] = []
+    return gated
+
+
+def test_idempotency_retry_different_time_and_restart_failure_free(tmp_path: Path) -> None:
+    store, report = _setup(tmp_path)
+    index = tmp_path / "repair_participation_index.jsonl"
+    first = _persist(store, report, index_path=index, now=NOW)
+    assert first["binding"]["created_at"] == NOW
+    assert first["replayed"] is False
+    # Retry at a different time on a fresh store handle (process restart): same
+    # idempotency key, existing record returned, first created_at fixed.
+    restarted = canonical.ExperienceMemoryStore(tmp_path / "store")
+    second = _persist(restarted, report, index_path=index, now=NOW2)
+    assert second["replayed"] is True
+    assert second["binding"] == first["binding"]
+    assert second["binding"]["created_at"] == NOW
+    assert second["binding_sha256"] == first["binding_sha256"]
+    assert [{k: v for k, v in r.items() if k != "replayed"} for r in second["records"]] == [
+        {k: v for k, v in r.items() if k != "replayed"} for r in first["records"]
+    ]
+    assert all(item["replayed"] is True for item in second["records"])
+    assert second["index"]["appended"] is False
+    for item in second["records"]:
+        stored = restarted.load_participation(item["participation_id"])
+        assert stored["created_at"] == NOW
+    assert len([x for x in restarted.read_index() if x.get("record_type") == "participation"]) == 2
+    assert len(index.read_text().splitlines()) == 2
+    validation = rp.validate_repair_participation_index(store=restarted, index_path=index)
+    assert validation["valid"] is True
+
+
+def test_lifecycle_fail_closed_precedence_and_store_events(tmp_path: Path) -> None:
+    # stale
+    store, report = _setup(tmp_path / "stale")
+    store.append_lifecycle_event(
+        snapshot_sha256=report["snapshot_sha256"],
+        status="stale",
+        reason_code="schema_changed",
+        proof_sha256="a" * 64,
+        created_at=NOW,
+    )
+    with pytest.raises(rp.RepairParticipationError) as exc:
+        _persist(store, report)
+    assert exc.value.code == "memory_stale"
+    assert not [x for x in store.read_index() if x.get("record_type") == "participation"]
+
+    # quarantined on library
+    store, report = _setup(tmp_path / "quarantined")
+    store.append_lifecycle_event(
+        library_sha256=report["library_sha256"],
+        status="quarantined",
+        reason_code="synthetic_quarantine",
+        proof_sha256="b" * 64,
+        created_at=NOW,
+    )
+    with pytest.raises(rp.RepairParticipationError) as exc:
+        _persist(store, report)
+    assert exc.value.code == "memory_quarantined"
+
+    # revoked proof via canonical store lifecycle event (not user revoked list)
+    store, report = _setup(tmp_path / "revoked")
+    store.append_lifecycle_event(
+        snapshot_sha256=report["snapshot_sha256"],
+        status="revoked",
+        reason_code="proof_revoked",
+        proof_sha256=PROOF_SHA,
+        proof=PROOF_BYTES,
+        created_at=NOW,
+    )
+    with pytest.raises(rp.RepairParticipationError) as exc:
+        _persist(store, report, revoked_proof_sha256s=[])
+    assert exc.value.code == "memory_revoked"
+    assert not [x for x in store.read_index() if x.get("record_type") == "participation"]
+
+    # expired via time
+    store, report = _setup(tmp_path / "expired")
+    with pytest.raises(rp.RepairParticipationError) as exc:
+        _persist(store, report, now=EXPIRED_NOW)
+    assert exc.value.code == "memory_expired"
+
+    # precedence: revoked > quarantined > expired > stale
+    store, report = _setup(tmp_path / "precedence")
+    store.append_lifecycle_event(
+        snapshot_sha256=report["snapshot_sha256"],
+        status="revoked",
+        reason_code="revoked",
+        proof_sha256="c" * 64,
+        created_at=NOW,
+    )
+    store.append_lifecycle_event(
+        library_sha256=report["library_sha256"],
+        status="quarantined",
+        reason_code="quarantined",
+        proof_sha256="d" * 64,
+        created_at=NOW,
+    )
+    with pytest.raises(rp.RepairParticipationError) as exc:
+        _persist(store, report, now=EXPIRED_NOW)
+    assert exc.value.code == "memory_revoked"
+
+
+def test_toctou_lifecycle_and_commit_error_mapping(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store, report = _setup(tmp_path / "toctou")
+    original = rp._write_binding
+
+    def racing_write_binding(store_arg, doc):
+        result = original(store_arg, doc)
+        store_arg.append_lifecycle_event(
+            snapshot_sha256=report["snapshot_sha256"],
+            status="revoked",
+            reason_code="toctou_revoke",
+            proof_sha256="e" * 64,
+            created_at=NOW,
+        )
+        return result
+
+    monkeypatch.setattr(rp, "_write_binding", racing_write_binding)
+    with pytest.raises(rp.RepairParticipationError) as exc:
+        _persist(store, report, now=NOW2)
+    assert exc.value.code == "memory_revoked"
+    # Binding WAL exists (written before detect), no canonical record/projection.
+    assert list((tmp_path / "toctou" / "store" / rp.BINDING_DIR_NAME).glob("job-*.json"))
+    assert not [x for x in store.read_index() if x.get("record_type") == "participation"]
+    assert not (tmp_path / "toctou" / "store" / rp.INDEX_FILE_NAME).exists()
+    validation = rp.validate_repair_participation_index(store=store)
+    assert validation["valid"] is False
+    assert any(issue["code"] == "orphan_binding" for issue in validation["issues"])
+    read = rp.read_repair_participation(store=store, job_id=JOB_ID, request_fingerprint=HEX_REQ)
+    assert read["records"] == []
+    assert read["missing_canonical_participation_ids"]
+    rebuild = rp.rebuild_repair_participation_projection(store=store)
+    assert rebuild["entries"] == 0
+    assert rebuild["orphans_ignored"]
+    monkeypatch.undo()
+
+    # Commit-level lifecycle race: store lookup_or_create raises memory_quarantined.
+    store2, report2 = _setup(tmp_path / "commit-error")
+
+    def fake_commit(_record, *, verification_proof_bytes=None, now=None):
+        raise canonical.ExperienceMemoryError("memory_quarantined", "forced at commit")
+
+    monkeypatch.setattr(store2, "lookup_or_create_participation", fake_commit, raising=False)
+    with pytest.raises(rp.RepairParticipationError) as exc2:
+        _persist(store2, report2)
+    assert exc2.value.code == "memory_quarantined"
+    assert not [x for x in store2.read_index() if x.get("record_type") == "participation"]
+
+
+def test_crash_before_canonical_append_and_after_commit_recovery(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Crash after binding WAL write, before canonical append.
+    store, report = _setup(tmp_path / "before")
+    gated = _single_gated(report)
+    plan = _plan(applied_hint_ids=[])
+    index = tmp_path / "before" / "repair_participation_index.jsonl"
+
+    def crash_commit(*args, **kwargs):
+        raise rp.RepairParticipationError("simulated_crash", "before canonical append")
+
+    monkeypatch.setattr(rp, "_commit_canonical", crash_commit)
+    with pytest.raises(rp.RepairParticipationError) as exc:
+        _persist(store, report, gated=gated, plan=plan, index_path=index, now=NOW)
+    assert exc.value.code == "simulated_crash"
+    assert not [x for x in store.read_index() if x.get("record_type") == "participation"]
+    validation = rp.validate_repair_participation_index(store=store, index_path=index)
+    assert any(issue["code"] == "orphan_binding" for issue in validation["issues"])
+    monkeypatch.undo()
+
+    # Retry at a later time completes the append using first binding created_at.
+    retry = _persist(store, report, gated=gated, plan=plan, index_path=index, now=NOW2)
+    assert retry["replayed"] is False
+    assert retry["binding"]["created_at"] == NOW
+    assert len(retry["records"]) == 1
+    stored = store.load_participation(retry["records"][0]["participation_id"])
+    assert stored["created_at"] == NOW
+    validation = rp.validate_repair_participation_index(store=store, index_path=index)
+    assert validation["valid"] is True
+
+    # Crash after canonical commit, before derived secondary projection write.
+    store, report = _setup(tmp_path / "after")
+    gated = _single_gated(report)
+    plan = _plan(applied_hint_ids=[])
+    index = tmp_path / "after" / "repair_participation_index.jsonl"
+    real_save = rp.save_projection_entry
+
+    def crash_projection(*args, **kwargs):
+        raise rp.RepairParticipationError("simulated_crash", "after canonical commit")
+
+    monkeypatch.setattr(rp, "save_projection_entry", crash_projection)
+    with pytest.raises(rp.RepairParticipationError) as exc:
+        _persist(store, report, gated=gated, plan=plan, index_path=index, now=NOW)
+    assert exc.value.code == "simulated_crash"
+    assert len([x for x in store.read_index() if x.get("record_type") == "participation"]) == 1
+    assert not index.exists()
+    validation = rp.validate_repair_participation_index(store=store, index_path=index)
+    assert validation["valid"] is False
+    assert any(issue["code"] == "missing_projection_entry" for issue in validation["issues"])
+    read = rp.read_repair_participation(
+        store=store, job_id=JOB_ID, request_fingerprint=HEX_REQ, index_path=index
+    )
+    assert len(read["records"]) == 1
+    assert read["projection"]["valid"] is False
+    rebuild = rp.rebuild_repair_participation_projection(store=store, index_path=index)
+    assert rebuild["entries"] == 1
+    assert rp.validate_repair_participation_index(store=store, index_path=index)["valid"] is True
+    monkeypatch.setattr(rp, "save_projection_entry", real_save)
+    retry = _persist(store, report, gated=gated, plan=plan, index_path=index, now=NOW2)
+    assert retry["replayed"] is True
+    assert retry["binding"]["created_at"] == NOW
+    assert rp.validate_repair_participation_index(store=store, index_path=index)["valid"] is True
+
+
+def test_reader_list_validate_rebuild_and_tamper_handling(tmp_path: Path) -> None:
+    store, report = _setup(tmp_path)
+    index = tmp_path / "repair_participation_index.jsonl"
+    result = _persist(store, report, index_path=index, now=NOW)
+    validation = rp.validate_repair_participation_index(store=store, index_path=index)
+    assert validation["valid"] is True
+    assert validation["canonical_participation_count"] == 2
+    assert validation["derived_entry_count"] == 2
+
+    read = rp.read_repair_participation(
+        store=store, job_id=JOB_ID, request_fingerprint=HEX_REQ, index_path=index
+    )
+    assert len(read["records"]) == 2
+    assert read["projection"]["valid"] is True
+    assert (
+        rp.read_repair_participation(
+            store=store, job_id=JOB_ID, request_fingerprint="0" * 64, index_path=index
+        )["records"]
+        == []
+    )
+    listing = rp.list_repair_participation(
+        store=store,
+        snapshot_sha256=report["snapshot_sha256"],
+        skill_library_sha256=report["library_sha256"],
+        index_path=index,
+    )
+    assert len(listing["records"]) == 2
+    assert listing["projection"]["valid"] is True
+    case_listing = rp.list_repair_participation(
+        store=store,
+        snapshot_sha256=report["snapshot_sha256"],
+        skill_library_sha256=report["library_sha256"],
+        case_id=CASE_ID,
+        index_path=index,
+    )
+    assert len(case_listing["records"]) == 2
+
+    # Corrupt projection line: reader falls back to canonical; validate reports; rebuild fixes.
+    with index.open("a", encoding="utf-8") as handle:
+        handle.write("{not-json\n")
+    validation = rp.validate_repair_participation_index(store=store, index_path=index)
+    assert validation["valid"] is False
+    assert any(issue["code"] == "corrupt_projection" for issue in validation["issues"])
+    read = rp.read_repair_participation(
+        store=store, job_id=JOB_ID, request_fingerprint=HEX_REQ, index_path=index
+    )
+    assert len(read["records"]) == 2  # canonical store remains authority
+    assert read["projection"]["valid"] is False
+    assert (
+        rp.rebuild_repair_participation_projection(store=store, index_path=index)["rebuilt"] is True
+    )
+    assert rp.validate_repair_participation_index(store=store, index_path=index)["valid"] is True
+
+    # Extra projection entry (not canonical): reported extra, ignored by reader, removed by rebuild.
+    entries = [json.loads(line) for line in index.read_text().splitlines()]
+    fake = {**entries[0], "participation_id": "part-0000000000000000"}
+    with index.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(fake) + "\n")
+    validation = rp.validate_repair_participation_index(store=store, index_path=index)
+    assert any(issue["code"] == "extra_projection_entry" for issue in validation["issues"])
+    read = rp.read_repair_participation(
+        store=store, job_id=JOB_ID, request_fingerprint=HEX_REQ, index_path=index
+    )
+    assert len(read["records"]) == 2
+    rp.rebuild_repair_participation_projection(store=store, index_path=index)
+    assert rp.validate_repair_participation_index(store=store, index_path=index)["valid"] is True
+
+    # Stale projection entry (hash differs from canonical): reported stale, canonical still read.
+    entries = [json.loads(line) for line in index.read_text().splitlines()]
+    entries[0]["record_sha256"] = "0" * 64
+    index.write_text("".join(json.dumps(entry) + "\n" for entry in entries))
+    validation = rp.validate_repair_participation_index(store=store, index_path=index)
+    assert any(issue["code"] == "stale_projection_entry" for issue in validation["issues"])
+    assert (
+        len(
+            rp.read_repair_participation(
+                store=store, job_id=JOB_ID, request_fingerprint=HEX_REQ, index_path=index
+            )["records"]
+        )
+        == 2
+    )
+    rp.rebuild_repair_participation_projection(store=store, index_path=index)
+    assert rp.validate_repair_participation_index(store=store, index_path=index)["valid"] is True
+
+    # Missing projection on a fresh store after deleting projection.
+    index.unlink()
+    validation = rp.validate_repair_participation_index(store=store, index_path=index)
+    assert validation["valid"] is False
+    assert any(issue["code"] == "missing_projection_entry" for issue in validation["issues"])
+    assert (
+        len(
+            rp.read_repair_participation(
+                store=store, job_id=JOB_ID, request_fingerprint=HEX_REQ, index_path=index
+            )["records"]
+        )
+        == 2
+    )
+    rp.rebuild_repair_participation_projection(store=store, index_path=index)
+    assert rp.validate_repair_participation_index(store=store, index_path=index)["valid"] is True
+
+    # Tampered binding created_at: reader fails closed, validate reports binding_mismatch.
+    binding_file = next((tmp_path / "store" / rp.BINDING_DIR_NAME).glob("job-*.json"))
+    original_binding = binding_file.read_text()
+    doc = json.loads(original_binding)
+    doc["binding"]["created_at"] = NOW2
+    doc["created_at"] = NOW2
+    binding_file.write_text(json.dumps(doc))
+    validation = rp.validate_repair_participation_index(store=store, index_path=index)
+    assert validation["valid"] is False
+    assert any(issue["code"] == "binding_mismatch" for issue in validation["issues"])
+    with pytest.raises(rp.RepairParticipationError) as exc:
+        rp.read_repair_participation(
+            store=store, job_id=JOB_ID, request_fingerprint=HEX_REQ, index_path=index
+        )
+    assert exc.value.code == "binding_mismatch"
+    binding_file.write_text(original_binding)
+    assert rp.validate_repair_participation_index(store=store, index_path=index)["valid"] is True
+
+    # Tampered canonical participation file: reader/validate fail closed.
+    pid = result["records"][0]["participation_id"]
+    canonical_file = tmp_path / "store" / "participation" / f"{pid}.json"
+    original_canonical = canonical_file.read_text()
+    tampered = json.loads(original_canonical)
+    tampered["verified"] = False
+    canonical_file.write_text(json.dumps(tampered))
+    with pytest.raises(rp.RepairParticipationError) as exc:
+        rp.read_repair_participation(
+            store=store, job_id=JOB_ID, request_fingerprint=HEX_REQ, index_path=index
+        )
+    assert exc.value.code == "canonical_record_corrupt"
+    validation = rp.validate_repair_participation_index(store=store, index_path=index)
+    assert validation["valid"] is False
+    assert any(issue["code"] == "canonical_store_corrupt" for issue in validation["issues"])
+    canonical_file.write_text(original_canonical)
+
+
+def test_summary_stage_distinct_and_empty_never_success(tmp_path: Path) -> None:
+    store, report = _setup(tmp_path)
+    index = tmp_path / "repair_participation_index.jsonl"
+    _persist(store, report, index_path=index, now=NOW)
+    summary = rp.summarize_participation_for_experiment(store=store, index_path=index)
+    assert summary["kind"] == rp.SUMMARY_KIND
+    assert summary["counts"]["retrieved"] == 2
+    assert summary["counts"]["entered"] == 2
+    assert summary["counts"]["referenced"] == 2
+    assert summary["counts"]["affected_plan"] == 2
+    assert summary["counts"]["applied"] == 2
+    assert summary["counts"]["verified"] == 2
+    assert summary["counts"]["success"] == 2
+    assert summary["counts"]["unused"] == 0
+    assert summary["counts"]["canonical_participation_records"] == 2
+    assert summary["any_success"] is True
+    assert len(summary["success_participation_ids"]) == 2
+    # Replay must not double count.
+    _persist(store, report, index_path=index, now=NOW2)
+    replay_summary = rp.summarize_participation_for_experiment(store=store, index_path=index)
+    assert replay_summary["counts"] == summary["counts"]
+
+    # No matching records: all zero and no empty->true.
+    empty = rp.summarize_participation_for_experiment(
+        store=store, job_ids=["tsk_" + "f" * 16], index_path=index
+    )
+    assert empty["counts"]["canonical_participation_records"] == 0
+    assert empty["counts"]["retrieved"] == 0
+    assert empty["counts"]["entered"] == 0
+    assert empty["counts"]["applied"] == 0
+    assert empty["counts"]["verified"] == 0
+    assert empty["counts"]["success"] == 0
+    assert empty["any_success"] is False
+    assert empty["success_participation_ids"] == []
+
+
+def test_two_process_writers_idempotent_same_job(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    store, report = _setup(tmp_path)
+    index = tmp_path / "repair_participation_index.jsonl"
+    payload = {
+        "store_root": str(tmp_path / "store"),
+        "job": _job(),
+        "gated": _gated(report),
+        "verifier": _verifier(),
+        "plan": _plan(),
+        "proof_hex": PROOF_BYTES.hex(),
+        "index_path": str(index),
+    }
+    child = (
+        "import json,sys\n"
+        "from pipeline.evolve.experience_memory import ExperienceMemoryStore\n"
+        "from pipeline.evolve.repair_participation import persist_repair_participation\n"
+        "d=json.load(open(sys.argv[1])); s=ExperienceMemoryStore(d['store_root'])\n"
+        "r=persist_repair_participation(job=d['job'],gated_prompt=d['gated'],"
+        "verifier=d['verifier'],plan_application=d['plan'],store=s,"
+        "verification_proof_bytes=bytes.fromhex(d['proof_hex']),now=sys.argv[2],"
+        "index_path=d['index_path'])\n"
+        "print(json.dumps({'ok':True,'replayed':r['replayed'],"
+        "'records':len(r['records']),'created_at':r['binding']['created_at']}))\n"
+    )
+    p1 = tmp_path / "p1.json"
+    p2 = tmp_path / "p2.json"
+    p1.write_text(json.dumps(payload))
+    p2.write_text(json.dumps(payload))
+    env = dict(**__import__("os").environ)
+    env["PYTHONPATH"] = "/Users/huageorge/Desktop/二进制2/.venv/lib/python3.11/site-packages"
+    procs = [
+        subprocess.Popen(
+            [sys.executable, "-c", child, str(p1), NOW],
+            cwd="/tmp/plan18/se05e",
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            env=env,
+        ),
+        subprocess.Popen(
+            [sys.executable, "-c", child, str(p2), NOW2],
+            cwd="/tmp/plan18/se05e",
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            env=env,
+        ),
+    ]
+    outs = [proc.communicate(timeout=30) for proc in procs]
+    for proc, (stdout, stderr) in zip(procs, outs, strict=True):
+        assert proc.returncode == 0, stderr
+        parsed = json.loads(stdout.strip().splitlines()[-1])
+        assert parsed["ok"] is True
+        assert parsed["records"] == 2
+    validation = rp.validate_repair_participation_index(store=store, index_path=index)
+    assert validation["valid"] is True, validation["issues"]
+    assert len([x for x in store.read_index() if x.get("record_type") == "participation"]) == 2
+    assert len(index.read_text().splitlines()) == 2
+    read = rp.read_repair_participation(
+        store=store, job_id=JOB_ID, request_fingerprint=HEX_REQ, index_path=index
+    )
+    assert len(read["records"]) == 2
+    created = {item["created_at"] for item in read["records"]}
+    assert len(created) == 1
+    binding_file = next((tmp_path / "store" / rp.BINDING_DIR_NAME).glob("job-*.json"))
+    assert json.loads(binding_file.read_text())["created_at"] == next(iter(created))
+    summary = rp.summarize_participation_for_experiment(store=store, index_path=index)
+    assert summary["counts"]["success"] == 2
+    assert summary["any_success"] is True
