@@ -711,3 +711,140 @@ def test_projection_requires_ledger_or_trusted_digest_and_rejects_resealed_omiss
         _error_code(lc.validate_target_scoped_gate_projection, resealed, ledger=validated)
         == "projection_mismatch"
     )
+
+
+# --- M1 F4/A9 conformance: unscoped history + projection hidden/sealed leakage ---
+
+
+def _reseal_projection(proj: dict) -> dict:
+    proj["selected_skill_ids_sha256"] = lc._selected_ids_sha256(proj["selected_skill_ids"])
+    proj["omission_audit_sha256"] = lc._sha256_json(proj["audit"])
+    proj["snapshot_binding"] = {
+        "ledger_sha256": proj["ledger_sha256"],
+        "ledger_revision": proj["ledger_revision"],
+        "selected_skill_ids_sha256": proj["selected_skill_ids_sha256"],
+        "omission_audit_sha256": proj["omission_audit_sha256"],
+        "filter_policy_version": proj["filter_policy_version"],
+        "target_sha256": proj["target_sha256"],
+    }
+    proj["projection_sha256"] = lc._sha256_json(lc._projection_body(proj))
+    return proj
+
+
+def test_legacy_unscoped_history_stays_valid_and_audited_not_selected() -> None:
+    # M1 F4: historical unscoped active/retired records stay in full canonical
+    # history (no backfill), are never selected, and appear in omission audit.
+    legacy = copy.deepcopy(_golden_ledger())
+    active_b = next(s for s in legacy["active_skills"] if s["id"] == "skill-b")
+    active_b.pop("binary_sha256")
+    active_b.pop("contract_sha256")
+    validated = lc.validate_gate_ledger(legacy)
+    v_b = next(s for s in validated["active_skills"] if s["id"] == "skill-b")
+    assert "binary_sha256" not in v_b and "contract_sha256" not in v_b  # no backfill
+    proj_a = lc.project_gate_ledger_for_target(
+        validated, binary_sha256=HEX_A, contract_sha256=HEX_A, defect_class="cwe-121"
+    )
+    assert proj_a["selected_skill_ids"] == ["skill-a"]
+    assert proj_a["audit"]["selected_count"] == 1
+    assert proj_a["audit"]["non_selected_count"] == 1
+    assert proj_a["audit"]["non_selected_skills"] == [
+        {
+            "skill_id": "skill-b",
+            "defect_class": v_b["defect_class"],
+            "filter_reason": "unscoped_history",
+        }
+    ]
+    assert proj_a["omission_audit_sha256"] == lc._sha256_json(proj_a["audit"])
+    assert proj_a["snapshot_binding"]["omission_audit_sha256"] == proj_a["omission_audit_sha256"]
+    assert lc.validate_target_scoped_gate_projection(proj_a, ledger=legacy) == proj_a
+    assert (
+        lc.validate_target_scoped_gate_projection(
+            proj_a, expected_projection_sha256=proj_a["projection_sha256"]
+        )
+        == proj_a
+    )
+    # Even a target matching skill-b's defect class cannot select unscoped history.
+    proj_b = lc.project_gate_ledger_for_target(
+        validated, binary_sha256=HEX_B, contract_sha256=HEX_B, defect_class=v_b["defect_class"]
+    )
+    assert proj_b["selected_skill_ids"] == []
+    assert proj_b["audit"]["non_selected_count"] == 2
+    reasons = {
+        row["skill_id"]: row["filter_reason"] for row in proj_b["audit"]["non_selected_skills"]
+    }
+    assert reasons["skill-b"] == "unscoped_history"
+    assert lc.validate_target_scoped_gate_projection(proj_b, ledger=legacy) == proj_b
+    # Unscoped retired history is audited too; scoped retired history behavior is unchanged.
+    retire = copy.deepcopy(_golden_ledger("se03_ledger_reject_accept_retire.json"))
+    retired_b = next(s for s in retire["retired_skills"] if s["id"] == "skill-b")
+    retired_b.pop("binary_sha256")
+    retired_b.pop("contract_sha256")
+    validated_retire = lc.validate_gate_ledger(retire)
+    proj_retire = lc.project_gate_ledger_for_target(
+        validated_retire, binary_sha256=HEX_A, contract_sha256=HEX_A, defect_class="cwe-121"
+    )
+    assert proj_retire["selected_skill_ids"] == ["skill-a"]
+    assert proj_retire["audit"]["non_selected_skills"] == [
+        {
+            "skill_id": "skill-b",
+            "defect_class": retired_b["defect_class"],
+            "filter_reason": "unscoped_history",
+        }
+    ]
+    assert lc.validate_target_scoped_gate_projection(proj_retire, ledger=retire) == proj_retire
+    # Partial scope is still malformed, not historical unscoped.
+    partial = copy.deepcopy(_golden_ledger())
+    partial["active_skills"][0].pop("contract_sha256")
+    assert _error_code(lc.validate_gate_ledger, partial) == "legacy_unscoped_skill"
+
+
+def test_projection_rejects_hidden_or_sealed_truth_leakage() -> None:
+    ledger = _golden_ledger()
+    proj = lc.project_gate_ledger_for_target(
+        lc.validate_gate_ledger(ledger),
+        binary_sha256=HEX_A,
+        contract_sha256=HEX_A,
+        defect_class="cwe-121",
+    )
+    # Hidden/sealed keys or flags in the projection must fail closed even when
+    # projection_sha256 / audit digests are resealed.
+    for mutate in (
+        lambda p: p.__setitem__("hidden_truth_injected", "x"),
+        lambda p: p.__setitem__("sealed_truth", True),
+        lambda p: p["audit"].__setitem__("oracle_candidate", "x"),
+        lambda p: p["audit"].__setitem__("hidden_truth_included", True),
+    ):
+        bad = _reseal_projection(copy.deepcopy(proj))
+        mutate(bad)
+        _reseal_projection(bad)
+        assert (
+            _error_code(lc.validate_target_scoped_gate_projection, bad, ledger=ledger)
+            == "hidden_truth_forbidden"
+        )
+        assert (
+            _error_code(
+                lc.validate_target_scoped_gate_projection,
+                bad,
+                expected_projection_sha256=bad["projection_sha256"],
+            )
+            == "hidden_truth_forbidden"
+        )
+    # The unscoped-history audit row must not carry scope fields (no backfill).
+    legacy = copy.deepcopy(_golden_ledger())
+    legacy["active_skills"][1].pop("binary_sha256")
+    legacy["active_skills"][1].pop("contract_sha256")
+    legacy_proj = lc.project_gate_ledger_for_target(
+        lc.validate_gate_ledger(legacy),
+        binary_sha256=HEX_A,
+        contract_sha256=HEX_A,
+        defect_class="cwe-121",
+    )
+    bad_row = copy.deepcopy(legacy_proj)
+    row = bad_row["audit"]["non_selected_skills"][0]
+    row["binary_sha256"] = HEX_A
+    row["contract_sha256"] = HEX_A
+    _reseal_projection(bad_row)
+    assert (
+        _error_code(lc.validate_target_scoped_gate_projection, bad_row, ledger=legacy)
+        == "invalid_projection"
+    )

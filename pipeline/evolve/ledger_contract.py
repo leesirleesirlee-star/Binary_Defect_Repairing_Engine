@@ -48,6 +48,7 @@ HIDDEN_TRUTH_SCAN_POLICY_KIND = "HiddenTruthScanPolicyV1"
 REPAIR_MEMORY_HINTS_KIND = "RepairMemoryHintsV1"
 REPAIR_MEMORY_HINT_BLOCK_KIND = "RepairMemoryHintBlockV1"
 TARGET_FILTER_POLICY_VERSION = "target_exact_scope_v1"
+UNSCOPED_HISTORY_REASON = "unscoped_history"
 CRITIC_AUTHORITY = "critic_advisory_not_verifier"
 GATE_ONLY_AUTHORITY = "gate_decision_record_not_critic"
 GATE_ONLY_MODE = "gate_only"
@@ -921,7 +922,12 @@ _SKILL_ALLOWED = frozenset(
 
 
 def _validate_skill_row(
-    skill: Any, *, label: str, require_active_scope: bool, mode: str = "derived"
+    skill: Any,
+    *,
+    label: str,
+    require_active_scope: bool,
+    allow_legacy_unscoped: bool = False,
+    mode: str = "derived",
 ) -> dict[str, Any]:
     row = _require_dict(skill, label, "invalid_skill")
     scan_hidden_truth(row, mode=mode, path=label)
@@ -933,18 +939,31 @@ def _validate_skill_row(
     _require_str(row.get("precondition"), f"{label}.precondition", "invalid_skill")
     _require_str(row.get("behavior_change"), f"{label}.behavior_change", "invalid_skill")
     if require_active_scope:
-        if "binary_sha256" not in row or "contract_sha256" not in row:
+        has_binary = "binary_sha256" in row
+        has_contract = "contract_sha256" in row
+        if has_binary != has_contract:
             _fail(
-                "legacy_unscoped_skill", f"{label} requires recorded binary_sha256/contract_sha256"
+                "legacy_unscoped_skill",
+                f"{label} requires both recorded binary_sha256/contract_sha256 "
+                "(partial scope rejected)",
             )
-        _validate_scope(
-            {
-                "binary_sha256": row["binary_sha256"],
-                "contract_sha256": row["contract_sha256"],
-                "defect_class": row["defect_class"],
-            },
-            label,
-        )
+        if not has_binary and not has_contract:
+            if not allow_legacy_unscoped:
+                _fail(
+                    "legacy_unscoped_skill",
+                    f"{label} requires recorded binary_sha256/contract_sha256",
+                )
+            # M1 F4: historical unscoped records stay in canonical history for
+            # read-only display/audit; never assigned a scope or backfilled here.
+        else:
+            _validate_scope(
+                {
+                    "binary_sha256": row["binary_sha256"],
+                    "contract_sha256": row["contract_sha256"],
+                    "defect_class": row["defect_class"],
+                },
+                label,
+            )
     else:
         if "binary_sha256" in row or "contract_sha256" in row:
             _validate_scope(
@@ -1424,7 +1443,10 @@ def validate_gate_ledger(ledger: Any) -> dict[str, Any]:
     validated_active: list[dict[str, Any]] = []
     for idx, skill in enumerate(active):
         row = _validate_skill_row(
-            skill, label=f"ledger.active_skills[{idx}]", require_active_scope=True
+            skill,
+            label=f"ledger.active_skills[{idx}]",
+            require_active_scope=True,
+            allow_legacy_unscoped=True,
         )
         if row["id"] in active_ids:
             _fail("invalid_gate_ledger", f"duplicate active skill {row['id']}")
@@ -1467,6 +1489,11 @@ _FILTER_FIELDS = (
 )
 
 
+def _is_legacy_unscoped_skill(row: Mapping[str, Any]) -> bool:
+    """Historical unscoped records have neither recorded scope field (no backfill)."""
+    return "binary_sha256" not in row and "contract_sha256" not in row
+
+
 def _projection_body(projection: Mapping[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in projection.items() if key != "projection_sha256"}
 
@@ -1494,8 +1521,10 @@ def project_gate_ledger_for_target(
     Full append-only ledger remains authority. Selection requires exact
     binary_sha256 + contract_sha256 + defect_class; non-selected active skills are
     emitted only as audit metadata (id/scope/defect/filter_reason), never as
-    injectable content. Legacy unscoped active skills are rejected by ledger
-    validation before projection. The projection binds full ledger SHA/revision,
+    injectable content. Historical unscoped records remain valid in the full
+    ledger (never backfilled) and are never selected; if present, active or
+    retired unscoped history is listed in the omission audit with
+    filter_reason unscoped_history. The projection binds full ledger SHA/revision,
     selected IDs SHA, filter policy version and target SHA; consumers must treat
     it as stale when ledger revision/SHA changes.
     """
@@ -1534,6 +1563,16 @@ def project_gate_ledger_for_target(
     selected: list[dict[str, Any]] = []
     non_selected: list[dict[str, Any]] = []
     for row in validated["active_skills"]:
+        if _is_legacy_unscoped_skill(row):
+            # M1 F4: never selected, never backfilled; omission audit says so.
+            non_selected.append(
+                {
+                    "skill_id": row["id"],
+                    "defect_class": row["defect_class"],
+                    "filter_reason": UNSCOPED_HISTORY_REASON,
+                }
+            )
+            continue
         reasons = [reason for field, reason in _FILTER_FIELDS if row.get(field) != scope[field]]
         if not reasons:
             selected.append(_deep_copy(row))
@@ -1545,6 +1584,16 @@ def project_gate_ledger_for_target(
                     "contract_sha256": row["contract_sha256"],
                     "defect_class": row["defect_class"],
                     "filter_reason": "+".join(reasons),
+                }
+            )
+    # Historical unscoped retired records are also audited (never selectable).
+    for row in validated.get("retired_skills", []):
+        if _is_legacy_unscoped_skill(row):
+            non_selected.append(
+                {
+                    "skill_id": row["id"],
+                    "defect_class": row["defect_class"],
+                    "filter_reason": UNSCOPED_HISTORY_REASON,
                 }
             )
     selected.sort(key=lambda item: item["id"])
@@ -1623,6 +1672,8 @@ def validate_target_scoped_gate_projection(
     doc = _require_dict(projection, "target projection", "invalid_projection")
     if doc.get("kind") != TARGET_SCOPED_GATE_PROJECTION_KIND or doc.get("schema_version") != 1:
         _fail("invalid_projection", "kind/schema_version mismatch")
+    # M1 F4/A9: projections also reject hidden/sealed truth leakage.
+    scan_hidden_truth(doc, mode="derived", path="projection")
     if doc.get("authority") != "full_gate_ledger":
         _fail("invalid_projection", "authority must be full_gate_ledger")
     claimed = _require_sha256(
@@ -1694,28 +1745,51 @@ def validate_target_scoped_gate_projection(
         )
     ):
         _fail("invalid_projection", "audit counts mismatch")
+    audit_ids: set[str] = set()
     for idx, row in enumerate(audit["non_selected_skills"]):
         item = _require_dict(row, f"audit.non_selected_skills[{idx}]", "invalid_projection")
-        if set(item) != {
+        keys = set(item)
+        if keys == {
             "skill_id",
             "binary_sha256",
             "contract_sha256",
             "defect_class",
             "filter_reason",
         }:
+            _validate_scope(
+                {
+                    "binary_sha256": item["binary_sha256"],
+                    "contract_sha256": item["contract_sha256"],
+                    "defect_class": item["defect_class"],
+                },
+                f"audit.non_selected_skills[{idx}]",
+            )
+            reason = _require_str(
+                item["filter_reason"], "audit.filter_reason", "invalid_projection"
+            )
+            if reason == UNSCOPED_HISTORY_REASON:
+                _fail(
+                    "invalid_projection",
+                    "unscoped_history audit row must not carry scope fields (no backfill)",
+                )
+        elif keys == {"skill_id", "defect_class", "filter_reason"}:
+            _require_str(item["defect_class"], "audit.defect_class", "invalid_projection")
+            reason = _require_str(
+                item["filter_reason"], "audit.filter_reason", "invalid_projection"
+            )
+            if reason != UNSCOPED_HISTORY_REASON:
+                _fail(
+                    "invalid_projection",
+                    "unscoped audit row filter_reason must be unscoped_history",
+                )
+        else:
             _fail("invalid_projection", "non-selected audit row keys invalid")
-        _validate_scope(
-            {
-                "binary_sha256": item["binary_sha256"],
-                "contract_sha256": item["contract_sha256"],
-                "defect_class": item["defect_class"],
-            },
-            f"audit.non_selected_skills[{idx}]",
-        )
-        _require_id(item["skill_id"], "audit.skill_id", "invalid_projection")
-        _require_str(item["filter_reason"], "audit.filter_reason", "invalid_projection")
-        if item["skill_id"] in selected_ids:
+        skill_id = _require_id(item["skill_id"], "audit.skill_id", "invalid_projection")
+        if skill_id in selected_ids:
             _fail("invalid_projection", "audit non-selected overlaps selected ids")
+        if skill_id in audit_ids:
+            _fail("invalid_projection", "audit non-selected duplicate skill ids")
+        audit_ids.add(skill_id)
     omission_audit_sha = _require_sha256(
         doc.get("omission_audit_sha256"),
         "projection.omission_audit_sha256",
