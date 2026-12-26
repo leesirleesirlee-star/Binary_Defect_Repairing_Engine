@@ -88,11 +88,27 @@ def _advance_to(target: str) -> dict:
                 "approval_binding": _approval_binding(),
             }
         elif stage == "applied":
-            event = {"next": stage, "applied_record": {"applied": True, "artifact": HEX}}
+            event = {
+                "next": stage,
+                "applied_record": {
+                    "applied": True,
+                    "artifact_sha256": HEX,
+                    "idempotency_key": state.get("apply_idempotency_key"),
+                },
+            }
         elif stage == "guest_evidence_recorded":
             event = {"next": stage, "guest_evidence": _evidence()}
         elif stage == "verifier_verified":
-            event = {"next": stage, "verifier_verified": True, "verifier_ref": "verify-1"}
+            event = {
+                "next": stage,
+                "verifier_verified": True,
+                "verifier_ref": "verify-1",
+                "verifier_evidence": {
+                    "verifier_verified": True,
+                    "verdict_sha256": HEX,
+                    "verifier_id": "verifier-1",
+                },
+            }
         elif stage == "participation_recorded":
             event = {"next": stage, "participation_id": "part-1"}
         else:
@@ -110,6 +126,8 @@ class _FakePorts:
             "verifier_verified": True,
             "verified": True,
             "verifier_ref": "verify-1",
+            "verdict_sha256": HEX,
+            "verifier_id": "verifier-1",
         }
         self.fail_apply = False
 
@@ -144,7 +162,11 @@ class _FakePorts:
         if self.fail_apply:
             return {"applied": False, "error": "apply failed"}
         if idempotency_key not in self.apply_effects:
-            self.apply_effects[idempotency_key] = {"applied": True, "apply_sha256": HEX}
+            self.apply_effects[idempotency_key] = {
+                "applied": True,
+                "artifact_sha256": HEX,
+                "idempotency_key": idempotency_key,
+            }
         return dict(self.apply_effects[idempotency_key])
 
     def collect_guest_evidence(self, applied: dict) -> dict:
@@ -222,16 +244,44 @@ def test_valid_full_sequence_strict_and_state_advance() -> None:
     for index in range(len(STAGES) - 1):
         current, nxt = STAGES[index], STAGES[index + 1]
         context: dict = {}
+        approval_ctx = {"approval_id": "ap-1", "status": "active", "valid": True}
+        intent_key = runner_idempotency_key(
+            JOB_ID, FP, action="apply", artifact_digests={"binary": HEX, "contract": "d" * 64}
+        )
         if nxt == "critiqued":
             context = {"critic_record": _critic_record()}
         elif nxt in ("gated", "approval_required"):
-            context = {"gate_passed": True}
-        elif nxt in ("approved", "apply_intent_recorded", "applied"):
-            context = {"gate_passed": True, "approval_verified": True}
+            context = {"gate": _gate()}
+        elif nxt in ("approved", "apply_intent_recorded"):
+            context = {
+                "gate": _gate(),
+                "approval": approval_ctx,
+                "approval_verified": True,
+            }
+        elif nxt == "applied":
+            context = {
+                "gate": _gate(),
+                "approval": approval_ctx,
+                "approval_verified": True,
+                "applied_record": {
+                    "applied": True,
+                    "artifact_sha256": HEX,
+                    "idempotency_key": intent_key,
+                },
+            }
         elif nxt == "guest_evidence_recorded":
             context = {"applied": True, "guest_evidence": _evidence()}
         elif nxt == "verifier_verified":
-            context = {"applied": True, "verifier_verified": True}
+            context = {
+                "applied": True,
+                "verifier_verified": True,
+                "verifier_ref": "verify-1",
+                "verifier_evidence": {
+                    "verifier_verified": True,
+                    "verdict_sha256": HEX,
+                    "verifier_id": "verifier-1",
+                },
+            }
         elif nxt == "participation_recorded":
             context = {"applied": True, "verifier_verified": True, "participation_id": "part-1"}
         elif nxt == "completed":
@@ -284,41 +334,76 @@ def test_gate_only_critic_and_critic_required() -> None:
     }
     with pytest.raises(RunnerContractError, match="gate_only_critic_forbidden"):
         validate_runner_transition("proposed", "critiqued", {"critic_record": gate_only})
-    with pytest.raises(RunnerContractError, match="critic_required"):
+    with pytest.raises(RunnerContractError, match="critic_record_required"):
         validate_runner_transition("proposed", "critiqued", {"gate_passed": True})
-    with pytest.raises(RunnerContractError, match="critic_required"):
+    with pytest.raises(RunnerContractError, match="critic_record_required"):
         validate_runner_transition("proposed", "critiqued", {})
     assert (
         validate_runner_transition("proposed", "critiqued", {"critic_record": _critic_record()})
         is True
     )
-    assert validate_runner_transition("proposed", "critiqued", {"critic_approved": True}) is True
+    with pytest.raises(RunnerContractError, match="critic_record_required"):
+        validate_runner_transition("proposed", "critiqued", {"critic_approved": True})
 
 
 def test_gate_required_critic_alone_cannot_gate() -> None:
-    with pytest.raises(RunnerContractError, match="gate_required"):
+    with pytest.raises(RunnerContractError, match="gate_record_required"):
         validate_runner_transition("merged", "gated", {"critic_approved": True})
     with pytest.raises(RunnerContractError, match="gate_not_passed"):
         validate_runner_transition("merged", "gated", {"gate": {"accepted": False}})
-    assert validate_runner_transition("merged", "gated", {"gate_passed": True}) is True
+    with pytest.raises(RunnerContractError, match="gate_record_required"):
+        validate_runner_transition("merged", "gated", {"gate_passed": True})
     assert validate_runner_transition("merged", "gated", {"gate": _gate()}) is True
     assert validate_runner_transition("gated", "approval_required", {"gate": _gate()}) is True
 
 
+def _approval_ctx(**extra) -> dict:
+    record = {"approval_id": "ap-1", "status": "active", "valid": True}
+    record.update(extra)
+    return record
+
+
+def _applied_ctx() -> dict:
+    return {
+        "gate": _gate(),
+        "approval_verified": True,
+        "approval": _approval_ctx(),
+        "applied_record": {
+            "applied": True,
+            "artifact_sha256": HEX,
+            "idempotency_key": "e" * 64,
+        },
+    }
+
+
 def test_applied_requires_gate_and_valid_approval_rejects_expired_revoked_superseded() -> None:
-    base = {"gate_passed": True, "approval_verified": True}
+    base = _applied_ctx()
     assert validate_runner_transition("apply_intent_recorded", "applied", base) is True
     for bad in (
         {},
-        {"gate_passed": True},
-        {"approval_verified": True},
+        {"gate": _gate()},
+        {"gate": _gate(), "approval_verified": True},
+        {**base, "gate_passed": True, "approval": None},
         {**base, "expired": True},
         {**base, "revoked": True},
         {**base, "superseded": True},
         {**base, "approval_status": "expired"},
-        {**base, "approval": {**_approval_binding(), "expired": True}},
-        {**base, "approval": {"approval_id": "ap-1", "status": "revoked"}},
-        {**base, "approval": {"approval_id": "ap-1", "status": "superseded"}},
+        {**base, "approval": _approval_ctx(expired=True)},
+        {**base, "approval": {"approval_id": "ap-1", "status": "revoked", "valid": True}},
+        {**base, "approval": {"approval_id": "ap-1", "status": "superseded", "valid": True}},
+        {**base, "approval": {"valid": True}},
+        {**base, "approval": None, "approval_verified": True},
+        {**base, "applied_record": None},
+        {**base, "applied_record": {"applied": True}},
+        {**base, "applied_record": {"applied": True, "apply_ref": "arbitrary"}},
+        {**base, "applied_record": {"applied": True, "artifact_sha256": HEX}},
+        {**base, "applied_record": {"applied": True, "idempotency_key": "e" * 64}},
+        {
+            "applied": True,
+            "gate_passed": True,
+            "approval_verified": True,
+            "approval": {"valid": True},
+        },
     ):
         with pytest.raises(RunnerContractError):
             validate_runner_transition("apply_intent_recorded", "applied", bad)
@@ -344,9 +429,194 @@ def test_applied_requires_gate_and_valid_approval_rejects_expired_revoked_supers
         )
 
 
+def test_r13_1_approval_time_windows_require_explicit_now_and_fail_closed() -> None:
+    now = "2026-12-26T12:00:00Z"
+
+    def ctx(approval_extra: dict | None = None, **extra) -> dict:
+        approval = _approval_ctx(**(approval_extra or {}))
+        out = {"gate": _gate(), "approval": approval, "approval_verified": True, **extra}
+        return out
+
+    # Past expiry / valid_until, future not_before/issued_at rejected with explicit now.
+    for approval_extra, code in (
+        ({"expires_at": "2026-12-26T11:59:59Z"}, "approval_expired"),
+        ({"valid_until": "2026-12-26T11:59:59Z"}, "approval_expired"),
+        ({"not_before": "2026-12-26T12:00:01Z"}, "approval_not_yet_valid"),
+        ({"issued_at": "2026-12-26T12:00:01Z"}, "approval_not_yet_valid"),
+    ):
+        with pytest.raises(RunnerContractError, match=code):
+            validate_runner_transition(
+                "approval_required", "approved", ctx(approval_extra, now=now)
+            )
+    # Time-bounded approval without explicit now fails closed.
+    for approval_extra in (
+        {"expires_at": "2020-01-01T00:00:00Z"},
+        {"valid_until": "2020-01-01T00:00:00Z"},
+        {"not_before": "2026-12-26T12:00:00Z"},
+        {"issued_at": "2026-12-26T12:00:00Z"},
+    ):
+        with pytest.raises(RunnerContractError, match="now_required"):
+            validate_runner_transition("approval_required", "approved", ctx(approval_extra))
+    # Valid window with explicit now (context / approval / approval context / state).
+    valid = ctx(
+        {"expires_at": "2026-12-26T13:00:00Z", "issued_at": "2026-12-26T00:00:00Z"}, now=now
+    )
+    assert validate_runner_transition("approval_required", "approved", valid) is True
+    assert (
+        validate_runner_transition(
+            "approval_required",
+            "approved",
+            ctx({"expires_at": "2026-12-26T13:00:00Z", "now": now}),
+        )
+        is True
+    )
+    assert (
+        validate_runner_transition(
+            "approval_required",
+            "approved",
+            ctx({"expires_at": "2026-12-26T13:00:00Z"}, approval_context={"now": now}),
+        )
+        is True
+    )
+    assert (
+        validate_runner_transition(
+            "approval_required",
+            "approved",
+            ctx({"expires_at": "2026-12-26T13:00:00Z", "context": {"now": now}}),
+        )
+        is True
+    )
+    # State-provided now + stored time-bounded approval binding.
+    state = _advance_to("approved")
+    bounded = {
+        **state,
+        "now": now,
+        "approval_binding": {**state["approval_binding"], "expires_at": "2026-12-26T13:00:00Z"},
+    }
+    assert (
+        validate_runner_transition(
+            "approved",
+            "apply_intent_recorded",
+            {
+                "gate": _gate(),
+                "approval": bounded["approval_binding"],
+                "approval_verified": True,
+                "now": now,
+            },
+        )
+        is True
+    )
+    # Invalid timestamp format fails closed.
+    with pytest.raises(RunnerContractError, match="approval_invalid_time"):
+        validate_runner_transition(
+            "approval_required", "approved", ctx({"expires_at": "not-a-time"}, now=now)
+        )
+
+
+def test_r13_2_caller_flags_and_opaque_refs_cannot_substitute_for_records() -> None:
+    # verified=true + arbitrary verifier_ref cannot advance.
+    with pytest.raises(RunnerContractError):
+        validate_runner_transition(
+            "guest_evidence_recorded",
+            "verifier_verified",
+            {"applied": True, "verified": True, "verifier_ref": "arbitrary-ref"},
+        )
+    with pytest.raises(RunnerContractError):
+        validate_runner_transition(
+            "guest_evidence_recorded",
+            "verifier_verified",
+            {"applied": True, "verifier_verified": True, "verifier_ref": "arbitrary-ref"},
+        )
+    with pytest.raises(RunnerContractError):
+        validate_runner_transition(
+            "guest_evidence_recorded",
+            "verifier_verified",
+            {
+                "applied": True,
+                "verified": True,
+                "verifier_evidence": {"verified": True, "ref": "x"},
+            },
+        )
+    assert (
+        validate_runner_transition(
+            "guest_evidence_recorded",
+            "verifier_verified",
+            {
+                "applied": True,
+                "verified": True,
+                "verifier_evidence": {
+                    "verified": True,
+                    "verdict_sha256": HEX,
+                    "signature": "sig-1",
+                    "verifier_id": "verifier-1",
+                },
+            },
+        )
+        is True
+    )
+    # applied=true + booleans/arbitrary apply ref cannot advance.
+    gate_and_approval = {
+        "gate": _gate(),
+        "approval_verified": True,
+        "approval": _approval_ctx(),
+    }
+    for bad in (
+        {
+            "applied": True,
+            "gate_passed": True,
+            "approval_verified": True,
+            "approval": {"valid": True},
+        },
+        {"applied": True, **gate_and_approval},
+        {"applied": True, **gate_and_approval, "applied_record": {"applied": True}},
+        {
+            "applied": True,
+            **gate_and_approval,
+            "applied_record": {"applied": True, "apply_ref": "r-1"},
+        },
+        {**gate_and_approval, "applied_record": {"applied": True, "artifact_sha256": HEX}},
+        {**gate_and_approval, "applied_record": {"applied": True, "idempotency_key": "e" * 64}},
+    ):
+        with pytest.raises(RunnerContractError):
+            validate_runner_transition("apply_intent_recorded", "applied", bad)
+    assert (
+        validate_runner_transition(
+            "apply_intent_recorded",
+            "applied",
+            {
+                **gate_and_approval,
+                "applied_record": {
+                    "applied": True,
+                    "artifact_sha256": HEX,
+                    "idempotency_key": "e" * 64,
+                    "receipt_id": "receipt-1",
+                },
+            },
+        )
+        is True
+    )
+    # gate_passed/approval_verified bare booleans are not enough without approval record.
+    with pytest.raises(RunnerContractError, match="approval_record_required"):
+        validate_runner_transition(
+            "approved",
+            "apply_intent_recorded",
+            {"gate": _gate(), "gate_passed": True, "approval_verified": True},
+        )
+    with pytest.raises(RunnerContractError, match="gate_record_required"):
+        validate_runner_transition("merged", "gated", {"gate_passed": True})
+
+
 def test_guest_verifier_and_participation_guards() -> None:
     with pytest.raises(RunnerContractError, match="guest_evidence_required"):
         validate_runner_transition("applied", "guest_evidence_recorded", {"guest_evidence": {}})
+    with pytest.raises(RunnerContractError, match="guest_evidence_required"):
+        validate_runner_transition(
+            "applied", "guest_evidence_recorded", {"guest_evidence_sha256": HEX}
+        )
+    with pytest.raises(RunnerContractError, match="guest_evidence_invalid"):
+        validate_runner_transition(
+            "applied", "guest_evidence_recorded", {"guest_evidence": {"verified": False}}
+        )
     with pytest.raises(RunnerContractError, match="guest_only_cannot_verify"):
         validate_runner_transition(
             "applied",
@@ -363,13 +633,57 @@ def test_guest_verifier_and_participation_guards() -> None:
         validate_runner_transition(
             "guest_evidence_recorded", "verifier_verified", {"applied": True, "verified": True}
         )
+    with pytest.raises(
+        RunnerContractError, match="verifier_evidence_required|caller_verified_forbidden"
+    ):
+        validate_runner_transition(
+            "guest_evidence_recorded",
+            "verifier_verified",
+            {"verified": True, "verifier_ref": "arbitrary-ref"},
+        )
     with pytest.raises(RunnerContractError, match="verifier_evidence_required"):
         validate_runner_transition("guest_evidence_recorded", "verifier_verified", {})
+    with pytest.raises(RunnerContractError, match="verifier_evidence_required"):
+        validate_runner_transition(
+            "guest_evidence_recorded",
+            "verifier_verified",
+            {"applied": True, "verifier_verified": True},
+        )
+    with pytest.raises(RunnerContractError, match="verifier_evidence_invalid"):
+        validate_runner_transition(
+            "guest_evidence_recorded",
+            "verifier_verified",
+            {
+                "applied": True,
+                "verified": True,
+                "verifier_evidence": {"verified": True, "verifier_ref": "arbitrary-ref"},
+            },
+        )
+    structured_verifier = {
+        "applied": True,
+        "verifier_verified": True,
+        "verifier_ref": "verify-1",
+        "verifier_evidence": {
+            "verifier_verified": True,
+            "verdict_sha256": HEX,
+            "verifier_id": "verifier-1",
+        },
+    }
+    assert (
+        validate_runner_transition(
+            "guest_evidence_recorded", "verifier_verified", structured_verifier
+        )
+        is True
+    )
     assert (
         validate_runner_transition(
             "guest_evidence_recorded",
             "verifier_verified",
-            {"applied": True, "verifier_verified": True, "verifier_ref": "verify-1"},
+            {
+                "applied": True,
+                "verified": True,
+                "verifier_evidence": {"verdict_sha256": HEX, "verified": True},
+            },
         )
         is True
     )
@@ -446,13 +760,6 @@ def test_blocked_resume_only_same_stage_and_failed_revoked_terminals() -> None:
 def test_retry_preserves_failure_and_apply_intent_no_fake_rollback() -> None:
     state = _advance_to("apply_intent_recorded")
     key = state["apply_idempotency_key"]
-    failed = (
-        advance_runner_state(
-            state, {"next": "failed", "failure_class": "apply_timeout", "reset": True}
-        )
-        if False
-        else None
-    )
     # reset/rollback is always forbidden.
     with pytest.raises(RunnerContractError, match="fake_rollback_forbidden"):
         advance_runner_state(

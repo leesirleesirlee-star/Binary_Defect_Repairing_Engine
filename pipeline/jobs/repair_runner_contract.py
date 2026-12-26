@@ -92,6 +92,10 @@ class RunnerJobStateV1(TypedDict, total=False):
     artifact_digests: dict[str, str]
     approval_binding: dict[str, Any]
     verifier_ref: str
+    verifier_evidence: dict[str, Any]
+    now: str | None
+    evaluated_at: str | None
+    approval_context: dict[str, Any]
     participation_id: str
     failure_class: str | None
     retry_count: int
@@ -118,6 +122,10 @@ _STATE_DEFAULTS: dict[str, Any] = {
     "artifact_digests": {},
     "approval_binding": None,
     "verifier_ref": None,
+    "verifier_evidence": None,
+    "now": None,
+    "evaluated_at": None,
+    "approval_context": None,
     "participation_id": None,
     "failure_class": None,
     "retry_count": 0,
@@ -144,6 +152,10 @@ _EXPECTED_STATE_FIELDS: dict[str, type | tuple[type, ...]] = {
     "artifact_digests": dict,
     "approval_binding": (dict, type(None)),
     "verifier_ref": (str, type(None)),
+    "verifier_evidence": (dict, type(None)),
+    "now": (str, type(None)),
+    "evaluated_at": (str, type(None)),
+    "approval_context": (dict, type(None)),
     "participation_id": (str, type(None)),
     "failure_class": (str, type(None)),
     "retry_count": int,
@@ -242,7 +254,20 @@ _ALLOWED_EVENT_KEYS = frozenset(
         "participation_id",
         "participation_recorded",
         "apply_intent",
+        "apply_receipt",
+        "apply_manifest",
+        "apply_record",
+        "artifact_sha256",
         "idempotency_key",
+        "verifier_verdict",
+        "verifier",
+        "evaluated_at",
+        "approval_context",
+        "approval_binding_id",
+        "not_before",
+        "issued_at",
+        "expires_at",
+        "valid_until",
         "rollback",
         "reset",
         "reapply",
@@ -507,33 +532,149 @@ def _gate_only_critic(value: Any) -> bool:
     return False
 
 
-def _critic_valid(context: Mapping[str, Any]) -> None:
-    for key in ("critic", "critic_record"):
-        record = context.get(key)
-        if record is not None:
-            if not isinstance(record, Mapping):
-                raise RunnerContractError("critic_invalid", f"{key} must be an object")
-            if _gate_only_critic(record):
-                raise RunnerContractError(
-                    "gate_only_critic_forbidden",
-                    "gate-only/non-critic provenance cannot satisfy critic stage",
-                )
-            verdict = record.get("verdict")
-            if isinstance(verdict, Mapping) and verdict.get("ok") is False:
-                raise RunnerContractError("critic_not_approved", "critic verdict is not approved")
-            if record.get("judge_called") is not True:
-                raise RunnerContractError(
-                    "critic_invalid", "critic record must have judge_called=true"
-                )
-            return
-    if context.get("critic_approved") is True:
+def _parse_utc(value: Any, name: str) -> Any:
+    from datetime import UTC, datetime
+
+    if not isinstance(value, str) or not value.strip():
+        raise RunnerContractError("approval_invalid_time", f"{name} must be a non-empty UTC string")
+    text = value.strip()
+    try:
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        parsed = datetime.fromisoformat(text)
+    except ValueError as exc:
+        raise RunnerContractError(
+            "approval_invalid_time", f"{name} is not a valid UTC timestamp"
+        ) from exc
+    if parsed.tzinfo is None:
+        raise RunnerContractError("approval_invalid_time", f"{name} must include UTC timezone")
+    return parsed.astimezone(UTC)
+
+
+def _iter_time_sources(
+    context: Mapping[str, Any], state: Mapping[str, Any] | None
+) -> list[tuple[str, Mapping[str, Any]]]:
+    sources: list[tuple[str, Mapping[str, Any]]] = []
+    for name in ("approval", "approval_verified", "approval_binding", "approval_context"):
+        value = context.get(name)
+        if isinstance(value, Mapping):
+            sources.append((name, value))
+            nested = value.get("context")
+            if isinstance(nested, Mapping):
+                sources.append((f"{name}.context", nested))
+    approval = context.get("approval")
+    if isinstance(approval, Mapping):
+        verification = approval.get("verification")
+        if isinstance(verification, Mapping):
+            sources.append(("approval.verification", verification))
+    if state is not None:
+        for name in ("approval_binding", "approval_context"):
+            value = state.get(name)
+            if isinstance(value, Mapping):
+                sources.append((f"state.{name}", value))
+    return sources
+
+
+def _extract_now(
+    context: Mapping[str, Any],
+    state: Mapping[str, Any] | None,
+    sources: list[tuple[str, Mapping[str, Any]]],
+) -> Any:
+    candidates: list[tuple[str, Any]] = []
+    if context.get("now") is not None:
+        candidates.append(("context.now", context["now"]))
+    if context.get("evaluated_at") is not None:
+        candidates.append(("context.evaluated_at", context["evaluated_at"]))
+    if state is not None:
+        for key in ("now", "evaluated_at"):
+            if state.get(key) is not None:
+                candidates.append((f"state.{key}", state[key]))
+    for label, source in sources:
+        for key in ("now", "evaluated_at", "evaluated"):
+            if source.get(key) is not None:
+                candidates.append((f"{label}.{key}", source[key]))
+    parsed: list[tuple[str, Any]] = []
+    for label, value in candidates:
+        parsed.append((label, _parse_utc(value, label)))
+    if not parsed:
+        return None
+    first = parsed[0][1]
+    if any(value != first for _, value in parsed[1:]):
+        raise RunnerContractError("now_conflict", "conflicting explicit now values")
+    return first
+
+
+def _enforce_approval_time_windows(
+    context: Mapping[str, Any], state: Mapping[str, Any] | None
+) -> None:
+    sources = _iter_time_sources(context, state)
+    time_fields = ("expires_at", "valid_until", "not_before", "issued_at")
+    bounded = [
+        (label, source)
+        for label, source in sources
+        if any(source.get(field) is not None for field in time_fields)
+    ]
+    if not bounded:
         return
-    raise RunnerContractError(
-        "critic_required", "critiqued requires a real approved critic (not gate-only)"
-    )
+    now = _extract_now(context, state, sources)
+    if now is None:
+        raise RunnerContractError(
+            "now_required", "time-bounded approval requires explicit UTC now (no wall clock)"
+        )
+    for label, source in bounded:
+        expires = source.get("expires_at")
+        if expires is not None:
+            parsed = _parse_utc(expires, f"{label}.expires_at")
+            if now >= parsed:
+                raise RunnerContractError("approval_expired", f"{label}.expires_at is in the past")
+        valid_until = source.get("valid_until")
+        if valid_until is not None:
+            parsed = _parse_utc(valid_until, f"{label}.valid_until")
+            if now > parsed:
+                raise RunnerContractError("approval_expired", f"{label}.valid_until is in the past")
+        not_before = source.get("not_before")
+        if not_before is not None:
+            parsed = _parse_utc(not_before, f"{label}.not_before")
+            if now < parsed:
+                raise RunnerContractError(
+                    "approval_not_yet_valid", f"{label}.not_before is in the future"
+                )
+        issued_at = source.get("issued_at")
+        if issued_at is not None:
+            parsed = _parse_utc(issued_at, f"{label}.issued_at")
+            if now < parsed:
+                raise RunnerContractError(
+                    "approval_not_yet_valid", f"{label}.issued_at is in the future"
+                )
 
 
-def _gate_valid(context: Mapping[str, Any]) -> None:
+def _critic_valid(context: Mapping[str, Any], state: Mapping[str, Any] | None = None) -> None:
+    record = context.get("critic_record") or context.get("critic")
+    if not isinstance(record, Mapping):
+        raise RunnerContractError(
+            "critic_record_required", "critiqued requires a structured production critic record"
+        )
+    if _gate_only_critic(record):
+        raise RunnerContractError(
+            "gate_only_critic_forbidden",
+            "gate-only/non-critic provenance cannot satisfy critic stage",
+        )
+    if record.get("authority") != "critic_advisory_not_verifier":
+        raise RunnerContractError(
+            "critic_authority_invalid", "critic authority must be critic_advisory_not_verifier"
+        )
+    if record.get("mode") != "production":
+        raise RunnerContractError("critic_mode_invalid", "critic mode must be production")
+    if record.get("judge_called") is not True:
+        raise RunnerContractError("critic_invalid", "critic record must have judge_called=true")
+    verdict = record.get("verdict")
+    if not isinstance(verdict, Mapping) or verdict.get("ok") is not True:
+        raise RunnerContractError("critic_not_approved", "critic verdict must be ok=true")
+    if verdict.get("stage") != "judge":
+        raise RunnerContractError("critic_not_approved", "critic verdict stage must be judge")
+
+
+def _gate_valid(context: Mapping[str, Any], state: Mapping[str, Any] | None = None) -> None:
     for key in ("critic", "critic_record"):
         record = context.get(key)
         if isinstance(record, Mapping) and _gate_only_critic(record):
@@ -545,21 +686,42 @@ def _gate_valid(context: Mapping[str, Any]) -> None:
     if gate is not None:
         if not isinstance(gate, Mapping):
             raise RunnerContractError("gate_invalid", "gate must be an object")
-        accepted = gate.get("accepted")
-        if accepted is not True:
+        if gate.get("accepted") is not True:
             raise RunnerContractError("gate_not_passed", "gate.accepted must be true")
         if context.get("gate_passed") is False:
             raise RunnerContractError("gate_not_passed", "gate_passed conflicts with gate")
         return
-    if context.get("gate_passed") is True:
-        return
+    if state is not None and state.get("gate_passed") is True:
+        stage = state.get("stage")
+        if isinstance(stage, str) and STAGE_INDEX.get(stage, -1) >= STAGE_INDEX["gated"]:
+            return
     raise RunnerContractError(
-        "gate_required", "gated requires gate_passed=true (critic approval alone is not enough)"
+        "gate_record_required",
+        "gate_passed bare boolean is not enough; structured accepted gate record required",
     )
 
 
+_APPROVAL_RECORD_IDENTITY_KEYS = (
+    "approval_id",
+    "approval_binding_id",
+    "id",
+    "approval_ref",
+    "digest",
+    "sha256",
+    "approval_sha256",
+    "signature",
+    "job_id",
+    "request_fingerprint",
+    "strategy_sha256",
+    "expires_at",
+    "valid_until",
+    "issued_at",
+    "not_before",
+)
+
+
 def _approval_valid(context: Mapping[str, Any], state: Mapping[str, Any] | None) -> None:
-    _gate_valid(context)
+    _gate_valid(context, state)
     if context.get("expired") is True or context.get("approval_expired") is True:
         raise RunnerContractError("approval_expired", "approval is expired")
     if context.get("revoked") is True or context.get("approval_revoked") is True:
@@ -570,111 +732,280 @@ def _approval_valid(context: Mapping[str, Any], state: Mapping[str, Any] | None)
     if isinstance(status, str) and status.casefold() in _BAD_APPROVAL_STATUSES:
         raise RunnerContractError("approval_invalid", f"approval status {status!r}")
     approval = context.get("approval")
-    if isinstance(approval, Mapping):
+    verified = context.get("approval_verified")
+    binding = context.get("approval_binding")
+    records: list[tuple[str, Mapping[str, Any]]] = []
+    for label, value in (
+        ("approval", approval),
+        ("approval_verified", verified),
+        ("approval_binding", binding),
+    ):
+        if isinstance(value, Mapping):
+            records.append((label, value))
+    if state is not None and isinstance(state.get("approval_binding"), Mapping):
+        records.append(("state.approval_binding", state["approval_binding"]))
+    for label, record in records:
         for flag in ("expired", "revoked", "superseded", "rejected"):
-            if approval.get(flag) is True:
-                raise RunnerContractError(f"approval_{flag}", f"approval {flag} flag set")
+            if record.get(flag) is True:
+                raise RunnerContractError(f"approval_{flag}", f"{label}.{flag} set")
         for flag in ("valid", "verified", "approved"):
-            if flag in approval and approval.get(flag) is not True:
-                raise RunnerContractError("approval_invalid", f"approval {flag} is not true")
-        if approval.get("status") is not None:
-            status = approval.get("status")
+            if flag in record and record.get(flag) is not True:
+                raise RunnerContractError("approval_invalid", f"{label}.{flag} is not true")
+        if record.get("status") is not None:
+            status = record.get("status")
             if not isinstance(status, str) or status.casefold() not in _APPROVAL_ACTIVE_STATUSES:
                 if isinstance(status, str) and status.casefold() in _BAD_APPROVAL_STATUSES:
                     raise RunnerContractError(
                         f"approval_{status.casefold()}", "approval not active"
                     )
-                raise RunnerContractError("approval_invalid", "approval status not active")
-        for key in ("approval_id", "approval_binding_id", "id"):
-            if key in approval:
-                _require_nonempty_str(approval[key], f"approval.{key}")
-    verified = context.get("approval_verified")
-    binding = context.get("approval_binding")
-    if binding is not None and not isinstance(binding, Mapping):
-        raise RunnerContractError("approval_invalid", "approval_binding must be an object")
-    if verified is True:
-        return
-    if isinstance(verified, Mapping):
-        for flag in ("expired", "revoked", "superseded"):
-            if verified.get(flag) is True:
-                raise RunnerContractError(f"approval_{flag}", f"approval {flag}")
+                raise RunnerContractError("approval_invalid", f"{label} status not active")
+        for key in ("approval_id", "approval_binding_id", "id", "approval_ref"):
+            if key in record:
+                _require_nonempty_str(record[key], f"{label}.{key}")
+    _enforce_approval_time_windows(context, state)
+    has_validity_signal = False
+    for _label, record in records:
         if (
+            record.get("valid") is True
+            or record.get("verified") is True
+            or record.get("approved") is True
+            or (
+                isinstance(record.get("status"), str)
+                and record["status"].casefold() in _APPROVAL_ACTIVE_STATUSES
+            )
+        ):
+            has_validity_signal = True
+    if verified is True or (
+        isinstance(verified, Mapping)
+        and (
             verified.get("valid") is True
             or verified.get("verified") is True
             or verified.get("approved") is True
-        ):
-            return
-        raise RunnerContractError("approval_invalid", "approval_verified object is not valid")
-    if state is not None and state.get("approval_binding") is not None:
-        binding_obj = state["approval_binding"]
-        if isinstance(binding_obj, Mapping) and binding_obj.get("approval_verified") is True:
-            if not any(
-                binding_obj.get(flag) is True for flag in ("expired", "revoked", "superseded")
-            ):
-                return
-            raise RunnerContractError("approval_invalid", "stored approval binding invalid")
-    if isinstance(approval, Mapping) and (
-        approval.get("valid") is True or approval.get("approved") is True
+        )
+    ):
+        has_validity_signal = True
+    structured = [
+        (label, record)
+        for label, record in records
+        if any(key in record for key in _APPROVAL_RECORD_IDENTITY_KEYS)
+        and any(
+            key in record
+            for key in ("valid", "verified", "approved", "status", "approval_verified")
+        )
+    ]
+    if not structured:
+        raise RunnerContractError(
+            "approval_record_required",
+            "gate_passed/approval_verified bare booleans are not enough without "
+            "a structured approval record",
+        )
+    if not has_validity_signal:
+        raise RunnerContractError("approval_required", "approval record is not valid/approved")
+    if verified is True:
+        return
+    if isinstance(verified, Mapping) and has_validity_signal:
+        return
+    if any(
+        record.get("valid") is True
+        or record.get("approved") is True
+        or (
+            isinstance(record.get("status"), str)
+            and record["status"].casefold() in _APPROVAL_ACTIVE_STATUSES
+        )
+        for _, record in structured
     ):
         return
-    raise RunnerContractError(
-        "approval_required", "approved/applied requires valid approval_verified"
-    )
+    raise RunnerContractError("approval_required", "approval verification is required")
+
+
+def _apply_record(context: Mapping[str, Any], state: Mapping[str, Any] | None) -> dict[str, Any]:
+    record: Mapping[str, Any] | None = None
+    for key in ("applied_record", "apply_receipt", "apply_manifest", "apply_record"):
+        value = context.get(key)
+        if isinstance(value, Mapping):
+            record = value
+            break
+    if record is None:
+        raise RunnerContractError(
+            "apply_record_required",
+            "applied requires structured apply manifest/receipt with artifact digest "
+            "and idempotency key",
+        )
+    digest = None
+    for key in (
+        "artifact_sha256",
+        "candidate_sha256",
+        "binary_sha256",
+        "artifact_digest",
+        "sha256",
+        "digest",
+    ):
+        if record.get(key) is not None:
+            digest = record[key]
+            break
+    if digest is None and isinstance(record.get("artifact"), Mapping):
+        artifact = record["artifact"]
+        for key in ("sha256", "digest", "artifact_sha256"):
+            if artifact.get(key) is not None:
+                digest = artifact[key]
+                break
+    if not isinstance(digest, str) or not _HEX64.fullmatch(digest):
+        raise RunnerContractError(
+            "apply_record_invalid", "apply receipt requires a 64-hex artifact digest"
+        )
+    key = None
+    for name in ("idempotency_key", "apply_idempotency_key", "intent_key"):
+        if record.get(name) is not None:
+            key = record[name]
+            break
+    if not isinstance(key, str) or not _HEX64.fullmatch(key):
+        raise RunnerContractError(
+            "apply_record_invalid", "apply receipt requires a 64-hex idempotency key"
+        )
+    if state is not None and state.get("apply_idempotency_key") is not None:
+        if key != state["apply_idempotency_key"]:
+            raise RunnerContractError(
+                "idempotency_key_mismatch", "apply receipt idempotency key differs from intent"
+            )
+    return dict(record)
+
+
+def _apply_valid(context: Mapping[str, Any], state: Mapping[str, Any] | None) -> None:
+    if context.get("applied") is True and state is None:
+        if not any(
+            isinstance(context.get(key), Mapping)
+            for key in ("applied_record", "apply_receipt", "apply_manifest", "apply_record")
+        ):
+            raise RunnerContractError(
+                "apply_record_required",
+                "caller applied=true cannot substitute for a structured apply manifest/receipt",
+            )
+    _apply_record(context, state)
 
 
 def _guest_valid(context: Mapping[str, Any], state: Mapping[str, Any] | None) -> None:
     if context.get("applied") is False:
         raise RunnerContractError("applied_required", "guest evidence requires applied state")
     evidence = context.get("guest_evidence")
-    if evidence is not None and evidence != {}:
-        if not isinstance(evidence, Mapping):
-            raise RunnerContractError("guest_evidence_invalid", "guest_evidence must be object")
-        if evidence.get("verified") is True or evidence.get("applied") is True:
+    if not isinstance(evidence, Mapping) or not evidence:
+        if (
+            state is not None
+            and isinstance(state.get("guest_evidence"), Mapping)
+            and state["guest_evidence"]
+        ):
+            evidence = state["guest_evidence"]
+        else:
             raise RunnerContractError(
-                "guest_only_cannot_verify", "guest evidence cannot claim applied/verified"
+                "guest_evidence_required", "structured guest evidence record is required"
             )
-        return
-    if context.get("guest_evidence_recorded") is True and state is not None:
-        if state.get("guest_evidence"):
-            return
-    if _is_hex64(context.get("guest_evidence_sha256")):
-        return
-    raise RunnerContractError("guest_evidence_required", "guest evidence is required")
+    if evidence.get("verified") is True or evidence.get("applied") is True:
+        raise RunnerContractError(
+            "guest_only_cannot_verify", "guest evidence cannot claim applied/verified"
+        )
+    binding_keys = (
+        "sha256",
+        "digest",
+        "artifact_sha256",
+        "artifact_digest",
+        "evidence_sha256",
+        "guest_evidence_sha256",
+        "hash",
+        "artifact",
+        "artifact_id",
+    )
+    if not any(evidence.get(key) for key in binding_keys):
+        raise RunnerContractError(
+            "guest_evidence_invalid",
+            "guest evidence requires an artifact/digest binding (not booleans only)",
+        )
+
+
+_VERIFIER_BINDING_TOKENS = (
+    "sha256",
+    "digest",
+    "hash",
+    "signature",
+    "attestation",
+    "proof",
+    "receipt",
+    "binding",
+)
+_VERIFIER_BINDING_HEX_KEYS = frozenset({"sha256", "digest", "hash"})
 
 
 def _verifier_valid(context: Mapping[str, Any], state: Mapping[str, Any] | None) -> None:
     if context.get("applied") is False:
         raise RunnerContractError("applied_required", "verifier stage requires applied state")
-    if (
-        context.get("verified") is True
-        and context.get("verifier_verified") is not True
-        and not any(
-            context.get(key) is not None
-            for key in ("verifier_evidence", "verifier_record", "verifier_ref")
-        )
+    candidates: list[tuple[str, Any]] = [
+        (key, context.get(key))
+        for key in ("verifier_evidence", "verifier_record", "verifier_verdict", "verification")
+        if context.get(key) is not None
+    ]
+    if state is not None and state.get("verifier_evidence") is not None:
+        candidates.append(("state.verifier_evidence", state["verifier_evidence"]))
+    if context.get("verifier_ref") is not None and not any(
+        isinstance(value, Mapping) for _, value in candidates
     ):
         raise RunnerContractError(
-            "caller_verified_forbidden", "caller verified=true cannot substitute verifier evidence"
+            "verifier_evidence_required",
+            "arbitrary verifier_ref/caller verified=true cannot substitute for "
+            "structured verifier evidence",
         )
-    if context.get("verifier_verified") is True:
-        return
-    for key in ("verifier_evidence", "verifier_record"):
-        evidence = context.get(key)
-        if isinstance(evidence, Mapping):
-            if evidence.get("verified") is True or evidence.get("ok") is True:
-                if evidence.get("caller") is True:
+    if context.get("verified") is True and not candidates:
+        raise RunnerContractError(
+            "caller_verified_forbidden",
+            "caller verified=true requires structured verifier evidence/record/verdict",
+        )
+    for label, value in candidates:
+        if not isinstance(value, Mapping):
+            raise RunnerContractError("verifier_evidence_invalid", f"{label} must be an object")
+        if value.get("caller") is True:
+            raise RunnerContractError("caller_verified_forbidden", f"{label} is caller-asserted")
+        if label != "state.verifier_evidence":
+            ok = (
+                value.get("verifier_verified") is True
+                or value.get("verified") is True
+                or value.get("ok") is True
+                or (
+                    isinstance(value.get("status"), str)
+                    and value["status"].casefold() in {"verified", "passed", "pass", "ok"}
+                )
+            )
+            if not ok:
+                raise RunnerContractError("verifier_not_verified", f"{label} is not verified")
+        binding_found = False
+        for key, child in value.items():
+            lowered = key.casefold()
+            if not any(token in lowered for token in _VERIFIER_BINDING_TOKENS):
+                continue
+            if child is None or child == "":
+                continue
+            if lowered in _VERIFIER_BINDING_HEX_KEYS or lowered.endswith("_sha256"):
+                if not _is_hex64(child):
                     raise RunnerContractError(
-                        "caller_verified_forbidden", "caller-supplied verifier claim is not allowed"
+                        "verifier_evidence_invalid", f"{label}.{key} must be 64-hex"
                     )
-                return
-            raise RunnerContractError("verifier_not_verified", f"{key} is not verified")
-    ref = context.get("verifier_ref")
-    if isinstance(ref, str) and ref.strip():
+            elif not isinstance(child, (str, bool, int, float)):
+                raise RunnerContractError(
+                    "verifier_evidence_invalid", f"{label}.{key} has invalid type"
+                )
+            binding_found = True
+        if not binding_found:
+            raise RunnerContractError(
+                "verifier_evidence_invalid",
+                f"{label} requires digest/signature-like binding",
+            )
+        if label != "state.verifier_evidence" and context.get("verifier_ref") is not None:
+            _require_nonempty_str(context["verifier_ref"], "verifier_ref")
+    if candidates:
         return
     if state is not None and state.get("verifier_verified") is True:
-        return
+        raise RunnerContractError(
+            "verifier_evidence_required", "state verifier flag alone is not evidence"
+        )
     raise RunnerContractError(
-        "verifier_evidence_required", "verifier_verified requires real verifier evidence"
+        "verifier_evidence_required",
+        "verifier_verified requires structured verifier evidence/record/verdict",
     )
 
 
@@ -772,23 +1103,18 @@ def _check_special_and_forward(
         )
     # Guards by target stage.
     if next_stage == "critiqued":
-        _critic_valid(context)
+        _critic_valid(context, state)
     elif next_stage == "gated":
-        _gate_valid(context)
+        _gate_valid(context, state)
     elif next_stage == "approval_required":
-        _gate_valid(context)
+        _gate_valid(context, state)
     elif next_stage == "approved":
         _approval_valid(context, state)
     elif next_stage == "apply_intent_recorded":
         _approval_valid(context, state)
     elif next_stage == "applied":
         _approval_valid(context, state)
-        if context.get("applied") is True and (
-            context.get("gate_passed") is not True and context.get("gate") is None
-        ):
-            raise RunnerContractError(
-                "caller_applied_forbidden", "caller applied=true cannot substitute gate/approval"
-            )
+        _apply_valid(context, state)
     elif next_stage == "guest_evidence_recorded":
         _guest_valid(context, state)
     elif next_stage == "verifier_verified":
@@ -809,13 +1135,12 @@ def _check_special_and_forward(
             )
 
 
-def validate_runner_transition(
+def _validate_transition(
     current: str | RunnerStateV1,
     next_stage: str | RunnerStateV1,
-    context: Mapping[str, Any] | None = None,
+    context: Mapping[str, Any] | None,
+    state: Mapping[str, Any] | None,
 ) -> bool:
-    """Validate one strict RunnerStateV1 transition; raise on any violation."""
-
     if context is None:
         context = {}
     if not isinstance(context, Mapping):
@@ -830,16 +1155,31 @@ def validate_runner_transition(
     current_stage = _stage_value(current, "current")
     next_stage_value = _stage_value(next_stage, "next")
     if current_stage == next_stage_value:
-        if current_stage in {"blocked", "failed", "revoked", "completed", "apply_intent_recorded"}:
+        if current_stage in {
+            "blocked",
+            "failed",
+            "revoked",
+            "completed",
+            "apply_intent_recorded",
+        }:
             return True
         raise RunnerContractError(
             "transition_not_allowed", f"self transition not allowed at {current_stage}"
         )
-    _check_special_and_forward(current_stage, next_stage_value, context, None)
+    _check_special_and_forward(current_stage, next_stage_value, context, state)
     return True
 
 
-# ---------------------------------------------------------------------------
+def validate_runner_transition(
+    current: str | RunnerStateV1,
+    next_stage: str | RunnerStateV1,
+    context: Mapping[str, Any] | None = None,
+) -> bool:
+    """Validate one strict RunnerStateV1 transition; raise on any violation."""
+
+    return _validate_transition(current, next_stage, context, None)
+
+
 # Idempotency / crash recovery
 # ---------------------------------------------------------------------------
 
@@ -917,6 +1257,31 @@ def _context_from_event(
     return ctx
 
 
+def _raw_now(context: Mapping[str, Any], state: Mapping[str, Any] | None) -> str | None:
+    sources: list[Mapping[str, Any]] = [context]
+    approval = context.get("approval")
+    if isinstance(approval, Mapping):
+        sources.append(approval)
+        nested = approval.get("context")
+        if isinstance(nested, Mapping):
+            sources.append(nested)
+    approval_context = context.get("approval_context")
+    if isinstance(approval_context, Mapping):
+        sources.append(approval_context)
+    if state is not None:
+        sources.extend(
+            [state, state.get("approval_binding") or {}, state.get("approval_context") or {}]
+        )
+    for source in sources:
+        if not isinstance(source, Mapping):
+            continue
+        for key in ("now", "evaluated_at", "evaluated"):
+            value = source.get(key)
+            if isinstance(value, str) and value.strip():
+                return value
+    return None
+
+
 def _rebind_state_for_target(
     state: dict[str, Any],
     current: str,
@@ -935,17 +1300,45 @@ def _rebind_state_for_target(
     elif target == "gated":
         updated["gate_passed"] = True
     elif target == "approved":
-        updated["approval_binding"] = copy.deepcopy(
-            context.get("approval_binding") or state.get("approval_binding") or {}
+        approval_ctx = context.get("approval")
+        binding = copy.deepcopy(
+            context.get("approval_binding")
+            or (approval_ctx if isinstance(approval_ctx, Mapping) else None)
+            or state.get("approval_binding")
+            or {}
         )
-        binding = updated["approval_binding"]
-        if isinstance(binding, dict):
-            binding["approval_verified"] = True
-            for flag in ("expired", "revoked", "superseded"):
-                binding.pop(flag, None)
-            if not binding:
-                binding["approval_verified"] = True
+        if not isinstance(binding, dict):
+            raise RunnerContractError("approval_invalid", "approval_binding must be an object")
+        if isinstance(approval_ctx, Mapping):
+            for field in (
+                "approval_id",
+                "approval_binding_id",
+                "status",
+                "valid",
+                "approved",
+                "expires_at",
+                "valid_until",
+                "not_before",
+                "issued_at",
+            ):
+                if field in approval_ctx and field not in binding:
+                    binding[field] = copy.deepcopy(approval_ctx[field])
+        binding["approval_verified"] = True
+        for flag in ("expired", "revoked", "superseded"):
+            binding.pop(flag, None)
+        updated["approval_binding"] = binding
+        updated["approval_context"] = copy.deepcopy(
+            context.get("approval_context")
+            if isinstance(context.get("approval_context"), Mapping)
+            else state.get("approval_context")
+        )
+        now_raw = _raw_now(context, state)
+        if now_raw is not None:
+            updated["now"] = now_raw
     elif target == "apply_intent_recorded":
+        now_raw = _raw_now(context, state)
+        if now_raw is not None:
+            updated["now"] = now_raw
         key = context.get("idempotency_key")
         expected = runner_idempotency_key(
             state["job_id"],
@@ -964,19 +1357,25 @@ def _rebind_state_for_target(
             context.get("apply_intent") or state.get("apply_intent") or {"action": "apply"}
         )
     elif target == "applied":
-        updated["applied_record"] = copy.deepcopy(
-            context.get("applied_record") or context.get("apply_result") or {"applied": True}
-        )
-        if not isinstance(updated["applied_record"], dict):
-            raise RunnerContractError("invalid_field", "applied_record must be an object")
+        record = _apply_record(context, state)
+        updated["applied_record"] = copy.deepcopy(record)
     elif target == "guest_evidence_recorded":
         evidence = context.get("guest_evidence")
-        if isinstance(evidence, Mapping):
-            updated["guest_evidence"] = copy.deepcopy(dict(evidence))
-        elif _is_hex64(context.get("guest_evidence_sha256")):
-            updated["guest_evidence"] = {"sha256": context["guest_evidence_sha256"]}
+        if not isinstance(evidence, Mapping):
+            raise RunnerContractError("guest_evidence_required", "guest evidence object required")
+        updated["guest_evidence"] = copy.deepcopy(dict(evidence))
     elif target == "verifier_verified":
+        evidence_value: Any = None
+        for key in ("verifier_evidence", "verifier_record", "verifier_verdict", "verification"):
+            if isinstance(context.get(key), Mapping):
+                evidence_value = context[key]
+                break
+        if evidence_value is None:
+            raise RunnerContractError(
+                "verifier_evidence_required", "structured verifier evidence is required"
+            )
         updated["verifier_verified"] = True
+        updated["verifier_evidence"] = copy.deepcopy(dict(evidence_value))
         ref = context.get("verifier_ref")
         if isinstance(ref, str) and ref.strip():
             updated["verifier_ref"] = ref
@@ -1032,7 +1431,7 @@ def advance_runner_state(
         if key is not None and key != validated.get("apply_idempotency_key"):
             raise RunnerContractError("idempotency_key_mismatch", "replayed intent key differs")
         return validated
-    validate_runner_transition(current, target, context)
+    _validate_transition(current, target, context, validated)
     return _rebind_state_for_target(validated, current, target, context)
 
 
@@ -1313,7 +1712,12 @@ def execute_runner_contract(
             verdict.get("verified") is True and verdict.get("caller") is not True
         ):
             raise RunnerContractError("verifier_not_verified", "Verifier port did not verify")
-        event = {"next": "verifier_verified", "verifier_verified": True, **context_extra}
+        event = {
+            "next": "verifier_verified",
+            "verifier_verified": True,
+            "verifier_evidence": dict(verdict),
+            **context_extra,
+        }
         if verdict.get("verifier_ref") is not None:
             event["verifier_ref"] = verdict["verifier_ref"]
         validated = advance_runner_state(validated, event)  # type: ignore[assignment]
