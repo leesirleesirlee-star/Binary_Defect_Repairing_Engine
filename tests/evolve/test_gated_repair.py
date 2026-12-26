@@ -2080,6 +2080,7 @@ def _gate_bound_ledger(source: dict | None = None) -> dict:
         },
     }
     for key in (
+        "source_proposal_id",
         "source_proposal_sha256",
         "source_critic_record_id",
         "source_critic_record_sha256",
@@ -2142,6 +2143,60 @@ def _build_raises(ledger: dict, match: str) -> None:
             expires_at=EXPIRES,
             now=NOW,
         )
+
+
+def _new_495_gate_bound_fixture_ledger() -> dict:
+    fixture = (
+        Path(__file__).resolve().parent
+        / "fixtures"
+        / "ledger_memory_bridge"
+        / "se03_ledger_reject_accept_gate_bound.json"
+    )
+    ledger = json.loads(fixture.read_text(encoding="utf-8"))
+    for skill in ledger["active_skills"]:
+        skill["contract_sha256"] = CONTRACT
+        skill["binary_sha256"] = BINARY
+    return ledger
+
+
+def test_495_gate_bound_fixture_with_source_binding_accepted() -> None:
+    ledger = _new_495_gate_bound_fixture_ledger()
+    snapshot = build_gate_snapshot(
+        ledger,
+        defect_class="cwe-121",
+        contract_sha256=CONTRACT,
+        binary_sha256=BINARY,
+        created_at=CREATED,
+        expires_at=EXPIRES,
+        now=NOW,
+    )
+    assert snapshot["gate_revision"] == 2
+    validated = validate_gate_snapshot(
+        snapshot,
+        expected_snapshot_sha256=snapshot["snapshot_sha256"],
+        expected_ledger_revision=2,
+        expected_gate_revision=2,
+        now=NOW,
+    )
+    assert validated["ledger"] == ledger
+    # Canonical D2 source_proposal_id in evidence: tamper rejected; absent still accepted.
+    tampered = copy.deepcopy(ledger)
+    tampered["history"][1]["decision"]["evidence"]["source_proposal_id"] = "propose-other"
+    _build_raises(tampered, "decision.evidence.source_proposal_id")
+    no_id = copy.deepcopy(ledger)
+    no_id["history"][1]["decision"]["evidence"].pop("source_proposal_id", None)
+    build_gate_snapshot(
+        no_id,
+        defect_class="cwe-121",
+        contract_sha256=CONTRACT,
+        binary_sha256=BINARY,
+        created_at=CREATED,
+        expires_at=EXPIRES,
+        now=NOW,
+    )
+    unknown = copy.deepcopy(ledger)
+    unknown["history"][1]["decision"]["evidence"]["source_unknown"] = "x"
+    _build_raises(unknown, "unknown source_")
 
 
 def test_497_gate_bound_critic_source_binding_v1_accepted() -> None:
