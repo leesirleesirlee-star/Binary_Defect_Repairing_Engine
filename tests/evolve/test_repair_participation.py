@@ -922,12 +922,16 @@ def test_two_process_writers_idempotent_same_job(tmp_path: Path) -> None:
     p2 = tmp_path / "p2.json"
     p1.write_text(json.dumps(payload))
     p2.write_text(json.dumps(payload))
-    env = dict(**__import__("os").environ)
-    env["PYTHONPATH"] = "/Users/huageorge/Desktop/二进制2/.venv/lib/python3.11/site-packages"
+    import os
+
+    repo_root = Path(__file__).resolve().parents[2]
+    env = dict(os.environ)
+    existing_path = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = str(repo_root) + (os.pathsep + existing_path if existing_path else "")
     procs = [
         subprocess.Popen(
             [sys.executable, "-c", child, str(p1), NOW],
-            cwd="/tmp/plan18/se05e",
+            cwd=str(repo_root),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
@@ -935,7 +939,7 @@ def test_two_process_writers_idempotent_same_job(tmp_path: Path) -> None:
         ),
         subprocess.Popen(
             [sys.executable, "-c", child, str(p2), NOW2],
-            cwd="/tmp/plan18/se05e",
+            cwd=str(repo_root),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
