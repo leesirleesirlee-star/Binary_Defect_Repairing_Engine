@@ -30,7 +30,7 @@ invents evidence, expected counts, or hashes.
 Command flags (aliases in parentheses): `--manifest` (`--readiness-manifest`),
 `--inventory` (`--cases`), `--license-register` (`--licenses`),
 `--oracle-register` (`--oracles`), `--custody-tracker` (`--custody`),
-`--expanded-candidates` (`--expanded`), `--out`, `--now`, `--strict`.
+`--expanded-candidates` (`--expanded`), `--out`, `--now`, `--strict`, `--allow-pending-evidence` (`--audit-pending`).
 
 Inputs are JSON with `schema_version: 1` and fixed kinds
 `V2ReadinessManifestV1`, `V2CaseInventoryV1`, `V2LicenseRegisterV1`,
