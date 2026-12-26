@@ -1182,6 +1182,270 @@ def validate_gate_options(
 
 GATE_ONLY_AUTHORITY = "gate_decision_record_not_critic"
 GATE_ONLY_MODE = "gate_only"
+CRITIC_SOURCE_BINDING_KIND = "CriticSourceBindingV1"
+CRITIC_SOURCE_RECORD_BODY_KEYS = frozenset(
+    {
+        "schema_version",
+        "proposal_id",
+        "proposal_sha256",
+        "judge_id",
+        "judge_version",
+        "prompt_sha256",
+        "mode",
+        "fit_evidence_sha256",
+        "input_sha256",
+        "output_sha256",
+        "judge_called",
+        "verdict",
+        "visible_inputs",
+        "sealed_visible",
+        "authority",
+    }
+)
+CRITIC_SOURCE_ALLOWED_FIELDS = (
+    "source_proposal_id",
+    "source_proposal_sha256",
+    "source_critic_record_id",
+    "source_critic_record_sha256",
+    "source_fit_evidence_sha256",
+    "source_output_sha256",
+    "source_judge_id",
+    "source_judge_version",
+    "source_prompt_sha256",
+)
+CRITIC_SOURCE_BINDING_BASE_KEYS = frozenset(
+    {
+        "schema_version",
+        "kind",
+        *CRITIC_SOURCE_ALLOWED_FIELDS,
+        "critic_record_body_sha256",
+        "critic_record_envelope_sha256",
+        "gate_proposal_sha256",
+    }
+)
+CRITIC_HASH_DOMAIN_KEYS = (
+    "critic_record_body_sha256",
+    "critic_record_envelope_sha256",
+    "gate_proposal_sha256",
+    "gate_history_entry_sha256",
+)
+
+
+def _critic_source_output(record: dict[str, Any]) -> dict[str, Any]:
+    if "output" in record:
+        output = record.get("output")
+    elif "raw_verdict" in record:
+        output = record.get("raw_verdict")
+    else:
+        _fail("critic_record_output_required")
+    if not isinstance(output, dict):
+        _fail("critic_raw_output_invalid")
+    return copy.deepcopy(output)
+
+
+def _critic_source_body(record: dict[str, Any]) -> dict[str, Any]:
+    return {
+        key: value
+        for key, value in record.items()
+        if key not in ("record_id", "output", "raw_verdict")
+    }
+
+
+def build_critic_source_binding(
+    source_critic_record: dict[str, Any],
+    *,
+    gate_proposal_sha256: str,
+    gate_history_entry_sha256: str | None = None,
+    raw_output: Any | None = None,
+) -> dict[str, Any]:
+    """Build CriticSourceBindingV1 from a validated source critic record.
+
+    Hash domains are deliberately separated:
+    - critic_record_body_sha256 = source critic body hash (excludes record_id,
+      output/raw_verdict); equals source_critic_record_id and record_id.
+    - critic_record_envelope_sha256 = full source critic envelope hash (includes
+      record_id and raw output/raw_verdict); equals source_critic_record_sha256.
+    - gate_proposal_sha256 = accepted gate payload hash (entry.proposal_sha256).
+    - gate_history_entry_sha256 = hash of the accepted history entry core
+      (entry without decision and critic_record keys; includes payload).
+    """
+    if not isinstance(source_critic_record, dict):
+        _fail("critic_source_record_not_an_object")
+    if any(
+        key.startswith("source_") or key == "critic_source_binding" for key in source_critic_record
+    ):
+        _fail("critic_source_record_contains_source_fields")
+    missing = sorted(CRITIC_SOURCE_RECORD_BODY_KEYS - set(source_critic_record))
+    if missing:
+        _fail("critic_source_record_missing_fields:" + ",".join(missing))
+    body = _critic_source_body(source_critic_record)
+    unknown = sorted(set(body) - CRITIC_SOURCE_RECORD_BODY_KEYS)
+    if unknown:
+        _fail("critic_source_record_unknown_fields:" + ",".join(unknown))
+    if source_critic_record.get("schema_version") != SCHEMA_VERSION:
+        _fail("critic_source_record_schema_version_invalid")
+    record_id = _require_hex(source_critic_record.get("record_id"), "critic_source_record_id")
+    body_hash = _sha256_document(body)
+    if record_id != body_hash:
+        _fail("critic_source_record_body_sha256_mismatch")
+    proposal_id = _require_nonempty_str(
+        source_critic_record.get("proposal_id"), "critic_source_proposal_id"
+    )
+    proposal_sha = _require_hex(
+        source_critic_record.get("proposal_sha256"), "critic_source_proposal_sha256"
+    )
+    fit_sha = _require_hex(
+        source_critic_record.get("fit_evidence_sha256"), "critic_source_fit_evidence_sha256"
+    )
+    _require_hex(source_critic_record.get("input_sha256"), "critic_source_input_sha256")
+    prompt_sha = _require_hex(
+        source_critic_record.get("prompt_sha256"), "critic_source_prompt_sha256"
+    )
+    _require_hex(source_critic_record.get("output_sha256"), "critic_source_output_sha256")
+    output = (
+        copy.deepcopy(raw_output)
+        if raw_output is not None
+        else _critic_source_output(source_critic_record)
+    )
+    if not isinstance(output, dict):
+        _fail("critic_raw_output_invalid")
+    output_sha = _sha256_document(output)
+    if source_critic_record.get("output_sha256") != output_sha:
+        _fail("critic_source_output_sha256_mismatch")
+    judge_id = _require_nonempty_str(source_critic_record.get("judge_id"), "critic_source_judge_id")
+    judge_version = _require_nonempty_str(
+        source_critic_record.get("judge_version"), "critic_source_judge_version"
+    )
+    _require_nonempty_str(source_critic_record.get("mode"), "critic_source_mode")
+    _require_nonempty_str(source_critic_record.get("authority"), "critic_source_authority")
+    judge_called = source_critic_record.get("judge_called")
+    if type(judge_called) is not bool:
+        _fail("critic_source_judge_called_invalid")
+    verdict = source_critic_record.get("verdict")
+    if not isinstance(verdict, dict):
+        _fail("critic_source_verdict_invalid")
+    visible = source_critic_record.get("visible_inputs")
+    if not isinstance(visible, list) or not all(isinstance(item, str) and item for item in visible):
+        _fail("critic_source_visible_inputs_invalid")
+    sealed_visible = source_critic_record.get("sealed_visible")
+    if type(sealed_visible) is not bool or sealed_visible is not False:
+        _fail("critic_source_sealed_visible_forbidden")
+    if "hidden_truth_included" in source_critic_record and (
+        source_critic_record.get("hidden_truth_included") is not False
+    ):
+        _fail("critic_source_hidden_truth_included_forbidden")
+    gate_sha = _require_hex(gate_proposal_sha256, "critic_source_gate_proposal_sha256")
+    envelope_sha = _sha256_document(source_critic_record)
+    binding: dict[str, Any] = {
+        "schema_version": SCHEMA_VERSION,
+        "kind": CRITIC_SOURCE_BINDING_KIND,
+        "source_proposal_id": proposal_id,
+        "source_proposal_sha256": proposal_sha,
+        "source_critic_record_id": record_id,
+        "source_critic_record_sha256": envelope_sha,
+        "source_fit_evidence_sha256": fit_sha,
+        "source_output_sha256": output_sha,
+        "source_judge_id": judge_id,
+        "source_judge_version": judge_version,
+        "source_prompt_sha256": prompt_sha,
+        "critic_record_body_sha256": record_id,
+        "critic_record_envelope_sha256": envelope_sha,
+        "gate_proposal_sha256": gate_sha,
+    }
+    if gate_history_entry_sha256 is not None:
+        binding["gate_history_entry_sha256"] = _require_hex(
+            gate_history_entry_sha256, "critic_source_gate_history_entry_sha256"
+        )
+    return binding
+
+
+def validate_critic_source_binding(
+    critic_record: dict[str, Any],
+    *,
+    entry_proposal_sha256: str | None = None,
+    entry_core_sha256: str | None = None,
+) -> dict[str, Any]:
+    """Validate CriticSourceBindingV1 + source data inside a gate-bound envelope."""
+    if not isinstance(critic_record, dict):
+        _fail("critic_record_not_an_object")
+    unknown_source = sorted(
+        key
+        for key in critic_record
+        if key.startswith("source_")
+        and key not in {*CRITIC_SOURCE_ALLOWED_FIELDS, "source_critic_record"}
+    )
+    if unknown_source:
+        _fail("critic_source_unknown_fields:" + ",".join(unknown_source))
+    missing_source = sorted(
+        field
+        for field in (*CRITIC_SOURCE_ALLOWED_FIELDS, "source_critic_record")
+        if field not in critic_record
+    )
+    if missing_source:
+        _fail("critic_source_missing_fields:" + ",".join(missing_source))
+    nested = critic_record.get("source_critic_record")
+    if not isinstance(nested, dict):
+        _fail("critic_source_record_not_an_object")
+    gate_sha = _require_hex(critic_record.get("proposal_sha256"), "critic_record_proposal_sha256")
+    if entry_proposal_sha256 is not None and gate_sha != _require_hex(
+        entry_proposal_sha256, "entry_proposal_sha256"
+    ):
+        _fail("critic_source_gate_proposal_sha256_mismatch")
+    binding_present = critic_record.get("critic_source_binding")
+    if not isinstance(binding_present, dict):
+        _fail("critic_source_binding_required")
+    allowed_binding_keys = set(CRITIC_SOURCE_BINDING_BASE_KEYS) | {"gate_history_entry_sha256"}
+    unknown_binding = sorted(set(binding_present) - allowed_binding_keys)
+    if unknown_binding:
+        _fail("critic_source_binding_unknown_fields:" + ",".join(unknown_binding))
+    missing_binding = sorted(CRITIC_SOURCE_BINDING_BASE_KEYS - set(binding_present))
+    if missing_binding:
+        _fail("critic_source_binding_missing_fields:" + ",".join(missing_binding))
+    history_sha = binding_present.get("gate_history_entry_sha256")
+    output = _critic_source_output(critic_record)
+    expected = build_critic_source_binding(
+        nested,
+        gate_proposal_sha256=gate_sha,
+        gate_history_entry_sha256=history_sha if isinstance(history_sha, str) else None,
+        raw_output=output,
+    )
+    if history_sha is None:
+        _fail("critic_source_binding_missing_fields:gate_history_entry_sha256")
+    if binding_present != expected:
+        _fail("critic_source_binding_mismatch")
+    if entry_core_sha256 is not None and history_sha != _require_hex(
+        entry_core_sha256, "entry_core_sha256"
+    ):
+        _fail("critic_source_gate_history_entry_sha256_mismatch")
+    for field in CRITIC_SOURCE_ALLOWED_FIELDS:
+        if critic_record.get(field) != binding_present[field]:
+            _fail(f"critic_source_field_mismatch:{field}")
+    envelope_body = {
+        key: value
+        for key, value in critic_record.items()
+        if key not in ("record_id", "output", "raw_verdict")
+    }
+    if critic_record.get("record_id") != _sha256_document(envelope_body):
+        _fail("critic_record_envelope_sha256_mismatch")
+    if critic_record.get("output_sha256") != _sha256_document(output):
+        _fail("critic_record_output_sha256_mismatch")
+    if critic_record.get("output_sha256") != expected["source_output_sha256"]:
+        _fail("critic_record_output_sha256_not_source")
+    if "output" in nested or "raw_verdict" in nested:
+        nested_output = _critic_source_output(nested)
+        if _sha256_document(nested_output) != expected["source_output_sha256"]:
+            _fail("critic_source_output_sha256_mismatch")
+        if output != nested_output:
+            _fail("critic_record_output_mismatch_source")
+    for field, expected_value in (
+        ("judge_id", expected["source_judge_id"]),
+        ("judge_version", expected["source_judge_version"]),
+        ("prompt_sha256", expected["source_prompt_sha256"]),
+        ("fit_evidence_sha256", expected["source_fit_evidence_sha256"]),
+    ):
+        if critic_record.get(field) != expected_value:
+            _fail(f"critic_source_field_mismatch:{field}")
+    return copy.deepcopy(binding_present)
 
 
 def _build_accepted_critic_provenance(
@@ -1192,6 +1456,8 @@ def _build_accepted_critic_provenance(
     gate_payload: dict[str, Any],
     critic_record: dict[str, Any] | None,
     critic_raw_output: Any | None = None,
+    critic_source_binding: dict[str, Any] | None = None,
+    gate_history_entry_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Build the canonical gate-bound critic_record provenance envelope.
 
@@ -1231,32 +1497,34 @@ def _build_accepted_critic_provenance(
             "output_sha256": _sha256_document(raw_output),
             "verdict": {"ok": True, "reason": "gate accepted", "stage": "gate"},
         }
+        critic_body = {key: value for key, value in body.items() if key != "output"}
+        record_id = _sha256_document(critic_body)
+        return {"record_id": record_id, **copy.deepcopy(body)}
     else:
         if not isinstance(critic_record, dict):
             _fail("critic_record_not_an_object")
-        source_record_id = _require_hex(critic_record.get("record_id"), "critic_record_record_id")
-        source_proposal_sha = _require_hex(
-            critic_record.get("proposal_sha256"), "critic_record_proposal_sha256"
+        if any(
+            key.startswith("source_") or key in ("critic_source_binding",) for key in critic_record
+        ):
+            _fail("critic_record_input_contains_source_fields")
+        raw_output = (
+            _critic_source_output(critic_record)
+            if ("output" in critic_record or "raw_verdict" in critic_record)
+            else None
         )
-        verdict = critic_record.get("verdict")
-        if not isinstance(verdict, dict):
-            _fail("critic_record_verdict_invalid")
         if critic_raw_output is not None:
             raw_output = copy.deepcopy(critic_raw_output)
-        elif "output" in critic_record:
-            raw_output = copy.deepcopy(critic_record.get("output"))
-        elif "raw_verdict" in critic_record:
-            raw_output = copy.deepcopy(critic_record.get("raw_verdict"))
-        else:
+        if raw_output is None:
             _fail("critic_record_output_required")
         if not isinstance(raw_output, dict):
             _fail("critic_raw_output_invalid")
-        output_sha = _sha256_document(raw_output)
+        premature_output_sha = _sha256_document(raw_output)
+        _require_hex(critic_record.get("record_id"), "critic_record_record_id")
         if "output_sha256" in critic_record:
             declared_output_sha = _require_hex(
                 critic_record.get("output_sha256"), "critic_record_output_sha256"
             )
-            if declared_output_sha != output_sha:
+            if declared_output_sha != premature_output_sha:
                 _fail("critic_record_output_sha256_mismatch")
         for flag in ("sealed_visible", "hidden_truth_included"):
             if flag in critic_record:
@@ -1265,51 +1533,86 @@ def _build_accepted_critic_provenance(
                     _fail(f"critic_record_{flag}_invalid")
                 if value is not False:
                     _fail(f"critic_record_{flag}_forbidden")
-        mode = _require_nonempty_str(critic_record.get("mode", "production"), "critic_record_mode")
-        authority = _require_nonempty_str(
-            critic_record.get("authority", "critic_advisory_not_verifier"),
-            "critic_record_authority",
+        if not isinstance(critic_record.get("verdict"), dict):
+            _fail("critic_record_verdict_invalid")
+        derived_binding = build_critic_source_binding(
+            critic_record,
+            gate_proposal_sha256=proposal_sha256,
+            gate_history_entry_sha256=gate_history_entry_sha256,
+            raw_output=raw_output,
         )
-        judge_id = _require_nonempty_str(critic_record.get("judge_id"), "critic_record_judge_id")
-        judge_version = _require_nonempty_str(
-            critic_record.get("judge_version"), "critic_record_judge_version"
-        )
-        judge_called = critic_record.get("judge_called")
-        if type(judge_called) is not bool:
-            _fail("critic_record_judge_called_invalid")
-        visible_inputs = critic_record.get("visible_inputs")
-        if not isinstance(visible_inputs, list) or not all(
-            isinstance(item, str) and item for item in visible_inputs
-        ):
-            _fail("critic_record_visible_inputs_invalid")
+        if critic_source_binding is not None:
+            if not isinstance(critic_source_binding, dict):
+                _fail("critic_source_binding_not_an_object")
+            allowed_keys = set(CRITIC_SOURCE_BINDING_BASE_KEYS) | {"gate_history_entry_sha256"}
+            unknown = sorted(set(critic_source_binding) - allowed_keys)
+            if unknown:
+                _fail("critic_source_binding_unknown_fields:" + ",".join(unknown))
+            base_expected = {
+                key: value
+                for key, value in derived_binding.items()
+                if key != "gate_history_entry_sha256"
+            }
+            base_supplied = {
+                key: value
+                for key, value in critic_source_binding.items()
+                if key != "gate_history_entry_sha256"
+            }
+            if base_supplied != base_expected:
+                _fail("critic_source_binding_mismatch")
+            if "gate_history_entry_sha256" in critic_source_binding and (
+                critic_source_binding["gate_history_entry_sha256"]
+                != derived_binding.get("gate_history_entry_sha256")
+            ):
+                _fail("critic_source_gate_history_entry_sha256_mismatch")
+        binding = derived_binding
+        if "gate_history_entry_sha256" not in binding:
+            _fail("critic_source_gate_history_entry_sha256_required")
+        output_sha = binding["source_output_sha256"]
+        verdict = critic_record.get("verdict")
+        if not isinstance(verdict, dict):
+            _fail("critic_record_verdict_invalid")
         body = {
             "schema_version": SCHEMA_VERSION,
-            "authority": authority,
-            "mode": mode,
-            "judge_id": judge_id,
-            "judge_version": judge_version,
-            "judge_called": judge_called,
+            "authority": critic_record.get("authority"),
+            "mode": critic_record.get("mode"),
+            "judge_id": binding["source_judge_id"],
+            "judge_version": binding["source_judge_version"],
+            "judge_called": critic_record.get("judge_called"),
             "proposal_id": proposal.get("proposal_id"),
             "proposal_sha256": proposal_sha256,
-            "source_proposal_id": critic_record.get("proposal_id"),
-            "source_proposal_sha256": source_proposal_sha,
-            "source_critic_record_id": source_record_id,
-            "source_critic_record_sha256": _sha256_document(critic_record),
-            "visible_inputs": list(visible_inputs),
+            "source_proposal_id": binding["source_proposal_id"],
+            "source_proposal_sha256": binding["source_proposal_sha256"],
+            "source_critic_record_id": binding["source_critic_record_id"],
+            "source_critic_record_sha256": binding["source_critic_record_sha256"],
+            "source_fit_evidence_sha256": binding["source_fit_evidence_sha256"],
+            "source_output_sha256": binding["source_output_sha256"],
+            "source_judge_id": binding["source_judge_id"],
+            "source_judge_version": binding["source_judge_version"],
+            "source_prompt_sha256": binding["source_prompt_sha256"],
+            "source_critic_record": copy.deepcopy(critic_record),
+            "critic_source_binding": copy.deepcopy(binding),
+            "prompt_sha256": binding["source_prompt_sha256"],
+            "fit_evidence_sha256": binding["source_fit_evidence_sha256"],
+            "input_sha256": _require_hex(
+                critic_record.get("input_sha256"), "critic_record_input_sha256"
+            ),
+            "visible_inputs": copy.deepcopy(critic_record.get("visible_inputs")),
             "sealed_visible": False,
             "hidden_truth_included": False,
             "output": raw_output,
             "output_sha256": output_sha,
             "verdict": copy.deepcopy(verdict),
         }
-        for optional in ("prompt_sha256", "fit_evidence_sha256", "input_sha256"):
-            if optional in critic_record:
-                body[optional] = _require_hex(
-                    critic_record.get(optional), f"critic_record_{optional}"
-                )
-    critic_body = {key: value for key, value in body.items() if key != "output"}
-    record_id = _sha256_document(critic_body)
-    return {"record_id": record_id, **copy.deepcopy(body)}
+        critic_body = {key: value for key, value in body.items() if key != "output"}
+        record_id = _sha256_document(critic_body)
+        envelope = {"record_id": record_id, **copy.deepcopy(body)}
+        validate_critic_source_binding(
+            envelope,
+            entry_proposal_sha256=proposal_sha256,
+            entry_core_sha256=gate_history_entry_sha256,
+        )
+        return envelope
 
 
 def _attach_accepted_gate_provenance(
@@ -1320,6 +1623,7 @@ def _attach_accepted_gate_provenance(
     verifier: dict[str, Any],
     critic_record: dict[str, Any] | None,
     critic_raw_output: Any | None = None,
+    critic_source_binding: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Attach canonical payload/critic_record/decision provenance to accepted entry."""
     if (
@@ -1340,6 +1644,11 @@ def _attach_accepted_gate_provenance(
     reasons = entry.get("reasons")
     if not isinstance(reasons, list) or not all(isinstance(item, str) for item in reasons):
         _fail("accepted_history_reasons_invalid")
+    entry["payload"] = copy.deepcopy(proposal)
+    entry_core = {
+        key: value for key, value in entry.items() if key not in ("decision", "critic_record")
+    }
+    gate_history_entry_sha256 = _sha256_document(entry_core)
     critic = _build_accepted_critic_provenance(
         proposal=proposal,
         proposal_sha256=proposal_sha256,
@@ -1347,9 +1656,15 @@ def _attach_accepted_gate_provenance(
         gate_payload=gate_payload,
         critic_record=critic_record,
         critic_raw_output=critic_raw_output,
+        critic_source_binding=critic_source_binding,
+        gate_history_entry_sha256=gate_history_entry_sha256,
     )
     critic_sha = _sha256_document(critic)
-    evidence = {
+    binding = critic.get("critic_source_binding")
+    hash_domains = None
+    if isinstance(binding, dict):
+        hash_domains = {key: binding[key] for key in CRITIC_HASH_DOMAIN_KEYS}
+    evidence: dict[str, Any] = {
         "gate_accepted": True,
         "gate_sha256": _sha256_document(gate_payload),
         "payload_sha256": proposal_sha256,
@@ -1370,7 +1685,20 @@ def _attach_accepted_gate_provenance(
             },
         },
     }
-    decision = {
+    if isinstance(binding, dict):
+        evidence.update(
+            {
+                "source_proposal_id": binding["source_proposal_id"],
+                "source_fit_evidence_sha256": binding["source_fit_evidence_sha256"],
+                "source_output_sha256": binding["source_output_sha256"],
+                "source_judge_id": binding["source_judge_id"],
+                "source_judge_version": binding["source_judge_version"],
+                "source_prompt_sha256": binding["source_prompt_sha256"],
+                "source_binding": copy.deepcopy(binding),
+                "hash_domains": copy.deepcopy(hash_domains),
+            }
+        )
+    decision: dict[str, Any] = {
         "stage": "gate",
         "accepted": True,
         "reasons": list(reasons),
@@ -1391,10 +1719,11 @@ def _attach_accepted_gate_provenance(
         },
         "evidence": evidence,
     }
-    entry["payload"] = copy.deepcopy(proposal)
+    if isinstance(binding, dict):
+        decision["critic_source_binding"] = copy.deepcopy(binding)
     entry["critic_record"] = copy.deepcopy(critic)
     entry["decision"] = decision
-    return {
+    provenance_summary: dict[str, Any] = {
         "emitted": True,
         "decision_stage": "gate",
         "payload_sha256": proposal_sha256,
@@ -1404,6 +1733,11 @@ def _attach_accepted_gate_provenance(
         "source_critic_record_id": critic.get("source_critic_record_id"),
         "source_critic_record_sha256": critic.get("source_critic_record_sha256"),
     }
+    if isinstance(binding, dict):
+        provenance_summary["critic_source_binding"] = copy.deepcopy(binding)
+        provenance_summary["hash_domains"] = copy.deepcopy(hash_domains)
+        provenance_summary["gate_history_entry_sha256"] = gate_history_entry_sha256
+    return provenance_summary
 
 
 def _input_digest(raw_inputs: dict[str, bytes] | None, role: str, document: Any) -> dict[str, Any]:
@@ -1509,6 +1843,7 @@ def orchestrate_gate(
     raw_inputs: dict[str, bytes] | None = None,
     critic_record: dict[str, Any] | None = None,
     critic_raw_output: Any | None = None,
+    critic_source_binding: dict[str, Any] | None = None,
     participation: dict[str, Any] | None = None,
     manifest_extras: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
@@ -1577,6 +1912,7 @@ def orchestrate_gate(
             verifier=verifier,
             critic_record=critic_record,
             critic_raw_output=critic_raw_output,
+            critic_source_binding=critic_source_binding,
         )
     gate_bytes = _pretty_bytes(gate_payload)
     ledger_bytes = _pretty_bytes(next_ledger)

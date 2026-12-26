@@ -131,6 +131,35 @@ def _base_docs() -> dict[str, dict]:
     }
 
 
+def critical_evidence_fields(decision: dict, binding: dict, entry: dict) -> bool:
+    proof = decision["evidence"]
+    assert decision["critic_source_binding"] == binding
+    assert proof["source_binding"] == binding
+    assert proof["hash_domains"] == {
+        key: binding[key]
+        for key in (
+            "critic_record_body_sha256",
+            "critic_record_envelope_sha256",
+            "gate_proposal_sha256",
+            "gate_history_entry_sha256",
+        )
+    }
+    for field in (
+        "source_proposal_id",
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+        "source_fit_evidence_sha256",
+        "source_output_sha256",
+        "source_judge_id",
+        "source_judge_version",
+        "source_prompt_sha256",
+    ):
+        assert proof[field] == binding[field]
+    assert binding["gate_proposal_sha256"] == entry["proposal_sha256"]
+    return True
+
+
 def _raw_case(
     case_id: str = MANDATORY_ID,
     verdict: str = "verified",
@@ -393,7 +422,6 @@ def test_accepted_gate_provenance_binds_supplied_critic_and_source_hashes() -> N
     raw_output = {"ok": True, "reason": "critic approved", "stage": "judge"}
     critic_record = {
         "schema_version": 1,
-        "record_id": _canon_sha({"source": "critic-record-body"}),
         "proposal_id": source_proposal["proposal_id"],
         "proposal_sha256": source_sha,
         "judge_id": "evolve.strict-deterministic-judge",
@@ -410,9 +438,31 @@ def test_accepted_gate_provenance_binds_supplied_critic_and_source_hashes() -> N
         "authority": "critic_advisory_not_verifier",
         "output": raw_output,
     }
+    critic_record["record_id"] = _canon_sha(
+        {key: value for key, value in critic_record.items() if key != "output"}
+    )
     result = _run(docs, _verdict_evidence("verified"), critic_record=critic_record)
     entry = result["ledger"]["history"][-1]
     critic = entry["critic_record"]
+    assert critic["source_critic_record"] == critic_record
+    binding = critic["critic_source_binding"]
+    assert binding["kind"] == "CriticSourceBindingV1"
+    assert binding["source_critic_record_id"] == critic_record["record_id"]
+    assert binding["source_critic_record_sha256"] == _canon_sha(critic_record)
+    assert binding["critic_record_body_sha256"] == critic_record["record_id"]
+    assert binding["critic_record_envelope_sha256"] == _canon_sha(critic_record)
+    assert binding["source_proposal_sha256"] == source_sha
+    assert binding["source_proposal_id"] == source_proposal["proposal_id"]
+    assert binding["source_fit_evidence_sha256"] == "3" * 64
+    assert binding["source_output_sha256"] == _canon_sha(raw_output)
+    assert binding["source_judge_id"] == "evolve.strict-deterministic-judge"
+    assert binding["source_judge_version"] == "1"
+    assert binding["source_prompt_sha256"] == "2" * 64
+    assert binding["gate_proposal_sha256"] == entry["proposal_sha256"]
+    assert binding["gate_history_entry_sha256"] == _canon_sha(
+        {key: value for key, value in entry.items() if key not in ("decision", "critic_record")}
+    )
+    assert critical_evidence_fields(decision := entry["decision"], binding, entry)
     assert critic["proposal_sha256"] == entry["proposal_sha256"]
     assert critic["proposal_sha256"] != source_sha
     assert critic["source_proposal_sha256"] == source_sha
@@ -450,18 +500,22 @@ def test_accepted_gate_provenance_accepts_explicit_raw_output_without_record_out
     raw_output = {"ok": True, "reason": "critic approved", "stage": "judge"}
     record_without_output = {
         "schema_version": 1,
-        "record_id": _canon_sha({"source": "critic-body"}),
         "proposal_id": "source-proposal",
         "proposal_sha256": "b" * 64,
         "judge_id": "evolve.strict-deterministic-judge",
         "judge_version": "1",
+        "prompt_sha256": "2" * 64,
         "mode": "production",
+        "fit_evidence_sha256": "3" * 64,
+        "input_sha256": "4" * 64,
         "authority": "critic_advisory_not_verifier",
         "judge_called": True,
         "verdict": raw_output,
         "visible_inputs": ["proposal", "fit_evidence"],
+        "sealed_visible": False,
         "output_sha256": _canon_sha(raw_output),
     }
+    record_without_output["record_id"] = _canon_sha(record_without_output)
     result = _run(
         docs,
         _verdict_evidence("verified"),
@@ -502,19 +556,23 @@ def test_accepted_gate_provenance_rejects_malformed_critic_envelope(tmp_path: Pa
     raw_output = {"ok": True}
     good = {
         "schema_version": 1,
-        "record_id": "a" * 64,
         "proposal_id": "source",
         "proposal_sha256": "b" * 64,
         "judge_id": "critic",
         "judge_version": "1",
+        "prompt_sha256": "2" * 64,
         "mode": "production",
+        "fit_evidence_sha256": "3" * 64,
+        "input_sha256": "4" * 64,
         "authority": "critic_advisory_not_verifier",
         "judge_called": True,
         "verdict": raw_output,
         "visible_inputs": ["proposal"],
+        "sealed_visible": False,
         "output": raw_output,
         "output_sha256": _canon_sha(raw_output),
     }
+    good["record_id"] = _canon_sha({k: v for k, v in good.items() if k != "output"})
     cases = []
     missing_output = copy.deepcopy(good)
     missing_output.pop("output")

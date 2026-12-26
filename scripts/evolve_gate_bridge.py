@@ -1,5 +1,20 @@
 #!/usr/bin/env python3
+
 """SE-01B single live gate/ledger bridge + critic-record contract.
+
+CriticSourceBindingV1 policy: the gate-bound critic envelope generated from a
+validated critic record carries source_proposal_id/source_proposal_sha256,
+source_critic_record_id (source critic record body hash), source_critic_record_sha256
+(source critic record envelope hash), source_fit_evidence_sha256,
+source_output_sha256, source_judge_id/version, source_prompt_sha256, nested
+source_critic_record, and critic_source_binding; hash domains are separated as
+critic_record_body_sha256, critic_record_envelope_sha256, gate_proposal_sha256,
+and gate_history_entry_sha256. Source binding is generated from the validated
+critic record return, never from caller-supplied user mappings (user source_*
+fields are rejected). F4 policy input: #497 keeps multi-target accepted ledgers
+valid (per-skill scope preserved where the installed gate preserves it); #490
+single-target snapshot behavior (Option A/B) remains an M1 decision and is not
+implemented or changed here.
 
 This bridge accepts plain-JSON SE-03 loop/merge results plus the proposal,
 fit-evidence and critic records. It does NOT import unmerged SE-03 modules
@@ -106,6 +121,7 @@ if str(ROOT) not in sys.path:
 from pipeline.evolve.gate import EvolveError  # noqa: E402
 from scripts.evolve_gate_orchestrator import (  # noqa: E402
     add_gate_arguments,
+    build_critic_source_binding,
     gate_options_from_args,
     load_json_document,
     orchestrate_gate,
@@ -119,6 +135,35 @@ HEX40 = re.compile(r"^[0-9a-f]{40}$")
 HYPOTHESIS_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 FORBIDDEN_JUDGE_MARKERS = ("offline", "permissive", "demo")
 ADVISORY_AUTHORITY = "critic_advisory_not_verifier"
+USER_SOURCE_BINDING_KEYS = frozenset(
+    {
+        "source_proposal_id",
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+        "source_fit_evidence_sha256",
+        "source_output_sha256",
+        "source_judge_id",
+        "source_judge_version",
+        "source_prompt_sha256",
+        "critic_source_binding",
+        "source_critic_record",
+    }
+)
+
+
+def _reject_user_source_binding_mapping(value: Any, label: str) -> None:
+    """CriticSourceBindingV1 is generated from validated record, never user mapping."""
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if isinstance(key, str) and key in USER_SOURCE_BINDING_KEYS:
+                _fail(f"user_source_binding_not_allowed:{label}.{key}")
+            _reject_user_source_binding_mapping(child, f"{label}.{key}")
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            _reject_user_source_binding_mapping(child, f"{label}[{index}]")
+
+
 CRITIC_REQUIRED_KEYS = frozenset(
     {
         "schema_version",
@@ -1385,6 +1430,9 @@ def bridge_gate(
     require_deferred_gate: bool = False,
 ) -> dict[str, Any]:
     """Validate critic/merge/loop records then run the single gate orchestrator once."""
+    _reject_user_source_binding_mapping(loop_result, "loop_result")
+    _reject_user_source_binding_mapping(merge_result, "merge_result")
+    _reject_user_source_binding_mapping(critic_record, "critic_record")
     if loop_result is None and isinstance(merge_result, dict) and "skills" not in merge_result:
         if any(
             key in merge_result
@@ -1563,6 +1611,11 @@ def bridge_gate(
         "inputs": {key: input_digests[key] for key in sorted(input_digests)},
         "nonclaims": list(NONCLAIMS),
     }
+    critic_source_binding = build_critic_source_binding(
+        critic["record"],
+        gate_proposal_sha256=_canonical_hash(merge_info["gate_proposal"]),
+        raw_output=critic["raw_output"],
+    )
     result = orchestrate_gate(
         baseline=baseline,
         candidate=candidate,
@@ -1582,6 +1635,7 @@ def bridge_gate(
         manifest_extras=bridge_metadata,
         critic_record=critic["record"],
         critic_raw_output=critic["raw_output"],
+        critic_source_binding=critic_source_binding,
     )
     return {
         **result,

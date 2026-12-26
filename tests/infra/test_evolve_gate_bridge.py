@@ -15,6 +15,7 @@ import pytest
 
 from pipeline.evolve.gate import EvolveError
 from scripts.evolve_gate_bridge import bridge_gate
+from scripts.evolve_gate_orchestrator import validate_critic_source_binding
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMIT = "a" * 40
@@ -2437,3 +2438,263 @@ def test_accepted_bridge_ledger_passes_updated_490_and_495_when_available() -> N
             semantics = getattr(memory_mod, "_validate_gate_entry_semantics", None)
             if semantics is not None:
                 semantics(entry, len(ledger["history"]) - 1)
+
+
+# ---------------------------------------------------------------------------
+# F2: CriticSourceBindingV1 + separated hash domains
+# ---------------------------------------------------------------------------
+
+
+def _recompute_envelope_and_decision(ledger: dict[str, Any]) -> None:
+    entry = ledger["history"][-1]
+    critic = entry["critic_record"]
+    body = {key: value for key, value in critic.items() if key not in ("record_id", "output")}
+    critic["record_id"] = _canon(body)
+    entry["decision"]["critic_record"] = copy.deepcopy(critic)
+    entry["decision"]["critic_record_id"] = critic["record_id"]
+    entry["decision"]["critic_record_sha256"] = _canon(critic)
+
+
+def _valid_source_ledger():
+    proposal = _proposal()
+    fit = _fit_evidence()
+    record = _critic_record(proposal=proposal, fit_evidence=fit)
+    result = _run_bridge(
+        loop_result=_loop_result(proposal=proposal, fit_evidence=fit, record=record)
+    )
+    return result, proposal, fit, record
+
+
+def test_critic_source_binding_v1_complete_valid_and_hash_domains() -> None:
+    result, proposal, fit, record = _valid_source_ledger()
+    entry = result["ledger"]["history"][-1]
+    critic = entry["critic_record"]
+    binding = critic["critic_source_binding"]
+    assert binding["kind"] == "CriticSourceBindingV1"
+    assert binding["schema_version"] == 1
+    assert critic["source_critic_record"] == record
+    assert set(critic) >= {
+        "source_proposal_id",
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+        "source_fit_evidence_sha256",
+        "source_output_sha256",
+        "source_judge_id",
+        "source_judge_version",
+        "source_prompt_sha256",
+        "source_critic_record",
+        "critic_source_binding",
+    }
+    body = {k: v for k, v in record.items() if k not in ("record_id", "output", "raw_verdict")}
+    assert record["record_id"] == _canon(body)
+    assert binding["source_proposal_id"] == proposal["proposal_id"]
+    assert binding["source_proposal_sha256"] == _canon(proposal)
+    assert binding["source_critic_record_id"] == record["record_id"] == _canon(body)
+    assert binding["source_critic_record_sha256"] == _canon(record)
+    assert binding["critic_record_body_sha256"] == record["record_id"]
+    assert binding["critic_record_envelope_sha256"] == _canon(record)
+    assert binding["source_fit_evidence_sha256"] == _canon(fit) == record["fit_evidence_sha256"]
+    assert binding["source_output_sha256"] == _canon(record["output"]) == record["output_sha256"]
+    assert binding["source_judge_id"] == record["judge_id"]
+    assert binding["source_judge_version"] == record["judge_version"]
+    assert binding["source_prompt_sha256"] == record["prompt_sha256"]
+    assert binding["gate_proposal_sha256"] == _canon(result["gate_proposal"])
+    assert binding["gate_proposal_sha256"] == entry["proposal_sha256"]
+    core = {k: v for k, v in entry.items() if k not in ("decision", "critic_record")}
+    assert binding["gate_history_entry_sha256"] == _canon(core)
+    assert entry["decision"]["critic_source_binding"] == binding
+    assert entry["decision"]["evidence"]["source_binding"] == binding
+    assert entry["decision"]["evidence"]["hash_domains"] == {
+        key: binding[key]
+        for key in (
+            "critic_record_body_sha256",
+            "critic_record_envelope_sha256",
+            "gate_proposal_sha256",
+            "gate_history_entry_sha256",
+        )
+    }
+    for field in (
+        "source_proposal_id",
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+        "source_fit_evidence_sha256",
+        "source_output_sha256",
+        "source_judge_id",
+        "source_judge_version",
+        "source_prompt_sha256",
+    ):
+        assert critic[field] == binding[field]
+        assert entry["decision"]["evidence"][field] == binding[field]
+    validated = validate_critic_source_binding(
+        critic,
+        entry_proposal_sha256=entry["proposal_sha256"],
+        entry_core_sha256=binding["gate_history_entry_sha256"],
+    )
+    assert validated == binding
+
+
+def test_critic_source_binding_rejects_each_source_field_tamper() -> None:
+    result, _proposal_doc, _fit, _record = _valid_source_ledger()
+    fields = (
+        "source_proposal_id",
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+        "source_fit_evidence_sha256",
+        "source_output_sha256",
+        "source_judge_id",
+        "source_judge_version",
+        "source_prompt_sha256",
+    )
+    for field in fields:
+        ledger = copy.deepcopy(result["ledger"])
+        critic = ledger["history"][-1]["critic_record"]
+        original = critic[field]
+        critic[field] = (
+            "0" * 64 if isinstance(original, str) and len(original) == 64 else "tampered"
+        )
+        _recompute_envelope_and_decision(ledger)
+        with pytest.raises(
+            EvolveError,
+            match="critic_source_field_mismatch|critic_source_binding_mismatch|critic_source_output_sha256_mismatch",
+        ):
+            validate_critic_source_binding(
+                ledger["history"][-1]["critic_record"],
+                entry_proposal_sha256=ledger["history"][-1]["proposal_sha256"],
+            )
+
+
+def test_critic_source_binding_rejects_swap_critic_a_proposal_b() -> None:
+    proposal_a = _proposal("proposal-A")
+    fit = _fit_evidence()
+    record_a = _critic_record(proposal=proposal_a, fit_evidence=fit)
+    result_a = _run_bridge(
+        loop_result=_loop_result(proposal=proposal_a, fit_evidence=fit, record=record_a)
+    )
+    proposal_b = _proposal("proposal-B")
+    record_b = _critic_record(proposal=proposal_b, fit_evidence=fit)
+    # Swap flat source proposal fields to B while keeping critic A nested/binding.
+    ledger = copy.deepcopy(result_a["ledger"])
+    entry = ledger["history"][-1]
+    critic = entry["critic_record"]
+    critic["source_proposal_id"] = proposal_b["proposal_id"]
+    critic["source_proposal_sha256"] = _canon(proposal_b)
+    _recompute_envelope_and_decision(ledger)
+    with pytest.raises(EvolveError, match="critic_source_field_mismatch"):
+        validate_critic_source_binding(
+            entry["critic_record"], entry_proposal_sha256=entry["proposal_sha256"]
+        )
+    # Swap nested source critic record to B while keeping A binding/fields.
+    ledger2 = copy.deepcopy(result_a["ledger"])
+    entry2 = ledger2["history"][-1]
+    entry2["critic_record"]["source_critic_record"] = copy.deepcopy(record_b)
+    _recompute_envelope_and_decision(ledger2)
+    with pytest.raises(
+        EvolveError, match="critic_source_binding_mismatch|critic_source_field_mismatch"
+    ):
+        validate_critic_source_binding(
+            entry2["critic_record"], entry_proposal_sha256=entry2["proposal_sha256"]
+        )
+    # Bridge validates proposal/critic binding before generating source binding.
+    with pytest.raises(EvolveError, match="critic_record_proposal"):
+        _run_bridge(
+            loop_result=_loop_result(proposal=proposal_b, fit_evidence=fit, record=record_a)
+        )
+
+
+def test_critic_source_binding_rejects_output_hash_mismatch() -> None:
+    result, _proposal_doc, _fit, _record = _valid_source_ledger()
+    ledger = copy.deepcopy(result["ledger"])
+    entry = ledger["history"][-1]
+    critic = entry["critic_record"]
+    critic["output"] = {"ok": True, "reason": "tampered", "stage": "judge"}
+    with pytest.raises(
+        EvolveError,
+        match="critic_source_output_sha256_mismatch|critic_record_output_sha256_mismatch",
+    ):
+        validate_critic_source_binding(critic, entry_proposal_sha256=entry["proposal_sha256"])
+    # Tamper source_output_sha256 alone and recompute envelope/decision hashes.
+    ledger2 = copy.deepcopy(result["ledger"])
+    entry2 = ledger2["history"][-1]
+    entry2["critic_record"]["source_output_sha256"] = "0" * 64
+    _recompute_envelope_and_decision(ledger2)
+    with pytest.raises(EvolveError, match="critic_source_field_mismatch"):
+        validate_critic_source_binding(
+            entry2["critic_record"], entry_proposal_sha256=entry2["proposal_sha256"]
+        )
+
+
+def test_critic_source_binding_rejects_unknown_or_missing_source_fields() -> None:
+    result, _proposal_doc, _fit, _record = _valid_source_ledger()
+    for mutate, error in (
+        (lambda c: c.__setitem__("source_unknown_field", "x"), "critic_source_unknown_fields"),
+        (lambda c: c.pop("source_critic_record"), "critic_source_missing_fields"),
+        (lambda c: c.pop("critic_source_binding"), "critic_source_binding_required"),
+        (
+            lambda c: c.__setitem__("critic_source_binding", {"kind": "x"}),
+            "critic_source_binding_missing_fields",
+        ),
+    ):
+        ledger = copy.deepcopy(result["ledger"])
+        entry = ledger["history"][-1]
+        critic = entry["critic_record"]
+        mutate(critic)
+        _recompute_envelope_and_decision(ledger)
+        with pytest.raises(EvolveError, match=error):
+            validate_critic_source_binding(
+                entry["critic_record"], entry_proposal_sha256=entry["proposal_sha256"]
+            )
+
+
+def test_critic_source_binding_cannot_be_injected_from_user_mapping() -> None:
+    proposal = _proposal()
+    fit = _fit_evidence()
+    record = _critic_record(proposal=proposal, fit_evidence=fit)
+    record_with_source = copy.deepcopy(record)
+    record_with_source["source_proposal_sha256"] = "0" * 64
+    with pytest.raises(EvolveError, match="user_source_binding_not_allowed"):
+        _run_bridge(
+            loop_result=_loop_result(proposal=proposal, fit_evidence=fit, record=record_with_source)
+        )
+    loop = _loop_result(proposal=proposal, fit_evidence=fit, record=record)
+    loop["source_proposal_sha256"] = "0" * 64
+    with pytest.raises(EvolveError, match="user_source_binding_not_allowed"):
+        _run_bridge(loop_result=loop)
+    # Binding derived from the validated record, not caller mapping.
+    result = _run_bridge(
+        loop_result=_loop_result(proposal=proposal, fit_evidence=fit, record=record)
+    )
+    binding = result["ledger"]["history"][-1]["critic_record"]["critic_source_binding"]
+    assert binding["source_proposal_sha256"] == _canon(proposal)
+    assert binding["source_proposal_id"] == proposal["proposal_id"]
+
+
+def test_multi_target_ledger_remains_valid_f4_policy_note() -> None:
+    """F4 policy input: #497 keeps multi-target accepted ledgers valid.
+
+    #490's single-target snapshot selection (Option A/B) is an M1 decision and
+    is intentionally not implemented here; #497 preserves per-skill scope for
+    every active skill and does not collapse the ledger to one target.
+    """
+    proposal = _proposal()
+    fit = _fit_evidence()
+    record = _critic_record(proposal=proposal, fit_evidence=fit)
+    result = _run_bridge(
+        loop_result=_loop_result(proposal=proposal, fit_evidence=fit, record=record)
+    )
+    assert result["gate"]["accepted"] is True
+    skills = result["ledger"]["active_skills"]
+    assert len(skills) == 2
+    assert {skill["id"] for skill in skills} == {"skill-a", "skill-b"}
+    # Multi-target gate proposal remains preserved; standalone #489 base gate
+    # drops per-skill scope (MR-1 merge-order residual), while #484 gate keeps
+    # per-skill binary/contract scope on the accepted ledger.
+    proposal_scopes = {
+        (h.get("binary_sha256"), h.get("contract_sha256"))
+        for h in result["gate_proposal"]["hypotheses"]
+    }
+    assert len(proposal_scopes) == 2
+    if all("binary_sha256" in skill for skill in skills):
+        assert {(s["binary_sha256"], s["contract_sha256"]) for s in skills} == proposal_scopes
