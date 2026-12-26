@@ -214,6 +214,9 @@ def _argv(
 def _run(
     paths: dict[str, Path], out: Path | str | None, extra: list[str] | None = None
 ) -> subprocess.CompletedProcess:
+    extra = list(extra or [])
+    if not any(item == "--now" or item.startswith("--now=") for item in extra):
+        extra = ["--now", "2026-12-26T00:00:00Z", *extra]
     return subprocess.run(
         [sys.executable, str(SCRIPT), *_argv(paths, out, extra)],
         cwd=str(ROOT),
@@ -286,6 +289,8 @@ def test_valid_bundle_ready_deterministic_json_markdown_hashes_and_aliases(tmp_p
         str(paths["custody_tracker"]),
         "--expanded",
         str(paths["expanded_candidates"]),
+        "--now",
+        "2026-12-26T00:00:00Z",
         "--out",
         str(tmp_path / "alias-out"),
     ]
@@ -788,3 +793,73 @@ def test_pending_evidence_audit_mode_classifies_absent_fields_without_fabricatio
         encoding="utf-8"
     ).count("Evidence context") == 1
     assert "pending-out" not in proc.stdout
+
+
+def test_now_required_and_expired_evidence_cannot_skip_expiry(tmp_path: Path) -> None:
+    docs = _base_docs()
+    docs["oracle_register"]["oracles"][0]["expires_at"] = "2020-01-01T00:00:00Z"
+    docs["custody_tracker"]["records"][0]["expiry"] = "2020-01-01T00:00:00Z"
+    paths = _write_bundle(tmp_path, docs)
+    # Direct CLI invocation without --now must fail closed (argparse required arg).
+    missing_now = subprocess.run(
+        [sys.executable, str(SCRIPT), *_argv(paths, tmp_path / "no-now-out")],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert missing_now.returncode == 2
+    assert "--now" in (missing_now.stderr + missing_now.stdout)
+    assert not (tmp_path / "no-now-out").exists()
+    # With --now, expired oracle and custody evidence are enforced, never skipped.
+    proc = _run(paths, tmp_path / "now-out")
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    report = json.loads(proc.stdout)
+    assert report["now"] == "2026-12-26T00:00:00Z"
+    assert report["readiness"] == "NOT_READY"
+    by_id = {case["case_id"]: case for case in report["cases"]}
+    assert by_id["fit-case"]["eligibility"] == "pending"
+    assert "oracle_expired_at_now" in by_id["fit-case"]["reasons"]
+    assert by_id["sealed-case"]["eligibility"] == "pending"
+    assert "sealed_custody_evidence_invalid" in by_id["sealed-case"]["reasons"]
+    assert report["eligibility"]["eligible"] == ["val-case"]
+    # Before expiry both are valid under explicit --now.
+    early = _run(paths, tmp_path / "early-out", ["--now", "2019-12-31T23:59:59Z"])
+    assert early.returncode == 0
+    early_report = json.loads(early.stdout)
+    assert early_report["readiness"] == "READY"
+    assert early_report["eligibility"]["eligible"] == ["fit-case", "sealed-case", "val-case"]
+
+
+def test_oracle_binding_strict_case_corpus_manifest_and_tamper(tmp_path: Path) -> None:
+    # Unknown case target and arbitrary/unknown formats fail closed.
+    for binding, expected in (
+        ("case:tampered-other", "oracle_binding_unknown_target"),
+        ("tampered", "invalid_oracle_binding"),
+        ("other:fit-case", "invalid_oracle_binding"),
+        ("corpus:wrong-corpus", "oracle_binding_mismatch"),
+        ("manifest:wrong-manifest", "oracle_binding_mismatch"),
+    ):
+        docs = _base_docs()
+        docs["oracle_register"]["oracles"][0]["binding"] = binding
+        d = tmp_path / f"binding-{expected}-{binding.replace(':', '_')}"
+        assert expected in _error(_run(_write_bundle(d, docs), d / "out"))["reason"]
+    # Known case target but mismatched consuming case fails closed.
+    docs = _base_docs()
+    docs["oracle_register"]["oracles"][0]["binding"] = "case:val-case"
+    d = tmp_path / "binding-cross-case"
+    assert "oracle_binding_mismatch" in _error(_run(_write_bundle(d, docs), d / "out"))["reason"]
+    # Missing binding remains a malformed-input failure.
+    docs = _base_docs()
+    docs["oracle_register"]["oracles"][0].pop("binding")
+    d = tmp_path / "binding-missing"
+    assert "missing_required_field" in _error(_run(_write_bundle(d, docs), d / "out"))["reason"]
+    # Explicit corpus and manifest bindings are accepted when they match exactly.
+    for binding in ("corpus:v2-synthetic", "manifest:v2-readiness-test-1"):
+        docs = _base_docs()
+        for oracle in docs["oracle_register"]["oracles"]:
+            oracle["binding"] = binding
+        d = tmp_path / f"valid-{binding.split(':')[0]}"
+        proc = _run(_write_bundle(d, docs), d / "out")
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+        assert json.loads(proc.stdout)["readiness"] == "READY"
