@@ -687,6 +687,7 @@ _SOURCE_BINDING_KEYS = frozenset(
 )
 _EVIDENCE_SOURCE_KEYS = frozenset(
     {
+        "source_proposal_id",
         "source_proposal_sha256",
         "source_critic_record_id",
         "source_critic_record_sha256",
@@ -994,13 +995,18 @@ def _validate_critic_source_binding(
             f"invalid ledger: {name}.decision.evidence unknown source_* provenance fields "
             f"{unknown_evidence}"
         )
-    missing_evidence = sorted(_EVIDENCE_SOURCE_KEYS - evidence_source_keys)
+    # source_proposal_id in evidence is canonical and validated when present
+    # (accepted optionally for #497 versions that emit it; #497 b323f08+ emits
+    # it, later heads may omit it). All other 8 source_* fields are required.
+    missing_evidence = sorted(
+        (_EVIDENCE_SOURCE_KEYS - {"source_proposal_id"}) - evidence_source_keys
+    )
     if missing_evidence:
         raise EvolveError(
             f"invalid ledger: {name}.decision.evidence missing source binding fields "
             f"{missing_evidence}"
         )
-    for key in _EVIDENCE_SOURCE_KEYS:
+    for key in _EVIDENCE_SOURCE_KEYS & evidence_source_keys:
         if evidence[key] != binding[key]:
             raise EvolveError(
                 f"invalid ledger: {name}.decision.evidence.{key} does not bind binding"

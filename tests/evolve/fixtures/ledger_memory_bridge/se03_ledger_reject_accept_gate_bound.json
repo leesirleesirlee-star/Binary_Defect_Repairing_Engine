@@ -1,0 +1,495 @@
+{
+  "active_skills": [
+    {
+      "added_revision": 2,
+      "behavior_change": "guard index bound",
+      "behavior_change_variants": [
+        "guard lower bound",
+        "guard upper bound"
+      ],
+      "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "defect_class": "cwe-121",
+      "evidence": [
+        "ev-critic-1",
+        "ev-critic-2"
+      ],
+      "failure_signature": "failure-signature:index-oob",
+      "id": "skill-a",
+      "precondition": "index candidate available",
+      "signature_sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+      "source_ids": [
+        "hyp-1",
+        "hyp-2"
+      ],
+      "status": "active",
+      "support": 3
+    },
+    {
+      "added_revision": 2,
+      "behavior_change": "reject duplicate free",
+      "behavior_change_variants": [
+        "reject repeated free"
+      ],
+      "binary_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "defect_class": "cwe-122",
+      "evidence": [
+        "ev-critic-3"
+      ],
+      "failure_signature": "failure-signature:double-free",
+      "id": "skill-b",
+      "precondition": "free candidate available",
+      "signature_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+      "source_ids": [
+        "hyp-3"
+      ],
+      "status": "active",
+      "support": 2
+    }
+  ],
+  "history": [
+    {
+      "accepted": false,
+      "baseline_rate": null,
+      "candidate_rate": null,
+      "critic_record": {
+        "authority": "critic_advisory_not_verifier",
+        "fit_evidence_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "input_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "judge_called": true,
+        "judge_id": "evolve.strict-deterministic-judge",
+        "judge_version": "1",
+        "mode": "production",
+        "output_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "proposal_id": "proposal-rejected-pre",
+        "proposal_sha256": "92e3e17501b800dcfba49c983056c2a61e8b5d512968162c86c9364176980bc0",
+        "record_id": "86cd697229567a15fbab299daf581b965192ea1ab65dee293f448d097dc6cf46",
+        "schema_version": 1,
+        "sealed_visible": false,
+        "verdict": {
+          "ok": false,
+          "reason": "critic rejected",
+          "stage": "judge"
+        },
+        "visible_inputs": [
+          "proposal",
+          "fit_evidence"
+        ]
+      },
+      "heldout_id": "heldout-1",
+      "payload": {
+        "hypotheses": [
+          {
+            "behavior_change": "behavior not approved",
+            "behavior_change_variants": [
+              "variant rejected"
+            ],
+            "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "defect_class": "cwe-121",
+            "evidence": [
+              "ev-critic-r1"
+            ],
+            "failure_signature": "failure-signature:rejected-pre",
+            "id": "skill-rejected-pre",
+            "precondition": "precondition not approved",
+            "signature_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+            "source_ids": [
+              "hyp-r1"
+            ],
+            "support": 1
+          }
+        ],
+        "proposal_id": "proposal-rejected-pre",
+        "routes": [],
+        "schema_version": 1
+      },
+      "proposal_sha256": "92e3e17501b800dcfba49c983056c2a61e8b5d512968162c86c9364176980bc0",
+      "reasons": [
+        "critic rejected pre-gate proposal"
+      ],
+      "revision": 1,
+      "stage": "critic"
+    },
+    {
+      "accepted": true,
+      "accepted_changes": {
+        "hypotheses": [
+          "skill-a",
+          "skill-b"
+        ],
+        "routes": []
+      },
+      "baseline_rate": 0.5,
+      "candidate_rate": 0.75,
+      "critic_record": {
+        "authority": "critic_advisory_not_verifier",
+        "critic_source_binding": {
+          "critic_record_body_sha256": "c4a68b8b989baf109b8bfe1e24fd43ae1df73f783634bbb6e5a30277ce58affe",
+          "critic_record_envelope_sha256": "d8872efe38b37509eca7510fa868b1fd27bf30caf32187f07ff9ac3a6a762290",
+          "gate_history_entry_sha256": "6afa7d49207fc36d2de030493fbe401b99095987be004d163136d8c757f45ee1",
+          "gate_proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
+          "kind": "CriticSourceBindingV1",
+          "schema_version": 1,
+          "source_critic_record_id": "c4a68b8b989baf109b8bfe1e24fd43ae1df73f783634bbb6e5a30277ce58affe",
+          "source_critic_record_sha256": "d8872efe38b37509eca7510fa868b1fd27bf30caf32187f07ff9ac3a6a762290",
+          "source_fit_evidence_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "source_judge_id": "evolve.strict-deterministic-judge",
+          "source_judge_version": "1",
+          "source_output_sha256": "43069351e4084c102c2bbd0917b480574ad8ff6235f892cec681163543349160",
+          "source_prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "source_proposal_id": "propose-original",
+          "source_proposal_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "fit_evidence_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "hidden_truth_included": false,
+        "input_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "judge_called": true,
+        "judge_id": "evolve.strict-deterministic-judge",
+        "judge_version": "1",
+        "mode": "production",
+        "output": {
+          "label": "approved",
+          "reason": "critic approved"
+        },
+        "output_sha256": "43069351e4084c102c2bbd0917b480574ad8ff6235f892cec681163543349160",
+        "prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "proposal_id": "proposal-accepted-1",
+        "proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
+        "record_id": "9538cc4971b990ed01658362468b6122c9f6239df8987e4291bfa361ff96d5eb",
+        "schema_version": 1,
+        "sealed_visible": false,
+        "source_critic_record": {
+          "authority": "critic_advisory_not_verifier",
+          "fit_evidence_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "input_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "judge_called": true,
+          "judge_id": "evolve.strict-deterministic-judge",
+          "judge_version": "1",
+          "mode": "production",
+          "output": {
+            "label": "approved",
+            "reason": "critic approved"
+          },
+          "output_sha256": "43069351e4084c102c2bbd0917b480574ad8ff6235f892cec681163543349160",
+          "prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "proposal_id": "propose-original",
+          "proposal_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "record_id": "c4a68b8b989baf109b8bfe1e24fd43ae1df73f783634bbb6e5a30277ce58affe",
+          "schema_version": 1,
+          "sealed_visible": false,
+          "verdict": {
+            "ok": true,
+            "reason": "critic approved",
+            "stage": "judge"
+          },
+          "visible_inputs": [
+            "proposal",
+            "fit_evidence"
+          ]
+        },
+        "source_critic_record_id": "c4a68b8b989baf109b8bfe1e24fd43ae1df73f783634bbb6e5a30277ce58affe",
+        "source_critic_record_sha256": "d8872efe38b37509eca7510fa868b1fd27bf30caf32187f07ff9ac3a6a762290",
+        "source_fit_evidence_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "source_judge_id": "evolve.strict-deterministic-judge",
+        "source_judge_version": "1",
+        "source_output_sha256": "43069351e4084c102c2bbd0917b480574ad8ff6235f892cec681163543349160",
+        "source_prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "source_proposal_id": "propose-original",
+        "source_proposal_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "verdict": {
+          "ok": true,
+          "reason": "critic approved",
+          "stage": "judge"
+        },
+        "visible_inputs": [
+          "proposal",
+          "fit_evidence"
+        ]
+      },
+      "decision": {
+        "accepted": true,
+        "critic_record": {
+          "authority": "critic_advisory_not_verifier",
+          "critic_source_binding": {
+            "critic_record_body_sha256": "c4a68b8b989baf109b8bfe1e24fd43ae1df73f783634bbb6e5a30277ce58affe",
+            "critic_record_envelope_sha256": "d8872efe38b37509eca7510fa868b1fd27bf30caf32187f07ff9ac3a6a762290",
+            "gate_history_entry_sha256": "6afa7d49207fc36d2de030493fbe401b99095987be004d163136d8c757f45ee1",
+            "gate_proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
+            "kind": "CriticSourceBindingV1",
+            "schema_version": 1,
+            "source_critic_record_id": "c4a68b8b989baf109b8bfe1e24fd43ae1df73f783634bbb6e5a30277ce58affe",
+            "source_critic_record_sha256": "d8872efe38b37509eca7510fa868b1fd27bf30caf32187f07ff9ac3a6a762290",
+            "source_fit_evidence_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "source_judge_id": "evolve.strict-deterministic-judge",
+            "source_judge_version": "1",
+            "source_output_sha256": "43069351e4084c102c2bbd0917b480574ad8ff6235f892cec681163543349160",
+            "source_prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "source_proposal_id": "propose-original",
+            "source_proposal_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "fit_evidence_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "hidden_truth_included": false,
+          "input_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "judge_called": true,
+          "judge_id": "evolve.strict-deterministic-judge",
+          "judge_version": "1",
+          "mode": "production",
+          "output": {
+            "label": "approved",
+            "reason": "critic approved"
+          },
+          "output_sha256": "43069351e4084c102c2bbd0917b480574ad8ff6235f892cec681163543349160",
+          "prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "proposal_id": "proposal-accepted-1",
+          "proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
+          "record_id": "9538cc4971b990ed01658362468b6122c9f6239df8987e4291bfa361ff96d5eb",
+          "schema_version": 1,
+          "sealed_visible": false,
+          "source_critic_record": {
+            "authority": "critic_advisory_not_verifier",
+            "fit_evidence_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "input_sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+            "judge_called": true,
+            "judge_id": "evolve.strict-deterministic-judge",
+            "judge_version": "1",
+            "mode": "production",
+            "output": {
+              "label": "approved",
+              "reason": "critic approved"
+            },
+            "output_sha256": "43069351e4084c102c2bbd0917b480574ad8ff6235f892cec681163543349160",
+            "prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "proposal_id": "propose-original",
+            "proposal_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "record_id": "c4a68b8b989baf109b8bfe1e24fd43ae1df73f783634bbb6e5a30277ce58affe",
+            "schema_version": 1,
+            "sealed_visible": false,
+            "verdict": {
+              "ok": true,
+              "reason": "critic approved",
+              "stage": "judge"
+            },
+            "visible_inputs": [
+              "proposal",
+              "fit_evidence"
+            ]
+          },
+          "source_critic_record_id": "c4a68b8b989baf109b8bfe1e24fd43ae1df73f783634bbb6e5a30277ce58affe",
+          "source_critic_record_sha256": "d8872efe38b37509eca7510fa868b1fd27bf30caf32187f07ff9ac3a6a762290",
+          "source_fit_evidence_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "source_judge_id": "evolve.strict-deterministic-judge",
+          "source_judge_version": "1",
+          "source_output_sha256": "43069351e4084c102c2bbd0917b480574ad8ff6235f892cec681163543349160",
+          "source_prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "source_proposal_id": "propose-original",
+          "source_proposal_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "verdict": {
+            "ok": true,
+            "reason": "critic approved",
+            "stage": "judge"
+          },
+          "visible_inputs": [
+            "proposal",
+            "fit_evidence"
+          ]
+        },
+        "critic_record_id": "9538cc4971b990ed01658362468b6122c9f6239df8987e4291bfa361ff96d5eb",
+        "critic_record_sha256": "8ccbed23057fd86c986ebd5a1aaee14465f65b4a319396dbef9891b32ecfe61a",
+        "critic_source_binding": {
+          "critic_record_body_sha256": "c4a68b8b989baf109b8bfe1e24fd43ae1df73f783634bbb6e5a30277ce58affe",
+          "critic_record_envelope_sha256": "d8872efe38b37509eca7510fa868b1fd27bf30caf32187f07ff9ac3a6a762290",
+          "gate_history_entry_sha256": "6afa7d49207fc36d2de030493fbe401b99095987be004d163136d8c757f45ee1",
+          "gate_proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
+          "kind": "CriticSourceBindingV1",
+          "schema_version": 1,
+          "source_critic_record_id": "c4a68b8b989baf109b8bfe1e24fd43ae1df73f783634bbb6e5a30277ce58affe",
+          "source_critic_record_sha256": "d8872efe38b37509eca7510fa868b1fd27bf30caf32187f07ff9ac3a6a762290",
+          "source_fit_evidence_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "source_judge_id": "evolve.strict-deterministic-judge",
+          "source_judge_version": "1",
+          "source_output_sha256": "43069351e4084c102c2bbd0917b480574ad8ff6235f892cec681163543349160",
+          "source_prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "source_proposal_id": "propose-original",
+          "source_proposal_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "evidence": {
+          "gate_accepted": true,
+          "hash_domains": {
+            "critic_record_body_sha256": "c4a68b8b989baf109b8bfe1e24fd43ae1df73f783634bbb6e5a30277ce58affe",
+            "critic_record_envelope_sha256": "d8872efe38b37509eca7510fa868b1fd27bf30caf32187f07ff9ac3a6a762290",
+            "gate_history_entry_sha256": "6afa7d49207fc36d2de030493fbe401b99095987be004d163136d8c757f45ee1",
+            "gate_proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28"
+          },
+          "source_binding": {
+            "critic_record_body_sha256": "c4a68b8b989baf109b8bfe1e24fd43ae1df73f783634bbb6e5a30277ce58affe",
+            "critic_record_envelope_sha256": "d8872efe38b37509eca7510fa868b1fd27bf30caf32187f07ff9ac3a6a762290",
+            "gate_history_entry_sha256": "6afa7d49207fc36d2de030493fbe401b99095987be004d163136d8c757f45ee1",
+            "gate_proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
+            "kind": "CriticSourceBindingV1",
+            "schema_version": 1,
+            "source_critic_record_id": "c4a68b8b989baf109b8bfe1e24fd43ae1df73f783634bbb6e5a30277ce58affe",
+            "source_critic_record_sha256": "d8872efe38b37509eca7510fa868b1fd27bf30caf32187f07ff9ac3a6a762290",
+            "source_fit_evidence_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "source_judge_id": "evolve.strict-deterministic-judge",
+            "source_judge_version": "1",
+            "source_output_sha256": "43069351e4084c102c2bbd0917b480574ad8ff6235f892cec681163543349160",
+            "source_prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "source_proposal_id": "propose-original",
+            "source_proposal_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          },
+          "source_critic_record_id": "c4a68b8b989baf109b8bfe1e24fd43ae1df73f783634bbb6e5a30277ce58affe",
+          "source_critic_record_sha256": "d8872efe38b37509eca7510fa868b1fd27bf30caf32187f07ff9ac3a6a762290",
+          "source_fit_evidence_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "source_judge_id": "evolve.strict-deterministic-judge",
+          "source_judge_version": "1",
+          "source_output_sha256": "43069351e4084c102c2bbd0917b480574ad8ff6235f892cec681163543349160",
+          "source_prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "source_proposal_id": "propose-original",
+          "source_proposal_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "gate": {
+          "accepted": true,
+          "baseline_rate": 0.5,
+          "candidate_rate": 0.75,
+          "contaminated": [],
+          "mandatory_failed": [],
+          "missing_candidate": [],
+          "reasons": [],
+          "regressions": [],
+          "schema_version": 1
+        },
+        "merged_stats": {
+          "hypotheses": 2,
+          "routes": 0
+        },
+        "payload": {
+          "hypotheses": [
+            {
+              "behavior_change": "guard index bound",
+              "behavior_change_variants": [
+                "guard upper bound",
+                "guard lower bound"
+              ],
+              "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "defect_class": "cwe-121",
+              "evidence": [
+                "ev-critic-1",
+                "ev-critic-2"
+              ],
+              "failure_signature": "failure-signature:index-oob",
+              "id": "skill-a",
+              "precondition": "index candidate available",
+              "signature_sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+              "source_ids": [
+                "hyp-1",
+                "hyp-2"
+              ],
+              "support": 3
+            },
+            {
+              "behavior_change": "reject duplicate free",
+              "behavior_change_variants": [
+                "reject repeated free"
+              ],
+              "binary_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "defect_class": "cwe-122",
+              "evidence": [
+                "ev-critic-3"
+              ],
+              "failure_signature": "failure-signature:double-free",
+              "id": "skill-b",
+              "precondition": "free candidate available",
+              "signature_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+              "source_ids": [
+                "hyp-3"
+              ],
+              "support": 2
+            }
+          ],
+          "proposal_id": "proposal-accepted-1",
+          "routes": [],
+          "schema_version": 1
+        },
+        "payload_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
+        "reasons": [],
+        "source_proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
+        "stage": "gate"
+      },
+      "gate": {
+        "accepted": true,
+        "baseline_rate": 0.5,
+        "candidate_rate": 0.75,
+        "contaminated": [],
+        "mandatory_failed": [],
+        "missing_candidate": [],
+        "reasons": [],
+        "regressions": [],
+        "schema_version": 1
+      },
+      "heldout_id": "heldout-1",
+      "payload": {
+        "hypotheses": [
+          {
+            "behavior_change": "guard index bound",
+            "behavior_change_variants": [
+              "guard upper bound",
+              "guard lower bound"
+            ],
+            "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "defect_class": "cwe-121",
+            "evidence": [
+              "ev-critic-1",
+              "ev-critic-2"
+            ],
+            "failure_signature": "failure-signature:index-oob",
+            "id": "skill-a",
+            "precondition": "index candidate available",
+            "signature_sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+            "source_ids": [
+              "hyp-1",
+              "hyp-2"
+            ],
+            "support": 3
+          },
+          {
+            "behavior_change": "reject duplicate free",
+            "behavior_change_variants": [
+              "reject repeated free"
+            ],
+            "binary_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "defect_class": "cwe-122",
+            "evidence": [
+              "ev-critic-3"
+            ],
+            "failure_signature": "failure-signature:double-free",
+            "id": "skill-b",
+            "precondition": "free candidate available",
+            "signature_sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+            "source_ids": [
+              "hyp-3"
+            ],
+            "support": 2
+          }
+        ],
+        "proposal_id": "proposal-accepted-1",
+        "routes": [],
+        "schema_version": 1
+      },
+      "proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
+      "reasons": [],
+      "revision": 2
+    }
+  ],
+  "ledger_id": "se03-golden-ledger",
+  "retired_skills": [],
+  "revision": 2,
+  "routes": [],
+  "schema_version": 1
+}
