@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 from pathlib import Path
@@ -108,14 +109,56 @@ def _ledger() -> dict:
         "binary_sha256": HEX_A,
         "contract_sha256": HEX_A,
     }
+    proposal = {"hypotheses": [skill], "routes": []}
     ledger = apply_gate(
         new_ledger("ledger-1"),
         gate=GateResult(accepted=True, baseline_rate=0.5, candidate_rate=0.75),
-        proposal={"hypotheses": [skill], "routes": []},
+        proposal=proposal,
         heldout_id="holdout-1",
     )
-    # #495 base predates #484 gate scope propagation; #495 tests attach the
-    # recorded scope to ledger active skills the same way (post-apply).
+    # #495 final (#487 F3/strict-history) requires accepted gate history to
+    # carry a production critic record + decision payload (same shape as
+    # test_ledger_memory_bridge._accepted_ledger).
+    entry = ledger["history"][-1]
+    proposal_sha = bridge._sha256_json(proposal)
+    raw_output = {"label": "approved", "reason": "critic approved"}
+    critic = {
+        "schema_version": 1,
+        "authority": "critic_advisory_not_verifier",
+        "mode": "production",
+        "judge_id": "evolve.strict-deterministic-judge",
+        "judge_version": "1",
+        "judge_called": True,
+        "proposal_id": "proposal-1",
+        "proposal_sha256": proposal_sha,
+        "prompt_sha256": "3" * 64,
+        "fit_evidence_sha256": "4" * 64,
+        "input_sha256": "5" * 64,
+        "output": raw_output,
+        "output_sha256": bridge._sha256_json(raw_output),
+        "verdict": {"ok": True, "reason": "critic approved", "stage": "judge"},
+        "visible_inputs": ["proposal", "fit_evidence"],
+        "sealed_visible": False,
+    }
+    critic["record_id"] = bridge.canonical_critic_record_id(critic)
+    accepted_changes = {"hypotheses": ["skill-a"], "routes": []}
+    entry["payload"] = copy.deepcopy(proposal)
+    entry["proposal_sha256"] = proposal_sha
+    entry["accepted_changes"] = accepted_changes
+    entry["critic_record"] = copy.deepcopy(critic)
+    entry["decision"] = {
+        "stage": "gate",
+        "accepted": True,
+        "revision": entry["revision"],
+        "gate": copy.deepcopy(entry["gate"]),
+        "payload": copy.deepcopy(proposal),
+        "payload_sha256": proposal_sha,
+        "critic_record": copy.deepcopy(critic),
+        "critic_record_id": critic["record_id"],
+        "critic_record_sha256": bridge._sha256_json(critic),
+        "source_proposal_sha256": proposal_sha,
+        "accepted_changes": copy.deepcopy(accepted_changes),
+    }
     for active in ledger["active_skills"]:
         active.setdefault("binary_sha256", HEX_A)
         active.setdefault("contract_sha256", HEX_A)
