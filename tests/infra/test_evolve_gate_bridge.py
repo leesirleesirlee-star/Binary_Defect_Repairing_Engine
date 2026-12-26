@@ -2526,6 +2526,17 @@ def test_critic_source_binding_v1_complete_valid_and_hash_domains() -> None:
         "source_prompt_sha256",
     ):
         assert critic[field] == binding[field]
+    assert "source_proposal_id" not in entry["decision"]["evidence"]
+    for field in (
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+        "source_fit_evidence_sha256",
+        "source_output_sha256",
+        "source_judge_id",
+        "source_judge_version",
+        "source_prompt_sha256",
+    ):
         assert entry["decision"]["evidence"][field] == binding[field]
     validated = validate_critic_source_binding(
         critic,

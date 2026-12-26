@@ -144,8 +144,8 @@ def critical_evidence_fields(decision: dict, binding: dict, entry: dict) -> bool
             "gate_history_entry_sha256",
         )
     }
+    assert "source_proposal_id" not in proof
     for field in (
-        "source_proposal_id",
         "source_proposal_sha256",
         "source_critic_record_id",
         "source_critic_record_sha256",

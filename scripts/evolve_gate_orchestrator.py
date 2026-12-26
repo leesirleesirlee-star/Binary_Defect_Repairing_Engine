@@ -1688,7 +1688,6 @@ def _attach_accepted_gate_provenance(
     if isinstance(binding, dict):
         evidence.update(
             {
-                "source_proposal_id": binding["source_proposal_id"],
                 "source_fit_evidence_sha256": binding["source_fit_evidence_sha256"],
                 "source_output_sha256": binding["source_output_sha256"],
                 "source_judge_id": binding["source_judge_id"],
