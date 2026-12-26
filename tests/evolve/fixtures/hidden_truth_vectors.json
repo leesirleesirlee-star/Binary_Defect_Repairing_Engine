@@ -1,0 +1,504 @@
+{
+  "schema_version": 1,
+  "kind": "HiddenTruthVectorFixtureV1",
+  "policy_version": "HiddenTruthScanPolicyV1",
+  "policy_module": "pipeline.evolve.ledger_contract",
+  "description": "Canonical shared hidden-truth scan vectors for A9 #504, #490 and #495. Consumers iterate vectors; reject vectors must fail closed, accept vectors must pass.",
+  "fixture_schema": {
+    "vector_fields": [
+      "id",
+      "key",
+      "mode",
+      "where",
+      "value",
+      "expect",
+      "note?"
+    ],
+    "mode": "derived | opaque | case_map",
+    "where": "decision | decision.evidence | critic_output | active_skill | participation | hint | derived (advisory injection point for ledger tests)",
+    "expect": "reject | accept"
+  },
+  "classification": {
+    "reject_tokens": [
+      "truth",
+      "hidden",
+      "expected",
+      "golden",
+      "gold",
+      "oracle",
+      "answer",
+      "sealed",
+      "holdout",
+      "training_data",
+      "label"
+    ],
+    "opaque_reject_tokens": [
+      "truth",
+      "hidden",
+      "expected",
+      "golden",
+      "gold",
+      "oracle",
+      "answer",
+      "sealed",
+      "holdout",
+      "training_data"
+    ],
+    "allow": {
+      "derived": [
+        "reason",
+        "reasons"
+      ],
+      "opaque": [
+        "reason",
+        "reasons",
+        "label",
+        "labels"
+      ],
+      "case_map": "participation/attribution case-id map keys are dynamic audit IDs (may contain holdout/expected/sealed tokens); values are scanned opaque; explicit hidden_truth_included/sealed_visible only false"
+    },
+    "normalization": [
+      "JSON/unicode escape decode (\\uXXXX/\\xXX)",
+      "NFKC",
+      "casefold",
+      "strip Cf/Cc/zero-width",
+      "Cyrillic/Greek homoglyph fold",
+      "separators to underscore"
+    ],
+    "explicit_flags": {
+      "hidden_truth_included": "only false allowed",
+      "sealed_visible": "only false allowed"
+    },
+    "explanation": "Legitimate reason/label are allowed only in opaque raw gate/payload/decision/critic maps; label is rejected in derived/memory fields. Case IDs are allowed as keys only under participation/attribution case maps and as values of non-token keys such as case_id."
+  },
+  "vectors": [
+    {
+      "id": "reject-oracle",
+      "key": "oracle",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "oracle": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-training_data",
+      "key": "training_data",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "training_data": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-expected",
+      "key": "expected",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "expected": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-expected_candidate",
+      "key": "expected_candidate",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "expected_candidate": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-expected_answer",
+      "key": "expected_answer",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "expected_answer": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-expected_value",
+      "key": "expected_value",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "expected_value": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-ExpectedCandidate",
+      "key": "ExpectedCandidate",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "ExpectedCandidate": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-expectedCandidate",
+      "key": "expectedCandidate",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "expectedCandidate": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-Expected-Candidate",
+      "key": "Expected-Candidate",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "Expected-Candidate": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-escaped_expected_candidate",
+      "key": "exp\\u0065cted_candidate",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "exp\\u0065cted_candidate": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-expected candidate",
+      "key": "expected candidate",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "expected candidate": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-golden",
+      "key": "golden",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "golden": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-golden_bytes",
+      "key": "golden_bytes",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "golden_bytes": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-answer",
+      "key": "answer",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "answer": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-answer_key",
+      "key": "answer_key",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "answer_key": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-sealed_notes",
+      "key": "sealed_notes",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "sealed_notes": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-holdout_info",
+      "key": "holdout_info",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "holdout_info": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-holdout_id",
+      "key": "holdout_id",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "holdout_id": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-hidden_truth_nested",
+      "key": "hidden",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "hidden": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-truth_nested",
+      "key": "truth",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "truth": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-nfkc_expected",
+      "key": "ｅｘｐｅｃｔｅｄ_candidate",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "ｅｘｐｅｃｔｅｄ_candidate": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-zero_width_expected",
+      "key": "expec​ted_candidate",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "expec​ted_candidate": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-homoglyph_oracle",
+      "key": "оracle",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "outer": {
+          "nested": {
+            "оracle": "x"
+          }
+        }
+      },
+      "expect": "reject",
+      "note": "hidden-truth markers must be rejected in derived and opaque fields, including nested/escaped/normalized forms"
+    },
+    {
+      "id": "reject-derived-expected-candidate",
+      "key": "expected_candidate",
+      "mode": "derived",
+      "where": "active_skill",
+      "value": {
+        "outer": {
+          "nested": {
+            "expected_candidate": "x"
+          }
+        }
+      },
+      "expect": "reject"
+    },
+    {
+      "id": "accept-reason-opaque",
+      "key": "reason",
+      "mode": "opaque",
+      "where": "decision",
+      "value": {
+        "reason": "gate accepted"
+      },
+      "expect": "accept"
+    },
+    {
+      "id": "accept-reason-derived",
+      "key": "reason",
+      "mode": "derived",
+      "where": "derived",
+      "value": {
+        "reason": "legitimate explanatory reason"
+      },
+      "expect": "accept"
+    },
+    {
+      "id": "accept-label-opaque",
+      "key": "label",
+      "mode": "opaque",
+      "where": "critic_output",
+      "value": {
+        "label": "approved",
+        "reason": "critic approved"
+      },
+      "expect": "accept"
+    },
+    {
+      "id": "accept-case-ids-in-participation-map",
+      "key": "holdout-case-1",
+      "mode": "case_map",
+      "where": "participation",
+      "value": {
+        "holdout-case-1": {
+          "skills": [
+            "skill-a"
+          ]
+        },
+        "case-expected-2": {
+          "skills": [
+            "skill-b"
+          ]
+        },
+        "case-sealed-3": {
+          "skills": []
+        },
+        "label": {
+          "skills": [
+            "skill-c"
+          ]
+        }
+      },
+      "expect": "accept"
+    },
+    {
+      "id": "accept-case-id-value",
+      "key": "case_id",
+      "mode": "opaque",
+      "where": "hint",
+      "value": {
+        "case_id": "case-holdout-1",
+        "reason": "legitimate"
+      },
+      "expect": "accept"
+    }
+  ]
+}
