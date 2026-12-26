@@ -50,9 +50,9 @@
     "hints": [
       {
         "attention_point": "check index",
-        "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "binary_sha256": "<sha256>",
         "case_id": "case-a",
-        "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contract_sha256": "<sha256>",
         "defect_class": "cwe-121",
         "episode_id": "ep-a",
         "evidence_refs": [
@@ -76,13 +76,13 @@
       },
       {
         "behavior_change": "guard index bound",
-        "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "binary_sha256": "<sha256>",
+        "contract_sha256": "<sha256>",
         "defect_class": "cwe-121",
         "evidence_refs": [
           "ev-a"
         ],
-        "gate_decision_sha256": "779b1998d10be71bf30e75cc039aa3a6055a6ce6acd48c70b642384aec3f3992",
+        "gate_decision_sha256": "<sha256>",
         "hint_id": "skill-a",
         "hint_type": "skill",
         "precondition": "index candidate available",
@@ -105,22 +105,22 @@
       "default": "exact_binary_same_contract",
       "preregistration": null
     },
-    "prompt_block": "{\"hints\":[{\"attention_point\":\"check index\",\"binary_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"case_id\":\"case-a\",\"contract_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"defect_class\":\"cwe-121\",\"episode_id\":\"ep-a\",\"evidence_refs\":[\"ev-a\"],\"hint_id\":\"ep-a\",\"hint_type\":\"episode\",\"lesson\":\"guard index bound\",\"outcome\":{\"failure_class\":null,\"repair_accepted\":true,\"verified\":true},\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\"],\"skill_ids\":[\"skill-a\"]},{\"behavior_change\":\"guard index bound\",\"binary_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"contract_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"defect_class\":\"cwe-121\",\"evidence_refs\":[\"ev-a\"],\"gate_decision_sha256\":\"779b1998d10be71bf30e75cc039aa3a6055a6ce6acd48c70b642384aec3f3992\",\"hint_id\":\"skill-a\",\"hint_type\":\"skill\",\"precondition\":\"index candidate available\",\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\",\"same_defect_class\",\"gate_accepted\"],\"skill_id\":\"skill-a\",\"source_episode_ids\":[\"ep-a\"]}],\"kind\":\"RepairMemoryHintBlockV1\",\"schema_version\":1}",
+    "prompt_block": "{\"hints\":[{\"attention_point\":\"check index\",\"binary_sha256\":\"<sha256>\",\"case_id\":\"case-a\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"episode_id\":\"ep-a\",\"evidence_refs\":[\"ev-a\"],\"hint_id\":\"ep-a\",\"hint_type\":\"episode\",\"lesson\":\"guard index bound\",\"outcome\":{\"failure_class\":null,\"repair_accepted\":true,\"verified\":true},\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\"],\"skill_ids\":[\"skill-a\"]},{\"behavior_change\":\"guard index bound\",\"binary_sha256\":\"<sha256>\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"evidence_refs\":[\"ev-a\"],\"gate_decision_sha256\":\"<sha256>\",\"hint_id\":\"skill-a\",\"hint_type\":\"skill\",\"precondition\":\"index candidate available\",\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\",\"same_defect_class\",\"gate_accepted\"],\"skill_id\":\"skill-a\",\"source_episode_ids\":[\"ep-a\"]}],\"kind\":\"RepairMemoryHintBlockV1\",\"schema_version\":1}",
     "prompt_hint_ids": [
       "ep-a",
       "skill-a"
     ],
     "query": {
-      "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "binary_sha256": "<sha256>",
       "case_id": "eval-case-1",
-      "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "contract_sha256": "<sha256>",
       "defect_class": "cwe-121"
     },
     "schema_version": 1,
     "skill_ids": [
       "skill-a"
     ],
-    "skill_library_sha256": "1b1d0722ab85cd3cfdffe829be83b8e7e7c4b4c618a421f839f97ad789429068",
+    "skill_library_sha256": "<sha256>",
     "skipped": {
       "budget_episode_ids": [],
       "budget_skill_ids": [],
@@ -128,7 +128,7 @@
       "cutoff_episode_ids": [],
       "cutoff_skill_ids": []
     },
-    "snapshot_sha256": "e28ada19e237e1180d835d3b3cda82e02297f49d12adddbd2effa3ed857f0c2e"
+    "snapshot_sha256": "<sha256>"
   },
   "canonical_retrieval_raw": {
     "budget": {
@@ -157,9 +157,9 @@
     "hints": [
       {
         "attention_point": "check index",
-        "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "binary_sha256": "<sha256>",
         "case_id": "case-a",
-        "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "contract_sha256": "<sha256>",
         "defect_class": "cwe-121",
         "episode_id": "ep-a",
         "evidence_refs": [
@@ -183,13 +183,13 @@
       },
       {
         "behavior_change": "guard index bound",
-        "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-        "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "binary_sha256": "<sha256>",
+        "contract_sha256": "<sha256>",
         "defect_class": "cwe-121",
         "evidence_refs": [
           "ev-a"
         ],
-        "gate_decision_sha256": "779b1998d10be71bf30e75cc039aa3a6055a6ce6acd48c70b642384aec3f3992",
+        "gate_decision_sha256": "<sha256>",
         "hint_id": "skill-a",
         "hint_type": "skill",
         "precondition": "index candidate available",
@@ -212,15 +212,15 @@
       "default": "exact_binary_same_contract",
       "preregistration": null
     },
-    "prompt_block": "{\"hints\":[{\"attention_point\":\"check index\",\"binary_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"case_id\":\"case-a\",\"contract_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"defect_class\":\"cwe-121\",\"episode_id\":\"ep-a\",\"evidence_refs\":[\"ev-a\"],\"hint_id\":\"ep-a\",\"hint_type\":\"episode\",\"lesson\":\"guard index bound\",\"outcome\":{\"failure_class\":null,\"repair_accepted\":true,\"verified\":true},\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\"],\"skill_ids\":[\"skill-a\"]},{\"behavior_change\":\"guard index bound\",\"binary_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"contract_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"defect_class\":\"cwe-121\",\"evidence_refs\":[\"ev-a\"],\"gate_decision_sha256\":\"779b1998d10be71bf30e75cc039aa3a6055a6ce6acd48c70b642384aec3f3992\",\"hint_id\":\"skill-a\",\"hint_type\":\"skill\",\"precondition\":\"index candidate available\",\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\",\"same_defect_class\",\"gate_accepted\"],\"skill_id\":\"skill-a\",\"source_episode_ids\":[\"ep-a\"]}],\"kind\":\"ExperienceMemoryHintBlockV1\",\"schema_version\":1}",
+    "prompt_block": "{\"hints\":[{\"attention_point\":\"check index\",\"binary_sha256\":\"<sha256>\",\"case_id\":\"case-a\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"episode_id\":\"ep-a\",\"evidence_refs\":[\"ev-a\"],\"hint_id\":\"ep-a\",\"hint_type\":\"episode\",\"lesson\":\"guard index bound\",\"outcome\":{\"failure_class\":null,\"repair_accepted\":true,\"verified\":true},\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\"],\"skill_ids\":[\"skill-a\"]},{\"behavior_change\":\"guard index bound\",\"binary_sha256\":\"<sha256>\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"evidence_refs\":[\"ev-a\"],\"gate_decision_sha256\":\"<sha256>\",\"hint_id\":\"skill-a\",\"hint_type\":\"skill\",\"precondition\":\"index candidate available\",\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\",\"same_defect_class\",\"gate_accepted\"],\"skill_id\":\"skill-a\",\"source_episode_ids\":[\"ep-a\"]}],\"kind\":\"ExperienceMemoryHintBlockV1\",\"schema_version\":1}",
     "prompt_hint_ids": [
       "ep-a",
       "skill-a"
     ],
     "query": {
-      "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "binary_sha256": "<sha256>",
       "case_id": "eval-case-1",
-      "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "contract_sha256": "<sha256>",
       "defect_class": "cwe-121",
       "fingerprint_tokens": []
     },
@@ -228,7 +228,7 @@
     "skill_ids": [
       "skill-a"
     ],
-    "skill_library_sha256": "1b1d0722ab85cd3cfdffe829be83b8e7e7c4b4c618a421f839f97ad789429068",
+    "skill_library_sha256": "<sha256>",
     "skipped": {
       "budget_episode_ids": [],
       "budget_skill_ids": [],
@@ -236,7 +236,7 @@
       "cutoff_episode_ids": [],
       "cutoff_skill_ids": []
     },
-    "snapshot_sha256": "e28ada19e237e1180d835d3b3cda82e02297f49d12adddbd2effa3ed857f0c2e"
+    "snapshot_sha256": "<sha256>"
   },
   "char_budget_skipped_ids": [],
   "claims": {
@@ -258,10 +258,10 @@
     "expires_at": "2099-12-26T00:00:00Z",
     "kind": "RepairMemoryHintsExportV1",
     "ledger_revision": 1,
-    "ledger_sha256": "99177ef1539e98f0d732ce7a814dc1eead3a50746897f9d56dc3c656f26993d8",
+    "ledger_sha256": "<sha256>",
     "lifecycle": {
       "document_kind": "ExperienceMemorySnapshotV1",
-      "document_sha256": "e28ada19e237e1180d835d3b3cda82e02297f49d12adddbd2effa3ed857f0c2e",
+      "document_sha256": "<sha256>",
       "evaluated_at": "2026-12-25T12:00:00Z",
       "kind": "ExperienceMemoryLifecycleV1",
       "reason_codes": [],
@@ -275,10 +275,10 @@
     "revoked_at": null,
     "schema_version": 1,
     "skill_expires_at": "2099-12-26T00:00:00Z",
-    "skill_library_sha256": "1b1d0722ab85cd3cfdffe829be83b8e7e7c4b4c618a421f839f97ad789429068",
+    "skill_library_sha256": "<sha256>",
     "skill_lifecycle": {
       "document_kind": "SkillLibraryV1",
-      "document_sha256": "1b1d0722ab85cd3cfdffe829be83b8e7e7c4b4c618a421f839f97ad789429068",
+      "document_sha256": "<sha256>",
       "evaluated_at": "2026-12-25T12:00:00Z",
       "kind": "ExperienceMemoryLifecycleV1",
       "reason_codes": [],
@@ -286,14 +286,14 @@
       "schema_version": 1,
       "status": "active"
     },
-    "snapshot_sha256": "e28ada19e237e1180d835d3b3cda82e02297f49d12adddbd2effa3ed857f0c2e"
+    "snapshot_sha256": "<sha256>"
   },
   "hints": [
     {
       "attention_point": "check index",
-      "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "binary_sha256": "<sha256>",
       "case_id": "case-a",
-      "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "contract_sha256": "<sha256>",
       "defect_class": "cwe-121",
       "episode_id": "ep-a",
       "evidence_refs": [
@@ -317,13 +317,13 @@
     },
     {
       "behavior_change": "guard index bound",
-      "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-      "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "binary_sha256": "<sha256>",
+      "contract_sha256": "<sha256>",
       "defect_class": "cwe-121",
       "evidence_refs": [
         "ev-a"
       ],
-      "gate_decision_sha256": "779b1998d10be71bf30e75cc039aa3a6055a6ce6acd48c70b642384aec3f3992",
+      "gate_decision_sha256": "<sha256>",
       "hint_id": "skill-a",
       "hint_type": "skill",
       "precondition": "index candidate available",
@@ -341,10 +341,10 @@
   ],
   "kind": "RepairMemoryHintsV1",
   "ledger_revision": 1,
-  "ledger_sha256": "99177ef1539e98f0d732ce7a814dc1eead3a50746897f9d56dc3c656f26993d8",
+  "ledger_sha256": "<sha256>",
   "lifecycle": {
     "document_kind": "ExperienceMemorySnapshotV1",
-    "document_sha256": "e28ada19e237e1180d835d3b3cda82e02297f49d12adddbd2effa3ed857f0c2e",
+    "document_sha256": "<sha256>",
     "evaluated_at": "2026-12-25T12:00:00Z",
     "kind": "ExperienceMemoryLifecycleV1",
     "reason_codes": [],
@@ -358,10 +358,10 @@
   ],
   "participation_proofs": [
     {
-      "canonical_hint_sha256": "21a1b09e27cf1e75a21a0435f62a76326c241a0aa71cbe847b0c546a92c90e11",
-      "canonical_prompt_block_sha256": "0beaec080bc727397b272630398c836d4becc4bcb41a069522ce24ea0d3d444d",
-      "canonical_skill_library_sha256": "1b1d0722ab85cd3cfdffe829be83b8e7e7c4b4c618a421f839f97ad789429068",
-      "canonical_snapshot_sha256": "e28ada19e237e1180d835d3b3cda82e02297f49d12adddbd2effa3ed857f0c2e",
+      "canonical_hint_sha256": "<sha256>",
+      "canonical_prompt_block_sha256": "<sha256>",
+      "canonical_skill_library_sha256": "<sha256>",
+      "canonical_snapshot_sha256": "<sha256>",
       "claims": {
         "applied": false,
         "generalisation_claimed": false,
@@ -371,17 +371,17 @@
       "entered_prompt": true,
       "hint_id": "ep-a",
       "hint_type": "episode",
-      "ledger_sha256": "99177ef1539e98f0d732ce7a814dc1eead3a50746897f9d56dc3c656f26993d8",
+      "ledger_sha256": "<sha256>",
       "legacy_episode_id": "ep-a",
       "legacy_skill_id": null,
       "prompt_hint_index": 0,
-      "proof_sha256": "3144401025c985a58875e8b7e3b8c0a3220d59b848d75bba68f4ed52b0ace457"
+      "proof_sha256": "<sha256>"
     },
     {
-      "canonical_hint_sha256": "ed395de6be724401fb2bbf1f6b57e21d2c262f0c784ca6152fcdc2de8ae9e757",
-      "canonical_prompt_block_sha256": "0beaec080bc727397b272630398c836d4becc4bcb41a069522ce24ea0d3d444d",
-      "canonical_skill_library_sha256": "1b1d0722ab85cd3cfdffe829be83b8e7e7c4b4c618a421f839f97ad789429068",
-      "canonical_snapshot_sha256": "e28ada19e237e1180d835d3b3cda82e02297f49d12adddbd2effa3ed857f0c2e",
+      "canonical_hint_sha256": "<sha256>",
+      "canonical_prompt_block_sha256": "<sha256>",
+      "canonical_skill_library_sha256": "<sha256>",
+      "canonical_snapshot_sha256": "<sha256>",
       "claims": {
         "applied": false,
         "generalisation_claimed": false,
@@ -391,31 +391,31 @@
       "entered_prompt": true,
       "hint_id": "skill-a",
       "hint_type": "skill",
-      "ledger_sha256": "99177ef1539e98f0d732ce7a814dc1eead3a50746897f9d56dc3c656f26993d8",
+      "ledger_sha256": "<sha256>",
       "legacy_episode_id": null,
       "legacy_skill_id": "skill-a",
       "prompt_hint_index": 1,
-      "proof_sha256": "5ff3f5283bdc469a6c8e1f8aa1f8c94f2caf602a58144124f5f75f3bba1d24e5"
+      "proof_sha256": "<sha256>"
     }
   ],
-  "prompt_block": "{\"hints\":[{\"attention_point\":\"check index\",\"binary_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"case_id\":\"case-a\",\"contract_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"defect_class\":\"cwe-121\",\"episode_id\":\"ep-a\",\"evidence_refs\":[\"ev-a\"],\"hint_id\":\"ep-a\",\"hint_type\":\"episode\",\"lesson\":\"guard index bound\",\"outcome\":{\"failure_class\":null,\"repair_accepted\":true,\"verified\":true},\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\"],\"skill_ids\":[\"skill-a\"]},{\"behavior_change\":\"guard index bound\",\"binary_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"contract_sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"defect_class\":\"cwe-121\",\"evidence_refs\":[\"ev-a\"],\"gate_decision_sha256\":\"779b1998d10be71bf30e75cc039aa3a6055a6ce6acd48c70b642384aec3f3992\",\"hint_id\":\"skill-a\",\"hint_type\":\"skill\",\"precondition\":\"index candidate available\",\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\",\"same_defect_class\",\"gate_accepted\"],\"skill_id\":\"skill-a\",\"source_episode_ids\":[\"ep-a\"]}],\"kind\":\"RepairMemoryHintBlockV1\",\"schema_version\":1}",
+  "prompt_block": "{\"hints\":[{\"attention_point\":\"check index\",\"binary_sha256\":\"<sha256>\",\"case_id\":\"case-a\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"episode_id\":\"ep-a\",\"evidence_refs\":[\"ev-a\"],\"hint_id\":\"ep-a\",\"hint_type\":\"episode\",\"lesson\":\"guard index bound\",\"outcome\":{\"failure_class\":null,\"repair_accepted\":true,\"verified\":true},\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\"],\"skill_ids\":[\"skill-a\"]},{\"behavior_change\":\"guard index bound\",\"binary_sha256\":\"<sha256>\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"evidence_refs\":[\"ev-a\"],\"gate_decision_sha256\":\"<sha256>\",\"hint_id\":\"skill-a\",\"hint_type\":\"skill\",\"precondition\":\"index candidate available\",\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\",\"same_defect_class\",\"gate_accepted\"],\"skill_id\":\"skill-a\",\"source_episode_ids\":[\"ep-a\"]}],\"kind\":\"RepairMemoryHintBlockV1\",\"schema_version\":1}",
   "prompt_hint_ids": [
     "ep-a",
     "skill-a"
   ],
   "query": {
-    "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "binary_sha256": "<sha256>",
     "case_id": "eval-case-1",
-    "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "contract_sha256": "<sha256>",
     "defect_class": "cwe-121"
   },
   "repair_hints": [
     {
       "attention_point": "check index",
-      "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "binary_sha256": "<sha256>",
       "canonical_hint_id": "ep-a",
       "case_id": "case-a",
-      "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "contract_sha256": "<sha256>",
       "defect_class": "cwe-121",
       "episode_id": "ep-a",
       "evidence_refs": [
@@ -435,14 +435,14 @@
     },
     {
       "behavior_change": "guard index bound",
-      "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "binary_sha256": "<sha256>",
       "canonical_hint_id": "skill-a",
-      "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "contract_sha256": "<sha256>",
       "defect_class": "cwe-121",
       "evidence_refs": [
         "ev-a"
       ],
-      "gate_decision_sha256": "779b1998d10be71bf30e75cc039aa3a6055a6ce6acd48c70b642384aec3f3992",
+      "gate_decision_sha256": "<sha256>",
       "hint_type": "repair_skill",
       "precondition": "index candidate available",
       "reasons": [
@@ -461,8 +461,8 @@
   "revoked": false,
   "revoked_at": null,
   "scope": {
-    "binary_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "contract_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "binary_sha256": "<sha256>",
+    "contract_sha256": "<sha256>",
     "cross_binary_similarity_allowed": false,
     "defect_class": "cwe-121",
     "exact_binary": true,
@@ -474,10 +474,10 @@
   "skill_ids": [
     "skill-a"
   ],
-  "skill_library_sha256": "1b1d0722ab85cd3cfdffe829be83b8e7e7c4b4c618a421f839f97ad789429068",
+  "skill_library_sha256": "<sha256>",
   "skill_lifecycle": {
     "document_kind": "SkillLibraryV1",
-    "document_sha256": "1b1d0722ab85cd3cfdffe829be83b8e7e7c4b4c618a421f839f97ad789429068",
+    "document_sha256": "<sha256>",
     "evaluated_at": "2026-12-25T12:00:00Z",
     "kind": "ExperienceMemoryLifecycleV1",
     "reason_codes": [],
@@ -485,5 +485,5 @@
     "schema_version": 1,
     "status": "active"
   },
-  "snapshot_sha256": "e28ada19e237e1180d835d3b3cda82e02297f49d12adddbd2effa3ed857f0c2e"
+  "snapshot_sha256": "<sha256>"
 }
