@@ -47,6 +47,30 @@ revoked_proof_sha256s=(), now=None, index_path=None) -> dict
    applied_skill_ids/applied_hint_ids. Applied targets must be a subset of
    entered prompt targets.
 
+Adapter design — Port/Protocol dependency inversion (design only; no production wiring here):
+- Evolve-side ports are structural typing.Protocol contracts (stdlib typing only, no
+  imports of Jobs/infra/M4/M1): RepairJobDescriptorPort (Jobs public API supplies the
+  read-only RepairJobV1 JSON descriptor + request fingerprint; never a job run),
+  GatedPromptPort (SE-05/SE-05B public helpers supply assembled prompt provenance
+  evolve_injection_provenance / memory_hints_provenance as plain JSON), MemoryAuthorityPort
+  (canonical ExperienceMemoryStore public APIs: lookup_or_create_participation,
+  append_participation, index_snapshot, read_index, repair_partial_index,
+  memory_lifecycle_status; #495 retrieval helpers), VerifierVerdictPort (independent
+  verifier public verdict + proof bytes; evolve never calls the verifier), and
+  ParticipationSinkPort (persist_repair_participation + read/list/validate/rebuild).
+- The normal RepairJobV1 Runner adapter (Jobs/M4-owned, out of scope here) depends on
+  these ports, not on module internals: Jobs public API constructs the job descriptor;
+  the evolve adapter calls the gated prompt builder and runner, collects the verifier
+  verdict/proof, then calls persist_repair_participation with the real job id/request
+  fingerprint; on restart/crash it recovers from persisted canonical state via
+  read_repair_participation/validate/rebuild (canonical store is authority; secondary
+  projection is derived). Operator-injected job state, provenance, or verdicts are never
+  accepted inputs; persisted state and public bindings are re-verified on every read.
+- Import boundary: pipeline.evolve may_depend_on is empty; all Jobs/AI/verifier coupling
+  lives in the adapter/runner module owned by Jobs/M4 and uses only public APIs. This
+  PR does not modify modules.json, CODEOWNERS, Jobs, M1 or M4 and claims no production
+  wiring, job execution, provider/guest call, or P0-10/trust-root/acceptance result.
+
 Binding & success rules:
 - Every persisted record is bound to job_id/request_fingerprint, gate/ledger
   revisions, gate snapshot SHA, memory snapshot/library SHA, gate ledger SHA,
