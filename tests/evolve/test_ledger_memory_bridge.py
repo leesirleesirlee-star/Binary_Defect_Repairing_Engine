@@ -1298,6 +1298,12 @@ def test_se03_golden_decision_critic_payload_and_provenance_tamper() -> None:
     raw_metadata["history"][1]["critic_record"]["output_sha256"] = raw_output_sha
     raw_metadata["history"][1]["decision"]["critic_record"]["output"] = raw_output
     raw_metadata["history"][1]["decision"]["critic_record"]["output_sha256"] = raw_output_sha
+    # Canonical #490-compatible fixture binds decision.critic_record_sha256; keep the
+    # test's raw-output rewrite self-consistent so it exercises MR-6 label allowance,
+    # not a stale critic digest.
+    raw_metadata["history"][1]["decision"]["critic_record_sha256"] = _canonical_sha(
+        raw_metadata["history"][1]["critic_record"]
+    )
     raw_metadata["history"][1]["participation"] = {"holdout-case-1": {"skills": ["skill-a"]}}
     raw_report = _build(raw_metadata, source)
     assert raw_report["accepted_skill_ids"] == ["skill-a", "skill-b"]
