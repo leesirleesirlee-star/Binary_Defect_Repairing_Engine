@@ -1541,6 +1541,178 @@ def test_store_lifecycle_events_revoked_proof_files_and_retrieval(tmp_path: Path
     assert exc.value.code == "unknown_snapshot"
 
 
+def _append_lifecycle_worker(root: str, snapshot_sha: str, index: int) -> None:
+    store = em.ExperienceMemoryStore(root)
+    store.append_lifecycle_event(
+        snapshot_sha256=snapshot_sha,
+        status="stale",
+        reason_code=f"concurrent{index}",
+        proof_sha256=hashlib.sha256(f"proof-{index}".encode()).hexdigest(),
+    )
+
+
+def test_store_atomic_multiprocess_append_chain_and_duplicate_participation(tmp_path: Path) -> None:
+    from concurrent.futures import ProcessPoolExecutor
+
+    store = em.ExperienceMemoryStore(tmp_path / "concurrent")
+    snap = _snapshot()
+    store.append_snapshot(snap, evidence=EVIDENCE)
+    snapshot_sha = snap["snapshot_sha256"]
+    with ProcessPoolExecutor(max_workers=6) as pool:
+        list(
+            pool.map(
+                _append_lifecycle_worker,
+                [str(tmp_path / "concurrent")] * 100,
+                [snapshot_sha] * 100,
+                list(range(100)),
+            )
+        )
+    records = store.read_index()
+    assert len(records) == 101  # snapshot + 100 lifecycle events
+    assert [record["index_seq"] for record in records] == list(range(1, 102))
+    previous = None
+    for record in records:
+        assert record["prev_record_sha256"] == previous
+        assert record["record_sha256"] == store._index_record_hash(record)
+        previous = record["record_sha256"]
+    events = store.lifecycle_events(snapshot_sha256=snapshot_sha)
+    assert len(events) == 100
+    assert {event["reason_code"] for event in events} == {f"concurrent{i}" for i in range(100)}
+    assert len(store.index_snapshot()) == 101
+    record = em.record_participation(
+        snapshot_sha256=snapshot_sha,
+        target_kind="episode",
+        target_id="ep-case-1",
+        case_id="case-eval-1",
+        run_id="run-dup",
+        prompt_sha256=HEX_PROMPT,
+        entered_prompt=False,
+        created_at=NOW_OK,
+    )
+    dup_store = em.ExperienceMemoryStore(tmp_path / "duplicate")
+    dup_store.append_snapshot(snap, evidence=EVIDENCE)
+    dup_store.append_participation(record)
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        dup_store.append_participation(record)
+    assert exc.value.code == "duplicate_participation"
+
+
+def test_store_lookup_or_create_idempotency_and_partial_tail_recovery(tmp_path: Path) -> None:
+    store = em.ExperienceMemoryStore(tmp_path / "idem")
+    snap = _snapshot()
+    first = store.lookup_or_create_snapshot(snap, evidence=EVIDENCE)
+    second = store.lookup_or_create_snapshot(snap, evidence=EVIDENCE)
+    assert first["created"] is True
+    assert second["created"] is False
+    assert second["index_record"] == first["index_record"]
+    assert len(store.list_snapshots()) == 1
+    assert len(store.read_index()) == 1
+    record = em.record_participation(
+        snapshot_sha256=snap["snapshot_sha256"],
+        target_kind="episode",
+        target_id="ep-case-1",
+        case_id="case-eval-1",
+        run_id="run-idem",
+        prompt_sha256=HEX_PROMPT,
+        entered_prompt=False,
+        created_at=NOW_OK,
+    )
+    p1 = store.lookup_or_create_participation(record)
+    retry = dict(record, created_at="2026-12-25T12:05:00Z")
+    p2 = store.lookup_or_create_participation(retry)
+    assert p1["created"] is True
+    assert p2["created"] is False
+    assert p2["record"]["created_at"] == NOW_OK  # first commit preserved
+    assert len(store.list_participations()) == 1
+    conflict = dict(record, run_id="run-conflict")
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.lookup_or_create_participation(conflict)
+    assert exc.value.code == "participation_conflict"
+    # Crash/partial trailing line: default read fails closed; explicit repair truncates it.
+    index_path = tmp_path / "idem" / "index.jsonl"
+    with index_path.open("ab") as handle:
+        handle.write(b'{"record_type": "partial", "index_seq": 99')
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.read_index()
+    assert exc.value.code == "index_tampered"
+    removed = store.repair_partial_index()
+    assert removed > 0
+    assert len(store.read_index()) == 2
+    assert store.repair_partial_index() == 0
+    store.append_lifecycle_event(
+        snapshot_sha256=snap["snapshot_sha256"],
+        status="stale",
+        reason_code="afterrepair",
+        proof_sha256=hashlib.sha256(b"after-repair").hexdigest(),
+    )
+    repaired = store.read_index()
+    assert len(repaired) == 3
+    assert [record["index_seq"] for record in repaired] == [1, 2, 3]
+
+
+def test_store_participation_commit_lifecycle_recheck_and_status_codes(tmp_path: Path) -> None:
+    snap = _snapshot()
+    record = em.record_participation(
+        snapshot_sha256=snap["snapshot_sha256"],
+        target_kind="episode",
+        target_id="ep-case-1",
+        case_id="case-eval-1",
+        run_id="run-lifecycle",
+        prompt_sha256=HEX_PROMPT,
+        entered_prompt=False,
+        created_at=NOW_OK,
+    )
+    store = em.ExperienceMemoryStore(tmp_path / "lifecycle")
+    store.append_snapshot(snap, evidence=EVIDENCE)
+    store.append_lifecycle_event(
+        snapshot_sha256=snap["snapshot_sha256"],
+        status="stale",
+        reason_code="stale_reason",
+        proof_sha256=hashlib.sha256(b"stale").hexdigest(),
+    )
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.append_participation(record, now=NOW_OK)
+    assert exc.value.code == "memory_stale"
+    store.append_lifecycle_event(
+        snapshot_sha256=snap["snapshot_sha256"],
+        status="quarantined",
+        reason_code="quarantine_reason",
+        proof_sha256=hashlib.sha256(b"quarantine").hexdigest(),
+    )
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.append_participation(record, now=NOW_OK)
+    assert exc.value.code == "memory_quarantined"
+    store.append_lifecycle_event(
+        snapshot_sha256=snap["snapshot_sha256"],
+        status="revoked",
+        reason_code="revoked_reason",
+        proof_sha256=hashlib.sha256(b"revoked").hexdigest(),
+    )
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.append_participation(record, now=NOW_OK)
+    assert exc.value.code == "memory_revoked"
+    expired_snap = _snapshot(
+        snapshot_id="expired-commit",
+        created_at=CREATED_AT,
+        expires_at="2026-12-25T01:00:00Z",
+    )
+    expired_store = em.ExperienceMemoryStore(tmp_path / "lifecycle-expired")
+    expired_store.append_snapshot(expired_snap, evidence=EVIDENCE)
+    expired_record = em.record_participation(
+        snapshot_sha256=expired_snap["snapshot_sha256"],
+        target_kind="episode",
+        target_id="ep-case-1",
+        case_id="case-eval-1",
+        run_id="run-expired",
+        prompt_sha256=HEX_PROMPT,
+        entered_prompt=False,
+        created_at=NOW_OK,
+    )
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        expired_store.append_participation(expired_record, now=NOW_OK)
+    assert exc.value.code == "memory_expired"
+
+
 def test_legacy_adapter_boundary_and_module_isolation() -> None:
     assert em.ADAPTER_BOUNDARY["canonical_module"] == "pipeline.evolve.experience_memory"
     assert em.ADAPTER_BOUNDARY["canonical_schemas"] == [
