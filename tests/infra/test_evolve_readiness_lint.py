@@ -724,3 +724,67 @@ def test_stdlib_only_no_unmerged_imports_and_template_policy_placeholders() -> N
         assert field["value"] in ("TBD_POLICY", "TBD_SHA256")
         assert not re.fullmatch(r"[0-9a-f]{64}", str(field["value"]))
     assert not re.search(r"[0-9a-f]{64}", json.dumps(template))
+
+
+def test_pending_evidence_audit_mode_classifies_absent_fields_without_fabrication(
+    tmp_path: Path,
+) -> None:
+    docs = _base_docs()
+    docs["inventory"]["splits"] = {
+        "fit": [],
+        "validation": [],
+        "sealed_final_test": [],
+        "unassigned": ["fit-case", "val-case", "sealed-case"],
+    }
+    docs["inventory"]["cases"][0]["binary_sha256"] = "PENDING_EVIDENCE"
+    docs["inventory"]["cases"][0]["contract_sha256"] = "PENDING_EVIDENCE"
+    for case in docs["inventory"]["cases"]:
+        case["family"] = "PENDING_EVIDENCE"
+        case["split"] = "unassigned"
+        case["oracle_version"] = "PENDING_EVIDENCE"
+        case["oracle_id"] = "oracle-pending"
+    docs["oracle_register"]["oracles"] = []
+    docs["custody_tracker"]["records"] = []
+    docs["expanded_candidates"]["items"] = []
+    for row in docs["license_register"]["licenses"]:
+        row["status"] = "license_missing"
+        row["evidence"] = []
+    docs["manifest"]["targets"]["min_total_cases"] = 3
+    docs["manifest"]["targets"]["min_sealed_cases"] = 40
+    docs["manifest"]["evidence_context"] = {"prepared": 0, "supported": 0, "license_present": 0}
+    paths = _write_bundle(tmp_path, docs)
+    # Default strict input remains fail-closed on sentinel hashes/splits.
+    assert _run(paths, tmp_path / "strict-out").returncode == 2
+    proc = _run(paths, tmp_path / "pending-out", ["--allow-pending-evidence"])
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    report = json.loads(proc.stdout)
+    assert report["readiness"] == "NOT_READY"
+    assert report["counts"]["families"] == []
+    assert report["counts"]["license_status_counts"]["license_missing"] == 3
+    assert report["eligibility"]["pending"] == ["fit-case", "sealed-case", "val-case"]
+    assert report["eligibility"]["eligible"] == []
+    reasons = {case["case_id"]: set(case["reasons"]) for case in report["cases"]}
+    assert {
+        "binary_sha_missing",
+        "contract_sha_missing",
+        "family_not_explicit",
+        "split_unassigned",
+        "oracle_version_missing",
+        "oracle_missing",
+        "expanded_candidates_missing:20",
+    } <= reasons["fit-case"]
+    gap_codes = {gap["code"] for gap in report["gaps"]}
+    assert {
+        "binary_sha_missing",
+        "contract_sha_missing",
+        "family_not_explicit",
+        "oracle_version_missing",
+        "split_assignment_missing",
+        "sealed_final_test_shortfall",
+        "expanded_candidates_shortfall",
+    } <= gap_codes
+    assert report["evidence_context"] == {"prepared": 0, "supported": 0, "license_present": 0}
+    assert (tmp_path / "pending-out" / "evolve-readiness-report.md").read_text(
+        encoding="utf-8"
+    ).count("Evidence context") == 1
+    assert "pending-out" not in proc.stdout

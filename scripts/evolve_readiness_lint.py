@@ -43,6 +43,8 @@ LICENSE_KIND = "V2LicenseRegisterV1"
 ORACLE_KIND = "V2OracleRegisterV1"
 CUSTODY_KIND = "V2CustodyTrackerV1"
 CANDIDATES_KIND = "V2ExpandedCandidatesV1"
+PENDING_EVIDENCE = "PENDING_EVIDENCE"
+UNASSIGNED_SPLIT = "unassigned"
 REPORT_KIND = "V2ReadinessLintReportV1"
 KNOWN_SPLITS = ("fit", "validation", "sealed_final_test")
 LICENSE_CLASSES = (
@@ -261,6 +263,9 @@ def _validate_manifest(document: Any) -> tuple[dict[str, Any], dict[str, Any]]:
         )
     if doc.get("policy_status") not in (None, "TBD_POLICY", "DECIDED"):
         _fail("invalid_manifest_target", "manifest.policy_status must be TBD_POLICY or DECIDED")
+    evidence_context = doc.get("evidence_context")
+    if evidence_context is not None:
+        evidence_context = _require_dict(evidence_context, "manifest.evidence_context")
     return doc, {
         "manifest_id": manifest_id,
         "corpus_id": corpus_id,
@@ -268,20 +273,28 @@ def _validate_manifest(document: Any) -> tuple[dict[str, Any], dict[str, Any]]:
         "input_sha256": inputs,
         "targets": targets,
         "policy_status": doc.get("policy_status"),
+        "evidence_context": evidence_context,
     }
 
 
+def _require_sha256_or_pending(value: Any, label: str, *, allow_pending: bool) -> tuple[str, bool]:
+    if allow_pending and value == PENDING_EVIDENCE:
+        return value, True
+    return _require_sha256(value, label), False
+
+
 def _validate_inventory(
-    document: Any, corpus_id: str
+    document: Any, corpus_id: str, *, allow_pending: bool = False
 ) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, list[str]]]:
     doc = _require_schema(document, "inventory", INVENTORY_KIND)
     _require_corpus(doc, "inventory", corpus_id)
     splits_raw = _require_dict(doc.get("splits"), "inventory.splits")
-    if set(splits_raw) != set(KNOWN_SPLITS):
-        _fail("split_conflict", f"inventory.splits keys must be exactly {list(KNOWN_SPLITS)}")
+    allowed_splits = list(KNOWN_SPLITS) + ([UNASSIGNED_SPLIT] if allow_pending else [])
+    if set(splits_raw) != set(allowed_splits):
+        _fail("split_conflict", f"inventory.splits keys must be exactly {allowed_splits}")
     splits: dict[str, list[str]] = {}
     seen_split_ids: set[str] = set()
-    for split in KNOWN_SPLITS:
+    for split in allowed_splits:
         ids = _require_list(splits_raw.get(split), f"inventory.splits.{split}")
         parsed: list[str] = []
         for index, cid in enumerate(ids):
@@ -303,28 +316,38 @@ def _validate_inventory(
         if case_id in seen_cases:
             _fail("duplicate_case_id", case_id)
         seen_cases.add(case_id)
+        binary_sha, binary_pending = _require_sha256_or_pending(
+            item.get("binary_sha256"), f"{label}.binary_sha256", allow_pending=allow_pending
+        )
+        contract_sha, contract_pending = _require_sha256_or_pending(
+            item.get("contract_sha256"), f"{label}.contract_sha256", allow_pending=allow_pending
+        )
+        family_value = item.get("family")
+        family_pending = allow_pending and family_value == PENDING_EVIDENCE
+        family = (
+            PENDING_EVIDENCE if family_pending else _require_str(family_value, f"{label}.family")
+        )
         cases.append(
             {
                 "case_id": case_id,
-                "binary_sha256": _require_sha256(
-                    item.get("binary_sha256"), f"{label}.binary_sha256"
-                ),
-                "contract_sha256": _require_sha256(
-                    item.get("contract_sha256"), f"{label}.contract_sha256"
-                ),
+                "binary_sha256": binary_sha,
+                "binary_pending": binary_pending,
+                "contract_sha256": contract_sha,
+                "contract_pending": contract_pending,
                 "oracle_version": _require_str(
                     item.get("oracle_version"), f"{label}.oracle_version"
                 ),
-                "family": _require_str(item.get("family"), f"{label}.family"),
+                "family": family,
+                "family_pending": family_pending,
                 "split": _require_str(item.get("split"), f"{label}.split"),
                 "license_id": _require_str(item.get("license_id"), f"{label}.license_id"),
                 "oracle_id": _require_str(item.get("oracle_id"), f"{label}.oracle_id"),
             }
         )
-        if cases[-1]["split"] not in KNOWN_SPLITS:
+        if cases[-1]["split"] not in allowed_splits:
             _fail("split_conflict", f"{label}.split unknown: {cases[-1]['split']!r}")
     split_assignment: dict[str, str] = {}
-    for split in KNOWN_SPLITS:
+    for split in allowed_splits:
         for cid in splits[split]:
             split_assignment[cid] = split
     for case in cases:
@@ -627,6 +650,16 @@ def build_report(
         candidate_count = 0 if candidate_info is None else candidate_info["count"]
         pending: list[str] = []
         excluded: list[str] = []
+        if case.get("binary_pending"):
+            pending.append("binary_sha_missing")
+        if case.get("contract_pending"):
+            pending.append("contract_sha_missing")
+        if case.get("family_pending"):
+            pending.append("family_not_explicit")
+        if case["split"] == UNASSIGNED_SPLIT:
+            pending.append("split_unassigned")
+        if case["oracle_version"] == PENDING_EVIDENCE:
+            pending.append("oracle_version_missing")
         if license_info["status"] == "restricted":
             excluded.append("license_restricted")
         elif license_info["status"] != "verified_license":
@@ -666,14 +699,19 @@ def build_report(
                 "candidates_met": candidate_count >= required_candidates,
                 "eligibility": eligibility,
                 "reasons": sorted(excluded + pending),
+                "binary_pending": bool(case.get("binary_pending")),
+                "contract_pending": bool(case.get("contract_pending")),
+                "family_pending": bool(case.get("family_pending")),
             }
         )
-    split_counts = {split: 0 for split in KNOWN_SPLITS}
+    split_counts = {split: 0 for split in (list(KNOWN_SPLITS) + [UNASSIGNED_SPLIT])}
     for case in cases:
         split_counts[case["split"]] += 1
-    families = sorted({case["family"] for case in cases})
+    families = sorted({case["family"] for case in cases if not case.get("family_pending")})
     family_counts: dict[str, int] = {}
     for case in cases:
+        if case.get("family_pending"):
+            continue
         family_counts[case["family"]] = family_counts.get(case["family"], 0) + 1
     sealed_raw = [case for case in cases if case["split"] == "sealed_final_test"]
     sealed_verified = [
@@ -744,6 +782,16 @@ def build_report(
                         "case_id": case_report["case_id"],
                     }
                 )
+    grouped_pending = {
+        "binary_sha_missing": sum(1 for c in cases if c.get("binary_pending")),
+        "contract_sha_missing": sum(1 for c in cases if c.get("contract_pending")),
+        "family_not_explicit": sum(1 for c in cases if c.get("family_pending")),
+        "oracle_version_missing": sum(1 for c in cases if c["oracle_version"] == PENDING_EVIDENCE),
+        "split_assignment_missing": sum(1 for c in cases if c["split"] == UNASSIGNED_SPLIT),
+    }
+    for code, actual in grouped_pending.items():
+        if actual:
+            gaps.append({"code": code, "actual": actual, "required": len(cases)})
     gaps.sort(key=lambda gap: (gap["code"], json.dumps(gap, sort_keys=True)))
     eligible = [c["case_id"] for c in case_reports if c["eligibility"] == "eligible"]
     pending = [c["case_id"] for c in case_reports if c["eligibility"] == "pending"]
@@ -761,6 +809,7 @@ def build_report(
         "corpus_id": manifest["corpus_id"],
         "protocol_sha256": manifest["protocol_sha256"],
         "policy_status": manifest.get("policy_status"),
+        "evidence_context": manifest.get("evidence_context"),
         "now": now,
         "inputs": {role: dict(inputs_meta[role]) for role in sorted(inputs_meta)},
         "manifest_input_sha256": dict(manifest["input_sha256"]),
@@ -774,6 +823,14 @@ def build_report(
             "sealed_final_test_verified_cases": len(sealed_verified),
             "candidate_items": len(candidates),
             "candidate_counts": {cid: candidates[cid]["count"] for cid in sorted(candidates)},
+            "license_status_counts": {
+                key: sum(1 for c in case_reports if c["license_status"] == key)
+                for key in sorted(LICENSE_CLASSES)
+            },
+            "oracle_status_counts": {
+                "valid": sum(1 for c in case_reports if c["oracle_status"] == "valid"),
+                "invalid": sum(1 for c in case_reports if c["oracle_status"] == "invalid"),
+            },
         },
         "denominators": {
             "total_cases": len(cases),
@@ -830,6 +887,15 @@ def render_markdown(report: dict[str, Any]) -> str:
     lines.append(f"- split counts: {json.dumps(report['counts']['splits'], sort_keys=True)}")
     lines.append(f"- families: {json.dumps(report['counts']['family_counts'], sort_keys=True)}")
     lines.append("")
+    if report.get("evidence_context") is not None:
+        lines.append("## Evidence context (caller-supplied snapshot facts)")
+        lines.append("")
+        lines.append("```json")
+        lines.append(
+            json.dumps(report["evidence_context"], indent=2, sort_keys=True, ensure_ascii=False)
+        )
+        lines.append("```")
+        lines.append("")
     lines.append("## Gaps")
     lines.append("")
     if report["gaps"]:
@@ -903,7 +969,10 @@ def run(args: argparse.Namespace) -> tuple[dict[str, Any], str]:
         loaded[role] = document
         inputs_meta[role] = {"sha256": sha, "bytes": len(raw)}
     corpus_id = manifest["corpus_id"]
-    inventory_doc, cases, _splits = _validate_inventory(loaded["inventory"], corpus_id)
+    allow_pending = bool(getattr(args, "allow_pending_evidence", False))
+    inventory_doc, cases, _splits = _validate_inventory(
+        loaded["inventory"], corpus_id, allow_pending=allow_pending
+    )
     licenses = _validate_license_register(loaded["license_register"], corpus_id)
     oracles = _validate_oracle_register(loaded["oracle_register"], corpus_id)
     cases_by_id = {case["case_id"]: case for case in cases}
@@ -936,6 +1005,13 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--out", default=None)
     parser.add_argument("--now", default=None)
     parser.add_argument("--strict", action="store_true")
+    parser.add_argument(
+        "--allow-pending-evidence",
+        "--audit-pending",
+        dest="allow_pending_evidence",
+        action="store_true",
+        help="audit mode: accept explicit PENDING_EVIDENCE hashes/family/split for absent evidence",
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
