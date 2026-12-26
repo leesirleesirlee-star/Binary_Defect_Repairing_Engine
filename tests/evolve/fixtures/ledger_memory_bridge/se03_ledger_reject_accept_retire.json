@@ -110,11 +110,15 @@
         "judge_id": "evolve.strict-deterministic-judge",
         "judge_version": "1",
         "mode": "production",
-        "output_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+        "output": {
+          "label": "approved",
+          "reason": "critic approved"
+        },
+        "output_sha256": "43069351e4084c102c2bbd0917b480574ad8ff6235f892cec681163543349160",
         "prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
         "proposal_id": "proposal-accepted-1",
         "proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
-        "record_id": "960c3be8a91da757dec99d1e0da42d7244f11eec67ea4f75f4e217cd26153d25",
+        "record_id": "d0fba5154da4eb99772f42d733a9276db8c01577e205c3224d94fdd22aae5781",
         "schema_version": 1,
         "sealed_visible": false,
         "verdict": {
@@ -136,11 +140,15 @@
           "judge_id": "evolve.strict-deterministic-judge",
           "judge_version": "1",
           "mode": "production",
-          "output_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+          "output": {
+            "label": "approved",
+            "reason": "critic approved"
+          },
+          "output_sha256": "43069351e4084c102c2bbd0917b480574ad8ff6235f892cec681163543349160",
           "prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
           "proposal_id": "proposal-accepted-1",
           "proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
-          "record_id": "960c3be8a91da757dec99d1e0da42d7244f11eec67ea4f75f4e217cd26153d25",
+          "record_id": "d0fba5154da4eb99772f42d733a9276db8c01577e205c3224d94fdd22aae5781",
           "schema_version": 1,
           "sealed_visible": false,
           "verdict": {
@@ -153,6 +161,8 @@
             "fit_evidence"
           ]
         },
+        "critic_record_id": "d0fba5154da4eb99772f42d733a9276db8c01577e205c3224d94fdd22aae5781",
+        "critic_record_sha256": "f042ee86f4b99456c9e931397efa78f3dc1cf2097ed2a9b44cd66b7177d8cdec",
         "merged_stats": {
           "hypotheses": 2,
           "routes": 0,
