@@ -234,6 +234,128 @@ def _reject_ledger_hidden_truth(ledger: Mapping[str, Any]) -> None:
     _reject_dangerous_hidden(ledger)
 
 
+_CRITIC_REQUIRED_KEYS = frozenset(
+    {
+        "schema_version",
+        "record_id",
+        "proposal_id",
+        "proposal_sha256",
+        "judge_id",
+        "judge_version",
+        "prompt_sha256",
+        "mode",
+        "fit_evidence_sha256",
+        "input_sha256",
+        "output_sha256",
+        "judge_called",
+        "verdict",
+        "visible_inputs",
+        "sealed_visible",
+        "authority",
+    }
+)
+_CRITIC_OUTPUT_KEYS = frozenset({"output", "raw_verdict"})
+
+
+def canonical_critic_record_id(critic: Mapping[str, Any]) -> str:
+    # Canonical body excludes record_id and raw output keys (same candidates as #490).
+    body = {
+        key: value
+        for key, value in critic.items()
+        if key not in ({"record_id"} | _CRITIC_OUTPUT_KEYS)
+    }
+    return _sha256_json(body)
+
+
+def _validate_production_critic_record(critic: Mapping[str, Any], index: int) -> None:
+    name = f"history[{index}].critic_record"
+    missing = sorted(_CRITIC_REQUIRED_KEYS - set(critic))
+    if missing:
+        raise BridgeError("ledger_inconsistent", f"{name} missing critic fields {missing}")
+    if critic.get("schema_version") != 1:
+        raise BridgeError("ledger_inconsistent", f"{name}.schema_version must be 1")
+    if critic.get("authority") != "critic_advisory_not_verifier":
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"{name}.authority must be critic_advisory_not_verifier "
+            "(gate-only provenance is not injectable critic approval)",
+        )
+    if critic.get("mode") != "production":
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"{name}.mode must be production (gate_only is not injectable critic approval)",
+        )
+    if critic.get("judge_called") is not True:
+        raise BridgeError("ledger_inconsistent", f"{name}.judge_called must be true")
+    if critic.get("sealed_visible") is not False:
+        raise BridgeError("ledger_inconsistent", f"{name}.sealed_visible must be false")
+    if "hidden_truth_included" in critic and critic.get("hidden_truth_included") is not False:
+        raise BridgeError("ledger_inconsistent", f"{name}.hidden_truth_included must be false")
+    for field in ("judge_id", "judge_version", "proposal_id"):
+        value = critic.get(field)
+        if not isinstance(value, str) or not value:
+            raise BridgeError("ledger_inconsistent", f"{name}.{field} must be non-empty string")
+    for field in (
+        "proposal_sha256",
+        "record_id",
+        "prompt_sha256",
+        "fit_evidence_sha256",
+        "input_sha256",
+        "output_sha256",
+    ):
+        _require_hex64(critic.get(field), f"{name}.{field}", "ledger_inconsistent")
+    visible = critic.get("visible_inputs")
+    if not isinstance(visible, list) or not all(isinstance(item, str) and item for item in visible):
+        raise BridgeError("ledger_inconsistent", f"{name}.visible_inputs must be a list of strings")
+    verdict = critic.get("verdict")
+    if not isinstance(verdict, dict):
+        raise BridgeError("ledger_inconsistent", f"{name}.verdict must be an object")
+    if verdict.get("ok") is not True:
+        raise BridgeError(
+            "ledger_inconsistent", f"{name}.verdict.ok must be true for approved critic"
+        )
+    if verdict.get("stage") != "judge":
+        raise BridgeError("ledger_inconsistent", f"{name}.verdict.stage must be judge")
+    reason = verdict.get("reason")
+    if not isinstance(reason, str) or not reason:
+        raise BridgeError("ledger_inconsistent", f"{name}.verdict.reason must be non-empty string")
+    output = critic.get("output")
+    if not isinstance(output, dict):
+        raise BridgeError("ledger_inconsistent", f"{name}.output raw critic output is required")
+    if _sha256_json(output) != critic["output_sha256"]:
+        raise BridgeError("ledger_inconsistent", f"{name}.output_sha256 does not bind raw output")
+    candidates = [
+        {
+            key: value
+            for key, value in critic.items()
+            if key not in ({"record_id"} | _CRITIC_OUTPUT_KEYS)
+        },
+        {key: critic[key] for key in _CRITIC_REQUIRED_KEYS if key != "record_id"},
+    ]
+    if not any(_sha256_json(body) == critic["record_id"] for body in candidates):
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"{name}.record_id does not match canonical critic record body",
+        )
+    for source_field in (
+        "source_proposal_id",
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+    ):
+        if source_field in critic:
+            if source_field.endswith("_sha256") or (
+                source_field.endswith("_id") and "critic_record" in source_field
+            ):
+                _require_hex64(
+                    critic[source_field], f"{name}.{source_field}", "ledger_inconsistent"
+                )
+            elif not isinstance(critic[source_field], str) or not critic[source_field]:
+                raise BridgeError(
+                    "ledger_inconsistent", f"{name}.{source_field} must be non-empty string"
+                )
+
+
 def _validate_gate_entry_semantics(entry: Mapping[str, Any], index: int) -> None:
     """MR-7: reject contradictory accepted-gate decision/payload/critic metadata.
 
@@ -243,6 +365,71 @@ def _validate_gate_entry_semantics(entry: Mapping[str, Any], index: int) -> None
     accepted_changes contradict the entry or each other.
     """
     accepted = entry.get("accepted")
+    is_accepted_gate = accepted is True and "gate" in entry
+    if is_accepted_gate:
+        gate_obj = entry.get("gate")
+        if not isinstance(gate_obj, dict) or gate_obj.get("accepted") is not True:
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}] accepted gate entry requires accepted gate object",
+            )
+        if not isinstance(entry.get("payload"), dict):
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}] accepted gate entry requires payload object",
+            )
+        if not isinstance(entry.get("accepted_changes"), dict):
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}] accepted gate entry requires accepted_changes object",
+            )
+        if not isinstance(entry.get("critic_record"), dict):
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}] accepted gate entry requires production critic_record object",
+            )
+        decision_obj = entry.get("decision")
+        if not isinstance(decision_obj, dict):
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}] accepted gate entry requires decision object",
+            )
+        if decision_obj.get("stage") != "gate":
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}] accepted decision.stage must be gate",
+            )
+        if "accepted" in decision_obj and decision_obj["accepted"] is not True:
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}] accepted decision.accepted must be true",
+            )
+        if "revision" in decision_obj and decision_obj["revision"] != entry.get("revision"):
+            raise BridgeError("ledger_inconsistent", f"history[{index}] decision.revision mismatch")
+        if "gate" in decision_obj and decision_obj["gate"] != gate_obj:
+            raise BridgeError(
+                "ledger_inconsistent", f"history[{index}] decision.gate differs from entry gate"
+            )
+        if not isinstance(decision_obj.get("payload"), dict):
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}] accepted decision requires payload object",
+            )
+        if not isinstance(decision_obj.get("critic_record"), dict):
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}] accepted decision requires critic_record object",
+            )
+        for required_field in (
+            "critic_record_id",
+            "critic_record_sha256",
+            "source_proposal_sha256",
+        ):
+            if required_field not in decision_obj:
+                raise BridgeError(
+                    "ledger_inconsistent",
+                    f"history[{index}] accepted decision requires {required_field}",
+                )
     if "payload" in entry and "proposal_sha256" in entry:
         if _sha256_json(entry["payload"]) != entry["proposal_sha256"]:
             raise BridgeError(
@@ -317,6 +504,8 @@ def _validate_gate_entry_semantics(entry: Mapping[str, Any], index: int) -> None
         critic = decision["critic_record"]
     if isinstance(critic, dict):
         _validate_critic_record_binding(critic, entry, index)
+        if is_accepted_gate:
+            _validate_production_critic_record(critic, index)
     if "critic_record_id" in decision:
         cid = decision["critic_record_id"]
         if not isinstance(cid, str) or not _HEX64.fullmatch(cid):
