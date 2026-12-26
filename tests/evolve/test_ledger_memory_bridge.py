@@ -132,12 +132,57 @@ def _accepted_ledger(skill_ids: tuple[str, ...] = ("skill-a", "skill-b")) -> dic
     for skill_id in skill_ids:
         contract, binary = _SKILL_SCOPES[skill_id]
         scoped_defs.append(dict(defs[skill_id], contract_sha256=contract, binary_sha256=binary))
+    proposal = {"hypotheses": scoped_defs, "routes": []}
     result = apply_gate(
         ledger,
         gate=GateResult(accepted=True, baseline_rate=0.5, candidate_rate=0.75),
-        proposal={"hypotheses": scoped_defs, "routes": []},
+        proposal=proposal,
         heldout_id="holdout-1",
     )
+    # F3: accepted gate history carries a real production critic record + decision.
+    entry = result["history"][-1]
+    proposal_sha = bridge._sha256_json(proposal)
+    raw_output = {"label": "approved", "reason": "critic approved"}
+    critic = {
+        "schema_version": 1,
+        "authority": "critic_advisory_not_verifier",
+        "mode": "production",
+        "judge_id": "evolve.strict-deterministic-judge",
+        "judge_version": "1",
+        "judge_called": True,
+        "proposal_id": "proposal-1",
+        "proposal_sha256": proposal_sha,
+        "prompt_sha256": "3" * 64,
+        "fit_evidence_sha256": "4" * 64,
+        "input_sha256": "5" * 64,
+        "output": raw_output,
+        "output_sha256": bridge._sha256_json(raw_output),
+        "verdict": {"ok": True, "reason": "critic approved", "stage": "judge"},
+        "visible_inputs": ["proposal", "fit_evidence"],
+        "sealed_visible": False,
+    }
+    critic["record_id"] = bridge.canonical_critic_record_id(critic)
+    accepted_changes = {
+        "hypotheses": [skill_id for skill_id in skill_ids],
+        "routes": [],
+    }
+    entry["payload"] = copy.deepcopy(proposal)
+    entry["proposal_sha256"] = proposal_sha
+    entry["accepted_changes"] = accepted_changes
+    entry["critic_record"] = copy.deepcopy(critic)
+    entry["decision"] = {
+        "stage": "gate",
+        "accepted": True,
+        "revision": entry["revision"],
+        "gate": copy.deepcopy(entry["gate"]),
+        "payload": copy.deepcopy(proposal),
+        "payload_sha256": proposal_sha,
+        "critic_record": copy.deepcopy(critic),
+        "critic_record_id": critic["record_id"],
+        "critic_record_sha256": bridge._sha256_json(critic),
+        "source_proposal_sha256": proposal_sha,
+        "accepted_changes": copy.deepcopy(accepted_changes),
+    }
     return _with_scope(result)
 
 
@@ -372,6 +417,9 @@ def test_unapproved_duplicate_and_gate_mismatch_fail_closed() -> None:
     rejected_entry["accepted"] = False
     rejected_entry["gate"] = {"accepted": False, "reasons": ["no improvement"]}
     rejected_entry.pop("accepted_changes", None)
+    rejected_entry.pop("decision", None)
+    rejected_entry.pop("critic_record", None)
+    rejected_entry.pop("payload", None)
     rejected_rev["history"].append(rejected_entry)
     rejected_rev["revision"] = 2
     rejected_rev["active_skills"][0]["added_revision"] = 2
@@ -1294,16 +1342,14 @@ def test_se03_golden_decision_critic_payload_and_provenance_tamper() -> None:
     raw_output_sha = _canonical_sha(raw_output)
     raw_metadata["history"][0]["critic_record"]["output"] = raw_output
     raw_metadata["history"][0]["critic_record"]["output_sha256"] = raw_output_sha
-    raw_metadata["history"][1]["critic_record"]["output"] = raw_output
-    raw_metadata["history"][1]["critic_record"]["output_sha256"] = raw_output_sha
-    raw_metadata["history"][1]["decision"]["critic_record"]["output"] = raw_output
-    raw_metadata["history"][1]["decision"]["critic_record"]["output_sha256"] = raw_output_sha
-    # Canonical #490-compatible fixture binds decision.critic_record_sha256; keep the
-    # test's raw-output rewrite self-consistent so it exercises MR-6 label allowance,
-    # not a stale critic digest.
-    raw_metadata["history"][1]["decision"]["critic_record_sha256"] = _canonical_sha(
-        raw_metadata["history"][1]["critic_record"]
-    )
+    raw_critic = raw_metadata["history"][1]["critic_record"]
+    raw_critic["output"] = raw_output
+    raw_critic["output_sha256"] = raw_output_sha
+    raw_critic["record_id"] = bridge.canonical_critic_record_id(raw_critic)
+    raw_decision = raw_metadata["history"][1]["decision"]
+    raw_decision["critic_record"] = copy.deepcopy(raw_critic)
+    raw_decision["critic_record_id"] = raw_critic["record_id"]
+    raw_decision["critic_record_sha256"] = _canonical_sha(raw_critic)
     raw_metadata["history"][1]["participation"] = {"holdout-case-1": {"skills": ["skill-a"]}}
     raw_report = _build(raw_metadata, source)
     assert raw_report["accepted_skill_ids"] == ["skill-a", "skill-b"]
@@ -1471,3 +1517,66 @@ def test_se03_golden_later_rejection_retirement_and_reject_only() -> None:
     with pytest.raises(bridge.BridgeError) as exc:
         _build(reject_only, source, bindings={})
     assert exc.value.code == "no_active_skills"
+
+
+def test_f3_strict_accepted_history_rejects_gate_only_and_forged_critic() -> None:
+    base = _load_golden("se03_ledger_reject_accept.json")
+    source = _source_snapshot()
+
+    def sync_critic(doc: dict, mutate) -> None:
+        critic = doc["history"][1]["critic_record"]
+        mutate(critic)
+        doc["history"][1]["decision"]["critic_record"] = copy.deepcopy(critic)
+        doc["history"][1]["decision"]["critic_record_id"] = critic.get("record_id")
+        doc["history"][1]["decision"]["critic_record_sha256"] = _canonical_sha(critic)
+
+    def gate_only(critic: dict) -> None:
+        critic["authority"] = "gate_decision_record_not_critic"
+        critic["mode"] = "gate_only"
+        critic["judge_called"] = False
+        critic["verdict"] = {"ok": True, "reason": "gate accepted", "stage": "gate"}
+
+    cases = [
+        ("missing_decision", lambda d: d["history"][1].pop("decision")),
+        ("missing_stage", lambda d: d["history"][1]["decision"].pop("stage")),
+        ("wrong_stage", lambda d: d["history"][1]["decision"].__setitem__("stage", "judge")),
+        (
+            "decision_accepted_false",
+            lambda d: d["history"][1]["decision"].__setitem__("accepted", False),
+        ),
+        (
+            "decision_gate_mismatch",
+            lambda d: d["history"][1]["decision"].__setitem__("gate", {"accepted": True}),
+        ),
+        ("decision_payload_missing", lambda d: d["history"][1]["decision"].pop("payload")),
+        (
+            "decision_critic_id_missing",
+            lambda d: d["history"][1]["decision"].pop("critic_record_id"),
+        ),
+        ("gate_only_sync", lambda d: sync_critic(d, gate_only)),
+        ("authority", lambda d: sync_critic(d, lambda c: c.__setitem__("authority", "other"))),
+        ("judge_called", lambda d: sync_critic(d, lambda c: c.__setitem__("judge_called", False))),
+        ("mode", lambda d: sync_critic(d, lambda c: c.__setitem__("mode", "gate_only"))),
+        (
+            "verdict_ok",
+            lambda d: sync_critic(d, lambda c: c["verdict"].__setitem__("ok", False)),
+        ),
+        (
+            "verdict_stage",
+            lambda d: sync_critic(d, lambda c: c["verdict"].__setitem__("stage", "gate")),
+        ),
+        ("missing_output", lambda d: sync_critic(d, lambda c: c.pop("output"))),
+        (
+            "output_sha",
+            lambda d: sync_critic(d, lambda c: c.__setitem__("output_sha256", "0" * 64)),
+        ),
+        ("record_id", lambda d: sync_critic(d, lambda c: c.__setitem__("record_id", "f" * 64))),
+    ]
+    for label, mutate in cases:
+        doc = copy.deepcopy(base)
+        mutate(doc)
+        with pytest.raises(bridge.BridgeError) as exc:
+            _build(doc, source)
+        assert exc.value.code == "ledger_inconsistent", label
+    # record_rejection-only history remains a valid non-accepted ledger.
+    assert _load_golden("se03_ledger_reject_only.json")["history"][0]["accepted"] is False
