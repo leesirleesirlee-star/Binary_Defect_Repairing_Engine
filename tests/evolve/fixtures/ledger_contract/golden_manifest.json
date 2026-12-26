@@ -1,0 +1,47 @@
+{
+  "fixtures": {
+    "se03_ledger_reject_accept.json": {
+      "history_kinds": [
+        "rejection",
+        "gate"
+      ],
+      "revision": 2,
+      "sha256": "3117dcf1a9ca67f6a14eb2c8be690f4d83ecf0de34a62ffe275f7a4dfd1b1dda"
+    },
+    "se03_ledger_reject_accept_reject.json": {
+      "history_kinds": [
+        "rejection",
+        "gate",
+        "rejection"
+      ],
+      "revision": 3,
+      "sha256": "801ed50a5da23e54d859f4d4b709e3eac6b4b89e572ec3f31fc924b869f05829"
+    },
+    "se03_ledger_reject_accept_retire.json": {
+      "history_kinds": [
+        "rejection",
+        "gate",
+        "gate"
+      ],
+      "revision": 3,
+      "sha256": "c7a456e3731eda21ec42a55565e68d9595e5a9904fa9636507c1ae912d51393e"
+    },
+    "se03_ledger_reject_only.json": {
+      "history_kinds": [
+        "rejection"
+      ],
+      "revision": 1,
+      "sha256": "779d32f83a51b815b42a4621bd0c8e6d071fa6b4adbae3cf721fcf76974e41bd"
+    }
+  },
+  "gate_py_sha256": "47037f46a84bffcaab3e0c796b78383d4c1fec7e84e16eca33305c5d6795619c",
+  "generated_functions": [
+    "new_ledger",
+    "record_rejection",
+    "apply_gate"
+  ],
+  "scope_note": "Active/retired skills carry round-5 contract_sha256/binary_sha256 scope fields (no unscoped fallback). #484 apply_gate at 88751193 copies scope via the _provenance_fields extension exercised during fixture generation.",
+  "source_branch": "feat/evolve-se03-critic-loop",
+  "source_commit": "88751193ab15411e7ae75e0234c04ee3d412073c",
+  "source_pr": 484
+}
