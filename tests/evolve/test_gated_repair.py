@@ -245,6 +245,7 @@ def _enrich_gate_provenance(ledger: dict, proposal: dict) -> dict:
             raise AssertionError("test proposal does not match accepted history hash")
         entry["payload"] = payload
         output = {"label": "approved", "reason": "critic approved"}
+        source_proposal_sha = "b" * 64
         critic = {
             "authority": "critic_advisory_not_verifier",
             "fit_evidence_sha256": "5" * 64,
@@ -259,8 +260,8 @@ def _enrich_gate_provenance(ledger: dict, proposal: dict) -> dict:
                 _canonical_proposal(output).encode("utf-8")
             ).hexdigest(),
             "prompt_sha256": "3" * 64,
-            "proposal_id": "proposal-1",
-            "proposal_sha256": proposal_sha,
+            "proposal_id": "propose-source-1",
+            "proposal_sha256": source_proposal_sha,
             "schema_version": 1,
             "sealed_visible": False,
             "verdict": {"ok": True, "reason": "critic approved", "stage": "judge"},
@@ -280,7 +281,7 @@ def _enrich_gate_provenance(ledger: dict, proposal: dict) -> dict:
                 "routes": len(payload.get("routes", [])),
             },
             "payload": payload,
-            "source_proposal_sha256": proposal_sha,
+            "source_proposal_sha256": source_proposal_sha,
             "stage": "gate",
         }
     return enriched
@@ -1966,37 +1967,343 @@ def test_direct_484_merged_loop_ledger_source_ne_gate_accepted() -> None:
     assert validated["ledger"] == ledger
 
 
-def test_497_rebound_critic_envelope_with_source_fields_accepted() -> None:
+def _source_critic_record(
+    *,
+    proposal_id: str = "propose-original",
+    proposal_sha256: str = "c" * 64,
+    output: dict | None = None,
+) -> dict:
+    output = output if output is not None else {"label": "approved", "reason": "critic approved"}
+    body = {
+        "schema_version": 1,
+        "proposal_id": proposal_id,
+        "proposal_sha256": proposal_sha256,
+        "judge_id": "evolve.strict-deterministic-judge",
+        "judge_version": "1",
+        "prompt_sha256": "3" * 64,
+        "mode": "production",
+        "fit_evidence_sha256": "5" * 64,
+        "input_sha256": "6" * 64,
+        "output_sha256": hashlib.sha256(
+            _canonical_proposal(output).encode("utf-8")
+        ).hexdigest(),
+        "judge_called": True,
+        "verdict": {"ok": True, "reason": "critic approved", "stage": "judge"},
+        "visible_inputs": ["proposal", "fit_evidence"],
+        "sealed_visible": False,
+        "authority": "critic_advisory_not_verifier",
+    }
+    return {
+        "record_id": hashlib.sha256(_canonical_proposal(body).encode("utf-8")).hexdigest(),
+        **body,
+        "output": output,
+    }
+
+
+def _gate_bound_ledger(source: dict | None = None) -> dict:
+    if source is None:
+        source = _source_critic_record()
     ledger = _golden_484_ledger()
     entry = ledger["history"][1]
+    payload = copy.deepcopy(entry["payload"])
     gate_sha = entry["proposal_sha256"]
-    source_sha = "c" * 64
-    original_critic = {
-        "proposal_id": "propose-original",
-        "proposal_sha256": source_sha,
-        "record_id": "d" * 64,
+    history_core = {
+        k: v for k, v in entry.items() if k not in ("decision", "critic_record")
     }
-    envelope = _production_critic(
-        proposal_id=entry["payload"]["proposal_id"],
-        proposal_sha256=gate_sha,
-        source_fields={
-            "source_proposal_id": "propose-original",
-            "source_proposal_sha256": source_sha,
-            "source_critic_record_id": original_critic["record_id"],
-            "source_critic_record_sha256": hashlib.sha256(
-                _canonical_proposal(original_critic).encode("utf-8")
-            ).hexdigest(),
-        },
-    )
-    entry["critic_record"] = envelope
-    entry["decision"]["critic_record"] = copy.deepcopy(envelope)
-    entry["decision"]["critic_record_id"] = envelope["record_id"]
-    entry["decision"]["critic_record_sha256"] = hashlib.sha256(
-        _canonical_proposal(envelope).encode("utf-8")
+    history_sha = hashlib.sha256(
+        _canonical_proposal(history_core).encode("utf-8")
     ).hexdigest()
-    entry["decision"]["source_proposal_sha256"] = gate_sha
+    source_sha = hashlib.sha256(
+        _canonical_proposal(source).encode("utf-8")
+    ).hexdigest()
+    binding = {
+        "kind": "CriticSourceBindingV1",
+        "schema_version": 1,
+        "source_proposal_id": source["proposal_id"],
+        "source_proposal_sha256": source["proposal_sha256"],
+        "source_critic_record_id": source["record_id"],
+        "source_critic_record_sha256": source_sha,
+        "source_fit_evidence_sha256": source["fit_evidence_sha256"],
+        "source_output_sha256": source["output_sha256"],
+        "source_judge_id": source["judge_id"],
+        "source_judge_version": source["judge_version"],
+        "source_prompt_sha256": source["prompt_sha256"],
+        "critic_record_body_sha256": source["record_id"],
+        "critic_record_envelope_sha256": source_sha,
+        "gate_proposal_sha256": gate_sha,
+        "gate_history_entry_sha256": history_sha,
+    }
+    envelope = {
+        "schema_version": 1,
+        "authority": "critic_advisory_not_verifier",
+        "mode": "production",
+        "judge_id": source["judge_id"],
+        "judge_version": source["judge_version"],
+        "judge_called": True,
+        "proposal_id": payload["proposal_id"],
+        "proposal_sha256": gate_sha,
+        "prompt_sha256": source["prompt_sha256"],
+        "fit_evidence_sha256": source["fit_evidence_sha256"],
+        "input_sha256": source["input_sha256"],
+        "visible_inputs": copy.deepcopy(source["visible_inputs"]),
+        "sealed_visible": False,
+        "hidden_truth_included": False,
+        "output": copy.deepcopy(source["output"]),
+        "output_sha256": source["output_sha256"],
+        "verdict": copy.deepcopy(source["verdict"]),
+        "source_proposal_id": source["proposal_id"],
+        "source_proposal_sha256": source["proposal_sha256"],
+        "source_critic_record_id": source["record_id"],
+        "source_critic_record_sha256": source_sha,
+        "source_fit_evidence_sha256": source["fit_evidence_sha256"],
+        "source_output_sha256": source["output_sha256"],
+        "source_judge_id": source["judge_id"],
+        "source_judge_version": source["judge_version"],
+        "source_prompt_sha256": source["prompt_sha256"],
+        "source_critic_record": copy.deepcopy(source),
+        "critic_source_binding": copy.deepcopy(binding),
+    }
+    env_body = {
+        k: v for k, v in envelope.items() if k not in ("record_id", "output", "raw_verdict")
+    }
+    envelope["record_id"] = hashlib.sha256(
+        _canonical_proposal(env_body).encode("utf-8")
+    ).hexdigest()
+    evidence = {
+        "gate_accepted": True,
+        "source_binding": copy.deepcopy(binding),
+        "hash_domains": {
+            "critic_record_body_sha256": source["record_id"],
+            "critic_record_envelope_sha256": source_sha,
+            "gate_proposal_sha256": gate_sha,
+            "gate_history_entry_sha256": history_sha,
+        },
+    }
+    for key in (
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+        "source_fit_evidence_sha256",
+        "source_output_sha256",
+        "source_judge_id",
+        "source_judge_version",
+        "source_prompt_sha256",
+    ):
+        evidence[key] = binding[key]
+    decision = {
+        "stage": "gate",
+        "accepted": True,
+        "reasons": list(entry["reasons"]),
+        "gate": copy.deepcopy(entry["gate"]),
+        "payload": payload,
+        "payload_sha256": gate_sha,
+        "critic_record": copy.deepcopy(envelope),
+        "critic_record_id": envelope["record_id"],
+        "critic_record_sha256": hashlib.sha256(
+            _canonical_proposal(envelope).encode("utf-8")
+        ).hexdigest(),
+        "source_proposal_sha256": gate_sha,
+        "critic_source_binding": copy.deepcopy(binding),
+        "evidence": evidence,
+        "merged_stats": {
+            "hypotheses": len(payload["hypotheses"]),
+            "routes": len(payload.get("routes", [])),
+        },
+    }
+    entry["critic_record"] = envelope
+    entry["decision"] = decision
+    return ledger
+
+
+def _rebind_envelope(ledger: dict) -> None:
+    entry = ledger["history"][1]
+    critic = entry["critic_record"]
+    body = {
+        k: v for k, v in critic.items() if k not in ("record_id", "output", "raw_verdict")
+    }
+    critic["record_id"] = hashlib.sha256(
+        _canonical_proposal(body).encode("utf-8")
+    ).hexdigest()
+    entry["decision"]["critic_record"] = copy.deepcopy(critic)
+    entry["decision"]["critic_record_id"] = critic["record_id"]
+    entry["decision"]["critic_record_sha256"] = hashlib.sha256(
+        _canonical_proposal(critic).encode("utf-8")
+    ).hexdigest()
+
+
+def _build_raises(ledger: dict, match: str) -> None:
+    with pytest.raises(EvolveError, match=match):
+        build_gate_snapshot(
+            ledger,
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+
+
+def test_497_gate_bound_critic_source_binding_v1_accepted() -> None:
+    ledger = _gate_bound_ledger()
     snapshot = build_gate_snapshot(
         ledger,
+        defect_class="cwe-121",
+        contract_sha256=CONTRACT,
+        binary_sha256=BINARY,
+        created_at=CREATED,
+        expires_at=EXPIRES,
+        now=NOW,
+    )
+    assert snapshot["gate_revision"] == 2
+    validated = validate_gate_snapshot(
+        snapshot,
+        expected_snapshot_sha256=snapshot["snapshot_sha256"],
+        expected_ledger_revision=2,
+        expected_gate_revision=2,
+        now=NOW,
+    )
+    assert validated["ledger"] == ledger
+
+
+def test_f2_source_binding_tamper_unknown_and_recomputed_hash_rejected() -> None:
+    flat_tampers = (
+        ("source_proposal_id", "propose-other"),
+        ("source_proposal_sha256", "0" * 64),
+        ("source_critic_record_id", "f" * 64),
+        ("source_critic_record_sha256", "1" * 64),
+        ("source_fit_evidence_sha256", "2" * 64),
+        ("source_output_sha256", "2" * 64),
+        ("source_judge_id", "other-judge"),
+        ("source_judge_version", "9"),
+        ("source_prompt_sha256", "4" * 64),
+    )
+    for field, bad in flat_tampers:
+        ledger = _gate_bound_ledger()
+        ledger["history"][1]["critic_record"][field] = bad
+        _rebind_envelope(ledger)
+        _build_raises(ledger, "source_|binding|does not bind")
+    # Unknown source_* field rejected even with recomputed envelope hashes.
+    ledger = _gate_bound_ledger()
+    ledger["history"][1]["critic_record"]["source_unknown_binding"] = "x"
+    _rebind_envelope(ledger)
+    _build_raises(ledger, "unknown source_")
+    # Missing canonical binding fields / object rejected.
+    for field in ("critic_source_binding", "source_critic_record", "source_judge_id"):
+        ledger = _gate_bound_ledger()
+        ledger["history"][1]["critic_record"].pop(field, None)
+        _rebind_envelope(ledger)
+        _build_raises(ledger, "missing source binding fields")
+    # Unknown extra key in binding rejected.
+    ledger = _gate_bound_ledger()
+    ledger["history"][1]["critic_record"]["critic_source_binding"]["extra"] = "x"
+    _rebind_envelope(ledger)
+    _build_raises(ledger, "critic_source_binding keys invalid")
+    # Binding hash domains and history hash tampering rejected.
+    ledger = _gate_bound_ledger()
+    ledger["history"][1]["critic_record"]["critic_source_binding"][
+        "gate_history_entry_sha256"
+    ] = "0" * 64
+    _rebind_envelope(ledger)
+    _build_raises(ledger, "gate_history_entry_sha256")
+    # Nested source record tamper (swap A/B) rejected.
+    other = _source_critic_record(proposal_id="propose-other", proposal_sha256="d" * 64)
+    ledger = _gate_bound_ledger()
+    ledger["history"][1]["critic_record"]["source_critic_record"] = copy.deepcopy(other)
+    _rebind_envelope(ledger)
+    _build_raises(ledger, "source_|binding|does not bind")
+    # Envelope output mismatch rejected.
+    ledger = _gate_bound_ledger()
+    ledger["history"][1]["critic_record"]["output"] = {"label": "different"}
+    _rebind_envelope(ledger)
+    _build_raises(ledger, "output")
+    # Missing/tampered decision.evidence binding and binding cross-check rejected.
+    ledger = _gate_bound_ledger()
+    ledger["history"][1]["decision"].pop("evidence", None)
+    _build_raises(ledger, "decision.evidence source binding is required")
+    ledger = _gate_bound_ledger()
+    ledger["history"][1]["decision"]["evidence"]["source_proposal_sha256"] = "0" * 64
+    _build_raises(ledger, "decision.evidence.source_proposal_sha256")
+    ledger = _gate_bound_ledger()
+    ledger["history"][1]["decision"]["critic_source_binding"]["kind"] = "Other"
+    _build_raises(ledger, "decision.critic_source_binding")
+    # Direct #484 merged-loop shape must not carry source binding fields.
+    ledger = _golden_484_ledger()
+    ledger["history"][1]["critic_record"]["source_proposal_id"] = "propose-other"
+    _build_raises(ledger, "direct 484 merged-loop shape must not carry")
+    # Legacy gate-bound critic without full source binding rejected.
+    legacy = _golden_484_ledger()
+    entry = legacy["history"][1]
+    entry["critic_record"]["proposal_sha256"] = entry["proposal_sha256"]
+    entry["decision"]["source_proposal_sha256"] = entry["proposal_sha256"]
+    _rebind_envelope(legacy)
+    _build_raises(legacy, "missing source binding fields")
+
+
+def test_f1_deep_hidden_truth_vectors_in_opaque_audit_maps_and_allowlist() -> None:
+    vectors = [
+        "expected_candidate",
+        "expected_original",
+        "Expected-Candidate",
+        "EXPECTED.CANDIDATE",
+        "expected candidate",
+        r"expected\u005fcandidate",
+        "oracle_truth",
+        "golden",
+        "answer_key",
+        "hidden",
+        "truth",
+        "training_data",
+        "ｅｘｐｅｃｔｅｄ_ｃａｎｄｉｄａｔｅ",
+        "exp​ected_candidate",
+        "еxpected_candidate",
+    ]
+    for key in vectors:
+        for where in ("decision", "gate", "critic_record"):
+            ledger = _golden_484_ledger()
+            entry = ledger["history"][1]
+            target = entry[where]["output"] if where == "critic_record" else entry[where]
+            target[key] = "x"
+            _build_raises(ledger, "hidden truth forbidden")
+        # Direct participation/attribution case-ID keys are allowlisted, but
+        # hidden keys nested inside case metadata are rejected.
+        for where in ("participation", "attribution"):
+            ledger = _golden_484_ledger()
+            ledger["history"][1][where] = {"case-1": {key: "x"}}
+            _build_raises(ledger, "hidden truth forbidden")
+    # Double-encoded JSON string values with hidden keys rejected.
+    for encoded in (
+        json.dumps({"expected_candidate": {"case": "x"}}),
+        json.dumps(json.dumps({"golden": {"answer_key": "x"}})),
+    ):
+        ledger = _golden_484_ledger()
+        ledger["history"][1]["decision"]["evidence"] = {"nested": encoded}
+        _build_raises(ledger, "hidden truth forbidden")
+    # False flags cannot bypass scanning.
+    ledger = _golden_484_ledger()
+    ledger["history"][1]["decision"]["hidden_truth_included"] = False
+    ledger["history"][1]["decision"]["sealed_visible"] = False
+    ledger["history"][1]["decision"]["expected_candidate"] = "x"
+    _build_raises(ledger, "hidden truth forbidden")
+    ledger = _golden_484_ledger()
+    ledger["history"][1]["critic_record"]["output"]["hidden_truth_included"] = True
+    _build_raises(ledger, "hidden truth forbidden")
+    # Legitimate reason/label/case-ID allowlist fields accepted.
+    allowed = _golden_484_ledger()
+    entry = allowed["history"][1]
+    entry["decision"]["evidence"] = {
+        "label": "approved",
+        "reason": "expected legitimate explanation text",
+        "case_id": "holdout-case-1",
+        "reasons": ["approved"],
+    }
+    entry["participation"] = {
+        "holdout-case-1": {"skills": ["skill-a"]},
+        "hidden-case-2": {"skills": ["skill-b"]},
+    }
+    entry["attribution"] = {"golden-case-3": {"skills": ["skill-a"]}}
+    snapshot = build_gate_snapshot(
+        allowed,
         defect_class="cwe-121",
         contract_sha256=CONTRACT,
         binary_sha256=BINARY,
@@ -2252,7 +2559,8 @@ def test_rejects_hidden_truth_scoped_but_allows_raw_critic_output() -> None:
     assert allowed["history"][1]["critic_record"]["output"]["label"] == "approved"
     allowed["history"][0]["critic_record"]["output"] = {
         "label": "rejected",
-        "expected": "none",
+        "case_id": "holdout-case-1",
+        "reason": "rejected",
     }
     allowed["history"][1]["participation"] = {
         "holdout-case-1": {"skills": ["skill-a"]}
