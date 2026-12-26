@@ -17,6 +17,7 @@ import pytest
 from pipeline.evolve import ledger_contract as lc
 
 FIXTURES = Path(__file__).with_name("fixtures") / "ledger_contract"
+SHARED_HIDDEN_TRUTH_VECTORS = Path(__file__).with_name("fixtures") / "hidden_truth_vectors.json"
 HEX_A = "a" * 64
 HEX_B = "b" * 64
 HEX_C = "c" * 64
@@ -392,9 +393,12 @@ def test_multi_target_projection_selects_exact_scope_and_audits_others() -> None
         "ledger_sha256": proj_a["ledger_sha256"],
         "ledger_revision": 2,
         "selected_skill_ids_sha256": proj_a["selected_skill_ids_sha256"],
+        "omission_audit_sha256": proj_a["omission_audit_sha256"],
         "filter_policy_version": lc.TARGET_FILTER_POLICY_VERSION,
         "target_sha256": proj_a["target_sha256"],
     }
+    assert proj_a["omission_audit_sha256"] == _sha(proj_a["audit"])
+    assert proj_a["snapshot_binding"]["omission_audit_sha256"] == proj_a["omission_audit_sha256"]
     assert lc.validate_target_scoped_gate_projection(proj_a, ledger=validated) == proj_a
     assert lc.validate_target_scoped_gate_projection(proj_b, ledger=validated) == proj_b
     # Deterministic: same input/projection twice; no mutation.
@@ -425,7 +429,12 @@ def test_projection_stale_on_ledger_revision_change_and_legacy_unscoped_rejected
         == "stale_ledger_revision"
     )
     assert (
-        _error_code(lc.validate_target_scoped_gate_projection, proj, expected_ledger_revision=3)
+        _error_code(
+            lc.validate_target_scoped_gate_projection,
+            proj,
+            expected_projection_sha256=proj["projection_sha256"],
+            expected_ledger_revision=3,
+        )
         == "stale_ledger_revision"
     )
     assert (
@@ -498,4 +507,207 @@ def test_scope_and_hidden_policy_public_contracts() -> None:
     assert (
         lc.validate_hidden_truth_scan_policy(lc.HIDDEN_TRUTH_SCAN_POLICY_V1)["kind"]
         == "HiddenTruthScanPolicyV1"
+    )
+
+
+def test_shared_hidden_truth_vector_fixture_accept_reject_matrix() -> None:
+    fixture = json.loads(SHARED_HIDDEN_TRUTH_VECTORS.read_text(encoding="utf-8"))
+    assert fixture["kind"] == "HiddenTruthVectorFixtureV1"
+    assert fixture["policy_version"] == "HiddenTruthScanPolicyV1"
+    vectors = fixture["vectors"]
+    assert len(vectors) >= 25
+    rejects = [v for v in vectors if v["expect"] == "reject"]
+    accepts = [v for v in vectors if v["expect"] == "accept"]
+    assert rejects and accepts
+    for vector in rejects:
+        with pytest.raises(lc.CanonicalContractError) as excinfo:
+            lc.scan_hidden_truth(vector["value"], mode=vector["mode"], path="$." + vector["id"])
+        assert excinfo.value.code == "hidden_truth_forbidden", vector["id"]
+    for vector in accepts:
+        assert (
+            lc.scan_hidden_truth(vector["value"], mode=vector["mode"], path="$." + vector["id"])
+            == vector["value"]
+        ), vector["id"]
+    # Coverage of the required marker families and normalizations.
+    reject_keys = {vector["key"] for vector in rejects}
+    for expected_key in (
+        "oracle",
+        "training_data",
+        "expected",
+        "expected_candidate",
+        "expected_answer",
+        "expected_value",
+        "ExpectedCandidate",
+        "expectedCandidate",
+        "Expected-Candidate",
+        "exp\\u0065cted_candidate",
+        "expected candidate",
+        "golden",
+        "golden_bytes",
+        "answer",
+        "answer_key",
+        "sealed_notes",
+        "holdout_info",
+        "holdout_id",
+        "hidden",
+        "truth",
+        "\uff45\uff58\uff50\uff45\uff43\uff54\uff45\uff44_candidate",
+        "expec\u200bted_candidate",
+        "\u043eracle",
+    ):
+        assert expected_key in reject_keys, expected_key
+    # Legitimate reason/label in opaque maps and case-id map keys are accepted.
+    by_id = {vector["id"]: vector for vector in accepts}
+    assert "accept-label-opaque" in by_id
+    assert "accept-case-ids-in-participation-map" in by_id
+    assert "accept-reason-derived" in by_id
+
+
+def test_decision_evidence_unknown_source_field_rejected_and_known_fields_bound() -> None:
+    ledger = _golden_ledger()
+    envelope, binding = _source_binding_envelope(ledger)
+    bound = _attach_envelope(ledger, envelope)
+    entry = _accepted_entry(bound)
+    domains = {
+        "critic_record_body_sha256": binding["critic_record_body_sha256"],
+        "critic_record_envelope_sha256": binding["critic_record_envelope_sha256"],
+        "gate_proposal_sha256": binding["gate_proposal_sha256"],
+        "gate_history_entry_sha256": binding["gate_history_entry_sha256"],
+    }
+    evidence = {
+        "gate_accepted": True,
+        "gate_sha256": entry["proposal_sha256"],
+        "payload_sha256": entry["proposal_sha256"],
+        "proposal_sha256": entry["proposal_sha256"],
+        "source_proposal_sha256": binding["source_proposal_sha256"],
+        "source_critic_record_id": binding["source_critic_record_id"],
+        "source_critic_record_sha256": binding["source_critic_record_sha256"],
+        "source_fit_evidence_sha256": binding["source_fit_evidence_sha256"],
+        "source_output_sha256": binding["source_output_sha256"],
+        "source_judge_id": binding["source_judge_id"],
+        "source_judge_version": binding["source_judge_version"],
+        "source_prompt_sha256": binding["source_prompt_sha256"],
+        "source_proposal_id": binding["source_proposal_id"],
+        "critic_record_sha256": lc.critic_record_envelope_sha256(envelope),
+        "source_binding": binding,
+        "hash_domains": domains,
+        "verifier_evidence": {"verifier_id": "test-verifier"},
+    }
+    entry["decision"]["evidence"] = copy.deepcopy(evidence)
+    assert lc.validate_gate_ledger(bound) == bound
+    # N3: unknown source_* evidence field is rejected (matches #490/#495).
+    for unknown_key in ("source_unknown", "source_", "source_critic_unknown"):
+        mutated = copy.deepcopy(bound)
+        _accepted_entry(mutated)["decision"]["evidence"][unknown_key] = "x"
+        assert _error_code(lc.validate_gate_ledger, mutated) == "unknown_evidence_field"
+    # Known source evidence tamper is rejected against the critic source binding.
+    tampered = copy.deepcopy(bound)
+    tev = _accepted_entry(tampered)["decision"]["evidence"]
+    tev["source_critic_record_sha256"] = "0" * 64
+    assert _error_code(lc.validate_gate_ledger, tampered) == "decision_evidence_mismatch"
+    tampered = copy.deepcopy(bound)
+    _accepted_entry(tampered)["decision"]["evidence"]["source_binding"] = {
+        **copy.deepcopy(binding),
+        "source_proposal_id": "tampered",
+    }
+    assert _error_code(lc.validate_gate_ledger, tampered) == "decision_evidence_mismatch"
+    tampered = copy.deepcopy(bound)
+    _accepted_entry(tampered)["decision"]["evidence"]["hash_domains"] = {
+        **domains,
+        "gate_history_entry_sha256": "0" * 64,
+    }
+    assert _error_code(lc.validate_gate_ledger, tampered) == "decision_evidence_mismatch"
+    # Optional source_proposal_id on a direct #484 ledger remains accepted (#490/#495 parity).
+    direct = copy.deepcopy(ledger)
+    _accepted_entry(direct)["decision"]["evidence"] = {"source_proposal_id": "proposal-1"}
+    assert lc.validate_gate_ledger(direct) == direct
+    mutated = copy.deepcopy(direct)
+    _accepted_entry(mutated)["decision"]["evidence"]["source_extra"] = "x"
+    assert _error_code(lc.validate_gate_ledger, mutated) == "unknown_evidence_field"
+
+
+def test_projection_requires_ledger_or_trusted_digest_and_rejects_resealed_omission() -> None:
+    ledger = _golden_ledger()
+    validated = lc.validate_gate_ledger(ledger)
+    proj = lc.project_gate_ledger_for_target(
+        validated, binary_sha256=HEX_A, contract_sha256=HEX_A, defect_class="cwe-121"
+    )
+    # No ledger/digest: fail closed; expected ledger hashes/revisions alone are not enough.
+    assert (
+        _error_code(lc.validate_target_scoped_gate_projection, proj)
+        == "untrusted_projection_validation"
+    )
+    assert (
+        _error_code(
+            lc.validate_target_scoped_gate_projection,
+            proj,
+            expected_ledger_revision=2,
+            expected_ledger_sha256=proj["ledger_sha256"],
+        )
+        == "untrusted_projection_validation"
+    )
+    # Trusted projection digest or selected-IDs + omission-audit digests allow no-ledger validation.
+    assert (
+        lc.validate_target_scoped_gate_projection(
+            proj, expected_projection_sha256=proj["projection_sha256"]
+        )
+        == proj
+    )
+    assert (
+        lc.validate_target_scoped_gate_projection(
+            proj,
+            expected_selected_skill_ids_sha256=proj["selected_skill_ids_sha256"],
+            expected_omission_audit_sha256=proj["omission_audit_sha256"],
+        )
+        == proj
+    )
+    # Resealed projection dropping selected skills/audit: self-consistent but untrusted/tampered.
+    resealed = copy.deepcopy(proj)
+    resealed["selected_skills"] = []
+    resealed["selected_skill_ids"] = []
+    resealed["selected_skill_ids_sha256"] = lc._selected_ids_sha256([])
+    resealed["audit"] = {"selected_count": 0, "non_selected_count": 0, "non_selected_skills": []}
+    resealed["omission_audit_sha256"] = lc._sha256_json(resealed["audit"])
+    resealed["snapshot_binding"] = {
+        "ledger_sha256": resealed["ledger_sha256"],
+        "ledger_revision": resealed["ledger_revision"],
+        "selected_skill_ids_sha256": resealed["selected_skill_ids_sha256"],
+        "omission_audit_sha256": resealed["omission_audit_sha256"],
+        "filter_policy_version": resealed["filter_policy_version"],
+        "target_sha256": resealed["target_sha256"],
+    }
+    resealed["projection_sha256"] = lc._sha256_json(lc._projection_body(resealed))
+    assert (
+        _error_code(lc.validate_target_scoped_gate_projection, resealed)
+        == "untrusted_projection_validation"
+    )
+    assert (
+        _error_code(
+            lc.validate_target_scoped_gate_projection,
+            resealed,
+            expected_ledger_revision=2,
+            expected_ledger_sha256=proj["ledger_sha256"],
+        )
+        == "untrusted_projection_validation"
+    )
+    assert (
+        _error_code(
+            lc.validate_target_scoped_gate_projection,
+            resealed,
+            expected_projection_sha256=proj["projection_sha256"],
+        )
+        == "projection_sha256_mismatch"
+    )
+    assert (
+        _error_code(
+            lc.validate_target_scoped_gate_projection,
+            resealed,
+            expected_selected_skill_ids_sha256=proj["selected_skill_ids_sha256"],
+            expected_omission_audit_sha256=proj["omission_audit_sha256"],
+        )
+        == "projection_selected_ids_sha256_mismatch"
+    )
+    assert (
+        _error_code(lc.validate_target_scoped_gate_projection, resealed, ledger=validated)
+        == "projection_mismatch"
     )
