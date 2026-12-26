@@ -1757,3 +1757,66 @@ def test_f3_strict_accepted_history_rejects_gate_only_and_forged_critic() -> Non
         assert exc.value.code == "ledger_inconsistent", label
     # record_rejection-only history remains a valid non-accepted ledger.
     assert _load_golden("se03_ledger_reject_only.json")["history"][0]["accepted"] is False
+
+
+def test_n1_authentic_484_merged_ledger_direct_shape_accepted() -> None:
+    ledger = json.loads(
+        (FIXTURES / "real484_11a9627f_merged_ledger.json").read_text(encoding="utf-8")
+    )
+    entry = ledger["history"][0]
+    # Authentic #484 11a9627f direct merged-loop shape: decision has no
+    # critic_record_id/critic_record_sha256 and source != gate proposal.
+    assert entry["accepted"] is True
+    assert entry["critic_record"]["proposal_sha256"] != entry["proposal_sha256"]
+    assert entry["decision"]["source_proposal_sha256"] == entry["critic_record"]["proposal_sha256"]
+    assert "critic_record_id" not in entry["decision"]
+    assert "critic_record_sha256" not in entry["decision"]
+    validated = bridge._validate_ledger(ledger)
+    assert validated["revision"] == ledger["revision"]
+    gate_sha = bridge.gate_decision_sha256(ledger, 1)
+    assert isinstance(gate_sha, str) and len(gate_sha) == 64
+    assert bridge.ledger_sha256(ledger) == bridge._sha256_json(ledger)
+
+
+def test_n2_shared_hidden_truth_vectors() -> None:
+    fixture = json.loads((FIXTURES / "hidden_truth_vectors.json").read_text(encoding="utf-8"))
+    assert fixture["kind"] == "HiddenTruthVectorFixtureV1"
+    assert fixture["policy_version"] == "HiddenTruthScanPolicyV1"
+    assert len(fixture["vectors"]) == 29
+    golden = _load_golden("se03_ledger_reject_accept.json")
+    source = _source_snapshot()
+    ledger_paths = {
+        "decision": lambda d, key, value: d["history"][1]["decision"].__setitem__(key, value),
+        "decision.evidence": lambda d, key, value: d["history"][1]["decision"][
+            "evidence"
+        ].__setitem__(key, value),
+        "critic_output": lambda d, key, value: d["history"][1]["critic_record"][
+            "output"
+        ].__setitem__(key, value),
+        "active_skill": lambda d, key, value: d["active_skills"][0].__setitem__(key, value),
+        "participation": lambda d, key, value: d["history"][1].__setitem__(
+            "participation", {key: value}
+        ),
+        "derived": lambda d, key, value: d.__setitem__(key, value),
+    }
+    for vector in fixture["vectors"]:
+        expect = vector["expect"]
+        if expect == "reject":
+            with pytest.raises(bridge.BridgeError) as exc:
+                bridge._scan_hidden_truth(vector["value"], mode=vector["mode"])
+            assert exc.value.code == "hidden_truth_forbidden", vector["id"]
+            inject = ledger_paths.get(vector["where"])
+            if inject is not None and vector["where"] != "participation":
+                doc = copy.deepcopy(golden)
+                inject(doc, vector["key"], vector["value"])
+                with pytest.raises(bridge.BridgeError) as exc:
+                    bridge._validate_ledger(doc)
+                assert exc.value.code == "hidden_truth_forbidden", vector["id"]
+        else:
+            assert expect == "accept", vector["id"]
+            bridge._scan_hidden_truth(vector["value"], mode=vector["mode"])
+    # Legitimate reason/label/case-id values remain accepted through the ledger.
+    assert _build(_load_golden("se03_ledger_reject_accept.json"), source)["accepted_skill_ids"] == [
+        "skill-a",
+        "skill-b",
+    ]

@@ -43,6 +43,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import unicodedata
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
@@ -134,104 +135,215 @@ def _now_utc() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _reject_hidden_truth(value: Any, path: str = "") -> None:
+_HIDDEN_FORBIDDEN_TOKENS = (
+    "truth",
+    "hidden",
+    "oracle",
+    "gold",
+    "answer",
+    "sealed",
+    "holdout",
+    "training_data",
+    "expected",
+    "label",
+)
+_HIDDEN_ALLOW_DERIVED = frozenset({"reason", "reasons"})
+_HIDDEN_ALLOW_OPAQUE = frozenset(
+    {
+        "label",
+        "labels",
+        "reason",
+        "reasons",
+        "case_id",
+        "case_ids",
+        "defect_class",
+        "message",
+        "detail",
+        "details",
+        "explanation",
+    }
+)
+_HIDDEN_CASE_MAP_FIELDS = frozenset({"participation", "attribution"})
+_HIDDEN_FLAGS = frozenset({"hidden_truth_included", "sealed_visible"})
+_ZERO_WIDTH_CHARS = dict.fromkeys(
+    map(
+        ord,
+        "\u00ad\u180e\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u202c\u202d"
+        "\u202e\u2060\u2061\u2062\u2063\u2064\ufeff",
+    )
+)
+_HOMOGLYPHS = str.maketrans(
+    {
+        "а": "a",
+        "в": "b",
+        "е": "e",
+        "к": "k",
+        "м": "m",
+        "н": "h",
+        "о": "o",
+        "р": "p",
+        "с": "c",
+        "т": "t",
+        "у": "y",
+        "х": "x",
+        "і": "i",
+        "ј": "j",
+        "ѕ": "s",
+        "ԁ": "d",
+        "ӏ": "l",
+        "ɡ": "g",
+        "ʏ": "y",
+        "α": "a",
+        "β": "b",
+        "ε": "e",
+        "ο": "o",
+        "ρ": "p",
+        "τ": "t",
+        "υ": "u",
+        "χ": "x",
+        "ι": "i",
+        "κ": "k",
+        "ν": "v",
+        "μ": "m",
+        "η": "n",
+    }
+)
+
+
+def _decode_hidden_escapes(value: str) -> str:
+    text = value
+    bs = chr(92)
+    for _ in range(2):
+        if (bs + "u") not in text and (bs + "x") not in text and (bs + "/") not in text:
+            break
+        decoded = re.sub(
+            re.escape(bs) + r"u([0-9a-fA-F]{4})",
+            lambda m: chr(int(m.group(1), 16)),
+            text,
+        )
+        decoded = re.sub(
+            re.escape(bs) + r"x([0-9a-fA-F]{2})",
+            lambda m: chr(int(m.group(1), 16)),
+            decoded,
+        )
+        decoded = decoded.replace(bs + "/", "/")
+        if decoded == text:
+            break
+        text = decoded
+    return text
+
+
+def _normalize_hidden_key(key: str) -> tuple[str, list[str]]:
+    text = _decode_hidden_escapes(key)
+    text = unicodedata.normalize("NFKC", text)
+    text = "".join(ch for ch in text if ord(ch) not in _ZERO_WIDTH_CHARS)
+    text = "".join(ch for ch in text if unicodedata.category(ch) not in ("Cf", "Cc"))
+    text = text.casefold().translate(_HOMOGLYPHS)
+    normalized = re.sub(r"[^a-z0-9]+", "_", text).strip("_")
+    tokens = [token for token in normalized.split("_") if token]
+    return normalized, tokens
+
+
+def _dangerous_hidden_key(key: str, mode: str) -> bool:
+    if mode == "case_map":
+        return False
+    normalized, _tokens = _normalize_hidden_key(key)
+    allow = _HIDDEN_ALLOW_DERIVED if mode == "derived" else _HIDDEN_ALLOW_OPAQUE
+    if normalized in allow:
+        return False
+    return any(token in normalized for token in _HIDDEN_FORBIDDEN_TOKENS)
+
+
+def _decode_double_encoded_json(value: str) -> Any:
+    text = value.strip()
+    for _ in range(2):
+        if not text or text[0] not in '"{[':
+            return None
+        try:
+            decoded = json.loads(text)
+        except (ValueError, TypeError):
+            return None
+        if isinstance(decoded, (dict, list)):
+            return decoded
+        if isinstance(decoded, str) and decoded != text:
+            text = decoded.strip()
+            continue
+        return None
+    return None
+
+
+def _scan_hidden_truth(value: Any, *, mode: str = "opaque", path: str = "") -> None:
+    """Canonical HiddenTruthScanPolicyV1 shared tokenizer/allowlist/path rules."""
+    if mode not in ("derived", "opaque", "case_map"):
+        raise BridgeError("hidden_truth_forbidden", f"invalid scan mode {mode!r}")
     if isinstance(value, dict):
         for key, child in value.items():
             if not isinstance(key, str):
                 raise BridgeError("hidden_truth_forbidden", f"{path} key is not a string")
-            lowered = key.lower().replace("-", "_")
-            if lowered == "hidden_truth_included":
+            normalized, _tokens = _normalize_hidden_key(key)
+            child_path = f"{path}.{key}" if path else key
+            if normalized in _HIDDEN_FLAGS:
                 if child is not False:
-                    raise BridgeError("hidden_truth_forbidden", f"{path}.{key}")
+                    raise BridgeError("hidden_truth_forbidden", child_path)
                 continue
-            if lowered == "sealed_visible":
-                # Legitimate #484 critic-record visibility flag; true means sealed data visible.
-                if child is not False:
-                    raise BridgeError("hidden_truth_forbidden", f"{path}.{key}")
+            if mode == "case_map":
+                _scan_hidden_truth(child, mode="opaque", path=child_path)
                 continue
-            if any(token in lowered for token in _HIDDEN_KEY_TOKENS):
-                raise BridgeError("hidden_truth_forbidden", f"{path}.{key}" if path else key)
-            _reject_hidden_truth(child, f"{path}.{key}" if path else key)
+            if _dangerous_hidden_key(key, mode):
+                raise BridgeError("hidden_truth_forbidden", child_path)
+            if (
+                mode == "opaque"
+                and normalized in _HIDDEN_CASE_MAP_FIELDS
+                and isinstance(child, dict)
+            ):
+                _scan_hidden_truth(child, mode="case_map", path=child_path)
+                continue
+            if isinstance(child, str):
+                decoded = _decode_double_encoded_json(child)
+                if decoded is not None:
+                    _scan_hidden_truth(decoded, mode="opaque", path=child_path)
+                    continue
+            _scan_hidden_truth(child, mode=mode, path=child_path)
     elif isinstance(value, (list, tuple)):
         for index, child in enumerate(value):
-            _reject_hidden_truth(child, f"{path}[{index}]")
+            _scan_hidden_truth(child, mode=mode, path=f"{path}[{index}]")
 
 
-_DANGEROUS_KEY_TOKENS = (
-    "truth",
-    "hidden",
-    "golden",
-    "answer_key",
-    "expected_candidate",
-    "expected_original",
-)
+def _reject_hidden_truth(value: Any, path: str = "") -> None:
+    _scan_hidden_truth(value, mode="derived", path=path)
 
 
 def _check_hidden_key(key: Any, value: Any, path: str) -> None:
     if not isinstance(key, str):
         raise BridgeError("hidden_truth_forbidden", f"{path} key is not a string")
-    lowered = key.lower().replace("-", "_")
-    if lowered == "hidden_truth_included":
+    normalized, _tokens = _normalize_hidden_key(key)
+    if normalized == "hidden_truth_included":
         if value is not False:
             raise BridgeError("hidden_truth_forbidden", path)
         return
-    if lowered == "sealed_visible":
+    if normalized == "sealed_visible":
         if value is not False:
             raise BridgeError("hidden_truth_forbidden", path)
         return
-    if any(token in lowered for token in _HIDDEN_KEY_TOKENS):
+    if _dangerous_hidden_key(key, "derived"):
         raise BridgeError("hidden_truth_forbidden", path)
 
 
 def _reject_dangerous_hidden(value: Any, path: str = "") -> None:
-    """Reject actual hidden/truth marker keys anywhere, allowing opaque metadata.
-
-    Raw critic output keys such as 'label' and participation case-id map keys such
-    as 'holdout-case-1' are legitimate gate/arm metadata and are not rejected;
-    actual hidden/truth markers (truth/hidden/golden/answer_key/expected_* keys,
-    sealed_visible=true) remain forbidden.
-    """
-    if isinstance(value, dict):
-        for key, child in value.items():
-            if not isinstance(key, str):
-                raise BridgeError("hidden_truth_forbidden", f"{path} key is not a string")
-            lowered = key.lower().replace("-", "_")
-            if lowered == "hidden_truth_included":
-                if child is not False:
-                    raise BridgeError("hidden_truth_forbidden", f"{path}.{key}".lstrip("."))
-                continue
-            if lowered == "sealed_visible":
-                if child is not False:
-                    raise BridgeError("hidden_truth_forbidden", f"{path}.{key}".lstrip("."))
-                continue
-            if any(token in lowered for token in _DANGEROUS_KEY_TOKENS):
-                raise BridgeError("hidden_truth_forbidden", f"{path}.{key}".lstrip("."))
-            _reject_dangerous_hidden(child, f"{path}.{key}" if path else key)
-    elif isinstance(value, (list, tuple)):
-        for index, child in enumerate(value):
-            _reject_dangerous_hidden(child, f"{path}[{index}]")
+    _scan_hidden_truth(value, mode="opaque", path=path)
 
 
 def _reject_ledger_hidden_truth(ledger: Mapping[str, Any]) -> None:
-    """Scoped hidden-truth guard for gate ledger metadata (MR-6).
-
-    Strict hidden/truth keys are rejected only at ledger top level, history entry
-    top level and memory-copied active/retired/revoked skill provenance; opaque
-    history payload/critic_record/decision/participation metadata is hashed and
-    bound but may contain legitimate fields such as 'label' or case names like
-    'holdout-case-1'. Actual hidden/truth marker keys (incl. sealed_visible=true)
-    remain forbidden everywhere.
-    """
     for key in ledger:
         _check_hidden_key(key, ledger[key], str(key))
     for collection in ("active_skills", "retired_skills", "revoked_skills"):
         for index, entry in enumerate(ledger.get(collection) or []):
-            _reject_hidden_truth(entry, f"{collection}[{index}]")
+            _scan_hidden_truth(entry, mode="derived", path=f"{collection}[{index}]")
     for index, entry in enumerate(ledger.get("history") or []):
         if isinstance(entry, dict):
             for key in entry:
                 _check_hidden_key(key, entry[key], f"history[{index}].{key}")
-    _reject_dangerous_hidden(ledger)
+    _scan_hidden_truth(ledger, mode="opaque", path="ledger")
 
 
 _CRITIC_REQUIRED_KEYS = frozenset(
@@ -800,11 +912,18 @@ def _validate_gate_entry_semantics(entry: Mapping[str, Any], index: int) -> None
                 "ledger_inconsistent",
                 f"history[{index}] accepted decision requires critic_record object",
             )
-        for required_field in (
-            "critic_record_id",
-            "critic_record_sha256",
-            "source_proposal_sha256",
-        ):
+        critic_obj = entry.get("critic_record")
+        direct_shape = (
+            isinstance(critic_obj, dict)
+            and isinstance(critic_obj.get("proposal_sha256"), str)
+            and critic_obj.get("proposal_sha256") != entry.get("proposal_sha256")
+        )
+        required_decision_fields = ["source_proposal_sha256"]
+        if not direct_shape:
+            # Gate-bound/#497 envelopes keep strict critic_record id/hash bindings;
+            # authentic #484 11a9627f direct merged-loop decisions omit them.
+            required_decision_fields.extend(["critic_record_id", "critic_record_sha256"])
+        for required_field in required_decision_fields:
             if required_field not in decision_obj:
                 raise BridgeError(
                     "ledger_inconsistent",
