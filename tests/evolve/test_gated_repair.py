@@ -2199,6 +2199,94 @@ def test_495_gate_bound_fixture_with_source_binding_accepted() -> None:
     _build_raises(unknown, "unknown source_")
 
 
+def test_n2_shared_hidden_truth_vectors_canonical_classification() -> None:
+    fixture = json.loads(
+        (
+            Path(__file__).resolve().parent
+            / "fixtures"
+            / "hidden_truth_vectors.json"
+        ).read_text(encoding="utf-8")
+    )
+    assert fixture["kind"] == "HiddenTruthVectorFixtureV1"
+    assert fixture["policy_version"] == "HiddenTruthScanPolicyV1"
+    assert len(fixture["vectors"]) == 29
+    for vector in fixture["vectors"]:
+        key = vector["key"]
+        value = copy.deepcopy(vector.get("value"))
+        where = vector["where"]
+        if vector["expect"] == "reject":
+            ledger = _golden_484_ledger()
+            entry = ledger["history"][1]
+            if where == "decision":
+                entry["decision"][key] = value
+            elif where == "decision.evidence":
+                entry["decision"]["evidence"] = {key: value}
+            elif where == "critic_output":
+                entry["critic_record"]["output"][key] = value
+            elif where == "active_skill":
+                ledger["active_skills"][0][key] = value
+            elif where == "participation":
+                entry["participation"] = {key: value}
+            else:
+                entry["decision"][key] = value
+            with pytest.raises(EvolveError):
+                build_gate_snapshot(
+                    ledger,
+                    defect_class="cwe-121",
+                    contract_sha256=CONTRACT,
+                    binary_sha256=BINARY,
+                    created_at=CREATED,
+                    expires_at=EXPIRES,
+                    now=NOW,
+                )
+        else:
+            ledger = _golden_484_ledger()
+            entry = ledger["history"][1]
+            if where == "decision":
+                entry["decision"][key] = value
+            elif where == "critic_output":
+                entry["critic_record"]["output"] = copy.deepcopy(value)
+                output_sha = hashlib.sha256(
+                    _canonical_proposal(value).encode("utf-8")
+                ).hexdigest()
+                entry["critic_record"]["output_sha256"] = output_sha
+                body = {
+                    k: v
+                    for k, v in entry["critic_record"].items()
+                    if k not in ("record_id", "output", "raw_verdict")
+                }
+                entry["critic_record"]["record_id"] = hashlib.sha256(
+                    _canonical_proposal(body).encode("utf-8")
+                ).hexdigest()
+                entry["decision"]["critic_record"] = copy.deepcopy(
+                    entry["critic_record"]
+                )
+                entry["decision"]["critic_record_id"] = entry["critic_record"][
+                    "record_id"
+                ]
+                entry["decision"]["critic_record_sha256"] = hashlib.sha256(
+                    _canonical_proposal(entry["critic_record"]).encode("utf-8")
+                ).hexdigest()
+            elif where == "participation":
+                entry["participation"] = copy.deepcopy(value)
+            elif where == "hint":
+                entry["decision"]["evidence"] = copy.deepcopy(value)
+            elif where == "derived":
+                ledger["active_skills"][0]["reason"] = copy.deepcopy(value)
+            else:
+                entry["decision"][key] = value
+            snapshot = build_gate_snapshot(
+                ledger,
+                defect_class="cwe-121",
+                contract_sha256=CONTRACT,
+                binary_sha256=BINARY,
+                created_at=CREATED,
+                expires_at=EXPIRES,
+                now=NOW,
+            )
+            assert snapshot["gate_revision"] == 2
+
+
 def test_497_gate_bound_critic_source_binding_v1_accepted() -> None:
     ledger = _gate_bound_ledger()
     snapshot = build_gate_snapshot(
