@@ -244,22 +244,34 @@ def _enrich_gate_provenance(ledger: dict, proposal: dict) -> dict:
         if entry.get("proposal_sha256") != proposal_sha:
             raise AssertionError("test proposal does not match accepted history hash")
         entry["payload"] = payload
+        output = {"label": "approved", "reason": "critic approved"}
         critic = {
             "authority": "critic_advisory_not_verifier",
+            "fit_evidence_sha256": "5" * 64,
             "hidden_truth_included": False,
+            "input_sha256": "6" * 64,
+            "judge_called": True,
             "judge_id": "evolve.strict-deterministic-judge",
             "judge_version": "1",
             "mode": "production",
-            "output": {"label": "approved", "reason": "critic approved"},
-            "proposal_sha256": proposal_sha,
-            "record_id": hashlib.sha256(
-                (proposal_sha + ":critic").encode("utf-8")
+            "output": output,
+            "output_sha256": hashlib.sha256(
+                _canonical_proposal(output).encode("utf-8")
             ).hexdigest(),
+            "prompt_sha256": "3" * 64,
+            "proposal_id": "proposal-1",
+            "proposal_sha256": proposal_sha,
             "schema_version": 1,
             "sealed_visible": False,
             "verdict": {"ok": True, "reason": "critic approved", "stage": "judge"},
             "visible_inputs": ["proposal", "fit_evidence"],
         }
+        critic_body = {
+            k: v for k, v in critic.items() if k not in ("record_id", "output", "raw_verdict")
+        }
+        critic["record_id"] = hashlib.sha256(
+            _canonical_proposal(critic_body).encode("utf-8")
+        ).hexdigest()
         entry["critic_record"] = critic
         entry["decision"] = {
             "critic_record": critic,
@@ -1821,6 +1833,310 @@ def test_synthetic_scoped_484_ledger_snapshot_compatibility() -> None:
     )
 
 
+def _production_critic(
+    *,
+    proposal_id: str,
+    proposal_sha256: str,
+    source_fields: dict | None = None,
+    authority: str = "critic_advisory_not_verifier",
+    mode: str = "production",
+    judge_called: bool = True,
+    verdict_ok: bool = True,
+    verdict_stage: str = "judge",
+    raw_output: dict | None = None,
+    tamper_record_id: str | None = None,
+    tamper_output_sha: bool = False,
+) -> dict:
+    output = raw_output if raw_output is not None else {
+        "label": "approved",
+        "reason": "critic approved",
+    }
+    critic = {
+        "authority": authority,
+        "fit_evidence_sha256": "5" * 64,
+        "hidden_truth_included": False,
+        "input_sha256": "6" * 64,
+        "judge_called": judge_called,
+        "judge_id": "evolve.strict-deterministic-judge",
+        "judge_version": "1",
+        "mode": mode,
+        "output": output,
+        "output_sha256": "0" * 64 if tamper_output_sha else hashlib.sha256(
+            _canonical_proposal(output).encode("utf-8")
+        ).hexdigest(),
+        "prompt_sha256": "3" * 64,
+        "proposal_id": proposal_id,
+        "proposal_sha256": proposal_sha256,
+        "schema_version": 1,
+        "sealed_visible": False,
+        "verdict": {
+            "ok": verdict_ok,
+            "reason": "critic approved" if verdict_ok else "critic rejected",
+            "stage": verdict_stage,
+        },
+        "visible_inputs": ["proposal", "fit_evidence"],
+    }
+    if source_fields:
+        critic.update(source_fields)
+    body = {
+        k: v for k, v in critic.items() if k not in ("record_id", "output", "raw_verdict")
+    }
+    critic["record_id"] = tamper_record_id or hashlib.sha256(
+        _canonical_proposal(body).encode("utf-8")
+    ).hexdigest()
+    return critic
+
+
+def _direct_484_merged_ledger() -> dict:
+    """NF-1: direct #484 11a9627f merged-loop shape (source != gate proposal).
+
+    entry.proposal_sha256 binds the merged gate payload; critic_record and
+    decision.source_proposal_sha256 bind the original source proposal hash.
+    """
+    ledger = _golden_484_ledger()
+    entry = ledger["history"][1]
+    gate_payload = entry["payload"]
+    gate_sha = entry["proposal_sha256"]
+    source_proposal = {
+        "schema_version": 1,
+        "proposal_id": "propose-source-1",
+        "hypotheses": [
+            {
+                "id": "propose-skill-a",
+                "defect_class": "cwe-121",
+                "precondition": "source precondition",
+                "behavior_change": "source behavior",
+            }
+        ],
+        "routes": [],
+    }
+    source_sha = hashlib.sha256(
+        _canonical_proposal(source_proposal).encode("utf-8")
+    ).hexdigest()
+    assert source_sha != gate_sha
+    critic = _production_critic(
+        proposal_id="propose-source-1",
+        proposal_sha256=source_sha,
+    )
+    decision = {
+        "stage": "gate",
+        "accepted": True,
+        "reasons": list(entry["reasons"]),
+        "gate": copy.deepcopy(entry["gate"]),
+        "payload": copy.deepcopy(gate_payload),
+        "payload_sha256": gate_sha,
+        "critic_record": copy.deepcopy(critic),
+        "critic_record_id": critic["record_id"],
+        "critic_record_sha256": hashlib.sha256(
+            _canonical_proposal(critic).encode("utf-8")
+        ).hexdigest(),
+        "source_proposal_sha256": source_sha,
+        "merged_stats": {
+            "hypotheses": len(gate_payload["hypotheses"]),
+            "routes": len(gate_payload.get("routes", [])),
+        },
+    }
+    entry["critic_record"] = critic
+    entry["decision"] = decision
+    return ledger
+
+
+def test_direct_484_merged_loop_ledger_source_ne_gate_accepted() -> None:
+    ledger = _direct_484_merged_ledger()
+    entry = ledger["history"][1]
+    assert entry["proposal_sha256"] != entry["critic_record"]["proposal_sha256"]
+    assert entry["decision"]["source_proposal_sha256"] == entry["critic_record"]["proposal_sha256"]
+    snapshot = build_gate_snapshot(
+        ledger,
+        defect_class="cwe-121",
+        contract_sha256=CONTRACT,
+        binary_sha256=BINARY,
+        created_at=CREATED,
+        expires_at=EXPIRES,
+        now=NOW,
+    )
+    assert snapshot["gate_revision"] == 2
+    validated = validate_gate_snapshot(
+        snapshot,
+        expected_snapshot_sha256=snapshot["snapshot_sha256"],
+        expected_ledger_revision=2,
+        expected_gate_revision=2,
+        now=NOW,
+    )
+    assert validated["ledger"] == ledger
+
+
+def test_497_rebound_critic_envelope_with_source_fields_accepted() -> None:
+    ledger = _golden_484_ledger()
+    entry = ledger["history"][1]
+    gate_sha = entry["proposal_sha256"]
+    source_sha = "c" * 64
+    original_critic = {
+        "proposal_id": "propose-original",
+        "proposal_sha256": source_sha,
+        "record_id": "d" * 64,
+    }
+    envelope = _production_critic(
+        proposal_id=entry["payload"]["proposal_id"],
+        proposal_sha256=gate_sha,
+        source_fields={
+            "source_proposal_id": "propose-original",
+            "source_proposal_sha256": source_sha,
+            "source_critic_record_id": original_critic["record_id"],
+            "source_critic_record_sha256": hashlib.sha256(
+                _canonical_proposal(original_critic).encode("utf-8")
+            ).hexdigest(),
+        },
+    )
+    entry["critic_record"] = envelope
+    entry["decision"]["critic_record"] = copy.deepcopy(envelope)
+    entry["decision"]["critic_record_id"] = envelope["record_id"]
+    entry["decision"]["critic_record_sha256"] = hashlib.sha256(
+        _canonical_proposal(envelope).encode("utf-8")
+    ).hexdigest()
+    entry["decision"]["source_proposal_sha256"] = gate_sha
+    snapshot = build_gate_snapshot(
+        ledger,
+        defect_class="cwe-121",
+        contract_sha256=CONTRACT,
+        binary_sha256=BINARY,
+        created_at=CREATED,
+        expires_at=EXPIRES,
+        now=NOW,
+    )
+    assert snapshot["gate_revision"] == 2
+
+
+def test_gate_only_and_non_critic_provenance_rejected_for_injection() -> None:
+    def _with_critic(critic: dict) -> dict:
+        ledger = _golden_484_ledger()
+        entry = ledger["history"][1]
+        entry["critic_record"] = critic
+        entry["decision"]["critic_record"] = copy.deepcopy(critic)
+        entry["decision"]["critic_record_id"] = critic.get("record_id")
+        entry["decision"]["critic_record_sha256"] = hashlib.sha256(
+            _canonical_proposal(critic).encode("utf-8")
+        ).hexdigest()
+        return ledger
+
+    gate_only = _production_critic(
+        proposal_id="merged-gate",
+        proposal_sha256="0" * 64,
+        authority="gate_decision_record_not_critic",
+        mode="gate_only",
+        judge_called=False,
+        verdict_stage="gate",
+        raw_output={"stage": "gate", "accepted": True},
+    )
+    # Fix proposal hash to entry's gate proposal hash.
+    gate_only["proposal_sha256"] = _golden_484_ledger()["history"][1]["proposal_sha256"]
+    body = {k: v for k, v in gate_only.items() if k not in ("record_id", "output", "raw_verdict")}
+    gate_only["record_id"] = hashlib.sha256(
+        _canonical_proposal(body).encode("utf-8")
+    ).hexdigest()
+    with pytest.raises(EvolveError, match="authority|cannot inject|not injectable|gate-only"):
+        build_gate_snapshot(
+            _with_critic(gate_only),
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    # Production authority/mode but judge_called false.
+    bad = _production_critic(
+        proposal_id="proposal-a",
+        proposal_sha256=_golden_484_ledger()["history"][1]["proposal_sha256"],
+        judge_called=False,
+    )
+    with pytest.raises(EvolveError, match="judge_called"):
+        build_gate_snapshot(
+            _with_critic(bad),
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    bad = _production_critic(
+        proposal_id="proposal-a",
+        proposal_sha256=_golden_484_ledger()["history"][1]["proposal_sha256"],
+        verdict_ok=False,
+    )
+    with pytest.raises(EvolveError, match="verdict.ok"):
+        build_gate_snapshot(
+            _with_critic(bad),
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    bad = _production_critic(
+        proposal_id="proposal-a",
+        proposal_sha256=_golden_484_ledger()["history"][1]["proposal_sha256"],
+        verdict_stage="structure",
+    )
+    with pytest.raises(EvolveError, match="verdict.stage"):
+        build_gate_snapshot(
+            _with_critic(bad),
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    bad = _production_critic(
+        proposal_id="proposal-a",
+        proposal_sha256=_golden_484_ledger()["history"][1]["proposal_sha256"],
+        tamper_record_id="a" * 64,
+    )
+    with pytest.raises(EvolveError, match="record_id"):
+        build_gate_snapshot(
+            _with_critic(bad),
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    bad = _production_critic(
+        proposal_id="proposal-a",
+        proposal_sha256=_golden_484_ledger()["history"][1]["proposal_sha256"],
+        tamper_output_sha=True,
+    )
+    with pytest.raises(EvolveError, match="output_sha256"):
+        build_gate_snapshot(
+            _with_critic(bad),
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+    bad = _production_critic(
+        proposal_id="proposal-a",
+        proposal_sha256=_golden_484_ledger()["history"][1]["proposal_sha256"],
+    )
+    bad.pop("output")
+    with pytest.raises(EvolveError, match="output|missing critic fields"):
+        build_gate_snapshot(
+            _with_critic(bad),
+            defect_class="cwe-121",
+            contract_sha256=CONTRACT,
+            binary_sha256=BINARY,
+            created_at=CREATED,
+            expires_at=EXPIRES,
+            now=NOW,
+        )
+
+
 def test_rejects_tampered_rejection_payload_and_hash() -> None:
     tampered = _golden_484_ledger()
     tampered["history"][0]["payload"]["proposal_id"] = "tampered"
@@ -1931,7 +2247,9 @@ def test_rejects_hidden_truth_scoped_but_allows_raw_critic_output() -> None:
     # Raw critic output and case-id maps may legitimately contain label/holdout
     # tokens (MR-6); accepted as opaque fields.
     allowed = _golden_484_ledger()
-    allowed["history"][1]["critic_record"]["output"] = {"label": "approved"}
+    # Accepted critic raw output already carries label/approved; raw opaque
+    # tokens are allowed (MR-6), as are rejection raw output and case-id maps.
+    assert allowed["history"][1]["critic_record"]["output"]["label"] == "approved"
     allowed["history"][0]["critic_record"]["output"] = {
         "label": "rejected",
         "expected": "none",

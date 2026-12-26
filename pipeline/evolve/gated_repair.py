@@ -463,7 +463,30 @@ def _validate_skill_provenance(skill: dict[str, Any], skill_id: str) -> None:
             raise EvolveError(f"invalid ledger: active skill {skill_id!r} support invalid")
 
 
-def _validate_critic_record(
+_CRITIC_REQUIRED_KEYS = frozenset(
+    {
+        "schema_version",
+        "record_id",
+        "proposal_id",
+        "proposal_sha256",
+        "judge_id",
+        "judge_version",
+        "prompt_sha256",
+        "mode",
+        "fit_evidence_sha256",
+        "input_sha256",
+        "output_sha256",
+        "judge_called",
+        "verdict",
+        "visible_inputs",
+        "sealed_visible",
+        "authority",
+    }
+)
+_CRITIC_OUTPUT_KEYS = frozenset({"output", "raw_verdict"})
+
+
+def _validate_critic_record_basic(
     critic: Any, name: str, *, proposal_sha256: str | None
 ) -> None:
     if not isinstance(critic, dict):
@@ -476,6 +499,79 @@ def _validate_critic_record(
         _ledger_str(critic["record_id"], f"{name}.record_id")
     if "verdict" in critic and not isinstance(critic["verdict"], dict):
         raise EvolveError(f"invalid ledger: {name}.verdict must be an object")
+
+
+def _validate_production_critic_record(critic: Any, name: str) -> None:
+    """NF-2: injectable skills require a real approved production critic record."""
+    if not isinstance(critic, dict):
+        raise EvolveError(f"invalid ledger: {name} must be an object")
+    missing = sorted(_CRITIC_REQUIRED_KEYS - set(critic))
+    if missing:
+        raise EvolveError(f"invalid ledger: {name} missing critic fields {missing}")
+    if critic.get("schema_version") != 1:
+        raise EvolveError(f"invalid ledger: {name}.schema_version must be 1")
+    if critic.get("authority") != "critic_advisory_not_verifier":
+        raise EvolveError(
+            f"invalid ledger: {name}.authority must be critic_advisory_not_verifier "
+            "(gate-only provenance is not injectable critic approval)"
+        )
+    if critic.get("mode") != "production":
+        raise EvolveError(
+            f"invalid ledger: {name}.mode must be production "
+            "(gate_only is not injectable critic approval)"
+        )
+    if critic.get("judge_called") is not True:
+        raise EvolveError(f"invalid ledger: {name}.judge_called must be true")
+    if critic.get("sealed_visible") is not False:
+        raise EvolveError(f"invalid ledger: {name}.sealed_visible must be false")
+    if "hidden_truth_included" in critic and critic.get("hidden_truth_included") is not False:
+        raise EvolveError(f"invalid ledger: {name}.hidden_truth_included must be false")
+    _ledger_str(critic.get("judge_id"), f"{name}.judge_id")
+    _ledger_str(critic.get("judge_version"), f"{name}.judge_version")
+    _ledger_str(critic.get("proposal_id"), f"{name}.proposal_id")
+    _ledger_sha(critic.get("proposal_sha256"), f"{name}.proposal_sha256")
+    _ledger_sha(critic.get("record_id"), f"{name}.record_id")
+    for field in ("prompt_sha256", "fit_evidence_sha256", "input_sha256", "output_sha256"):
+        _ledger_sha(critic.get(field), f"{name}.{field}")
+    visible = critic.get("visible_inputs")
+    if not isinstance(visible, list) or not all(
+        isinstance(item, str) and item for item in visible
+    ):
+        raise EvolveError(f"invalid ledger: {name}.visible_inputs must be a list of strings")
+    verdict = critic.get("verdict")
+    if not isinstance(verdict, dict):
+        raise EvolveError(f"invalid ledger: {name}.verdict must be an object")
+    if verdict.get("ok") is not True:
+        raise EvolveError(f"invalid ledger: {name}.verdict.ok must be true for approved critic")
+    if verdict.get("stage") != "judge":
+        raise EvolveError(f"invalid ledger: {name}.verdict.stage must be judge")
+    _ledger_str(verdict.get("reason"), f"{name}.verdict.reason")
+    output = critic.get("output")
+    if not isinstance(output, dict):
+        raise EvolveError(f"invalid ledger: {name}.output raw critic output is required")
+    if _sha256_canonical(output) != critic["output_sha256"]:
+        raise EvolveError(f"invalid ledger: {name}.output_sha256 does not bind raw output")
+    candidates = [
+        {k: v for k, v in critic.items() if k not in ({"record_id"} | _CRITIC_OUTPUT_KEYS)},
+        {k: critic[k] for k in _CRITIC_REQUIRED_KEYS if k != "record_id"},
+    ]
+    if not any(_sha256_canonical(body) == critic["record_id"] for body in candidates):
+        raise EvolveError(
+            f"invalid ledger: {name}.record_id does not match canonical critic record body"
+        )
+    for source_field in (
+        "source_proposal_id",
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+    ):
+        if source_field in critic:
+            if source_field.endswith("_sha256") or source_field.endswith("_id") and (
+                "critic_record" in source_field
+            ):
+                _ledger_sha(critic[source_field], f"{name}.{source_field}")
+            else:
+                _ledger_str(critic[source_field], f"{name}.{source_field}")
 
 
 def _validate_accepted_gate_entry(entry: dict[str, Any], index: int) -> list[str]:
@@ -550,11 +646,19 @@ def _validate_accepted_gate_entry(entry: dict[str, Any], index: int) -> list[str
         raise EvolveError(
             f"accepted history {name} critic_record provenance is required (object)"
         )
-    _validate_critic_record(critic, f"{name}.critic_record", proposal_sha256=proposal_sha)
-    if "record_id" not in critic or "verdict" not in critic:
-        raise EvolveError(
-            f"invalid ledger: {name}.critic_record requires record_id and verdict"
-        )
+    _validate_production_critic_record(critic, f"{name}.critic_record")
+    critic_proposal_sha = critic["proposal_sha256"]
+    if critic_proposal_sha != proposal_sha:
+        # NF-1 direct #484 merged-loop shape: critic binds the original source
+        # proposal while entry.proposal_sha256 binds the merged gate payload.
+        # #497's re-bound envelope has critic_proposal_sha == proposal_sha and
+        # carries the original under source_* fields; both are accepted.
+        if "source_proposal_sha256" in critic and (
+            critic["source_proposal_sha256"] != critic_proposal_sha
+        ):
+            raise EvolveError(
+                f"invalid ledger: {name}.critic_record source_proposal_sha256 mismatch"
+            )
     decision = entry.get("decision")
     if not isinstance(decision, dict):
         raise EvolveError(
@@ -568,9 +672,10 @@ def _validate_accepted_gate_entry(entry: dict[str, Any], index: int) -> list[str
         for field in ("record_id", "proposal_sha256", "verdict")
     ):
         raise EvolveError(f"invalid ledger: {name}.decision.critic_record mismatch")
-    if decision.get("source_proposal_sha256") != proposal_sha:
+    if decision.get("source_proposal_sha256") != critic_proposal_sha:
         raise EvolveError(
-            f"invalid ledger: {name}.decision.source_proposal_sha256 mismatch"
+            f"invalid ledger: {name}.decision.source_proposal_sha256 must bind "
+            "critic_record.proposal_sha256"
         )
     if decision.get("stage") != "gate":
         raise EvolveError(
@@ -622,10 +727,10 @@ def _validate_rejected_gate_entry(entry: dict[str, Any], index: int) -> None:
         if _sha256_canonical(entry["payload"]) != entry["proposal_sha256"]:
             raise EvolveError(f"invalid ledger: {name} proposal_sha256 does not bind payload")
     if "critic_record" in entry:
-        _validate_critic_record(
+        _validate_critic_record_basic(
             entry["critic_record"],
             f"{name}.critic_record",
-            proposal_sha256=entry["proposal_sha256"],
+            proposal_sha256=None,
         )
     if "decision" in entry:
         decision = entry["decision"]
@@ -681,7 +786,7 @@ def _validate_rejection_entry(entry: dict[str, Any], index: int) -> None:
             f"invalid ledger: {name} rejection reasons must be a non-empty list of strings"
         )
     if "critic_record" in entry:
-        _validate_critic_record(
+        _validate_critic_record_basic(
             entry["critic_record"],
             f"{name}.critic_record",
             proposal_sha256=proposal_sha,
