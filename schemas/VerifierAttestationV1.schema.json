@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VerifierAttestationV1",
+  "description": "Test-only independent-verifier attestation envelope (A10 / round-13 contract design). DRAFT/TEST-ONLY BOUNDARY: this schema and any test vector are NOT a production trust root, production key, KMS/HSM integration, or production Verified/Release claim; P0-10 / VerifierAttestationV1 production signing/verification and key lifecycle remain open M1/M3 decisions. The signed payload is the canonical JSON (sorted keys, compact separators, UTF-8) of all fields except signature; outer metadata/envelopes (transport refs, key lookup, revocation fetch, trust-root policy, storage paths) are NOT signed and must be verified against the signed payload fail-closed. Unknown fields/versions, bad digest/time/signature shapes, expired windows (valid_until <= issued_at or now outside [issued_at, valid_until]), revoked/unknown keys, and unsigned/outer-only claims are rejected fail-closed. No production trust root, no SUPPORTED/Verified/Release/acceptance claim.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "kind",
+    "issuer_id",
+    "key_id",
+    "issued_at",
+    "valid_until",
+    "revocation_ref",
+    "verifier_version",
+    "policy_version",
+    "job_id",
+    "candidate_digest",
+    "original_binary_digest",
+    "contract_digest",
+    "result_digest",
+    "environment_ref",
+    "signature"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "VerifierAttestationV1"
+    },
+    "kind": {
+      "const": "verifier_attestation"
+    },
+    "issuer_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$",
+      "description": "Test-only issuer identifier (non-production)."
+    },
+    "key_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$"
+    },
+    "issued_at": {
+      "$ref": "#/$defs/rfc3339"
+    },
+    "valid_until": {
+      "$ref": "#/$defs/rfc3339"
+    },
+    "revocation_ref": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{2,255}$"
+        }
+      ],
+      "description": "Null when no revocation pointer; a reference only (content is not signed)."
+    },
+    "verifier_version": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,63}$"
+    },
+    "policy_version": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,63}$"
+    },
+    "job_id": {
+      "type": "string",
+      "pattern": "^tsk_[a-f0-9]{16}$"
+    },
+    "candidate_digest": {
+      "$ref": "#/$defs/sha256"
+    },
+    "original_binary_digest": {
+      "$ref": "#/$defs/sha256"
+    },
+    "contract_digest": {
+      "$ref": "#/$defs/sha256"
+    },
+    "result_digest": {
+      "$ref": "#/$defs/sha256"
+    },
+    "environment_ref": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{2,255}$",
+      "description": "Opaque environment/guest execution reference; not a trust-root attestation."
+    },
+    "signature": {
+      "type": "string",
+      "minLength": 32,
+      "maxLength": 4096,
+      "pattern": "^[A-Za-z0-9+/=_-]+$",
+      "description": "Opaque test-only signature string over canonical signed payload; no production key/algorithm validation in this contract task."
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "Lowercase SHA-256 hex digest (64 chars)."
+    },
+    "rfc3339": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$",
+      "description": "RFC 3339 timestamp with timezone (Z or numeric offset); pattern bounds month/day/hour/minute/second ranges (full calendar validity is a semantic check)."
+    }
+  }
+}
