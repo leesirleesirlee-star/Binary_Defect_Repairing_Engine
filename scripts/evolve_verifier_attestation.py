@@ -350,18 +350,42 @@ def validate_verifier_attestation(
     expected_contract_digest: Any = None,
     expected_result_digest: Any = None,
     seen_attestation_digests: Iterable[str] | None = None,
+    structural_only: bool = False,
 ) -> dict[str, Any]:
     """Validate VerifierAttestationV1 and return a fail-closed status object.
 
-    Order: schema/claims -> trusted keys/issuer/key lifecycle -> signature ->
-    bindings -> revocation/replay -> time window. Missing/unavailable schema,
-    trusted keys, revocation snapshot, now or signature verifier fails closed.
+    Bindings are REQUIRED by default: callers must supply at least one explicit
+    expected binding (expected_bindings or one of expected_job_id /
+    expected_candidate_digest / expected_original_binary_digest /
+    expected_contract_digest / expected_result_digest). Without expectations the
+    result is invalid with reason missing_expected_bindings. structural_only=True
+    is an explicit opt-in for structural/signature/time/revocation validation
+    only (it still checks any expectations that are also supplied); it must never
+    be used where a consumer relies on candidate/result binding.
+
+    Order: schema/claims -> now required/timestamps -> trusted keys/issuer/key
+    lifecycle -> signature -> expected bindings (or explicit structural_only) ->
+    revocation/replay -> time window. Missing/unavailable schema, trusted keys,
+    revocation snapshot, now, signature verifier or expectations fails closed.
     Caller claims such as applied/verified/signed_by_verify are rejected.
     """
     reasons: list[str] = []
     digest: str | None = None
     key_id: str | None = None
     issuer_id: str | None = None
+    expected_binding_values = (
+        expected_job_id,
+        expected_candidate_digest,
+        expected_original_binary_digest,
+        expected_contract_digest,
+        expected_result_digest,
+    )
+    if expected_bindings is None:
+        has_expected = any(value is not None for value in expected_binding_values)
+    elif isinstance(expected_bindings, Mapping):
+        has_expected = len(expected_bindings) > 0
+    else:
+        has_expected = True  # invalid non-mapping expectations handled below
 
     def finish(status: str) -> dict[str, Any]:
         unique = sorted(dict.fromkeys(reasons))
@@ -372,6 +396,8 @@ def validate_verifier_attestation(
             "attestation_digest": digest,
             "key_id": key_id,
             "issuer_id": issuer_id,
+            "binding_checked": has_expected,
+            "structural_only": structural_only is True,
         }
 
     if not isinstance(document, Mapping):
@@ -393,6 +419,9 @@ def validate_verifier_attestation(
     reasons.extend(_schema_validation_reasons(document))
     if reasons:
         return finish("invalid")
+    if not isinstance(structural_only, bool):
+        reasons.append("structural_only_invalid")
+        return finish("invalid")
 
     try:
         issued = _parse_time(document["issued_at"], "issued_at")
@@ -402,6 +431,11 @@ def validate_verifier_attestation(
         return finish("invalid")
     if valid_until <= issued:
         reasons.append("invalid_validity_window")
+        return finish("invalid")
+    try:
+        now_dt = _now_utc(now)
+    except AttestationError:
+        reasons.append("now_required")
         return finish("invalid")
 
     if not isinstance(trusted_keys, Mapping) or not trusted_keys:
@@ -423,11 +457,7 @@ def validate_verifier_attestation(
         reasons.extend(key_reasons)
         return finish("invalid")
     if isinstance(entry, Mapping):
-        try:
-            now_dt_for_key = _now_utc(now)
-        except AttestationError:
-            reasons.append("now_required")
-            return finish("invalid")
+        now_dt_for_key = now_dt
         key_not_before = entry.get("not_before", entry.get("valid_from"))
         key_not_after = entry.get("not_after", entry.get("valid_until"))
         if key_not_before is not None:
@@ -458,6 +488,10 @@ def validate_verifier_attestation(
         return finish("invalid")
     if verified is not True:
         reasons.append("signature_invalid")
+        return finish("invalid")
+
+    if not structural_only and not has_expected:
+        reasons.append("missing_expected_bindings")
         return finish("invalid")
 
     reasons.extend(
@@ -496,11 +530,6 @@ def validate_verifier_attestation(
         reasons.append("attestation_replayed")
         return finish("revoked")
 
-    try:
-        now_dt = _now_utc(now)
-    except AttestationError:
-        reasons.append("now_required")
-        return finish("invalid")
     if now_dt < issued:
         reasons.append("not_yet_valid")
         return finish("invalid")
