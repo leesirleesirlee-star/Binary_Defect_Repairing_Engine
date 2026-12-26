@@ -138,9 +138,9 @@
         },
         "output_sha256": "43069351e4084c102c2bbd0917b480574ad8ff6235f892cec681163543349160",
         "prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
-        "proposal_id": "proposal-accepted-1",
-        "proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
-        "record_id": "d0fba5154da4eb99772f42d733a9276db8c01577e205c3224d94fdd22aae5781",
+        "proposal_id": "propose-source-golden",
+        "proposal_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "record_id": "469d506e555ca745ce1a7a8db910f97f1c80140512aa6c6896123157db3f2862",
         "schema_version": 1,
         "sealed_visible": false,
         "verdict": {
@@ -168,9 +168,9 @@
           },
           "output_sha256": "43069351e4084c102c2bbd0917b480574ad8ff6235f892cec681163543349160",
           "prompt_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
-          "proposal_id": "proposal-accepted-1",
-          "proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
-          "record_id": "d0fba5154da4eb99772f42d733a9276db8c01577e205c3224d94fdd22aae5781",
+          "proposal_id": "propose-source-golden",
+          "proposal_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "record_id": "469d506e555ca745ce1a7a8db910f97f1c80140512aa6c6896123157db3f2862",
           "schema_version": 1,
           "sealed_visible": false,
           "verdict": {
@@ -183,8 +183,8 @@
             "fit_evidence"
           ]
         },
-        "critic_record_id": "d0fba5154da4eb99772f42d733a9276db8c01577e205c3224d94fdd22aae5781",
-        "critic_record_sha256": "f042ee86f4b99456c9e931397efa78f3dc1cf2097ed2a9b44cd66b7177d8cdec",
+        "critic_record_id": "469d506e555ca745ce1a7a8db910f97f1c80140512aa6c6896123157db3f2862",
+        "critic_record_sha256": "8016c87a0f95b69396ef1792d131497aef5b6006b54106e4bdbfc00e6254cb7f",
         "merged_stats": {
           "hypotheses": 2,
           "routes": 0,
@@ -240,7 +240,7 @@
           "routes": [],
           "schema_version": 1
         },
-        "source_proposal_sha256": "cda483597caa79cab98b38303737179617870401bf67952879204fa19d3ddf28",
+        "source_proposal_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
         "stage": "gate"
       },
       "gate": {

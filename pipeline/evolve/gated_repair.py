@@ -72,6 +72,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import unicodedata
 from datetime import UTC, datetime
 from typing import Any
 
@@ -406,21 +407,153 @@ def _scan_hidden_truth(value: Any, path: str) -> None:
             _scan_hidden_truth(child, f"{path}[{index}]")
 
 
-def _scan_opaque_flags(value: Any, path: str) -> None:
-    """Allow opaque gate/critic/payload maps, but forbid truth/visibility flags true."""
+_OPAQUE_ALLOWED_KEYS = frozenset(
+    {
+        "label",
+        "reason",
+        "reasons",
+        "case_id",
+        "case_ids",
+        "holdout_id",
+        "holdout_case_id",
+        "defect_class",
+        "message",
+        "detail",
+        "details",
+        "explanation",
+    }
+)
+_ZERO_WIDTH_CHARS = dict.fromkeys(
+    map(
+        ord,
+        "\u00ad\u180e\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u202c\u202d"
+        "\u202e\u2060\u2061\u2062\u2063\u2064\ufeff",
+    )
+)
+_HOMOGLYPHS = str.maketrans(
+    {
+        "а": "a", "в": "b", "е": "e", "к": "k", "м": "m", "н": "h", "о": "o",
+        "р": "p", "с": "c", "т": "t", "у": "y", "х": "x", "і": "i", "ј": "j",
+        "ѕ": "s", "ԁ": "d", "ӏ": "l", "ɡ": "g", "ʏ": "y",
+        "α": "a", "β": "b", "ε": "e", "ο": "o", "ρ": "p", "τ": "t", "υ": "u",
+        "χ": "x", "ι": "i", "κ": "k", "ν": "v", "μ": "m", "η": "n",
+    }
+)
+
+
+def _decode_key_escapes(value: str) -> str:
+    """Decode JSON/unicode escapes in a literal key/string (up to 2 layers)."""
+    text = value
+    for _ in range(2):
+        if "\\u" not in text and "\\x" not in text and "\\/" not in text:
+            break
+        decoded = re.sub(
+            r"\\u([0-9a-fA-F]{4})",
+            lambda m: chr(int(m.group(1), 16)),
+            text,
+        )
+        decoded = re.sub(
+            r"\\x([0-9a-fA-F]{2})",
+            lambda m: chr(int(m.group(1), 16)),
+            decoded,
+        )
+        decoded = decoded.replace("\\/", "/")
+        if decoded == text:
+            break
+        text = decoded
+    return text
+
+
+def _normalize_hidden_key(key: str) -> tuple[str, list[str]]:
+    text = _decode_key_escapes(key)
+    text = unicodedata.normalize("NFKC", text)
+    text = "".join(ch for ch in text if ord(ch) not in _ZERO_WIDTH_CHARS)
+    text = text.casefold().translate(_HOMOGLYPHS)
+    normalized = re.sub(r"[^a-z0-9]+", "_", text).strip("_")
+    tokens = [token for token in normalized.split("_") if token]
+    return normalized, tokens
+
+
+def _dangerous_hidden_key(key: str) -> tuple[bool, str]:
+    normalized, tokens = _normalize_hidden_key(key)
+    if "hidden_truth_included" in normalized:
+        return True, "hidden_truth_included"
+    if "sealed_visible" in normalized:
+        return True, "sealed_visible"
+    for token in ("truth", "hidden", "golden", "oracle", "answer_key", "training_data"):
+        if token in tokens or token in normalized:
+            return True, token
+    if "expected" in tokens or normalized.startswith("expected_") or "_expected_" in normalized:
+        return True, "expected"
+    return False, normalized
+
+
+def _decode_double_encoded_json(value: str) -> Any:
+    text = value.strip()
+    for _ in range(2):
+        if not text or text[0] not in "{[\"":
+            return None
+        try:
+            decoded = json.loads(text)
+        except (ValueError, TypeError):
+            return None
+        if isinstance(decoded, (dict, list)):
+            return decoded
+        if isinstance(decoded, str) and decoded != text:
+            text = decoded.strip()
+            continue
+        return None
+    return None
+
+
+def _scan_opaque_deep(value: Any, path: str, *, case_map: bool = False) -> None:
+    """F1: deep hidden-truth scan inside opaque accepted maps.
+
+    Canonical tokenizer: JSON/unicode-escape decode keys, NFKC, strip zero-width
+    and format characters, homoglyph map, casefold, non-alnum -> '_'. Rejects
+    hidden/truth/golden/oracle/answer_key/expected_*/training_data keys
+    recursively (matching #495 expected classification), including keys embedded
+    in double-encoded JSON strings. Legitimate reason/label/case-ID fields are
+    allowed under the path allowlist; participation/attribution direct case-id
+    maps allow arbitrary case-ID keys but their values are still deep-scanned.
+    False hidden_truth_included/sealed_visible flags never bypass scanning.
+    """
     if isinstance(value, dict):
         for key, child in value.items():
             if not isinstance(key, str):
                 raise EvolveError(f"invalid ledger: {path} has a non-string key")
-            lowered = key.lower().replace("-", "_")
-            if lowered in ("hidden_truth_included", "sealed_visible"):
+            normalized, _tokens = _normalize_hidden_key(key)
+            child_path = f"{path}.{key}"
+            if normalized in ("hidden_truth_included", "sealed_visible"):
                 if child is not False:
-                    raise EvolveError(f"hidden truth forbidden: {path}.{key}")
+                    raise EvolveError(f"hidden truth forbidden: {child_path}")
+                # False flags do not bypass scanning of siblings/children.
                 continue
-            _scan_opaque_flags(child, f"{path}.{key}")
+            if case_map:
+                # Direct key under participation/attribution is a case ID.
+                _scan_opaque_deep(child, child_path, case_map=False)
+                continue
+            if normalized in _OPAQUE_ALLOWED_KEYS:
+                # Allowlisted legitimate scalar metadata: scan nested structure
+                # but do not decode/scan its plain string value as hidden JSON.
+                if isinstance(child, (dict, list, tuple)):
+                    _scan_opaque_deep(child, child_path, case_map=False)
+                continue
+            dangerous, _reason = _dangerous_hidden_key(key)
+            if dangerous:
+                raise EvolveError(f"hidden truth forbidden: {child_path}")
+            if normalized in ("participation", "attribution") and isinstance(child, dict):
+                _scan_opaque_deep(child, child_path, case_map=True)
+                continue
+            if isinstance(child, str):
+                decoded = _decode_double_encoded_json(child)
+                if decoded is not None:
+                    _scan_opaque_deep(decoded, child_path, case_map=False)
+                    continue
+            _scan_opaque_deep(child, child_path, case_map=False)
     elif isinstance(value, (list, tuple)):
         for index, child in enumerate(value):
-            _scan_opaque_flags(child, f"{path}[{index}]")
+            _scan_opaque_deep(child, f"{path}[{index}]", case_map=False)
 
 
 def _ledger_str(value: Any, name: str) -> str:
@@ -501,6 +634,379 @@ def _validate_critic_record_basic(
         raise EvolveError(f"invalid ledger: {name}.verdict must be an object")
 
 
+_SOURCE_FLAT_KEYS = frozenset(
+    {
+        "source_proposal_id",
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+        "source_fit_evidence_sha256",
+        "source_output_sha256",
+        "source_judge_id",
+        "source_judge_version",
+        "source_prompt_sha256",
+    }
+)
+_SOURCE_HEX_KEYS = frozenset(
+    {
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+        "source_fit_evidence_sha256",
+        "source_output_sha256",
+        "source_prompt_sha256",
+        "critic_record_body_sha256",
+        "critic_record_envelope_sha256",
+        "gate_proposal_sha256",
+        "gate_history_entry_sha256",
+    }
+)
+_SOURCE_STR_KEYS = frozenset(
+    {"source_proposal_id", "source_judge_id", "source_judge_version"}
+)
+_SOURCE_OBJECT_FIELDS = frozenset({"source_critic_record", "critic_source_binding"})
+_SOURCE_ALLOWED_KEYS = _SOURCE_FLAT_KEYS | _SOURCE_OBJECT_FIELDS
+_SOURCE_BINDING_KEYS = frozenset(
+    {
+        "kind",
+        "schema_version",
+        "source_proposal_id",
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+        "source_fit_evidence_sha256",
+        "source_output_sha256",
+        "source_judge_id",
+        "source_judge_version",
+        "source_prompt_sha256",
+        "critic_record_body_sha256",
+        "critic_record_envelope_sha256",
+        "gate_proposal_sha256",
+        "gate_history_entry_sha256",
+    }
+)
+_EVIDENCE_SOURCE_KEYS = frozenset(
+    {
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+        "source_fit_evidence_sha256",
+        "source_output_sha256",
+        "source_judge_id",
+        "source_judge_version",
+        "source_prompt_sha256",
+    }
+)
+_EVIDENCE_HASH_DOMAIN_KEYS = frozenset(
+    {
+        "critic_record_body_sha256",
+        "critic_record_envelope_sha256",
+        "gate_proposal_sha256",
+        "gate_history_entry_sha256",
+    }
+)
+
+
+def _validate_critic_source_keys(critic: dict[str, Any], name: str) -> None:
+    present = {key for key in critic if key.startswith("source_")}
+    unknown = sorted(present - (_SOURCE_FLAT_KEYS | {"source_critic_record"}))
+    if unknown:
+        raise EvolveError(
+            f"invalid ledger: {name} unknown source_* provenance fields {unknown}"
+        )
+    if "critic_source_binding" in critic and not isinstance(
+        critic["critic_source_binding"], dict
+    ):
+        raise EvolveError(f"invalid ledger: {name}.critic_source_binding must be an object")
+    if "source_critic_record" in critic and not isinstance(
+        critic["source_critic_record"], dict
+    ):
+        raise EvolveError(f"invalid ledger: {name}.source_critic_record must be an object")
+    for key in present:
+        value = critic[key]
+        if key in _SOURCE_HEX_KEYS:
+            _ledger_sha(value, f"{name}.{key}")
+        elif key in _SOURCE_STR_KEYS:
+            _ledger_str(value, f"{name}.{key}")
+
+
+def _validate_source_critic_record(source: dict[str, Any], name: str) -> dict[str, str]:
+    missing = sorted(_CRITIC_REQUIRED_KEYS - set(source))
+    if missing:
+        raise EvolveError(f"invalid ledger: {name} missing critic fields {missing}")
+    unknown_source = sorted(key for key in source if key.startswith("source_"))
+    if unknown_source:
+        raise EvolveError(
+            f"invalid ledger: {name} nested source record has unknown source_* fields "
+            f"{unknown_source}"
+        )
+    if source.get("schema_version") != 1:
+        raise EvolveError(f"invalid ledger: {name}.schema_version must be 1")
+    if source.get("authority") != "critic_advisory_not_verifier":
+        raise EvolveError(f"invalid ledger: {name}.authority invalid")
+    if source.get("mode") != "production":
+        raise EvolveError(f"invalid ledger: {name}.mode must be production")
+    if source.get("judge_called") is not True:
+        raise EvolveError(f"invalid ledger: {name}.judge_called must be true")
+    if source.get("sealed_visible") is not False:
+        raise EvolveError(f"invalid ledger: {name}.sealed_visible must be false")
+    if "hidden_truth_included" in source and source.get("hidden_truth_included") is not False:
+        raise EvolveError(f"invalid ledger: {name}.hidden_truth_included must be false")
+    _ledger_str(source.get("judge_id"), f"{name}.judge_id")
+    _ledger_str(source.get("judge_version"), f"{name}.judge_version")
+    _ledger_str(source.get("proposal_id"), f"{name}.proposal_id")
+    _ledger_sha(source.get("proposal_sha256"), f"{name}.proposal_sha256")
+    _ledger_sha(source.get("record_id"), f"{name}.record_id")
+    for field in ("prompt_sha256", "fit_evidence_sha256", "input_sha256", "output_sha256"):
+        _ledger_sha(source.get(field), f"{name}.{field}")
+    visible = source.get("visible_inputs")
+    if not isinstance(visible, list) or not all(
+        isinstance(item, str) and item for item in visible
+    ):
+        raise EvolveError(f"invalid ledger: {name}.visible_inputs invalid")
+    verdict = source.get("verdict")
+    if not isinstance(verdict, dict) or verdict.get("ok") is not True:
+        raise EvolveError(f"invalid ledger: {name}.verdict must be approved")
+    if verdict.get("stage") != "judge":
+        raise EvolveError(f"invalid ledger: {name}.verdict.stage must be judge")
+    _ledger_str(verdict.get("reason"), f"{name}.verdict.reason")
+    if "output" in source and "raw_verdict" in source:
+        if _sha256_canonical(source["output"]) != _sha256_canonical(source["raw_verdict"]):
+            raise EvolveError(f"invalid ledger: {name} conflicting output/raw_verdict")
+    raw = source["output"] if "output" in source else source.get("raw_verdict")
+    raw_key: str | None = None
+    if raw is not None:
+        if not isinstance(raw, dict):
+            raise EvolveError(f"invalid ledger: {name} raw output/raw_verdict is invalid")
+        if _sha256_canonical(raw) != source["output_sha256"]:
+            raise EvolveError(f"invalid ledger: {name}.output_sha256 does not bind raw output")
+        raw_key = "output" if "output" in source else "raw_verdict"
+        output_sha = _sha256_canonical(raw)
+    else:
+        # #497 top-level --critic-output path: nested source record may omit
+        # output/raw_verdict; envelope output must bind source output_sha256.
+        output_sha = source["output_sha256"]
+    body = {key: source[key] for key in _CRITIC_REQUIRED_KEYS if key != "record_id"}
+    body_hash = _sha256_canonical(body)
+    if body_hash != source["record_id"]:
+        raise EvolveError(f"invalid ledger: {name}.record_id does not bind source body")
+    full_hash = _sha256_canonical(source)
+    return {
+        "body_hash": body_hash,
+        "full_hash": full_hash,
+        "output_sha256": output_sha,
+        "raw_key": raw_key,
+    }
+
+
+def _validate_critic_source_binding(
+    critic: dict[str, Any],
+    entry: dict[str, Any],
+    decision: dict[str, Any],
+    name: str,
+    *,
+    critic_proposal_sha: str,
+    gate_bound: bool,
+) -> None:
+    entry_proposal_sha = entry["proposal_sha256"]
+    entry_source_keys = sorted(
+        key for key in entry if key.startswith("source_")
+    )
+    if entry_source_keys:
+        raise EvolveError(
+            f"invalid ledger: {name} unknown entry source_* provenance fields {entry_source_keys}"
+        )
+    if not gate_bound:
+        direct_keys = sorted(
+            key
+            for key in critic
+            if key.startswith("source_") or key == "critic_source_binding"
+        )
+        if direct_keys:
+            raise EvolveError(
+                f"invalid ledger: {name} direct 484 merged-loop shape must not carry "
+                f"source binding fields {direct_keys}"
+            )
+        if "critic_source_binding" in decision:
+            raise EvolveError(
+                f"invalid ledger: {name}.decision direct shape must not carry critic_source_binding"
+            )
+        evidence = decision.get("evidence")
+        if isinstance(evidence, dict) and any(
+            key.startswith("source_") or key in ("source_binding", "hash_domains")
+            for key in evidence
+        ):
+            raise EvolveError(
+                f"invalid ledger: {name}.decision.evidence direct shape must not carry "
+                "source binding fields"
+            )
+        return
+    required = _SOURCE_FLAT_KEYS | _SOURCE_OBJECT_FIELDS
+    missing = sorted(required - set(critic))
+    if missing:
+        raise EvolveError(
+            f"invalid ledger: {name}.critic_record gate-bound envelope missing source "
+            f"binding fields {missing}"
+        )
+    source = critic["source_critic_record"]
+    source_info = _validate_source_critic_record(
+        source, f"{name}.critic_record.source_critic_record"
+    )
+    binding = critic["critic_source_binding"]
+    if set(binding) != _SOURCE_BINDING_KEYS:
+        missing_b = sorted(_SOURCE_BINDING_KEYS - set(binding))
+        extra_b = sorted(set(binding) - _SOURCE_BINDING_KEYS)
+        raise EvolveError(
+            f"invalid ledger: {name}.critic_source_binding keys invalid "
+            f"(missing={missing_b}, extra={extra_b})"
+        )
+    if binding.get("kind") != "CriticSourceBindingV1":
+        raise EvolveError(f"invalid ledger: {name}.critic_source_binding.kind invalid")
+    if binding.get("schema_version") != 1:
+        raise EvolveError(
+            f"invalid ledger: {name}.critic_source_binding.schema_version must be 1"
+        )
+    for key, value in binding.items():
+        if key in ("kind", "schema_version"):
+            continue
+        if key in _SOURCE_HEX_KEYS:
+            _ledger_sha(value, f"{name}.critic_source_binding.{key}")
+        else:
+            _ledger_str(value, f"{name}.critic_source_binding.{key}")
+    for key in _SOURCE_FLAT_KEYS:
+        if critic[key] != binding[key]:
+            raise EvolveError(
+                f"invalid ledger: {name}.critic_record.{key} does not bind binding.{key}"
+            )
+    for flat_key, source_key in (
+        ("source_proposal_id", "proposal_id"),
+        ("source_proposal_sha256", "proposal_sha256"),
+        ("source_critic_record_id", "record_id"),
+    ):
+        if critic[flat_key] != source[source_key]:
+            raise EvolveError(
+                f"invalid ledger: {name}.{flat_key} does not bind source_critic_record.{source_key}"
+            )
+    if binding["source_critic_record_id"] != source_info["body_hash"]:
+        raise EvolveError(
+            f"invalid ledger: {name}.source_critic_record_id does not bind source body hash"
+        )
+    if binding["critic_record_body_sha256"] != source_info["body_hash"]:
+        raise EvolveError(
+            f"invalid ledger: {name}.critic_source_binding.critic_record_body_sha256 mismatch"
+        )
+    if critic["source_critic_record_sha256"] != source_info["full_hash"]:
+        raise EvolveError(
+            f"invalid ledger: {name}.source_critic_record_sha256 does not bind source record"
+        )
+    if binding["critic_record_envelope_sha256"] != source_info["full_hash"]:
+        raise EvolveError(
+            f"invalid ledger: {name}.critic_source_binding.critic_record_envelope_sha256 mismatch"
+        )
+    relations = (
+        ("source_fit_evidence_sha256", "fit_evidence_sha256", "fit_evidence_sha256", "fit"),
+        ("source_output_sha256", None, "output_sha256", "output"),
+        ("source_judge_id", "judge_id", "judge_id", "judge_id"),
+        ("source_judge_version", "judge_version", "judge_version", "judge_version"),
+        ("source_prompt_sha256", "prompt_sha256", "prompt_sha256", "prompt"),
+    )
+    for flat_key, source_key, envelope_key, label in relations:
+        if flat_key == "source_output_sha256":
+            if critic[flat_key] != source_info["output_sha256"] or (
+                critic[flat_key] != critic[envelope_key]
+            ):
+                raise EvolveError(
+                    f"invalid ledger: {name}.{flat_key} does not bind source/envelope output"
+                )
+            continue
+        if critic[flat_key] != source[source_key] or critic[flat_key] != critic[envelope_key]:
+            raise EvolveError(
+                f"invalid ledger: {name}.{flat_key} does not bind source/envelope {label}"
+            )
+    if source_info["raw_key"] is None:
+        if (
+            critic["output_sha256"] != source["output_sha256"]
+            or _sha256_canonical(critic["output"]) != source["output_sha256"]
+        ):
+            raise EvolveError(
+                f"invalid ledger: {name}.critic_record.output does not bind source output_sha256"
+            )
+    else:
+        source_raw = source[source_info["raw_key"]]
+        if _sha256_canonical(source_raw) != _sha256_canonical(critic["output"]):
+            raise EvolveError(
+                f"invalid ledger: {name}.critic_record.output does not bind source critic output"
+            )
+    gate_sha = _sha256_canonical(entry["payload"])
+    if gate_sha != entry_proposal_sha or gate_sha != critic_proposal_sha:
+        raise EvolveError(f"invalid ledger: {name} gate proposal hash domain mismatch")
+    if binding["gate_proposal_sha256"] != gate_sha:
+        raise EvolveError(
+            f"invalid ledger: {name}.critic_source_binding.gate_proposal_sha256 mismatch"
+        )
+    history_core = {
+        key: value for key, value in entry.items() if key not in ("decision", "critic_record")
+    }
+    history_sha = _sha256_canonical(history_core)
+    if binding["gate_history_entry_sha256"] != history_sha:
+        raise EvolveError(
+            f"invalid ledger: {name}.critic_source_binding.gate_history_entry_sha256 mismatch"
+        )
+    if decision.get("critic_source_binding") != binding:
+        raise EvolveError(
+            f"invalid ledger: {name}.decision.critic_source_binding does not bind critic binding"
+        )
+    decision_source_keys = sorted(
+        key for key in decision if key.startswith("source_") and key != "source_proposal_sha256"
+    )
+    if decision_source_keys:
+        raise EvolveError(
+            f"invalid ledger: {name}.decision unknown source_* provenance fields "
+            f"{decision_source_keys}"
+        )
+    evidence = decision.get("evidence")
+    if not isinstance(evidence, dict):
+        raise EvolveError(
+            f"invalid ledger: {name}.decision.evidence source binding is required"
+        )
+    if evidence.get("source_binding") != binding:
+        raise EvolveError(
+            f"invalid ledger: {name}.decision.evidence.source_binding does not bind binding"
+        )
+    expected_domains = {
+        "critic_record_body_sha256": source_info["body_hash"],
+        "critic_record_envelope_sha256": source_info["full_hash"],
+        "gate_proposal_sha256": gate_sha,
+        "gate_history_entry_sha256": history_sha,
+    }
+    if evidence.get("hash_domains") != expected_domains:
+        raise EvolveError(
+            f"invalid ledger: {name}.decision.evidence.hash_domains mismatch"
+        )
+    evidence_source_keys = {
+        key
+        for key in evidence
+        if key.startswith("source_") and key != "source_binding"
+    }
+    unknown_evidence = sorted(evidence_source_keys - _EVIDENCE_SOURCE_KEYS)
+    if unknown_evidence:
+        raise EvolveError(
+            f"invalid ledger: {name}.decision.evidence unknown source_* provenance fields "
+            f"{unknown_evidence}"
+        )
+    missing_evidence = sorted(_EVIDENCE_SOURCE_KEYS - evidence_source_keys)
+    if missing_evidence:
+        raise EvolveError(
+            f"invalid ledger: {name}.decision.evidence missing source binding fields "
+            f"{missing_evidence}"
+        )
+    for key in _EVIDENCE_SOURCE_KEYS:
+        if evidence[key] != binding[key]:
+            raise EvolveError(
+                f"invalid ledger: {name}.decision.evidence.{key} does not bind binding"
+            )
+
+
 def _validate_production_critic_record(critic: Any, name: str) -> None:
     """NF-2: injectable skills require a real approved production critic record."""
     if not isinstance(critic, dict):
@@ -559,19 +1065,7 @@ def _validate_production_critic_record(critic: Any, name: str) -> None:
         raise EvolveError(
             f"invalid ledger: {name}.record_id does not match canonical critic record body"
         )
-    for source_field in (
-        "source_proposal_id",
-        "source_proposal_sha256",
-        "source_critic_record_id",
-        "source_critic_record_sha256",
-    ):
-        if source_field in critic:
-            if source_field.endswith("_sha256") or source_field.endswith("_id") and (
-                "critic_record" in source_field
-            ):
-                _ledger_sha(critic[source_field], f"{name}.{source_field}")
-            else:
-                _ledger_str(critic[source_field], f"{name}.{source_field}")
+    _validate_critic_source_keys(critic, name)
 
 
 def _validate_accepted_gate_entry(entry: dict[str, Any], index: int) -> list[str]:
@@ -648,17 +1142,9 @@ def _validate_accepted_gate_entry(entry: dict[str, Any], index: int) -> list[str
         )
     _validate_production_critic_record(critic, f"{name}.critic_record")
     critic_proposal_sha = critic["proposal_sha256"]
-    if critic_proposal_sha != proposal_sha:
-        # NF-1 direct #484 merged-loop shape: critic binds the original source
-        # proposal while entry.proposal_sha256 binds the merged gate payload.
-        # #497's re-bound envelope has critic_proposal_sha == proposal_sha and
-        # carries the original under source_* fields; both are accepted.
-        if "source_proposal_sha256" in critic and (
-            critic["source_proposal_sha256"] != critic_proposal_sha
-        ):
-            raise EvolveError(
-                f"invalid ledger: {name}.critic_record source_proposal_sha256 mismatch"
-            )
+    # NF-1/F2: direct #484 merged-loop shape (critic_proposal_sha != entry
+    # proposal) has no source envelope; #497 gate-bound envelope requires
+    # CriticSourceBindingV1, validated after decision provenance below.
     decision = entry.get("decision")
     if not isinstance(decision, dict):
         raise EvolveError(
@@ -684,6 +1170,14 @@ def _validate_accepted_gate_entry(entry: dict[str, Any], index: int) -> list[str
         )
     if "merged_stats" in decision and not isinstance(decision["merged_stats"], dict):
         raise EvolveError(f"invalid ledger: {name}.decision.merged_stats invalid")
+    _validate_critic_source_binding(
+        critic,
+        entry,
+        decision,
+        name,
+        critic_proposal_sha=critic_proposal_sha,
+        gate_bound=critic_proposal_sha == proposal_sha,
+    )
     return hypotheses
 
 
@@ -886,10 +1380,14 @@ def _ledger_gate_approval(ledger: Any) -> dict[str, Any]:
             raise EvolveError(
                 f"invalid ledger: history revision {entry_revision} exceeds ledger revision"
             )
-        # History entry-level hidden scan; opaque subtrees only enforce flags.
+        # History entry-level hidden scan; F1 deep-scans opaque subtrees too.
         for key, value in entry.items():
             if key in _OPAQUE_HISTORY_KEYS:
-                _scan_opaque_flags(value, f"ledger.history[{index}].{key}")
+                _scan_opaque_deep(
+                    value,
+                    f"ledger.history[{index}].{key}",
+                    case_map=key in ("participation", "attribution"),
+                )
             else:
                 _scan_hidden_truth({key: value}, f"ledger.history[{index}]")
         accepted = entry.get("accepted")
