@@ -29,7 +29,8 @@ def _trusted(**overrides):
     return {KEY_ID: entry}
 
 
-def _call(document=None, **overrides):
+def _raw_call(document=None, **overrides):
+    """Call the validator without injecting structural_only/expectations."""
     document = _valid_document() if document is None else document
     kwargs = {
         "trusted_keys": _trusted(),
@@ -40,6 +41,24 @@ def _call(document=None, **overrides):
     }
     kwargs.update(overrides)
     return att.validate_verifier_attestation(document, **kwargs)
+
+
+_EXPECTATION_KEYS = {
+    "expected_bindings",
+    "expected_job_id",
+    "expected_candidate_digest",
+    "expected_original_binary_digest",
+    "expected_contract_digest",
+    "expected_result_digest",
+    "structural_only",
+}
+
+
+def _call(document=None, **overrides):
+    """Legacy helper: uses explicit structural_only unless expectations are tested."""
+    if not any(key in overrides for key in _EXPECTATION_KEYS):
+        overrides["structural_only"] = True
+    return _raw_call(document, **overrides)
 
 
 def test_canonicalization_domain_and_schema_example_vectors() -> None:
@@ -258,3 +277,68 @@ def test_key_rotation_and_key_validity_reject() -> None:
         result = _call(document, trusted_keys=_trusted(**metadata))
         assert result["status"] == expected_status, metadata
         assert reason in result["reasons"], metadata
+
+
+def test_default_requires_expected_bindings_or_explicit_structural_only() -> None:
+    document = _valid_document()
+    # Default (no expectations, no structural_only) must NOT return valid.
+    default = _raw_call(document)
+    assert default["status"] == "invalid"
+    assert default["valid"] is False
+    assert "missing_expected_bindings" in default["reasons"]
+    assert default["binding_checked"] is False
+    assert default["structural_only"] is False
+    # Empty expectations do not satisfy the requirement.
+    empty = _raw_call(document, expected_bindings={})
+    assert empty["status"] == "invalid"
+    assert "missing_expected_bindings" in empty["reasons"]
+    # Explicit structural_only opt-in is the only way to validate structurally.
+    structural = _raw_call(document, structural_only=True)
+    assert structural["status"] == "valid"
+    assert structural["valid"] is True
+    assert structural["reasons"] == []
+    assert structural["structural_only"] is True
+    assert structural["binding_checked"] is False
+    # structural_only must be a boolean, and expectations still apply when supplied.
+    assert _raw_call(document, structural_only="yes")["status"] == "invalid"
+    assert "structural_only_invalid" in _raw_call(document, structural_only="yes")["reasons"]
+    mismatch_with_structural = _raw_call(
+        document, structural_only=True, expected_candidate_digest="0" * 64
+    )
+    assert mismatch_with_structural["status"] == "invalid"
+    assert "binding_mismatch:candidate_digest" in mismatch_with_structural["reasons"]
+    # now remains required in both modes.
+    assert "now_required" in _raw_call(document, structural_only=True, now=None)["reasons"]
+    assert (
+        "now_required"
+        in _raw_call(document, expected_job_id=document["job_id"], now=None)["reasons"]
+    )
+    # Explicit expected binding match returns valid with binding_checked=True.
+    matched = _raw_call(
+        document,
+        expected_bindings={
+            "job_id": document["job_id"],
+            "candidate": document["candidate_digest"],
+            "original": document["original_binary_digest"],
+            "contract": document["contract_digest"],
+            "result": document["result_digest"],
+        },
+    )
+    assert matched["status"] == "valid"
+    assert matched["binding_checked"] is True
+    assert matched["structural_only"] is False
+    direct = _raw_call(document, expected_candidate_digest=document["candidate_digest"])
+    assert direct["status"] == "valid"
+    assert direct["binding_checked"] is True
+    # Explicit expected binding mismatch is invalid.
+    for key, bad in (
+        ("job_id", "tsk_0000000000000000"),
+        ("candidate", "0" * 64),
+        ("original", "0" * 64),
+        ("contract", "0" * 64),
+        ("result", "0" * 64),
+    ):
+        result = _raw_call(document, expected_bindings={key: bad})
+        assert result["status"] == "invalid", key
+        assert result["binding_checked"] is True
+        assert any(reason.startswith("binding_mismatch:") for reason in result["reasons"])
