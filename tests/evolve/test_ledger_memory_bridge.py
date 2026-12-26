@@ -143,6 +143,7 @@ def _accepted_ledger(skill_ids: tuple[str, ...] = ("skill-a", "skill-b")) -> dic
     entry = result["history"][-1]
     proposal_sha = bridge._sha256_json(proposal)
     raw_output = {"label": "approved", "reason": "critic approved"}
+    source_sha = "6" * 64
     critic = {
         "schema_version": 1,
         "authority": "critic_advisory_not_verifier",
@@ -150,8 +151,8 @@ def _accepted_ledger(skill_ids: tuple[str, ...] = ("skill-a", "skill-b")) -> dic
         "judge_id": "evolve.strict-deterministic-judge",
         "judge_version": "1",
         "judge_called": True,
-        "proposal_id": "proposal-1",
-        "proposal_sha256": proposal_sha,
+        "proposal_id": "propose-source-1",
+        "proposal_sha256": source_sha,
         "prompt_sha256": "3" * 64,
         "fit_evidence_sha256": "4" * 64,
         "input_sha256": "5" * 64,
@@ -180,7 +181,7 @@ def _accepted_ledger(skill_ids: tuple[str, ...] = ("skill-a", "skill-b")) -> dic
         "critic_record": copy.deepcopy(critic),
         "critic_record_id": critic["record_id"],
         "critic_record_sha256": bridge._sha256_json(critic),
-        "source_proposal_sha256": proposal_sha,
+        "source_proposal_sha256": source_sha,
         "accepted_changes": copy.deepcopy(accepted_changes),
     }
     return _with_scope(result)
@@ -1264,7 +1265,6 @@ def test_se03_golden_decision_critic_payload_and_provenance_tamper() -> None:
     # hash and fails expected pins while still building with new hashes.
     neutral_mutators = [
         lambda d: d["history"][1]["decision"].__setitem__("merged_stats", {"hypotheses": 99}),
-        lambda d: d["history"][1].__setitem__("heldout_id", "heldout-tampered"),
     ]
     for mutate in neutral_mutators:
         tampered = copy.deepcopy(ledger)
@@ -1329,28 +1329,36 @@ def test_se03_golden_decision_critic_payload_and_provenance_tamper() -> None:
                 },
             )
         assert exc.value.code == "ledger_inconsistent"
+
     # Dropping an approved hypothesis from accepted_changes makes that active skill unapproved.
+    def rebind_history(doc: dict) -> None:
+        entry = doc["history"][1]
+        core = {k: v for k, v in entry.items() if k not in ("decision", "critic_record")}
+        history_sha = _canonical_sha(core)
+        critic = entry["critic_record"]
+        critic["critic_source_binding"]["gate_history_entry_sha256"] = history_sha
+        entry["decision"]["evidence"]["hash_domains"]["gate_history_entry_sha256"] = history_sha
+        binding = copy.deepcopy(critic["critic_source_binding"])
+        entry["decision"]["critic_source_binding"] = binding
+        entry["decision"]["evidence"]["source_binding"] = copy.deepcopy(binding)
+        critic["record_id"] = bridge.canonical_critic_record_id(critic)
+        entry["decision"]["critic_record"] = copy.deepcopy(critic)
+        entry["decision"]["critic_record_id"] = critic["record_id"]
+        entry["decision"]["critic_record_sha256"] = _canonical_sha(critic)
+
     dropped = copy.deepcopy(ledger)
     dropped["history"][1]["accepted_changes"]["hypotheses"] = ["skill-a"]
+    rebind_history(dropped)
     with pytest.raises(bridge.BridgeError) as exc:
         _build(dropped, source)
     assert exc.value.code == "unapproved_skill"
     # MR-6: legitimate raw critic output keys (label) and participation case names
     # (holdout-case-1) are allowed; actual hidden/truth markers remain forbidden.
+    # Gate-bound golden fixture already carries raw critic output {"label": "approved", ...};
+    # keep source-binding envelope intact and add legitimate participation metadata only.
     raw_metadata = copy.deepcopy(ledger)
-    raw_output = {"label": "approved", "ok": True}
-    raw_output_sha = _canonical_sha(raw_output)
-    raw_metadata["history"][0]["critic_record"]["output"] = raw_output
-    raw_metadata["history"][0]["critic_record"]["output_sha256"] = raw_output_sha
-    raw_critic = raw_metadata["history"][1]["critic_record"]
-    raw_critic["output"] = raw_output
-    raw_critic["output_sha256"] = raw_output_sha
-    raw_critic["record_id"] = bridge.canonical_critic_record_id(raw_critic)
-    raw_decision = raw_metadata["history"][1]["decision"]
-    raw_decision["critic_record"] = copy.deepcopy(raw_critic)
-    raw_decision["critic_record_id"] = raw_critic["record_id"]
-    raw_decision["critic_record_sha256"] = _canonical_sha(raw_critic)
     raw_metadata["history"][1]["participation"] = {"holdout-case-1": {"skills": ["skill-a"]}}
+    rebind_history(raw_metadata)
     raw_report = _build(raw_metadata, source)
     assert raw_report["accepted_skill_ids"] == ["skill-a", "skill-b"]
     assert raw_report["ledger_sha256"] != base_ledger_sha
@@ -1444,6 +1452,171 @@ def test_se03_golden_decision_critic_payload_and_provenance_tamper() -> None:
             skill_evidence=skill_evidence,
         )
     assert exc.value.code == "invalid_bridge_document"
+
+
+def test_f2_source_binding_tampers_cross_binding_and_direct_shape_rejected() -> None:
+    base = _load_golden("se03_ledger_reject_accept.json")
+    source = _source_snapshot()
+
+    def rebind_envelope(doc: dict) -> None:
+        critic = doc["history"][1]["critic_record"]
+        critic["record_id"] = bridge.canonical_critic_record_id(critic)
+        doc["history"][1]["decision"]["critic_record"] = copy.deepcopy(critic)
+        doc["history"][1]["decision"]["critic_record_id"] = critic["record_id"]
+        doc["history"][1]["decision"]["critic_record_sha256"] = _canonical_sha(critic)
+
+    def sync_critic(doc: dict, mutate) -> None:
+        critic = doc["history"][1]["critic_record"]
+        mutate(critic)
+        rebind_envelope(doc)
+
+    def sync_binding(doc: dict) -> None:
+        critic = doc["history"][1]["critic_record"]
+        binding = copy.deepcopy(critic["critic_source_binding"])
+        doc["history"][1]["decision"]["critic_source_binding"] = binding
+        doc["history"][1]["decision"]["evidence"]["source_binding"] = copy.deepcopy(binding)
+        rebind_envelope(doc)
+
+    def rebind_history(doc: dict) -> None:
+        entry = doc["history"][1]
+        core = {k: v for k, v in entry.items() if k not in ("decision", "critic_record")}
+        history_sha = _canonical_sha(core)
+        critic = entry["critic_record"]
+        critic["critic_source_binding"]["gate_history_entry_sha256"] = history_sha
+        entry["decision"]["evidence"]["hash_domains"]["gate_history_entry_sha256"] = history_sha
+        sync_binding(doc)
+
+    flat_tampers = (
+        ("source_proposal_id", "propose-other"),
+        ("source_proposal_sha256", "0" * 64),
+        ("source_critic_record_id", "f" * 64),
+        ("source_critic_record_sha256", "1" * 64),
+        ("source_fit_evidence_sha256", "2" * 64),
+        ("source_output_sha256", "2" * 64),
+        ("source_judge_id", "other-judge"),
+        ("source_judge_version", "9"),
+        ("source_prompt_sha256", "4" * 64),
+    )
+    cases = []
+    for field, bad in flat_tampers:
+        cases.append(
+            (field, lambda d, f=field, b=bad: sync_critic(d, lambda c: c.__setitem__(f, b)))
+        )
+
+    def tamper_output(doc: dict) -> None:
+        new_output = {"label": "different"}
+        critic = doc["history"][1]["critic_record"]
+        critic["output"] = new_output
+        critic["output_sha256"] = _canonical_sha(new_output)
+        rebind_envelope(doc)
+
+    def tamper_binding(field: str, bad: str) -> None:
+        def mutate(doc: dict) -> None:
+            critic = doc["history"][1]["critic_record"]
+            critic["critic_source_binding"][field] = bad
+            sync_binding(doc)
+
+        cases.append((f"binding_{field}", mutate))
+
+    def tamper_source_record(doc: dict) -> None:
+        critic = doc["history"][1]["critic_record"]
+        critic["source_critic_record"]["proposal_id"] = "propose-other"
+        rebind_envelope(doc)
+
+    def missing_source_record(doc: dict) -> None:
+        doc["history"][1]["critic_record"].pop("source_critic_record", None)
+        rebind_envelope(doc)
+
+    def missing_binding(doc: dict) -> None:
+        doc["history"][1]["critic_record"].pop("critic_source_binding", None)
+        rebind_envelope(doc)
+
+    def missing_flat(doc: dict) -> None:
+        doc["history"][1]["critic_record"].pop("source_judge_id", None)
+        rebind_envelope(doc)
+
+    def binding_extra(doc: dict) -> None:
+        doc["history"][1]["critic_record"]["critic_source_binding"]["extra"] = "x"
+        sync_binding(doc)
+
+    def binding_kind(doc: dict) -> None:
+        doc["history"][1]["critic_record"]["critic_source_binding"]["kind"] = "Other"
+        sync_binding(doc)
+
+    def unknown_source(doc: dict) -> None:
+        sync_critic(doc, lambda c: c.__setitem__("source_unknown_binding", "x"))
+
+    def missing_evidence(doc: dict) -> None:
+        doc["history"][1]["decision"].pop("evidence", None)
+
+    def evidence_tamper(doc: dict) -> None:
+        doc["history"][1]["decision"]["evidence"]["source_proposal_sha256"] = "0" * 64
+
+    def evidence_extra(doc: dict) -> None:
+        doc["history"][1]["decision"]["evidence"]["source_unknown"] = "x"
+
+    def decision_source_extra(doc: dict) -> None:
+        doc["history"][1]["decision"]["source_judge_id"] = "other-judge"
+
+    def direct_shape_with_source(doc: dict) -> None:
+        critic = doc["history"][1]["critic_record"]
+        source_sha = "6" * 64
+        critic["proposal_sha256"] = source_sha
+        doc["history"][1]["decision"]["source_proposal_sha256"] = source_sha
+        critic["source_proposal_id"] = "propose-other"
+        rebind_envelope(doc)
+
+    def direct_shape_with_binding(doc: dict) -> None:
+        critic = doc["history"][1]["critic_record"]
+        source_sha = "6" * 64
+        critic["proposal_sha256"] = source_sha
+        doc["history"][1]["decision"]["source_proposal_sha256"] = source_sha
+        critic["critic_source_binding"] = copy.deepcopy(critic["critic_source_binding"])
+        rebind_envelope(doc)
+
+    cases.extend(
+        [
+            ("output_mismatch", tamper_output),
+            ("source_record_tamper", tamper_source_record),
+            ("missing_source_record", missing_source_record),
+            ("missing_binding", missing_binding),
+            ("missing_flat", missing_flat),
+            ("binding_extra", binding_extra),
+            ("binding_kind", binding_kind),
+            ("unknown_critic_source", unknown_source),
+            ("missing_evidence", missing_evidence),
+            ("evidence_tamper", evidence_tamper),
+            ("evidence_extra", evidence_extra),
+            ("decision_source_extra", decision_source_extra),
+            ("direct_shape_with_source", direct_shape_with_source),
+            ("direct_shape_with_binding", direct_shape_with_binding),
+        ]
+    )
+    tamper_binding("gate_proposal_sha256", "0" * 64)
+    tamper_binding("gate_history_entry_sha256", "0" * 64)
+    tamper_binding("critic_record_body_sha256", "0" * 64)
+    tamper_binding("critic_record_envelope_sha256", "0" * 64)
+    assert len(cases) >= 25
+    for label, mutate in cases:
+        doc = copy.deepcopy(base)
+        mutate(doc)
+        with pytest.raises(bridge.BridgeError) as exc:
+            _build(doc, source)
+        assert exc.value.code == "ledger_inconsistent", label
+    # Valid direct merged-loop shape (source != gate proposal, no source_* fields) remains accepted.
+    direct = copy.deepcopy(base)
+    critic = direct["history"][1]["critic_record"]
+    source_sha = "6" * 64
+    for field in list(critic):
+        if field.startswith("source_") or field == "critic_source_binding":
+            critic.pop(field)
+    critic["proposal_sha256"] = source_sha
+    direct["history"][1]["decision"].pop("critic_source_binding", None)
+    direct["history"][1]["decision"].pop("evidence", None)
+    direct["history"][1]["decision"]["source_proposal_sha256"] = source_sha
+    rebind_envelope(direct)
+    report = _build(direct, source)
+    assert report["accepted_skill_ids"] == ["skill-a", "skill-b"]
 
 
 def test_se03_golden_later_rejection_retirement_and_reject_only() -> None:
@@ -1571,6 +1744,10 @@ def test_f3_strict_accepted_history_rejects_gate_only_and_forged_critic() -> Non
             lambda d: sync_critic(d, lambda c: c.__setitem__("output_sha256", "0" * 64)),
         ),
         ("record_id", lambda d: sync_critic(d, lambda c: c.__setitem__("record_id", "f" * 64))),
+        (
+            "heldout_id_breaks_source_binding",
+            lambda d: d["history"][1].__setitem__("heldout_id", "heldout-tampered"),
+        ),
     ]
     for label, mutate in cases:
         doc = copy.deepcopy(base)

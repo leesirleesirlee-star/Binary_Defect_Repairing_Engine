@@ -356,6 +356,386 @@ def _validate_production_critic_record(critic: Mapping[str, Any], index: int) ->
                 )
 
 
+_SOURCE_FLAT_KEYS = frozenset(
+    {
+        "source_proposal_id",
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+        "source_fit_evidence_sha256",
+        "source_output_sha256",
+        "source_judge_id",
+        "source_judge_version",
+        "source_prompt_sha256",
+    }
+)
+_SOURCE_HEX_KEYS = frozenset(
+    {
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+        "source_fit_evidence_sha256",
+        "source_output_sha256",
+        "source_prompt_sha256",
+        "critic_record_body_sha256",
+        "critic_record_envelope_sha256",
+        "gate_proposal_sha256",
+        "gate_history_entry_sha256",
+    }
+)
+_SOURCE_STR_KEYS = frozenset({"source_proposal_id", "source_judge_id", "source_judge_version"})
+_SOURCE_OBJECT_FIELDS = frozenset({"source_critic_record", "critic_source_binding"})
+_SOURCE_BINDING_KEYS = frozenset(
+    {
+        "kind",
+        "schema_version",
+        "source_proposal_id",
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+        "source_fit_evidence_sha256",
+        "source_output_sha256",
+        "source_judge_id",
+        "source_judge_version",
+        "source_prompt_sha256",
+        "critic_record_body_sha256",
+        "critic_record_envelope_sha256",
+        "gate_proposal_sha256",
+        "gate_history_entry_sha256",
+    }
+)
+_EVIDENCE_SOURCE_KEYS = frozenset(
+    {
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+        "source_fit_evidence_sha256",
+        "source_output_sha256",
+        "source_judge_id",
+        "source_judge_version",
+        "source_prompt_sha256",
+    }
+)
+_EVIDENCE_HASH_DOMAIN_KEYS = frozenset(
+    {
+        "critic_record_body_sha256",
+        "critic_record_envelope_sha256",
+        "gate_proposal_sha256",
+        "gate_history_entry_sha256",
+    }
+)
+
+
+def _f2_hex(value: Any, path: str) -> str:
+    if not isinstance(value, str) or not _HEX64.fullmatch(value):
+        raise BridgeError("ledger_inconsistent", f"{path} must be 64 lowercase hex")
+    return value
+
+
+def _f2_str(value: Any, path: str) -> str:
+    if not isinstance(value, str) or not value:
+        raise BridgeError("ledger_inconsistent", f"{path} must be non-empty string")
+    return value
+
+
+def _validate_source_critic_record(source: Any, index: int) -> dict[str, Any]:
+    name = f"history[{index}].critic_record.source_critic_record"
+    if not isinstance(source, dict):
+        raise BridgeError("ledger_inconsistent", f"{name} must be an object")
+    missing = sorted(_CRITIC_REQUIRED_KEYS - set(source))
+    if missing:
+        raise BridgeError("ledger_inconsistent", f"{name} missing critic fields {missing}")
+    unknown_source = sorted(key for key in source if key.startswith("source_"))
+    if unknown_source:
+        raise BridgeError("ledger_inconsistent", f"{name} unknown source_* fields {unknown_source}")
+    if source.get("schema_version") != 1:
+        raise BridgeError("ledger_inconsistent", f"{name}.schema_version must be 1")
+    for field, expected in (
+        ("authority", "critic_advisory_not_verifier"),
+        ("mode", "production"),
+    ):
+        if source.get(field) != expected:
+            raise BridgeError("ledger_inconsistent", f"{name}.{field} must be {expected}")
+    if source.get("judge_called") is not True:
+        raise BridgeError("ledger_inconsistent", f"{name}.judge_called must be true")
+    if source.get("sealed_visible") is not False:
+        raise BridgeError("ledger_inconsistent", f"{name}.sealed_visible must be false")
+    if "hidden_truth_included" in source and source["hidden_truth_included"] is not False:
+        raise BridgeError("ledger_inconsistent", f"{name}.hidden_truth_included must be false")
+    for field in ("judge_id", "judge_version", "proposal_id"):
+        _f2_str(source.get(field), f"{name}.{field}")
+    for field in (
+        "proposal_sha256",
+        "record_id",
+        "prompt_sha256",
+        "fit_evidence_sha256",
+        "input_sha256",
+        "output_sha256",
+    ):
+        _f2_hex(source.get(field), f"{name}.{field}")
+    visible = source.get("visible_inputs")
+    if not isinstance(visible, list) or not all(isinstance(x, str) and x for x in visible):
+        raise BridgeError("ledger_inconsistent", f"{name}.visible_inputs invalid")
+    verdict = source.get("verdict")
+    if not isinstance(verdict, dict) or verdict.get("ok") is not True:
+        raise BridgeError("ledger_inconsistent", f"{name}.verdict must be approved")
+    if verdict.get("stage") != "judge":
+        raise BridgeError("ledger_inconsistent", f"{name}.verdict.stage must be judge")
+    _f2_str(verdict.get("reason"), f"{name}.verdict.reason")
+    if "output" in source and "raw_verdict" in source:
+        if _sha256_json(source["output"]) != _sha256_json(source["raw_verdict"]):
+            raise BridgeError("ledger_inconsistent", f"{name} conflicting output/raw_verdict")
+    raw = source["output"] if "output" in source else source.get("raw_verdict")
+    raw_key = None
+    if raw is not None:
+        if not isinstance(raw, dict):
+            raise BridgeError("ledger_inconsistent", f"{name} raw output/raw_verdict invalid")
+        if _sha256_json(raw) != source["output_sha256"]:
+            raise BridgeError(
+                "ledger_inconsistent", f"{name}.output_sha256 does not bind raw output"
+            )
+        raw_key = "output" if "output" in source else "raw_verdict"
+        output_sha = _sha256_json(raw)
+    else:
+        output_sha = source["output_sha256"]
+    body = {key: source[key] for key in _CRITIC_REQUIRED_KEYS if key != "record_id"}
+    body_hash = _sha256_json(body)
+    if body_hash != source["record_id"]:
+        raise BridgeError("ledger_inconsistent", f"{name}.record_id does not bind source body")
+    return {
+        "body_hash": body_hash,
+        "full_hash": _sha256_json(source),
+        "output_sha256": output_sha,
+        "raw_key": raw_key,
+    }
+
+
+def _validate_critic_source_binding(
+    critic: Mapping[str, Any],
+    entry: Mapping[str, Any],
+    decision: Mapping[str, Any],
+    index: int,
+    *,
+    critic_proposal_sha: str,
+    gate_bound: bool,
+) -> None:
+    name = f"history[{index}].critic_record"
+    if not gate_bound:
+        direct_keys = sorted(
+            key for key in critic if key.startswith("source_") or key == "critic_source_binding"
+        )
+        if direct_keys:
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"{name} direct 484 merged-loop shape must not carry source binding fields "
+                f"{direct_keys}",
+            )
+        if "critic_source_binding" in decision:
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}].decision direct shape must not carry critic_source_binding",
+            )
+        evidence = decision.get("evidence")
+        if isinstance(evidence, dict) and any(
+            key.startswith("source_") or key in ("source_binding", "hash_domains")
+            for key in evidence
+        ):
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}].decision.evidence direct shape must not carry "
+                "source binding fields",
+            )
+        return
+    missing = sorted((_SOURCE_FLAT_KEYS | _SOURCE_OBJECT_FIELDS) - set(critic))
+    if missing:
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"{name} gate-bound envelope missing source binding fields {missing}",
+        )
+    unknown_critic_source = sorted(
+        key
+        for key in critic
+        if key.startswith("source_") and key not in (_SOURCE_FLAT_KEYS | {"source_critic_record"})
+    )
+    if unknown_critic_source:
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"{name} unknown source_* provenance fields {unknown_critic_source}",
+        )
+    for key in _SOURCE_FLAT_KEYS:
+        value = critic[key]
+        if key in _SOURCE_HEX_KEYS:
+            _f2_hex(value, f"{name}.{key}")
+        else:
+            _f2_str(value, f"{name}.{key}")
+    source = critic["source_critic_record"]
+    source_info = _validate_source_critic_record(source, index)
+    binding = critic["critic_source_binding"]
+    if not isinstance(binding, dict) or set(binding) != _SOURCE_BINDING_KEYS:
+        missing_b = sorted(_SOURCE_BINDING_KEYS - set(binding)) if isinstance(binding, dict) else []
+        extra_b = sorted(set(binding) - _SOURCE_BINDING_KEYS) if isinstance(binding, dict) else []
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"{name}.critic_source_binding keys invalid (missing={missing_b}, extra={extra_b})",
+        )
+    if binding.get("kind") != "CriticSourceBindingV1":
+        raise BridgeError("ledger_inconsistent", f"{name}.critic_source_binding.kind invalid")
+    if binding.get("schema_version") != 1:
+        raise BridgeError(
+            "ledger_inconsistent", f"{name}.critic_source_binding.schema_version must be 1"
+        )
+    for key, value in binding.items():
+        if key in ("kind", "schema_version"):
+            continue
+        if key in _SOURCE_HEX_KEYS:
+            _f2_hex(value, f"{name}.critic_source_binding.{key}")
+        else:
+            _f2_str(value, f"{name}.critic_source_binding.{key}")
+    for key in _SOURCE_FLAT_KEYS:
+        if critic[key] != binding[key]:
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"{name}.{key} does not bind binding.{key}",
+            )
+    for flat_key, source_key in (
+        ("source_proposal_id", "proposal_id"),
+        ("source_proposal_sha256", "proposal_sha256"),
+        ("source_critic_record_id", "record_id"),
+    ):
+        if critic[flat_key] != source[source_key]:
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"{name}.{flat_key} does not bind source_critic_record.{source_key}",
+            )
+    if binding["source_critic_record_id"] != source_info["body_hash"]:
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"{name}.source_critic_record_id does not bind source body hash",
+        )
+    if binding["critic_record_body_sha256"] != source_info["body_hash"]:
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"{name}.critic_source_binding.critic_record_body_sha256 mismatch",
+        )
+    if critic["source_critic_record_sha256"] != source_info["full_hash"]:
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"{name}.source_critic_record_sha256 does not bind source record",
+        )
+    if binding["critic_record_envelope_sha256"] != source_info["full_hash"]:
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"{name}.critic_source_binding.critic_record_envelope_sha256 mismatch",
+        )
+    relations = (
+        ("source_fit_evidence_sha256", "fit_evidence_sha256", "fit_evidence_sha256"),
+        ("source_judge_id", "judge_id", "judge_id"),
+        ("source_judge_version", "judge_version", "judge_version"),
+        ("source_prompt_sha256", "prompt_sha256", "prompt_sha256"),
+    )
+    for flat_key, source_key, envelope_key in relations:
+        if critic[flat_key] != source[source_key] or critic[flat_key] != critic[envelope_key]:
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"{name}.{flat_key} does not bind source/envelope field",
+            )
+    if critic["source_output_sha256"] != source_info["output_sha256"] or (
+        critic["source_output_sha256"] != critic["output_sha256"]
+    ):
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"{name}.source_output_sha256 does not bind source/envelope output",
+        )
+    if source_info["raw_key"] is None:
+        if (
+            critic["output_sha256"] != source["output_sha256"]
+            or _sha256_json(critic["output"]) != source["output_sha256"]
+        ):
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"{name}.critic_record.output does not bind source output_sha256",
+            )
+    else:
+        if _sha256_json(source[source_info["raw_key"]]) != _sha256_json(critic["output"]):
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"{name}.critic_record.output does not bind source critic output",
+            )
+    gate_sha = _sha256_json(entry["payload"])
+    if gate_sha != entry["proposal_sha256"] or gate_sha != critic_proposal_sha:
+        raise BridgeError("ledger_inconsistent", f"{name} gate proposal hash domain mismatch")
+    if binding["gate_proposal_sha256"] != gate_sha:
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"{name}.critic_source_binding.gate_proposal_sha256 mismatch",
+        )
+    history_core = {
+        key: value for key, value in entry.items() if key not in ("decision", "critic_record")
+    }
+    history_sha = _sha256_json(history_core)
+    if binding["gate_history_entry_sha256"] != history_sha:
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"{name}.critic_source_binding.gate_history_entry_sha256 mismatch",
+        )
+    if decision.get("critic_source_binding") != binding:
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"history[{index}].decision.critic_source_binding does not bind critic binding",
+        )
+    decision_source_keys = sorted(
+        key for key in decision if key.startswith("source_") and key != "source_proposal_sha256"
+    )
+    if decision_source_keys:
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"history[{index}].decision unknown source_* provenance fields {decision_source_keys}",
+        )
+    evidence = decision.get("evidence")
+    if not isinstance(evidence, dict):
+        raise BridgeError(
+            "ledger_inconsistent", f"history[{index}].decision.evidence source binding is required"
+        )
+    if evidence.get("source_binding") != binding:
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"history[{index}].decision.evidence.source_binding does not bind binding",
+        )
+    expected_domains = {
+        "critic_record_body_sha256": source_info["body_hash"],
+        "critic_record_envelope_sha256": source_info["full_hash"],
+        "gate_proposal_sha256": gate_sha,
+        "gate_history_entry_sha256": history_sha,
+    }
+    if evidence.get("hash_domains") != expected_domains:
+        raise BridgeError(
+            "ledger_inconsistent", f"history[{index}].decision.evidence.hash_domains mismatch"
+        )
+    evidence_source_keys = {
+        key for key in evidence if key.startswith("source_") and key != "source_binding"
+    }
+    unknown_evidence = sorted(
+        evidence_source_keys - (_EVIDENCE_SOURCE_KEYS | {"source_proposal_id"})
+    )
+    if unknown_evidence:
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"history[{index}].decision.evidence unknown source_* fields {unknown_evidence}",
+        )
+    missing_evidence = sorted(_EVIDENCE_SOURCE_KEYS - evidence_source_keys)
+    if missing_evidence:
+        raise BridgeError(
+            "ledger_inconsistent",
+            f"history[{index}].decision.evidence missing source fields {missing_evidence}",
+        )
+    for key in evidence_source_keys:
+        if evidence[key] != binding[key]:
+            raise BridgeError(
+                "ledger_inconsistent",
+                f"history[{index}].decision.evidence.{key} does not bind binding",
+            )
+
+
 def _validate_gate_entry_semantics(entry: Mapping[str, Any], index: int) -> None:
     """MR-7: reject contradictory accepted-gate decision/payload/critic metadata.
 
@@ -506,6 +886,14 @@ def _validate_gate_entry_semantics(entry: Mapping[str, Any], index: int) -> None
         _validate_critic_record_binding(critic, entry, index)
         if is_accepted_gate:
             _validate_production_critic_record(critic, index)
+            _validate_critic_source_binding(
+                critic,
+                entry,
+                decision,
+                index,
+                critic_proposal_sha=critic.get("proposal_sha256", ""),
+                gate_bound=critic.get("proposal_sha256") == entry.get("proposal_sha256"),
+            )
     if "critic_record_id" in decision:
         cid = decision["critic_record_id"]
         if not isinstance(cid, str) or not _HEX64.fullmatch(cid):
