@@ -372,6 +372,7 @@ _HIDDEN_KEY_TOKENS = (
     "sealed",
     "holdout",
     "training_data",
+    "oracle",
     "label",
 )
 _OPAQUE_HISTORY_KEYS = (
@@ -410,17 +411,12 @@ def _scan_hidden_truth(value: Any, path: str) -> None:
 _OPAQUE_ALLOWED_KEYS = frozenset(
     {
         "label",
+        "labels",
         "reason",
         "reasons",
         "case_id",
         "case_ids",
-        "holdout_id",
-        "holdout_case_id",
         "defect_class",
-        "message",
-        "detail",
-        "details",
-        "explanation",
     }
 )
 _ZERO_WIDTH_CHARS = dict.fromkeys(
@@ -480,11 +476,27 @@ def _dangerous_hidden_key(key: str) -> tuple[bool, str]:
         return True, "hidden_truth_included"
     if "sealed_visible" in normalized:
         return True, "sealed_visible"
-    for token in ("truth", "hidden", "golden", "oracle", "answer_key", "training_data"):
+    # Canonical HiddenTruthScanPolicyV1 stricter tokens (N2): reject any token
+    # occurrence, including case/separator/NFKC/zero-width/homoglyph/escaped and
+    # double-encoded forms. Legitimate reason/label/case-ID fields are handled
+    # by the path allowlist before this check; case-map keys skip only the
+    # direct key check and their values remain deep-scanned.
+    for token in (
+        "truth",
+        "hidden",
+        "expected",
+        "golden",
+        "gold",
+        "answer",
+        "sealed",
+        "holdout",
+        "training_data",
+        "oracle",
+    ):
         if token in tokens or token in normalized:
             return True, token
-    if "expected" in tokens or normalized.startswith("expected_") or "_expected_" in normalized:
-        return True, "expected"
+    if "training" in tokens and "data" in tokens:
+        return True, "training_data"
     return False, normalized
 
 
