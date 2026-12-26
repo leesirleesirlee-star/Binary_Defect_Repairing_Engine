@@ -30,7 +30,7 @@ invents evidence, expected counts, or hashes.
 Command flags (aliases in parentheses): `--manifest` (`--readiness-manifest`),
 `--inventory` (`--cases`), `--license-register` (`--licenses`),
 `--oracle-register` (`--oracles`), `--custody-tracker` (`--custody`),
-`--expanded-candidates` (`--expanded`), `--out`, `--now`, `--strict`, `--allow-pending-evidence` (`--audit-pending`).
+`--expanded-candidates` (`--expanded`), `--out`, **required** `--now` (UTC), `--strict`, `--allow-pending-evidence` (`--audit-pending`).
 
 Inputs are JSON with `schema_version: 1` and fixed kinds
 `V2ReadinessManifestV1`, `V2CaseInventoryV1`, `V2LicenseRegisterV1`,
@@ -45,9 +45,12 @@ agree with per-case `split`. Targets are explicit
 (or sibling files if `--out` ends in `.json`/`.md`); JSON is also printed to
 stdout. Exit 0 = report produced; exit 1 = `--strict` and readiness is
 NOT_READY; exit 2 = malformed/unknown-schema/missing-field/bad-hash/tampered
-input (fail closed, no output files written). `--now` accepts UTC
-`YYYY-MM-DDTHH:MM:SSZ` for oracle/custody expiry checks; without it no wall-clock
-value enters the report.
+input (fail closed, no output files written). `--now` is required and accepts UTC `YYYY-MM-DDTHH:MM:SSZ`; oracle/custody
+expiry is always enforced against it (omitting `--now` fails closed, never skips
+expiry). Oracle `binding` must be strict `case:<case_id>` (must equal the
+consuming case), `corpus:<corpus_id>` (must equal manifest corpus) or
+`manifest:<manifest_id>` (must equal manifest id); arbitrary formats/unknown
+targets/mismatched consuming cases fail closed.
 
 ## Policy placeholders (no fake hashes)
 

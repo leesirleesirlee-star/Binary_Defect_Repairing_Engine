@@ -19,6 +19,10 @@ with explicit source + SHA-256); plan/planned-only custody is pending and never
 counts. Expanded candidates are checked per item against the manifest target
 (minimum 20); the tool never fills expected counts or invents candidates.
 
+--now is required: expiry for oracle/custody evidence is always enforced against the
+supplied UTC time (never skipped); oracle binding must be strict
+case:<case_id>|corpus:<corpus_id>|manifest:<manifest_id> and is checked per case.
+
 Strict failure policy: malformed/unknown-schema input, missing required fields,
 bad/zero/degenerate hashes, duplicate case ids, split conflicts, input SHA
 tamper, unknown custody/candidate items and zero denominators fail closed with
@@ -445,7 +449,46 @@ def _classify_license(register: dict[str, Any], license_id: str) -> dict[str, An
     return {}
 
 
-def _validate_oracle_register(document: Any, corpus_id: str) -> dict[str, dict[str, Any]]:
+ORACLE_BINDING_KINDS = ("case", "corpus", "manifest")
+ORACLE_BINDING_TARGET = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+def _parse_oracle_binding(
+    binding: Any, *, case_ids: set[str], corpus_id: str, manifest_id: str
+) -> dict[str, str]:
+    """Strict binding format: case:<case_id> | corpus:<corpus_id> | manifest:<manifest_id>.
+
+    Malformed/unknown-prefix bindings and unknown targets fail closed. Explicit
+    case bindings are additionally checked per consuming case in _oracle_status.
+    """
+    value = _require_str(binding, "oracle.binding")
+    if value.count(":") != 1:
+        _fail("invalid_oracle_binding", f"binding must be kind:target, got {value!r}")
+    kind, target = value.split(":", 1)
+    if kind not in ORACLE_BINDING_KINDS or not ORACLE_BINDING_TARGET.fullmatch(target):
+        _fail("invalid_oracle_binding", f"binding must be case/corpus/manifest:<id>, got {value!r}")
+    if kind == "case":
+        if target not in case_ids:
+            _fail(
+                "oracle_binding_unknown_target",
+                f"binding case target {target!r} is not an inventory case",
+            )
+    elif kind == "corpus":
+        if target != corpus_id:
+            _fail("oracle_binding_mismatch", f"binding corpus {target!r} != {corpus_id!r}")
+    elif kind == "manifest":
+        if target != manifest_id:
+            _fail("oracle_binding_mismatch", f"binding manifest {target!r} != {manifest_id!r}")
+    return {"kind": kind, "target": target, "value": value}
+
+
+def _validate_oracle_register(
+    document: Any,
+    corpus_id: str,
+    *,
+    case_ids: set[str],
+    manifest_id: str,
+) -> dict[str, dict[str, Any]]:
     doc = _require_schema(document, "oracle_register", ORACLE_KIND)
     _require_corpus(doc, "oracle_register", corpus_id)
     raw_entries = _require_list(doc.get("oracles"), "oracle_register.oracles")
@@ -469,6 +512,12 @@ def _validate_oracle_register(document: Any, corpus_id: str) -> dict[str, dict[s
             "validity": validity,
             "source": _require_str(entry.get("source"), f"{label}.source"),
             "binding": _require_str(entry.get("binding"), f"{label}.binding"),
+            "binding_parsed": _parse_oracle_binding(
+                entry.get("binding"),
+                case_ids=case_ids,
+                corpus_id=corpus_id,
+                manifest_id=manifest_id,
+            ),
             "expires_at": _require_utc(entry.get("expires_at"), f"{label}.expires_at")
             if entry.get("expires_at") is not None
             else None,
@@ -610,11 +659,21 @@ def _validate_candidates(
 
 
 def _oracle_status(
-    case: dict[str, Any], oracles: dict[str, dict[str, Any]], now: str | None
+    case: dict[str, Any], oracles: dict[str, dict[str, Any]], now: str, manifest: dict[str, Any]
 ) -> dict[str, Any]:
     entry = oracles.get(case["oracle_id"])
     if entry is None:
         return {"ok": False, "reason": "oracle_missing"}
+    binding = entry["binding_parsed"]
+    if binding["kind"] == "case" and binding["target"] != case["case_id"]:
+        _fail(
+            "oracle_binding_mismatch",
+            f"oracle {case['oracle_id']!r} bound to case:{binding['target']} != {case['case_id']}",
+        )
+    if binding["kind"] == "corpus" and binding["target"] != manifest["corpus_id"]:
+        _fail("oracle_binding_mismatch", f"oracle {case['oracle_id']!r} corpus binding mismatch")
+    if binding["kind"] == "manifest" and binding["target"] != manifest["manifest_id"]:
+        _fail("oracle_binding_mismatch", f"oracle {case['oracle_id']!r} manifest binding mismatch")
     if entry["version"] != case["oracle_version"]:
         return {"ok": False, "reason": "oracle_version_mismatch"}
     if entry["validity"] != "valid":
@@ -642,7 +701,7 @@ def build_report(
     gaps: list[dict[str, Any]] = []
     for case in sorted(cases, key=lambda item: item["case_id"]):
         license_info = _classify_license(licenses, case["license_id"])
-        oracle_info = _oracle_status(case, oracles, now)
+        oracle_info = _oracle_status(case, oracles, now, manifest)
         custody_info = {"status": "not_applicable", "reason": "not_sealed_split", "evidence": None}
         if case["split"] == "sealed_final_test":
             custody_info = _custody_for_case(custody.get(case["case_id"], []), now)
@@ -947,7 +1006,7 @@ def _output_paths(out: str) -> tuple[Path, Path]:
 
 
 def run(args: argparse.Namespace) -> tuple[dict[str, Any], str]:
-    now = _require_utc(args.now, "--now") if args.now is not None else None
+    now = _require_utc(args.now, "--now")
     manifest_raw, raw_manifest, sha_manifest = _load_json(Path(args.manifest), "manifest")
     manifest_doc, manifest = _validate_manifest(manifest_raw)
     loaded: dict[str, Any] = {}
@@ -974,8 +1033,13 @@ def run(args: argparse.Namespace) -> tuple[dict[str, Any], str]:
         loaded["inventory"], corpus_id, allow_pending=allow_pending
     )
     licenses = _validate_license_register(loaded["license_register"], corpus_id)
-    oracles = _validate_oracle_register(loaded["oracle_register"], corpus_id)
     cases_by_id = {case["case_id"]: case for case in cases}
+    oracles = _validate_oracle_register(
+        loaded["oracle_register"],
+        corpus_id,
+        case_ids=set(cases_by_id),
+        manifest_id=manifest["manifest_id"],
+    )
     custody = _validate_custody(loaded["custody_tracker"], corpus_id, cases_by_id)
     candidates = _validate_candidates(loaded["expanded_candidates"], corpus_id, cases)
     report = build_report(
@@ -1003,7 +1067,11 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         "--expanded-candidates", "--expanded", dest="expanded_candidates", required=True
     )
     parser.add_argument("--out", default=None)
-    parser.add_argument("--now", default=None)
+    parser.add_argument(
+        "--now",
+        required=True,
+        help="required UTC YYYY-MM-DDTHH:MM:SSZ for oracle/custody expiry checks",
+    )
     parser.add_argument("--strict", action="store_true")
     parser.add_argument(
         "--allow-pending-evidence",
