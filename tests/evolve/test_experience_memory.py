@@ -6,6 +6,10 @@ import copy
 import hashlib
 import inspect
 import json
+import math
+import subprocess
+import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -32,10 +36,6 @@ EVIDENCE = {
     "ev-case-1": b"case-1 repair evidence",
     "ev-case-2": b"case-2 repair evidence",
     "ev-case-3": b"case-3 repair evidence",
-}
-SKILL_EVIDENCE = {
-    "ev-skill-1": b"skill-1 gate evidence",
-    "ev-skill-2": b"skill-2 gate evidence",
 }
 PROVENANCE = {
     "source_kind": "synthetic-unit-fixture",
@@ -146,8 +146,24 @@ def _snapshot(**overrides: object) -> dict:
     return em.seal_experience_memory_snapshot(**kwargs)  # type: ignore[arg-type]
 
 
-def _skills() -> list[dict]:
-    return [
+def _gate_artifact(snapshot: dict, skill: dict) -> bytes:
+    return em._canonical_json(
+        {
+            "kind": em.SKILL_GATE_DECISION_KIND,
+            "schema_version": 1,
+            "skill_id": skill["skill_id"],
+            "defect_class": skill["defect_class"],
+            "binary_sha256": skill["binary_sha256"],
+            "contract_sha256": skill["contract_sha256"],
+            "source_snapshot_sha256": snapshot["snapshot_sha256"],
+            "source_episode_ids": sorted(skill["source_episode_ids"]),
+            "decision": "accepted",
+        }
+    ).encode("utf-8")
+
+
+def _skills(snapshot: dict) -> list[dict]:
+    skills = [
         {
             "skill_id": "skill-1",
             "defect_class": "cwe-121",
@@ -173,14 +189,25 @@ def _skills() -> list[dict]:
             "gate_decision_sha256": HEX_GATE,
         },
     ]
+    for skill in skills:
+        artifact = _gate_artifact(snapshot, skill)
+        skill["gate_decision_sha256"] = hashlib.sha256(artifact).hexdigest()
+    return skills
+
+
+def _skill_evidence(snapshot: dict) -> dict[str, bytes]:
+    return {
+        skill["evidence_refs"][0]: _gate_artifact(snapshot, skill)
+        for skill in _skills(snapshot)
+    }
 
 
 def _library(snapshot: dict | None = None, **overrides: object) -> dict:
     snap = snapshot if snapshot is not None else _snapshot()
     kwargs: dict[str, object] = {
         "library_id": "lib-1",
-        "skills": _skills(),
-        "evidence": SKILL_EVIDENCE,
+        "skills": _skills(snap),
+        "evidence": _skill_evidence(snap),
         "provenance": PROVENANCE,
         "engine_version": "evolve-engine-1",
         "created_at": CREATED_AT,
@@ -672,8 +699,9 @@ def test_skill_library_canonical_validation_and_exact_scope_retrieval() -> None:
     assert library["hidden_truth_included"] is False
     assert [skill["skill_id"] for skill in library["skills"]] == ["skill-1", "skill-2"]
     assert library["library_sha256"] != _library(snapshot, library_id="lib-2")["library_sha256"]
+    skill_evidence = _skill_evidence(snapshot)
     validation = em.validate_skill_library(
-        library, evidence=SKILL_EVIDENCE, source_snapshot=snapshot
+        library, evidence=skill_evidence, source_snapshot=snapshot
     )
     assert validation["kind"] == em.SKILL_LIBRARY_VALIDATION_KIND
     assert validation["valid"] is True
@@ -686,7 +714,7 @@ def test_skill_library_canonical_validation_and_exact_scope_retrieval() -> None:
         evidence=EVIDENCE,
         query=_query(),
         skill_library=library,
-        skill_evidence=SKILL_EVIDENCE,
+        skill_evidence=skill_evidence,
     )
     assert result["episode_ids"] == ["ep-case-1"]
     assert result["skill_ids"] == ["skill-1", "skill-2"]
@@ -694,19 +722,22 @@ def test_skill_library_canonical_validation_and_exact_scope_retrieval() -> None:
     assert result["prompt_hint_ids"] == ["ep-case-1", "skill-1", "skill-2"]
     assert [hint["hint_type"] for hint in result["hints"]] == ["episode", "skill", "skill"]
     assert result["hints"][1]["precondition"] == "index candidate available"
-    assert result["hints"][1]["gate_decision_sha256"] == HEX_GATE
+    assert result["hints"][1]["gate_decision_sha256"] == library["skills"][0][
+        "gate_decision_sha256"
+    ]
 
+    skill_b = {
+        **_skills(snapshot)[0],
+        "skill_id": "skill-b",
+        "binary_sha256": HEX_B,
+        "source_episode_ids": ["ep-case-3"],
+    }
+    artifact_b = _gate_artifact(snapshot, skill_b)
+    skill_b["gate_decision_sha256"] = hashlib.sha256(artifact_b).hexdigest()
     other_library = _library(
         snapshot,
-        skills=[
-            {
-                **_skills()[0],
-                "skill_id": "skill-b",
-                "binary_sha256": HEX_B,
-                "source_episode_ids": ["ep-case-3"],
-            }
-        ],
-        evidence={"ev-skill-1": SKILL_EVIDENCE["ev-skill-1"]},
+        skills=[skill_b],
+        evidence={"ev-skill-1": artifact_b},
         library_id="lib-other-binary",
     )
     other = em.retrieve_memory_hints(
@@ -714,7 +745,7 @@ def test_skill_library_canonical_validation_and_exact_scope_retrieval() -> None:
         evidence=EVIDENCE,
         query=_query(),
         skill_library=other_library,
-        skill_evidence={"ev-skill-1": SKILL_EVIDENCE["ev-skill-1"]},
+        skill_evidence={"ev-skill-1": artifact_b},
     )
     assert other["skill_ids"] == []
     assert other["episode_ids"] == ["ep-case-1"]
@@ -723,7 +754,7 @@ def test_skill_library_canonical_validation_and_exact_scope_retrieval() -> None:
         evidence=EVIDENCE,
         query=_query(binary_sha256=HEX_B),
         skill_library=other_library,
-        skill_evidence={"ev-skill-1": SKILL_EVIDENCE["ev-skill-1"]},
+        skill_evidence={"ev-skill-1": artifact_b},
     )
     assert other_b["skill_ids"] == ["skill-b"]
     assert other_b["episode_ids"] == ["ep-case-3"]
@@ -731,44 +762,48 @@ def test_skill_library_canonical_validation_and_exact_scope_retrieval() -> None:
     tampered = copy.deepcopy(library)
     tampered["skills"][0]["precondition"] = "tampered"
     with pytest.raises(em.ExperienceMemoryError) as exc:
-        em.validate_skill_library(tampered, evidence=SKILL_EVIDENCE)
+        em.validate_skill_library(tampered, evidence=skill_evidence, source_snapshot=snapshot)
     assert exc.value.code == "hash_mismatch"
     tampered = copy.deepcopy(library)
     tampered["library_sha256"] = "0" * 64
     with pytest.raises(em.ExperienceMemoryError) as exc:
-        em.validate_skill_library(tampered, evidence=SKILL_EVIDENCE)
+        em.validate_skill_library(tampered, evidence=skill_evidence, source_snapshot=snapshot)
     assert exc.value.code == "hash_mismatch"
 
     with pytest.raises(em.ExperienceMemoryError) as exc:
         em.validate_skill_library(
             library,
-            evidence={**SKILL_EVIDENCE, "ev-skill-1": b"X" * len(SKILL_EVIDENCE["ev-skill-1"])},
+            evidence={
+                **skill_evidence,
+                "ev-skill-1": b"X" * len(skill_evidence["ev-skill-1"]),
+            },
+            source_snapshot=snapshot,
         )
     assert exc.value.code == "evidence_hash_mismatch"
     with pytest.raises(em.ExperienceMemoryError) as exc:
         _library(snapshot, source_snapshot_sha256=HEX_B)
     assert exc.value.code == "source_snapshot_mismatch"
-    skills = _skills()
+    skills = _skills(snapshot)
     skills.append(copy.deepcopy(skills[0]))
     with pytest.raises(em.ExperienceMemoryError) as exc:
         _library(snapshot, skills=skills)
     assert exc.value.code == "duplicate_skill"
-    skills = _skills()
+    skills = _skills(snapshot)
     skills[0]["gate_status"] = "rejected"
     with pytest.raises(em.ExperienceMemoryError) as exc:
         _library(snapshot, skills=skills)
     assert exc.value.code == "gate_not_accepted"
-    skills = _skills()
+    skills = _skills(snapshot)
     skills[0]["source_episode_ids"] = ["unknown-episode"]
     with pytest.raises(em.ExperienceMemoryError) as exc:
         _library(snapshot, skills=skills)
     assert exc.value.code == "unknown_source_episode"
-    skills = _skills()
+    skills = _skills(snapshot)
     skills[0]["binary_sha256"] = HEX_B
     with pytest.raises(em.ExperienceMemoryError) as exc:
         _library(snapshot, skills=skills)
     assert exc.value.code == "skill_scope_mismatch"
-    skills = _skills()
+    skills = _skills(snapshot)
     skills[0]["truth_address"] = "0x1"
     with pytest.raises(em.ExperienceMemoryError) as exc:
         _library(snapshot, skills=skills)
@@ -834,21 +869,22 @@ def test_store_append_only_chain_duplicate_and_file_binding(tmp_path: Path) -> N
     assert exc.value.code == "parent_mismatch"
 
     library1 = _library(snap2)
-    lib_rec1 = store.append_skill_library(library1, evidence=SKILL_EVIDENCE)
+    skill_evidence = _skill_evidence(snap2)
+    lib_rec1 = store.append_skill_library(library1, evidence=skill_evidence)
     assert lib_rec1["record_type"] == "skill_library"
     assert lib_rec1["parent_library_sha256"] is None
     assert store.current_head_skill_library_sha256() == library1["library_sha256"]
     lib_bundle = store.load_skill_library_bundle(library1["library_sha256"])
     assert lib_bundle["library"] == library1
-    assert lib_bundle["evidence"] == SKILL_EVIDENCE
+    assert lib_bundle["evidence"] == skill_evidence
     library2 = _library(
         snap2,
         library_id="lib-2",
         parent_library_sha256=library1["library_sha256"],
     )
-    store.append_skill_library(library2, evidence=SKILL_EVIDENCE)
+    store.append_skill_library(library2, evidence=skill_evidence)
     with pytest.raises(em.ExperienceMemoryError) as exc:
-        store.append_skill_library(library2, evidence=SKILL_EVIDENCE)
+        store.append_skill_library(library2, evidence=skill_evidence)
     assert exc.value.code == "duplicate_skill_library"
     bad_lib_parent = _library(
         snap2,
@@ -856,7 +892,7 @@ def test_store_append_only_chain_duplicate_and_file_binding(tmp_path: Path) -> N
         parent_library_sha256=library1["library_sha256"],
     )
     with pytest.raises(em.ExperienceMemoryError) as exc:
-        store.append_skill_library(bad_lib_parent, evidence=SKILL_EVIDENCE)
+        store.append_skill_library(bad_lib_parent, evidence=skill_evidence)
     assert exc.value.code == "parent_mismatch"
     with pytest.raises(em.ExperienceMemoryError) as exc:
         store.load_snapshot_bundle(HEX_C)
@@ -1362,7 +1398,7 @@ def test_lifecycle_stale_expiry_quarantine_and_retrieval_block(tmp_path: Path) -
             evidence=EVIDENCE,
             query=_query(),
             skill_library=library,
-            skill_evidence=SKILL_EVIDENCE,
+            skill_evidence=_skill_evidence(snapshot),
             skill_lifecycle=lib_rejected,
         )
     assert exc.value.code == "memory_not_active"
@@ -1373,7 +1409,7 @@ def test_store_lifecycle_events_revoked_proof_files_and_retrieval(tmp_path: Path
     snapshot = _snapshot()
     library = _library(snapshot)
     store.append_snapshot(snapshot, evidence=EVIDENCE)
-    store.append_skill_library(library, evidence=SKILL_EVIDENCE)
+    store.append_skill_library(library, evidence=_skill_evidence(snapshot))
 
     first = store.append_lifecycle_event(
         snapshot_sha256=snapshot["snapshot_sha256"],
@@ -1479,7 +1515,7 @@ def test_store_lifecycle_events_revoked_proof_files_and_retrieval(tmp_path: Path
     snap = _snapshot()
     lib = _library(snap)
     clean.append_snapshot(snap, evidence=EVIDENCE)
-    clean.append_skill_library(lib, evidence=SKILL_EVIDENCE)
+    clean.append_skill_library(lib, evidence=_skill_evidence(snap))
     retrieved = clean.retrieve(
         snap["snapshot_sha256"],
         query=_query(),
@@ -1618,13 +1654,34 @@ def test_store_lookup_or_create_idempotency_and_partial_tail_recovery(tmp_path: 
         created_at=NOW_OK,
     )
     p1 = store.lookup_or_create_participation(record)
-    retry = dict(record, created_at="2026-12-25T12:05:00Z")
+    retry = em.record_participation(
+        snapshot_sha256=snap["snapshot_sha256"],
+        target_kind="episode",
+        target_id="ep-case-1",
+        case_id="case-eval-1",
+        run_id="run-idem",
+        prompt_sha256=HEX_PROMPT,
+        entered_prompt=False,
+        created_at="2026-12-25T12:05:00Z",
+    )
+    assert retry["participation_id"] == record["participation_id"]
+    assert retry["record_sha256"] != record["record_sha256"]
     p2 = store.lookup_or_create_participation(retry)
     assert p1["created"] is True
     assert p2["created"] is False
     assert p2["record"]["created_at"] == NOW_OK  # first commit preserved
     assert len(store.list_participations()) == 1
-    conflict = dict(record, run_id="run-conflict")
+    conflict = em.record_participation(
+        snapshot_sha256=snap["snapshot_sha256"],
+        target_kind="episode",
+        target_id="ep-case-1",
+        case_id="case-eval-1",
+        run_id="run-conflict",
+        prompt_sha256=HEX_PROMPT,
+        entered_prompt=False,
+        created_at=NOW_OK,
+        participation_id=record["participation_id"],
+    )
     with pytest.raises(em.ExperienceMemoryError) as exc:
         store.lookup_or_create_participation(conflict)
     assert exc.value.code == "participation_conflict"
@@ -1739,3 +1796,703 @@ def test_legacy_adapter_boundary_and_module_isolation() -> None:
     assert "adapter" in (em.__doc__ or "").lower()
     assert "repair_path" in (em.__doc__ or "")
     assert "enabled=False" in (em.__doc__ or "")
+
+
+# ---------------------------------------------------------------------------
+# Round-32 hardening regressions
+# ---------------------------------------------------------------------------
+
+
+def _participation_kwargs(snapshot: dict, **overrides: object) -> dict:
+    kwargs: dict[str, object] = {
+        "snapshot_sha256": snapshot["snapshot_sha256"],
+        "target_kind": "episode",
+        "target_id": "ep-case-1",
+        "case_id": "case-eval-1",
+        "run_id": "run-1",
+        "prompt_sha256": HEX_PROMPT,
+        "entered_prompt": False,
+        "created_at": NOW_OK,
+    }
+    kwargs.update(overrides)
+    return kwargs
+
+
+def _verified_participation_store(
+    tmp_path: Path, *, snapshot: dict | None = None, run_id: str = "run-verify"
+) -> tuple[em.ExperienceMemoryStore, dict, dict]:
+    snap = snapshot if snapshot is not None else _snapshot()
+    store = em.ExperienceMemoryStore(tmp_path)
+    store.append_snapshot(snap, evidence=EVIDENCE)
+    retrieval = em.retrieve_memory_hints(snap, evidence=EVIDENCE, query=_query())
+    proof = {"proof_ref": "verdict-1", "proof_sha256": VERIFY_PROOF_SHA}
+    record = em.record_participation(
+        snapshot_sha256=snap["snapshot_sha256"],
+        target_kind="episode",
+        target_id="ep-case-1",
+        case_id="case-eval-1",
+        run_id=run_id,
+        prompt_sha256=_prompt_sha(retrieval),
+        entered_prompt=True,
+        referenced=True,
+        affected_plan=True,
+        applied=True,
+        verified=True,
+        verification_proof=proof,
+        verification_proof_bytes=VERIFY_PROOF_BYTES,
+        created_at=NOW_OK,
+        retrieval=retrieval,
+    )
+    store.append_participation(record, verification_proof_bytes=VERIFY_PROOF_BYTES)
+    return store, snap, record
+
+
+def _rewrite_index_chain(store: em.ExperienceMemoryStore, records: list[dict]) -> None:
+    previous = None
+    for sequence, record in enumerate(records, 1):
+        record["index_seq"] = sequence
+        record["prev_record_sha256"] = previous
+        record.pop("record_sha256", None)
+        record["record_sha256"] = store._index_record_hash(record)
+        previous = record["record_sha256"]
+    text = "".join(em._canonical_json(record) + "\n" for record in records)
+    (store.root / em.ExperienceMemoryStore.INDEX_FILE).write_text(text, encoding="utf-8")
+
+
+def _lookup_participation_worker(args: tuple[str, str]) -> bool:
+    root, snapshot_sha = args
+    record = em.record_participation(
+        snapshot_sha256=snapshot_sha,
+        target_kind="episode",
+        target_id="ep-case-1",
+        case_id="case-eval-1",
+        run_id="run-concurrent",
+        prompt_sha256=HEX_PROMPT,
+        entered_prompt=False,
+        created_at=NOW_OK,
+    )
+    store = em.ExperienceMemoryStore(root)
+    return store.lookup_or_create_participation(record)["created"]
+
+
+def _lookup_participation_thread(
+    store: em.ExperienceMemoryStore, snapshot_sha: str, barrier: threading.Barrier
+) -> bool:
+    barrier.wait()
+    record = em.record_participation(
+        snapshot_sha256=snapshot_sha,
+        target_kind="episode",
+        target_id="ep-case-1",
+        case_id="case-eval-1",
+        run_id="run-concurrent",
+        prompt_sha256=HEX_PROMPT,
+        entered_prompt=False,
+        created_at=NOW_OK,
+    )
+    return store.lookup_or_create_participation(record)["created"]
+
+
+def _append_lifecycle_thread(
+    store: em.ExperienceMemoryStore,
+    snapshot_sha: str,
+    index: int,
+    barrier: threading.Barrier,
+) -> None:
+    barrier.wait()
+    store.append_lifecycle_event(
+        snapshot_sha256=snapshot_sha,
+        status="stale",
+        reason_code=f"threaded{index}",
+        proof_sha256=hashlib.sha256(f"thread-{index}".encode()).hexdigest(),
+        created_at=NOW_OK,
+    )
+
+
+def test_store_durable_ordering_crash_retry_and_immutable_conflict(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = em.ExperienceMemoryStore(tmp_path / "order")
+    snap = _snapshot()
+    snapshot_sha = snap["snapshot_sha256"]
+
+    def fail_replace(path: Path, data: bytes) -> None:
+        raise em.ExperienceMemoryError("store_io_error", f"injected failure: {path.name}")
+
+    monkeypatch.setattr(em, "_atomic_replace", fail_replace)
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.append_snapshot(snap, evidence=EVIDENCE)
+    assert exc.value.code == "store_io_error"
+    assert not (store.root / "index.jsonl").exists()
+    assert (store.root / f"snapshots/{snapshot_sha}.json").is_file()
+    for entry in snap["evidence_files"]:
+        assert (store.root / f"evidence/{entry['sha256']}.bin").is_file()
+    assert store.read_index() == []
+
+    monkeypatch.undo()
+    record = store.append_snapshot(snap, evidence=EVIDENCE)
+    assert record["index_seq"] == 1
+    assert len(store.read_index()) == 1
+
+    snap2 = _snapshot(snapshot_id="snap-2", parent_snapshot_sha256=snapshot_sha)
+    monkeypatch.setattr(em, "_atomic_replace", fail_replace)
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.append_snapshot(snap2, evidence=EVIDENCE)
+    assert exc.value.code == "store_io_error"
+    assert len(store.read_index()) == 1
+    assert (store.root / f"snapshots/{snap2['snapshot_sha256']}.json").is_file()
+
+    monkeypatch.undo()
+    store.append_snapshot(snap2, evidence=EVIDENCE)
+    assert len(store.read_index()) == 2
+
+    immutable = em.ExperienceMemoryStore(tmp_path / "immutable")
+    first = immutable._write_immutable("snapshots/manual.json", b"same bytes\n")
+    second = immutable._write_immutable("snapshots/manual.json", b"same bytes\n")
+    assert first == second
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        immutable._write_immutable("snapshots/manual.json", b"changed bytes\n")
+    assert exc.value.code == "store_corrupt"
+    assert list((immutable.root / "snapshots").glob(".tmp-*")) == []
+
+
+def test_repair_partial_index_preserves_unterminated_complete_records(tmp_path: Path) -> None:
+    store = em.ExperienceMemoryStore(tmp_path / "repair")
+    snap = _snapshot()
+    store.append_snapshot(snap, evidence=EVIDENCE)
+    index_path = store.root / "index.jsonl"
+    complete = index_path.read_bytes()
+    assert complete.endswith(b"\n")
+    index_path.write_bytes(complete[:-1])
+    assert [record["record_type"] for record in store.read_index()] == ["snapshot"]
+    assert store.repair_partial_index() == 0
+    assert index_path.read_bytes() == complete
+
+    store.append_lifecycle_event(
+        snapshot_sha256=snap["snapshot_sha256"],
+        status="stale",
+        reason_code="repair_after_two",
+        proof_sha256=hashlib.sha256(b"repair after two").hexdigest(),
+        created_at=NOW_OK,
+    )
+    complete = index_path.read_bytes()
+    index_path.write_bytes(complete[:-1])
+    assert len(store.read_index()) == 2
+    assert store.repair_partial_index() == 0
+    assert index_path.read_bytes() == complete
+
+    corrupt = complete + b'{"record_type": "partial"'
+    index_path.write_bytes(corrupt)
+    removed = store.repair_partial_index()
+    assert removed == len(b'{"record_type": "partial"')
+    assert index_path.read_bytes() == complete
+    assert len(store.read_index()) == 2
+
+    index_path.write_bytes(b'{"record_type": "partial"')
+    assert store.repair_partial_index() == len(b'{"record_type": "partial"')
+    assert index_path.read_bytes() == b""
+    assert store.read_index() == []
+
+
+def test_repair_refuses_corrupt_complete_prefix(tmp_path: Path) -> None:
+    store = em.ExperienceMemoryStore(tmp_path / "badprefix")
+    store.root.mkdir(parents=True, exist_ok=True)
+    (store.root / "index.jsonl").write_bytes(b"not-json\n{\"partial\":")
+    before = (store.root / "index.jsonl").read_bytes()
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.repair_partial_index()
+    assert exc.value.code == "index_tampered"
+    assert (store.root / "index.jsonl").read_bytes() == before
+
+
+def test_participation_id_is_time_independent_and_scope_bound(tmp_path: Path) -> None:
+    snapshot = _snapshot()
+    earlier = em.record_participation(
+        **_participation_kwargs(snapshot, run_id="run-stable", created_at=NOW_OK)
+    )
+    later = em.record_participation(
+        **_participation_kwargs(snapshot, run_id="run-stable", created_at="2026-12-25T12:05:00Z")
+    )
+    assert earlier["participation_id"] == later["participation_id"]
+    assert earlier["record_sha256"] != later["record_sha256"]
+    different_run = em.record_participation(
+        **_participation_kwargs(snapshot, run_id="run-other", created_at=NOW_OK)
+    )
+    assert different_run["participation_id"] != earlier["participation_id"]
+    different_case = em.record_participation(
+        **_participation_kwargs(snapshot, case_id="case-eval-2", created_at=NOW_OK)
+    )
+    assert different_case["participation_id"] != earlier["participation_id"]
+    other_snapshot = _snapshot(snapshot_id="snap-other")
+    different_snapshot = em.record_participation(
+        **_participation_kwargs(other_snapshot, run_id="run-stable", created_at=NOW_OK)
+    )
+    assert different_snapshot["participation_id"] != earlier["participation_id"]
+
+    store = em.ExperienceMemoryStore(tmp_path)
+    store.append_snapshot(snapshot, evidence=EVIDENCE)
+    first = store.lookup_or_create_participation(earlier)
+    retry = store.lookup_or_create_participation(later)
+    assert first["created"] is True
+    assert retry["created"] is False
+    assert retry["record"]["participation_id"] == earlier["participation_id"]
+    assert retry["record"]["created_at"] == NOW_OK
+    assert len(store.list_participations()) == 1
+
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.append_participation(later)
+    assert exc.value.code == "duplicate_participation"
+    conflict = em.record_participation(
+        **_participation_kwargs(
+            snapshot,
+            run_id="run-conflict",
+            created_at=NOW_OK,
+            participation_id=earlier["participation_id"],
+        )
+    )
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.lookup_or_create_participation(conflict)
+    assert exc.value.code == "participation_conflict"
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.append_participation(conflict)
+    assert exc.value.code == "participation_conflict"
+
+
+def test_participation_concurrent_process_and_thread_idempotency(tmp_path: Path) -> None:
+    from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+
+    root = tmp_path / "process"
+    store = em.ExperienceMemoryStore(root)
+    snap = _snapshot()
+    store.append_snapshot(snap, evidence=EVIDENCE)
+    with ProcessPoolExecutor(max_workers=4) as pool:
+        results = list(
+            pool.map(_lookup_participation_worker, [(str(root), snap["snapshot_sha256"])] * 12)
+        )
+    assert results.count(True) == 1
+    assert len(store.list_participations()) == 1
+
+    shared = em.ExperienceMemoryStore(tmp_path / "thread")
+    shared.append_snapshot(snap, evidence=EVIDENCE)
+    barrier = threading.Barrier(8)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = [
+            pool.submit(_lookup_participation_thread, shared, snap["snapshot_sha256"], barrier)
+            for _ in range(8)
+        ]
+        thread_results = [future.result(timeout=30) for future in futures]
+    assert thread_results.count(True) == 1
+    assert len(shared.list_participations()) == 1
+
+
+def test_store_threaded_locking_and_mode_checks(tmp_path: Path) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    store = em.ExperienceMemoryStore(tmp_path)
+    snap = _snapshot()
+    store.append_snapshot(snap, evidence=EVIDENCE)
+    barrier = threading.Barrier(8)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = [
+            pool.submit(
+                _append_lifecycle_thread, store, snap["snapshot_sha256"], index, barrier
+            )
+            for index in range(8)
+        ]
+        for future in futures:
+            future.result(timeout=30)
+    assert len(store.read_index()) == 9
+
+    with store.index_lock(exclusive=True):
+        with store.index_lock(exclusive=False):
+            assert len(store.read_index()) == 9
+    with store.index_lock(exclusive=False):
+        with pytest.raises(em.ExperienceMemoryError) as exc:
+            with store.index_lock(exclusive=True):
+                pass
+        assert exc.value.code == "lock_mode_conflict"
+
+    class _Boom(RuntimeError):
+        pass
+
+    with pytest.raises(_Boom):
+        with store.index_lock(exclusive=True):
+            raise _Boom()
+    store.append_lifecycle_event(
+        snapshot_sha256=snap["snapshot_sha256"],
+        status="stale",
+        reason_code="after_exception",
+        proof_sha256=hashlib.sha256(b"after exception").hexdigest(),
+        created_at=NOW_OK,
+    )
+    assert len(store.read_index()) == 10
+
+
+def test_participation_reads_verify_proof_file_and_index_projection(tmp_path: Path) -> None:
+    store, snap, record = _verified_participation_store(tmp_path / "missing")
+    summary = store.list_participations()[0]
+    proof_meta = summary["verification_proof_file"]
+    assert proof_meta is not None
+    (store.root / proof_meta["path"]).unlink()
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.load_participation(record["participation_id"], now=NOW_OK)
+    assert exc.value.code == "store_corrupt"
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.lookup_or_create_participation(
+            record, verification_proof_bytes=VERIFY_PROOF_BYTES, now=NOW_OK
+        )
+    assert exc.value.code == "store_corrupt"
+
+    store, snap, record = _verified_participation_store(tmp_path / "tampered")
+    proof_meta = store.list_participations()[0]["verification_proof_file"]
+    assert proof_meta is not None
+    proof_path = store.root / proof_meta["path"]
+    proof_path.write_bytes(b"X" * len(VERIFY_PROOF_BYTES))
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.load_participation(record["participation_id"], now=NOW_OK)
+    assert exc.value.code == "store_corrupt"
+
+    store, snap, record = _verified_participation_store(tmp_path / "truncated")
+    proof_meta = store.list_participations()[0]["verification_proof_file"]
+    assert proof_meta is not None
+    (store.root / proof_meta["path"]).write_bytes(VERIFY_PROOF_BYTES[:-1])
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.load_participation(record["participation_id"], now=NOW_OK)
+    assert exc.value.code == "store_corrupt"
+
+    store, snap, record = _verified_participation_store(tmp_path / "participation_file")
+    index_record = next(
+        item for item in store.read_index() if item["record_type"] == "participation"
+    )
+    participation_path = store.root / index_record["participation_file"]["path"]
+    participation_path.write_bytes(participation_path.read_bytes() + b" ")
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.load_participation(record["participation_id"], now=NOW_OK)
+    assert exc.value.code == "store_corrupt"
+
+    store, snap, record = _verified_participation_store(tmp_path / "projection")
+    records = store.read_index()
+    participation = next(item for item in records if item["record_type"] == "participation")
+    participation["success"] = False
+    _rewrite_index_chain(store, records)
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.load_participation(record["participation_id"], now=NOW_OK)
+    assert exc.value.code == "store_corrupt"
+
+    store, snap, record = _verified_participation_store(tmp_path / "record_hash")
+    records = store.read_index()
+    participation = next(item for item in records if item["record_type"] == "participation")
+    assert participation["participation_record_sha256"] == record["record_sha256"]
+    assert participation["record_sha256"] != record["record_sha256"]
+    participation["participation_record_sha256"] = HEX_B
+    _rewrite_index_chain(store, records)
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.load_participation(record["participation_id"], now=NOW_OK)
+    assert exc.value.code == "store_corrupt"
+
+
+@pytest.mark.parametrize(
+    ("status", "load_code", "retrieve_code"),
+    [
+        ("revoked", "memory_revoked", "memory_not_active"),
+        ("quarantined", "memory_quarantined", "memory_not_active"),
+        ("stale", "memory_stale", "memory_not_active"),
+        ("expired", "memory_expired", "memory_expired"),
+    ],
+)
+def test_participation_reads_enforce_current_lifecycle(
+    tmp_path: Path, status: str, load_code: str, retrieve_code: str
+) -> None:
+    store, snap, record = _verified_participation_store(tmp_path / status)
+    proof_bytes = b"snapshot lifecycle proof"
+    store.append_lifecycle_event(
+        snapshot_sha256=snap["snapshot_sha256"],
+        status=status,
+        reason_code=f"test_{status}",
+        proof_sha256=hashlib.sha256(proof_bytes).hexdigest(),
+        proof=proof_bytes,
+        created_at=NOW_OK,
+    )
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.load_participation(record["participation_id"], now=NOW_OK)
+    assert exc.value.code == load_code
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.lookup_or_create_participation(
+            record, verification_proof_bytes=VERIFY_PROOF_BYTES, now=NOW_OK
+        )
+    assert exc.value.code == load_code
+    summaries = store.list_participations(now=NOW_OK)
+    assert summaries[0]["participation_id"] == record["participation_id"]
+    assert summaries[0]["lifecycle_status"] == status
+    assert summaries[0]["effective_success"] is False
+    assert summaries[0]["effective_verified"] is False
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.retrieve(snap["snapshot_sha256"], query=_query(), now=NOW_OK)
+    assert exc.value.code == retrieve_code
+
+
+def test_participation_drift_context_and_append_staleness(tmp_path: Path) -> None:
+    store, snap, record = _verified_participation_store(tmp_path)
+    base = store.memory_lifecycle_status(
+        snapshot_sha256=snap["snapshot_sha256"], now=NOW_OK
+    )
+    assert base["checks"]["drift_checked"] is False
+    context = {"engine_version": "evolve-engine-2"}
+    drifted = store.memory_lifecycle_status(
+        snapshot_sha256=snap["snapshot_sha256"],
+        now=NOW_OK,
+        lifecycle_context=context,
+    )
+    assert drifted["status"] == "stale"
+    assert drifted["checks"]["drift_checked"] is True
+    assert any(reason["reason_code"] == "engine_version_changed" for reason in drifted["reasons"])
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.load_participation(
+            record["participation_id"], now=NOW_OK, lifecycle_context=context
+        )
+    assert exc.value.code == "memory_stale"
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.lookup_or_create_participation(
+            record,
+            verification_proof_bytes=VERIFY_PROOF_BYTES,
+            now=NOW_OK,
+            lifecycle_context=context,
+        )
+    assert exc.value.code == "memory_stale"
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.retrieve(
+            snap["snapshot_sha256"], query=_query(), now=NOW_OK, lifecycle_context=context
+        )
+    assert exc.value.code == "memory_not_active"
+    new_record = em.record_participation(
+        **_participation_kwargs(snap, run_id="run-stale-append", created_at=NOW_OK)
+    )
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.append_participation(new_record, now=NOW_OK, lifecycle_context=context)
+    assert exc.value.code == "memory_stale"
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.memory_lifecycle_status(
+            snapshot_sha256=snap["snapshot_sha256"],
+            now=NOW_OK,
+            lifecycle_context={"unknown": "value"},
+        )
+    assert exc.value.code == "invalid_context"
+
+
+def test_index_jsonl_unicode_boundaries_and_invalid_utf8(tmp_path: Path) -> None:
+    store = em.ExperienceMemoryStore(tmp_path)
+    snap = _snapshot()
+    store.append_snapshot(snap, evidence=EVIDENCE)
+    proof = b"unicode lifecycle proof"
+    detail = "left\u2028middle\u2029right"
+    store.append_lifecycle_event(
+        snapshot_sha256=snap["snapshot_sha256"],
+        status="stale",
+        reason_code="unicode_detail",
+        proof_sha256=hashlib.sha256(proof).hexdigest(),
+        proof=proof,
+        detail=detail,
+        created_at=NOW_OK,
+    )
+    records = store.read_index()
+    assert len(records) == 2
+    assert records[-1]["detail"] == detail
+    events = store.lifecycle_events(snapshot_sha256=snap["snapshot_sha256"])
+    assert len(events) == 1 and events[0]["detail"] == detail
+    index_path = store.root / "index.jsonl"
+    raw_text = index_path.read_text(encoding="utf-8")
+    assert "\u2028" in raw_text and "\u2029" in raw_text
+    index_path.write_bytes(index_path.read_bytes() + b"\xff\n")
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        store.read_index()
+    assert exc.value.code == "index_tampered"
+
+
+@pytest.mark.parametrize(
+    "value", [math.nan, math.inf, -math.inf, -0.001, 1.001, True]
+)
+def test_similarity_budget_rejects_non_finite_or_out_of_range(value: object) -> None:
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        em.retrieve_memory_hints(
+            _snapshot(),
+            evidence=EVIDENCE,
+            query=_query(),
+            min_similarity=value,  # type: ignore[arg-type]
+        )
+    assert exc.value.code == "invalid_budget"
+
+
+def test_skill_library_requires_real_source_snapshot_and_gate_artifact(tmp_path: Path) -> None:
+    snapshot = _snapshot()
+    library = _library(snapshot)
+    evidence = _skill_evidence(snapshot)
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        _library(snapshot, source_snapshot=None)
+    assert exc.value.code == "source_snapshot_required"
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        em.validate_skill_library(library, evidence=evidence)
+    assert exc.value.code == "source_snapshot_required"
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        em.validate_skill_library(library, source_snapshot=snapshot)
+    assert exc.value.code == "evidence_required"
+
+    empty = em.ExperienceMemoryStore(tmp_path / "empty")
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        empty.append_skill_library(library, evidence=evidence)
+    assert exc.value.code == "snapshot_not_found"
+
+    skills = _skills(snapshot)
+    skills[0]["source_episode_ids"] = ["ep-missing"]
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        _library(snapshot, skills=skills, evidence=evidence)
+    assert exc.value.code == "unknown_source_episode"
+
+    skills = _skills(snapshot)
+    skills[0]["gate_decision_sha256"] = "0" * 64
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        _library(snapshot, skills=skills, evidence=evidence)
+    assert exc.value.code == "invalid_skill_library"
+
+    skills = _skills(snapshot)
+    skills[0]["gate_decision_sha256"] = HEX_GATE
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        _library(snapshot, skills=skills, evidence=evidence)
+    assert exc.value.code == "gate_evidence_missing"
+
+
+@pytest.mark.parametrize(
+    ("mode", "expected"),
+    [
+        ("rejected", "gate_not_accepted"),
+        ("invalid_json", "gate_evidence_invalid"),
+        ("noncanonical", "gate_evidence_invalid"),
+        ("wrong_binary", "gate_scope_mismatch"),
+        ("wrong_source", "gate_scope_mismatch"),
+    ],
+)
+def test_gate_artifact_must_be_canonical_accepted_and_bound(
+    mode: str, expected: str
+) -> None:
+    snapshot = _snapshot()
+    skills = _skills(snapshot)
+    evidence = _skill_evidence(snapshot)
+    payload = json.loads(_gate_artifact(snapshot, skills[0]).decode("utf-8"))
+    if mode == "rejected":
+        payload["decision"] = "rejected"
+        artifact = em._canonical_json(payload).encode("utf-8")
+    elif mode == "invalid_json":
+        artifact = b"not-json"
+    elif mode == "noncanonical":
+        artifact = json.dumps(payload, indent=2).encode("utf-8")
+    elif mode == "wrong_binary":
+        payload["binary_sha256"] = HEX_B
+        artifact = em._canonical_json(payload).encode("utf-8")
+    else:
+        payload["source_snapshot_sha256"] = HEX_B
+        artifact = em._canonical_json(payload).encode("utf-8")
+    skills[0]["gate_decision_sha256"] = hashlib.sha256(artifact).hexdigest()
+    evidence["ev-skill-1"] = artifact
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        _library(snapshot, skills=skills, evidence=evidence)
+    assert exc.value.code == expected
+
+
+def test_retrieval_rejects_source_snapshot_substitution() -> None:
+    snapshot_a = _snapshot()
+    snapshot_b = _snapshot(snapshot_id="snap-2")
+    library_a = _library(snapshot_a)
+    evidence_a = _skill_evidence(snapshot_a)
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        em.retrieve_memory_hints(
+            snapshot_a,
+            evidence=EVIDENCE,
+            query=_query(),
+            skill_library=library_a,
+            skill_evidence=evidence_a,
+            source_snapshot=snapshot_b,
+        )
+    assert exc.value.code == "source_snapshot_mismatch"
+    with pytest.raises(em.ExperienceMemoryError) as exc:
+        em.retrieve_memory_hints(
+            snapshot_b,
+            evidence=EVIDENCE,
+            query=_query(),
+            skill_library=library_a,
+            skill_evidence=evidence_a,
+        )
+    assert exc.value.code == "source_snapshot_mismatch"
+
+
+def test_store_survives_killed_process_at_storage_boundaries(tmp_path: Path) -> None:
+    test_file = str(Path(__file__).resolve())
+    repo_root = str(Path(__file__).resolve().parents[2])
+    script = """
+import importlib.util
+import os
+import sys
+import types
+
+repo, root, test_file, crash_at, precreate = sys.argv[1:6]
+sys.path.insert(0, repo)
+spec = importlib.util.spec_from_file_location("_em_worker_tests", test_file)
+tests = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tests)
+from pipeline.evolve import experience_memory as em
+
+os.makedirs(root, exist_ok=True)
+if precreate == "1":
+    for name in ("snapshots", "libraries", "evidence", "proofs", "participation"):
+        os.makedirs(os.path.join(root, name), exist_ok=True)
+store = em.ExperienceMemoryStore(root)
+
+if crash_at == "before_index":
+    def crash(self, payload, records=None):
+        os._exit(73)
+    store._append_index_record_locked = types.MethodType(crash, store)
+elif crash_at == "first_fsync":
+    def crash(fd):
+        os._exit(74)
+    em.os.fsync = crash
+elif crash_at == "before_replace":
+    def crash(path, data):
+        os._exit(75)
+    em._atomic_replace = crash
+
+store.append_snapshot(tests._snapshot(), evidence=tests.EVIDENCE)
+os._exit(0)
+"""
+    modes = [
+        ("before_index", "0", 73),
+        ("first_fsync", "1", 74),
+        ("before_replace", "0", 75),
+    ]
+    for mode, precreate, expected_code in modes:
+        store_root = tmp_path / mode
+        completed = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                script,
+                repo_root,
+                str(store_root),
+                test_file,
+                mode,
+                precreate,
+            ],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        assert completed.returncode == expected_code, (mode, completed.stderr)
+        snap = _snapshot()
+        snapshot_file = store_root / f"snapshots/{snap['snapshot_sha256']}.json"
+        if mode == "first_fsync":
+            assert not snapshot_file.exists()
+        else:
+            assert snapshot_file.is_file()
+        assert not (store_root / "index.jsonl").exists()
+        reopened = em.ExperienceMemoryStore(store_root)
+        record = reopened.append_snapshot(snap, evidence=EVIDENCE)
+        assert record["index_seq"] == 1
+        assert len(reopened.read_index()) == 1
+        assert reopened.load_snapshot(snap["snapshot_sha256"]) == snap

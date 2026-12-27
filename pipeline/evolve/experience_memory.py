@@ -18,12 +18,20 @@ Design boundaries
 - Skill library: canonical `SkillLibraryV1` with accepted gate-approved
   skills, exact binary/contract scope, source episode/evidence bindings,
   provenance/engine/schema/created_at/expiry/parent library hash, evidence
-  file metadata, retrieval policy and `library_sha256`.
+  file metadata, retrieval policy and `library_sha256`.  Sealing and storage
+  require the full source snapshot; store loads require that snapshot to exist
+  and validate.  Each accepted skill must hash-bind a canonical
+  `SkillGateDecisionV1` evidence artifact whose fields match the skill scope,
+  source snapshot and source episode ids.
 - Append-only store: snapshots, skill libraries, lifecycle events and
-  participation records are appended to a hash-chained `index.jsonl`;
-  snapshots/libraries/evidence/participation files are content-addressed or
-  immutable, never overwritten.  All stored files are bound by length and
-  SHA-256.
+  participation records are recorded in a hash-chained `index.jsonl`;
+  snapshots/libraries/evidence/proofs/participation files are immutable and
+  never overwritten.  Immutable files are written through a temp-file +
+  fsync + atomic no-overwrite publish + parent-directory fsync; the index is
+  replaced atomically only after canonical files are durable.  All stored
+  files are bound by length and SHA-256.  The index ledger is authoritative;
+  partial-tail repair preserves a valid unterminated record and removes only
+  an incomplete tail (corruption beyond that fails closed).
 - Retrieval default: exact binary SHA + same contract SHA only, same case
   excluded.  Cross-binary similarity is explicitly disabled unless the
   snapshot carries a preregistered experiment flag+ref and the caller passes
@@ -31,11 +39,18 @@ Design boundaries
 - Participation: `record_participation()` records whether a hint entered
   the prompt, was referenced, affected the plan, was applied, and was
   verified.  An unused hint can never be success; verified requires applied +
-  entered prompt + a non-revoked verification proof.
+  entered prompt + a non-revoked verification proof.  Auto participation ids
+  exclude `created_at` (and the record hash); same semantic content is
+  idempotent, while an explicit key reused with different content conflicts.
+  Store loads/replay verify the canonical record, proof file length/SHA,
+  index projection and current lifecycle under the store lock.
 - Lifecycle: schema/engine/contract/binary/oracle changes => stale; expiry =>
   expired; gate rejection/security advisory => quarantined; append-only
   lifecycle events can mark stale/expired/quarantined/revoked and any
-  non-active state blocks retrieval.  No un-revoke/delete path exists.
+  non-active state blocks retrieval.  Stored events, expiry and clock checks
+  are always enforced; drift comparisons require the caller's current
+  `lifecycle_context` and are not claimed when that context is omitted.
+  No un-revoke/delete path exists.
 - No hidden truth/training data: hidden-truth/expected-output/sealed/holdout/
   training-data keys are rejected fail-closed; evaluation cases are excluded
   from snapshot train cases and evidence.
@@ -63,8 +78,11 @@ import fcntl
 import functools
 import hashlib
 import json
+import math
 import os
 import re
+import tempfile
+import threading
 from collections.abc import Mapping, Sequence
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -84,6 +102,8 @@ INDEX_RECORD_KIND = "ExperienceMemoryIndexRecordV1"
 DEFAULT_RETRIEVAL_MODE = "exact_binary_same_contract"
 LEGACY_SNAPSHOT_KIND = "s3-experience-memory-v1"
 HINT_BLOCK_KIND = "ExperienceMemoryHintBlockV1"
+SKILL_GATE_DECISION_KIND = "SkillGateDecisionV1"
+PARTICIPATION_ID_KIND = "MemoryParticipationIdV1"
 
 ADAPTER_BOUNDARY: dict[str, Any] = {
     "canonical_module": "pipeline.evolve.experience_memory",
@@ -217,6 +237,17 @@ _PARTICIPATION_KEYS = {
     "record_sha256",
 }
 _PROOF_KEYS = {"proof_ref", "proof_sha256"}
+_SKILL_GATE_DECISION_KEYS = {
+    "kind",
+    "schema_version",
+    "skill_id",
+    "defect_class",
+    "binary_sha256",
+    "contract_sha256",
+    "source_snapshot_sha256",
+    "source_episode_ids",
+    "decision",
+}
 
 
 class ExperienceMemoryError(ValueError):
@@ -275,6 +306,13 @@ def _require_hex64(value: Any, field: str, code: str = "invalid_hash") -> str:
     if not isinstance(value, str) or not _HEX64.fullmatch(value):
         raise ExperienceMemoryError(code, f"{field} must be 64 lowercase hex")
     return value
+
+
+def _require_nonzero_hex64(value: Any, field: str, code: str = "invalid_hash") -> str:
+    checked = _require_hex64(value, field, code)
+    if checked == "0" * 64:
+        raise ExperienceMemoryError(code, f"{field} must not be all-zero")
+    return checked
 
 
 def _require_bool(value: Any, field: str, code: str = "invalid_bool") -> bool:
@@ -1018,6 +1056,86 @@ def _source_episode_map(snapshot: Any) -> dict[str, dict[str, Any]]:
     return out
 
 
+def _expected_gate_decision(
+    skill: Mapping[str, Any], source_snapshot_sha256: str
+) -> dict[str, Any]:
+    return {
+        "kind": SKILL_GATE_DECISION_KIND,
+        "schema_version": 1,
+        "skill_id": skill["skill_id"],
+        "defect_class": skill["defect_class"],
+        "binary_sha256": skill["binary_sha256"],
+        "contract_sha256": skill["contract_sha256"],
+        "source_snapshot_sha256": source_snapshot_sha256,
+        "source_episode_ids": list(skill["source_episode_ids"]),
+        "decision": "accepted",
+    }
+
+
+def _verify_skill_gate_evidence(
+    *,
+    skills: Sequence[Mapping[str, Any]],
+    declared_files: Sequence[Mapping[str, Any]],
+    evidence: Mapping[str, bytes] | None,
+    source_snapshot_sha256: str,
+) -> bool:
+    """Require each accepted skill to hash-bind a canonical gate decision artifact."""
+    if evidence is None:
+        return False
+    sha_by_ref = {entry["ref"]: entry["sha256"] for entry in declared_files}
+    for skill in skills:
+        gate_sha = _require_nonzero_hex64(
+            skill["gate_decision_sha256"], "gate_decision_sha256", "invalid_skill_library"
+        )
+        matching_refs = [
+            ref
+            for ref in skill["evidence_refs"]
+            if sha_by_ref.get(ref) == gate_sha
+        ]
+        if not matching_refs:
+            raise ExperienceMemoryError(
+                "gate_evidence_missing",
+                f"{skill['skill_id']}: no referenced evidence matches gate_decision_sha256",
+            )
+        raw = evidence.get(matching_refs[0])
+        if not isinstance(raw, bytes) or not raw or _sha256(raw) != gate_sha:
+            raise ExperienceMemoryError("gate_evidence_mismatch", skill["skill_id"])
+        try:
+            parsed = json.loads(raw.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError) as exc:
+            raise ExperienceMemoryError(
+                "gate_evidence_invalid", f"{skill['skill_id']}: not valid UTF-8 JSON"
+            ) from exc
+        if not isinstance(parsed, dict) or set(parsed) != _SKILL_GATE_DECISION_KEYS:
+            raise ExperienceMemoryError(
+                "gate_evidence_invalid", f"{skill['skill_id']}: unexpected artifact keys"
+            )
+        if raw != _canonical_json(parsed).encode("utf-8"):
+            raise ExperienceMemoryError(
+                "gate_evidence_invalid", f"{skill['skill_id']}: artifact is not canonical JSON"
+            )
+        expected = _expected_gate_decision(skill, source_snapshot_sha256)
+        if parsed.get("kind") != expected["kind"] or parsed.get("schema_version") != 1:
+            raise ExperienceMemoryError(
+                "gate_evidence_invalid", f"{skill['skill_id']}: kind/schema mismatch"
+            )
+        if parsed.get("decision") != "accepted":
+            raise ExperienceMemoryError("gate_not_accepted", skill["skill_id"])
+        for key in (
+            "skill_id",
+            "defect_class",
+            "binary_sha256",
+            "contract_sha256",
+            "source_snapshot_sha256",
+            "source_episode_ids",
+        ):
+            if parsed.get(key) != expected[key]:
+                raise ExperienceMemoryError(
+                    "gate_scope_mismatch", f"{skill['skill_id']}: {key}"
+                )
+    return True
+
+
 def seal_skill_library(
     *,
     library_id: str,
@@ -1034,7 +1152,15 @@ def seal_skill_library(
     hidden_truth_included: bool = False,
     source_snapshot: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Seal a canonical, hash-bound SkillLibraryV1 (gate-accepted skills only)."""
+    """Seal a canonical, hash-bound SkillLibraryV1 (gate-accepted skills only).
+
+    A source snapshot with checked episode scope and a canonical
+    SkillGateDecisionV1 evidence artifact matching each skill are required.
+    """
+    if source_snapshot is None:
+        raise ExperienceMemoryError(
+            "source_snapshot_required", "sealing requires the full source snapshot"
+        )
     _require_slug(library_id, "library_id")
     _require_str(engine_version, "engine_version")
     _require_utc(created_at, "created_at")
@@ -1047,13 +1173,10 @@ def seal_skill_library(
     _require_hex64(source_snapshot_sha256, "source_snapshot_sha256")
     if hidden_truth_included is not False:
         raise ExperienceMemoryError("hidden_truth_forbidden", "hidden_truth_included must be false")
-    if source_snapshot is not None:
-        validate_experience_memory_snapshot(source_snapshot, evidence=None)
-        if source_snapshot.get("snapshot_sha256") != source_snapshot_sha256:
-            raise ExperienceMemoryError("source_snapshot_mismatch", "source snapshot hash mismatch")
-        source_episodes = _source_episode_map(source_snapshot)
-    else:
-        source_episodes = None
+    validate_experience_memory_snapshot(source_snapshot, evidence=None)
+    if source_snapshot.get("snapshot_sha256") != source_snapshot_sha256:
+        raise ExperienceMemoryError("source_snapshot_mismatch", "source snapshot hash mismatch")
+    source_episodes = _source_episode_map(source_snapshot)
     policy = _build_retrieval_policy(
         cross_binary_similarity_enabled=cross_binary_similarity_enabled,
         preregistration=preregistration,
@@ -1085,16 +1208,32 @@ def seal_skill_library(
     }
     payload["library_sha256"] = _hash_domain(SKILL_LIBRARY_KIND, payload, "library_sha256")
     _reject_hidden_truth(payload)
+    _validate_skill_library_impl(
+        payload,
+        evidence=evidence,
+        source_snapshot=source_snapshot,
+        require_source=True,
+        require_evidence=True,
+    )
     return payload
 
 
-def validate_skill_library(
+def _validate_skill_library_impl(
     library: Any,
     *,
-    evidence: Mapping[str, bytes] | None = None,
-    source_snapshot: dict[str, Any] | None = None,
+    evidence: Mapping[str, bytes] | None,
+    source_snapshot: dict[str, Any] | None,
+    require_source: bool,
+    require_evidence: bool,
 ) -> dict[str, Any]:
-    """Validate SkillLibraryV1 structure/hash/evidence and return a claims-false record."""
+    if require_source and source_snapshot is None:
+        raise ExperienceMemoryError(
+            "source_snapshot_required", "skill library validation requires source_snapshot"
+        )
+    if require_evidence and evidence is None:
+        raise ExperienceMemoryError(
+            "evidence_required", "skill library validation requires evidence bytes"
+        )
     if not isinstance(library, dict):
         raise ExperienceMemoryError("invalid_skill_library", "skill_library must be an object")
     if library.get("kind") != SKILL_LIBRARY_KIND:
@@ -1120,6 +1259,7 @@ def validate_skill_library(
     declared_files = _validate_evidence_files_list(doc["evidence_files"])
     known_refs = {entry["ref"] for entry in declared_files}
     source_episodes = None
+    source_checked = source_snapshot is not None
     if source_snapshot is not None:
         validate_experience_memory_snapshot(source_snapshot, evidence=None)
         if source_snapshot.get("snapshot_sha256") != doc["source_snapshot_sha256"]:
@@ -1130,6 +1270,14 @@ def validate_skill_library(
     for skill in doc["skills"]:
         referenced.update(skill["evidence_refs"])
     evidence_verified = _verify_evidence_files(declared_files, evidence, referenced)
+    gate_verified = False
+    if evidence is not None and source_checked:
+        gate_verified = _verify_skill_gate_evidence(
+            skills=doc["skills"],
+            declared_files=declared_files,
+            evidence=evidence,
+            source_snapshot_sha256=doc["source_snapshot_sha256"],
+        )
     expected_hash = _hash_domain(SKILL_LIBRARY_KIND, doc, "library_sha256")
     if doc["library_sha256"] != expected_hash:
         raise ExperienceMemoryError("hash_mismatch", "library_sha256 mismatch")
@@ -1147,11 +1295,12 @@ def validate_skill_library(
             "provenance": True,
             "skills": True,
             "gate_status": True,
+            "gate_evidence_verified": gate_verified,
             "evidence_files": True,
             "evidence_files_verified": evidence_verified,
             "retrieval_policy": True,
             "hidden_truth": True,
-            "source_snapshot_checked": source_snapshot is not None,
+            "source_snapshot_checked": source_checked,
         },
         "claims": {
             "memory_retrieved": False,
@@ -1163,9 +1312,38 @@ def validate_skill_library(
         "limitations": [
             "Skill library validation binds accepted gate-approved skills only; "
             "gate rejection/quarantine is a lifecycle event.",
-            "Source episode scope is cross-checked only when source_snapshot is supplied.",
+            "Gate acceptance is hash-bound to a canonical SkillGateDecisionV1 evidence "
+            "artifact; the artifact is evidence, not an independent attestation.",
+            "Source episode scope is cross-checked against the supplied source snapshot.",
         ],
     }
+
+
+def validate_skill_library(
+    library: Any,
+    *,
+    evidence: Mapping[str, bytes] | None = None,
+    source_snapshot: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Validate SkillLibraryV1 structure/hash/evidence, source scope and gate evidence."""
+    return _validate_skill_library_impl(
+        library,
+        evidence=evidence,
+        source_snapshot=source_snapshot,
+        require_source=True,
+        require_evidence=True,
+    )
+
+
+def _validate_skill_library_structure(library: Any) -> dict[str, Any]:
+    """Structural/hash validation used by lifecycle evaluation before evidence is loaded."""
+    return _validate_skill_library_impl(
+        library,
+        evidence=None,
+        source_snapshot=None,
+        require_source=False,
+        require_evidence=False,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1177,8 +1355,8 @@ def _require_unit_float(value: Any, field: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ExperienceMemoryError("invalid_budget", f"{field} must be a number in [0, 1]")
     number = float(value)
-    if number < 0.0 or number > 1.0:
-        raise ExperienceMemoryError("invalid_budget", f"{field} must be in [0, 1]")
+    if not math.isfinite(number) or number < 0.0 or number > 1.0:
+        raise ExperienceMemoryError("invalid_budget", f"{field} must be a finite number in [0, 1]")
     return number
 
 
@@ -1302,6 +1480,15 @@ def retrieve_memory_hints(
     validation = validate_experience_memory_snapshot(snapshot, evidence=evidence)
     if not validation["checks"]["evidence_files_verified"]:
         raise ExperienceMemoryError("invalid_evidence_refs", "evidence files were not verified")
+    if source_snapshot is not None:
+        if (
+            not isinstance(source_snapshot, Mapping)
+            or source_snapshot.get("snapshot_sha256") != snapshot["snapshot_sha256"]
+        ):
+            raise ExperienceMemoryError(
+                "source_snapshot_mismatch",
+                "source_snapshot must be the retrieval snapshot",
+            )
     q = _validate_query(query)
     max_episodes = _require_int(max_episodes, "max_episodes", "invalid_budget")
     max_skills = _require_int(max_skills, "max_skills", "invalid_budget")
@@ -1355,7 +1542,7 @@ def retrieve_memory_hints(
         lib_validation = validate_skill_library(
             skill_library,
             evidence=skill_evidence,
-            source_snapshot=source_snapshot if source_snapshot is not None else snapshot,
+            source_snapshot=snapshot,
         )
         if not lib_validation["checks"]["evidence_files_verified"]:
             raise ExperienceMemoryError(
@@ -1577,6 +1764,28 @@ def _participation_record_hash(record: Mapping[str, Any]) -> str:
     return _hash_domain(PARTICIPATION_KIND, record, "record_sha256")
 
 
+def _participation_stable_fields(record: Mapping[str, Any]) -> dict[str, Any]:
+    """Semantic fields used for replay/idempotency; excludes commit-time data."""
+    return {
+        key: value
+        for key, value in record.items()
+        if key not in {"created_at", "record_sha256"}
+    }
+
+
+def _derive_participation_id(core: Mapping[str, Any]) -> str:
+    stable = {
+        key: value
+        for key, value in core.items()
+        if key not in {"created_at", "participation_id", "record_sha256"}
+    }
+    digest = _sha256(
+        (PARTICIPATION_ID_KIND + "\n").encode("utf-8")
+        + _canonical_json(stable).encode("utf-8")
+    )
+    return "part-" + digest[:16]
+
+
 def _validate_participation_rules(
     record: Mapping[str, Any], *, revoked_proof_sha256s: set[str]
 ) -> None:
@@ -1786,8 +1995,7 @@ def record_participation(
     core["unused"] = not core["entered_prompt"]
     _validate_participation_rules(core, revoked_proof_sha256s=revoked)
     if participation_id is None:
-        digest = _sha256(_canonical_json(core).encode("utf-8"))
-        pid = "part-" + digest[:16]
+        pid = _derive_participation_id(core)
     else:
         pid = _require_slug(participation_id, "participation_id", "invalid_participation")
     core["participation_id"] = pid
@@ -2083,7 +2291,7 @@ def evaluate_memory_lifecycle(
             (case["case_id"], case["oracle_sha256"]) for case in document["train_cases"]
         ]
     elif kind == SKILL_LIBRARY_KIND:
-        validate_skill_library(document, evidence=None)
+        _validate_skill_library_structure(document)
         doc_hash = document["library_sha256"]
         contract_pairs = []
         binary_pairs = []
@@ -2177,6 +2385,46 @@ def evaluate_memory_lifecycle(
 # ---------------------------------------------------------------------------
 
 
+_LIFECYCLE_CONTEXT_KEYS = {
+    "engine_version",
+    "schema_version",
+    "contract_sha256s",
+    "binary_sha256s",
+    "oracle_sha256s",
+    "gate_rejections",
+    "security_advisories",
+}
+
+
+def _evaluate_document_lifecycle(
+    document: Mapping[str, Any],
+    *,
+    now: str,
+    lifecycle_context: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    """Evaluate a document's lifecycle with optional current-state drift context."""
+    if lifecycle_context is None:
+        return evaluate_memory_lifecycle(document, now=now)
+    if not isinstance(lifecycle_context, Mapping):
+        raise ExperienceMemoryError("invalid_context", "lifecycle_context must be a mapping")
+    unknown = set(lifecycle_context) - _LIFECYCLE_CONTEXT_KEYS
+    if unknown:
+        raise ExperienceMemoryError(
+            "invalid_context", f"lifecycle_context unknown keys: {sorted(unknown)}"
+        )
+    return evaluate_memory_lifecycle(
+        document,
+        now=now,
+        current_engine_version=lifecycle_context.get("engine_version"),
+        current_schema_version=lifecycle_context.get("schema_version"),
+        current_contract_sha256s=lifecycle_context.get("contract_sha256s"),
+        current_binary_sha256s=lifecycle_context.get("binary_sha256s"),
+        current_oracle_sha256s=lifecycle_context.get("oracle_sha256s"),
+        gate_rejections=lifecycle_context.get("gate_rejections") or (),
+        security_advisories=lifecycle_context.get("security_advisories") or (),
+    )
+
+
 def _raise_lifecycle_error(status: str, label: str, reasons: Sequence[Mapping[str, Any]]) -> None:
     codes = {
         "revoked": "memory_revoked",
@@ -2189,6 +2437,130 @@ def _raise_lifecycle_error(status: str, label: str, reasons: Sequence[Mapping[st
         code,
         f"{label} status={status} reasons={[item.get('reason_code') for item in reasons]}",
     )
+
+
+def _store_io(action: str, exc: OSError) -> ExperienceMemoryError:
+    return ExperienceMemoryError("store_io_error", f"{action}: {exc.strerror or exc}")
+
+
+def _fsync_directory(path: Path) -> None:
+    flags = os.O_RDONLY
+    if hasattr(os, "O_DIRECTORY"):
+        flags |= os.O_DIRECTORY
+    try:
+        fd = os.open(path, flags)
+    except OSError as exc:
+        raise _store_io(f"open directory {path}", exc) from exc
+    try:
+        os.fsync(fd)
+    except OSError as exc:
+        raise _store_io(f"fsync directory {path}", exc) from exc
+    finally:
+        os.close(fd)
+
+
+def _ensure_directory(path: Path) -> None:
+    missing: list[Path] = []
+    probe = path
+    while not probe.exists():
+        missing.append(probe)
+        if probe.parent == probe:
+            break
+        probe = probe.parent
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise _store_io(f"create directory {path}", exc) from exc
+    for directory in reversed(missing):
+        _fsync_directory(directory.parent)
+
+
+def _write_durable_temp(parent: Path, data: bytes) -> Path:
+    try:
+        fd, name = tempfile.mkstemp(prefix=".tmp-", suffix=".part", dir=parent)
+    except OSError as exc:
+        raise _store_io(f"create temp file in {parent}", exc) from exc
+    temp = Path(name)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            written = handle.write(data)
+            if written != len(data):
+                raise OSError("short write")
+            handle.flush()
+            os.fsync(handle.fileno())
+    except OSError as exc:
+        try:
+            temp.unlink()
+        except OSError:
+            pass
+        raise _store_io(f"write temp file for {parent}", exc) from exc
+    return temp
+
+
+def _publish_immutable(path: Path, data: bytes) -> None:
+    parent = path.parent
+    _ensure_directory(parent)
+
+    def verify_existing() -> None:
+        try:
+            existing = path.read_bytes()
+        except OSError as exc:
+            raise _store_io(f"read existing immutable {path}", exc) from exc
+        if existing != data:
+            raise ExperienceMemoryError(
+                "store_corrupt", f"immutable file changed: {path.name}"
+            )
+        _fsync_directory(parent)
+
+    if path.exists():
+        verify_existing()
+        return
+    temp: Path | None = _write_durable_temp(parent, data)
+    try:
+        try:
+            os.link(temp, path)
+        except FileExistsError:
+            verify_existing()
+        else:
+            try:
+                temp.unlink()
+            except FileNotFoundError:
+                pass
+            except OSError as exc:
+                raise _store_io(f"remove temp file {temp}", exc) from exc
+            temp = None
+            _fsync_directory(parent)
+    except OSError as exc:
+        raise _store_io(f"publish immutable {path}", exc) from exc
+    finally:
+        if temp is not None:
+            try:
+                temp.unlink()
+            except FileNotFoundError:
+                pass
+            except OSError:
+                pass
+
+
+def _atomic_replace(path: Path, data: bytes) -> None:
+    parent = path.parent
+    _ensure_directory(parent)
+    temp: Path | None = _write_durable_temp(parent, data)
+    try:
+        try:
+            os.replace(temp, path)
+        except OSError as exc:
+            raise _store_io(f"replace {path}", exc) from exc
+        temp = None
+        _fsync_directory(parent)
+    finally:
+        if temp is not None:
+            try:
+                temp.unlink()
+            except FileNotFoundError:
+                pass
+            except OSError:
+                pass
 
 
 def _serialized_append(method: Any) -> Any:
@@ -2213,76 +2585,126 @@ class ExperienceMemoryStore:
 
     def __init__(self, root: str | Path) -> None:
         self.root = Path(root)
-        self._lock_handle: Any = None
+        self._thread_lock = threading.RLock()
+        self._lock_local = threading.local()
 
     @contextmanager
     def index_lock(self, *, exclusive: bool = True) -> Any:
-        # Reentrant within one store instance; cross-process exclusive/shared
-        # flock on <root>/.index.lock serializes every writer's read-head ->
-        # checks -> append critical section.
-        if self._lock_handle is not None:
-            yield
-            return
-        self.root.mkdir(parents=True, exist_ok=True)
-        handle = (self.root / self.INDEX_LOCK_FILE).open("a+b")
-        fcntl.flock(handle.fileno(), fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH)
-        self._lock_handle = handle
-        try:
-            yield
-        finally:
-            self._lock_handle = None
-            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
-            handle.close()
+        """Thread-safe reentrant shared/exclusive flock over the store ledger.
 
-    def _fsync_dir(self) -> None:
+        Every acquisition opens its own lock-file descriptor so separate store
+        instances and processes interoperate through flock.  Reentrancy is
+        tracked per thread; a nested shared lock under an exclusive lock is
+        allowed, while upgrading a shared outer lock to exclusive fails closed.
+        """
+        self._thread_lock.acquire()
         try:
-            fd = os.open(self.root, os.O_RDONLY)
-        except OSError:
-            return
-        try:
-            os.fsync(fd)
+            state = getattr(self._lock_local, "state", None)
+            if state is not None:
+                if exclusive and not state["exclusive"]:
+                    raise ExperienceMemoryError(
+                        "lock_mode_conflict", "cannot upgrade a shared lock to exclusive"
+                    )
+                state["depth"] += 1
+                try:
+                    yield
+                finally:
+                    state["depth"] -= 1
+                return
+            try:
+                _ensure_directory(self.root)
+                handle = (self.root / self.INDEX_LOCK_FILE).open("a+b")
+            except OSError as exc:
+                raise _store_io("open index lock", exc) from exc
+            acquired = False
+            state = None
+            try:
+                while True:
+                    try:
+                        fcntl.flock(
+                            handle.fileno(),
+                            fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH,
+                        )
+                        break
+                    except InterruptedError:
+                        continue
+                acquired = True
+                state = {
+                    "exclusive": bool(exclusive),
+                    "depth": 1,
+                    "handle": handle,
+                }
+                self._lock_local.state = state
+                yield
+            finally:
+                if state is not None and getattr(self._lock_local, "state", None) is state:
+                    self._lock_local.state = None
+                    try:
+                        if acquired:
+                            while True:
+                                try:
+                                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+                                    break
+                                except InterruptedError:
+                                    continue
+                    finally:
+                        handle.close()
+                else:
+                    if acquired:
+                        try:
+                            while True:
+                                try:
+                                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+                                    break
+                                except InterruptedError:
+                                    continue
+                        finally:
+                            handle.close()
+                    else:
+                        handle.close()
         finally:
-            os.close(fd)
+            self._thread_lock.release()
 
     def index_snapshot(self) -> list[dict[str, Any]]:
-        # Consistent reader for #503 projections: shared lock over index read.
-        with self.index_lock(exclusive=False):
-            return self.read_index()
+        return self.read_index()
 
     def repair_partial_index(self) -> int:
-        # Crash recovery: under exclusive lock remove only an unterminated/
-        # corrupt trailing partial line (never a complete earlier record).
+        """Repair only an unterminated/corrupt tail; never drop a complete record."""
         with self.index_lock(exclusive=True):
             path = self.root / self.INDEX_FILE
             if not path.exists():
                 return 0
-            data = path.read_bytes()
+            try:
+                data = path.read_bytes()
+            except OSError as exc:
+                raise _store_io("read index for repair", exc) from exc
             if not data or data.endswith(b"\n"):
                 return 0
             last_nl = data.rfind(b"\n")
+            prefix = data[: last_nl + 1]
             tail = data[last_nl + 1 :]
-            valid = False
             try:
-                parsed = json.loads(tail.decode("utf-8"))
-                valid = isinstance(parsed, dict) and parsed.get(
-                    "record_sha256"
-                ) == self._index_record_hash(parsed)
-            except (ValueError, UnicodeDecodeError):
-                valid = False
-            if valid and last_nl >= 0:
-                with path.open("ab") as handle:
-                    handle.write(b"\n")
-                    handle.flush()
-                    os.fsync(handle.fileno())
-                self._fsync_dir()
-                return 0
-            new_data = data[: last_nl + 1] if last_nl >= 0 else b""
-            removed = len(data) - len(new_data)
-            with path.open("wb") as handle:
-                handle.write(new_data)
-                handle.flush()
-                os.fsync(handle.fileno())
-            self._fsync_dir()
+                prefix_records = self._read_index_bytes(prefix) if prefix else []
+            except ExperienceMemoryError as exc:
+                raise ExperienceMemoryError(
+                    "index_tampered", "cannot repair index with corrupt complete prefix"
+                ) from exc
+            previous = prefix_records[-1]["record_sha256"] if prefix_records else None
+            try:
+                self._parse_index_record(
+                    tail,
+                    line_number=len(prefix_records) + 1,
+                    expected_seq=len(prefix_records) + 1,
+                    previous=previous,
+                )
+            except ExperienceMemoryError:
+                new_data = prefix
+                removed = len(data) - len(new_data)
+            else:
+                new_data = data + b"\n"
+                removed = 0
+            if new_data != data:
+                _atomic_replace(path, new_data)
             return removed
 
     # -- index chain --------------------------------------------------------
@@ -2290,46 +2712,88 @@ class ExperienceMemoryStore:
     def _index_record_hash(self, record: Mapping[str, Any]) -> str:
         return _hash_domain(INDEX_RECORD_KIND, record, "record_sha256")
 
-    def read_index(self) -> list[dict[str, Any]]:
-        path = self.root / self.INDEX_FILE
-        if not path.exists():
-            return []
+    def _parse_index_record(
+        self,
+        raw: bytes,
+        *,
+        line_number: int,
+        expected_seq: int,
+        previous: str | None,
+    ) -> dict[str, Any]:
         try:
-            lines = path.read_text(encoding="utf-8").splitlines()
-        except OSError as exc:
-            raise ExperienceMemoryError("store_corrupt", "cannot read index") from exc
+            line = raw.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise ExperienceMemoryError(
+                "index_tampered", f"line {line_number} is not valid UTF-8"
+            ) from exc
+        try:
+            record = json.loads(line)
+        except ValueError as exc:
+            raise ExperienceMemoryError(
+                "index_tampered", f"line {line_number} invalid JSON"
+            ) from exc
+        if not isinstance(record, dict):
+            raise ExperienceMemoryError(
+                "index_tampered", f"line {line_number} is not an object"
+            )
+        if record.get("record_type") not in {
+            "snapshot",
+            "skill_library",
+            "lifecycle",
+            "participation",
+        }:
+            raise ExperienceMemoryError(
+                "index_tampered", f"line {line_number} has unknown record_type"
+            )
+        stored_hash = record.get("record_sha256")
+        if not isinstance(stored_hash, str):
+            raise ExperienceMemoryError("index_tampered", f"line {line_number} missing hash")
+        expected_hash = self._index_record_hash(record)
+        if stored_hash != expected_hash:
+            raise ExperienceMemoryError(
+                "index_tampered", f"line {line_number} record hash mismatch"
+            )
+        if record.get("index_seq") != expected_seq:
+            raise ExperienceMemoryError(
+                "index_tampered", f"line {line_number} sequence mismatch"
+            )
+        if record.get("prev_record_sha256") != previous:
+            raise ExperienceMemoryError("index_tampered", f"line {line_number} chain mismatch")
+        return record
+
+    def _read_index_bytes(self, data: bytes) -> list[dict[str, Any]]:
+        if not data:
+            return []
+        chunks = data.split(b"\n")
+        if data.endswith(b"\n"):
+            chunks = chunks[:-1]
         records: list[dict[str, Any]] = []
         previous: str | None = None
-        for line_number, line in enumerate(lines, 1):
-            if not line.strip():
-                continue
-            try:
-                record = json.loads(line)
-            except ValueError as exc:
+        for line_number, raw in enumerate(chunks, 1):
+            if not raw:
                 raise ExperienceMemoryError(
-                    "index_tampered", f"line {line_number} invalid JSON"
-                ) from exc
-            if not isinstance(record, dict):
-                raise ExperienceMemoryError(
-                    "index_tampered", f"line {line_number} is not an object"
+                    "index_tampered", f"line {line_number} is empty"
                 )
-            stored_hash = record.get("record_sha256")
-            if not isinstance(stored_hash, str):
-                raise ExperienceMemoryError("index_tampered", f"line {line_number} missing hash")
-            expected_hash = self._index_record_hash(record)
-            if stored_hash != expected_hash:
-                raise ExperienceMemoryError(
-                    "index_tampered", f"line {line_number} record hash mismatch"
-                )
-            if record.get("index_seq") != len(records) + 1:
-                raise ExperienceMemoryError(
-                    "index_tampered", f"line {line_number} sequence mismatch"
-                )
-            if record.get("prev_record_sha256") != previous:
-                raise ExperienceMemoryError("index_tampered", f"line {line_number} chain mismatch")
+            record = self._parse_index_record(
+                raw,
+                line_number=line_number,
+                expected_seq=len(records) + 1,
+                previous=previous,
+            )
             records.append(record)
-            previous = stored_hash
+            previous = record["record_sha256"]
         return records
+
+    def read_index(self) -> list[dict[str, Any]]:
+        with self.index_lock(exclusive=False):
+            path = self.root / self.INDEX_FILE
+            if not path.exists():
+                return []
+            try:
+                data = path.read_bytes()
+            except OSError as exc:
+                raise ExperienceMemoryError("store_corrupt", "cannot read index") from exc
+            return self._read_index_bytes(data)
 
     def _append_index_record_locked(
         self, payload: Mapping[str, Any], records: Sequence[Mapping[str, Any]] | None = None
@@ -2340,18 +2804,10 @@ class ExperienceMemoryStore:
         record["index_seq"] = len(records) + 1
         record["prev_record_sha256"] = previous
         record["record_sha256"] = self._index_record_hash(record)
-        self.root.mkdir(parents=True, exist_ok=True)
-        path = self.root / self.INDEX_FILE
-        with path.open("ab") as handle:
-            if path.exists() and path.stat().st_size > 0:
-                with path.open("rb") as reader:
-                    reader.seek(-1, os.SEEK_END)
-                    if reader.read(1) != b"\n":
-                        handle.write(b"\n")
-            handle.write((_canonical_json(record) + "\n").encode("utf-8"))
-            handle.flush()
-            os.fsync(handle.fileno())
-        self._fsync_dir()
+        content = b"".join(
+            (_canonical_json(item) + "\n").encode("utf-8") for item in [*records, record]
+        )
+        _atomic_replace(self.root / self.INDEX_FILE, content)
         return record
 
     @_serialized_append
@@ -2374,21 +2830,7 @@ class ExperienceMemoryStore:
 
     def _write_immutable(self, relative: str, data: bytes) -> dict[str, Any]:
         path = self._safe_path(relative)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        if path.exists():
-            existing = path.read_bytes()
-            if existing != data:
-                raise ExperienceMemoryError("store_corrupt", f"immutable file changed: {relative}")
-        else:
-            try:
-                with path.open("xb") as handle:
-                    handle.write(data)
-            except FileExistsError:
-                existing = path.read_bytes()
-                if existing != data:
-                    raise ExperienceMemoryError(
-                        "store_corrupt", f"immutable file changed: {relative}"
-                    ) from None
+        _publish_immutable(path, data)
         return {"path": relative, "sha256": _sha256(data), "byte_length": len(data)}
 
     def _read_bound_file(self, meta: Any, label: str) -> bytes:
@@ -2437,6 +2879,121 @@ class ExperienceMemoryStore:
     def _library_entries(records: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
         return [record for record in records if record.get("record_type") == "skill_library"]
 
+    def _load_evidence_entries(
+        self, entry_files: Any, label: str
+    ) -> tuple[dict[str, bytes], dict[str, dict[str, Any]]]:
+        if not isinstance(entry_files, list):
+            raise ExperienceMemoryError("store_corrupt", f"{label} evidence list invalid")
+        evidence: dict[str, bytes] = {}
+        metas: dict[str, dict[str, Any]] = {}
+        for index, meta in enumerate(entry_files):
+            checked = _require_exact_keys(
+                meta,
+                {"ref", "sha256", "byte_length", "path"},
+                f"{label}.evidence_files[{index}]",
+                "store_corrupt",
+            )
+            ref = _require_slug(checked["ref"], f"{label}.evidence_ref", "store_corrupt")
+            if ref in evidence:
+                raise ExperienceMemoryError("store_corrupt", f"{label} duplicate evidence ref")
+            expected_path = f"evidence/{checked['sha256']}.bin"
+            if checked["path"] != expected_path:
+                raise ExperienceMemoryError("store_corrupt", f"{label} evidence path invalid")
+            evidence[ref] = self._read_bound_file(
+                {
+                    "path": checked["path"],
+                    "sha256": checked["sha256"],
+                    "byte_length": checked["byte_length"],
+                },
+                f"{label}.evidence[{ref}]",
+            )
+            metas[ref] = dict(checked)
+        return evidence, metas
+
+    @staticmethod
+    def _compare_evidence_entries(
+        declared: Any, metas: Mapping[str, Mapping[str, Any]], label: str
+    ) -> None:
+        if not isinstance(declared, list):
+            raise ExperienceMemoryError("store_corrupt", f"{label} declared evidence invalid")
+        if len(declared) != len(metas):
+            raise ExperienceMemoryError("store_corrupt", f"{label} evidence count mismatch")
+        for item in declared:
+            meta = metas.get(item.get("ref")) if isinstance(item, dict) else None
+            if (
+                meta is None
+                or meta.get("sha256") != item.get("sha256")
+                or meta.get("byte_length") != item.get("byte_length")
+            ):
+                raise ExperienceMemoryError("store_corrupt", f"{label} evidence metadata mismatch")
+
+    def _load_snapshot_bundle_from_records(
+        self, snapshot_sha256: str, records: Sequence[Mapping[str, Any]]
+    ) -> dict[str, Any]:
+        entry = next(
+            (
+                record
+                for record in self._snapshot_entries(records)
+                if record.get("snapshot_sha256") == snapshot_sha256
+            ),
+            None,
+        )
+        if entry is None:
+            raise ExperienceMemoryError("snapshot_not_found", snapshot_sha256)
+        entry = _require_exact_keys(
+            entry,
+            {
+                "record_type",
+                "index_seq",
+                "prev_record_sha256",
+                "record_sha256",
+                "snapshot_id",
+                "snapshot_sha256",
+                "parent_snapshot_sha256",
+                "created_at",
+                "expires_at",
+                "engine_version",
+                "schema_version",
+                "snapshot_file",
+                "evidence_files",
+            },
+            "snapshot_index",
+            "store_corrupt",
+        )
+        if entry["snapshot_sha256"] != snapshot_sha256:
+            raise ExperienceMemoryError("store_corrupt", "snapshot index hash mismatch")
+        snapshot_meta = _require_exact_keys(
+            entry["snapshot_file"],
+            {"path", "sha256", "byte_length"},
+            "snapshot_file",
+            "store_corrupt",
+        )
+        if snapshot_meta["path"] != f"snapshots/{snapshot_sha256}.json":
+            raise ExperienceMemoryError("store_corrupt", "snapshot file path mismatch")
+        raw = self._read_bound_file(snapshot_meta, "snapshot_file")
+        try:
+            snapshot = json.loads(raw.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError) as exc:
+            raise ExperienceMemoryError("store_corrupt", "snapshot JSON invalid") from exc
+        if not isinstance(snapshot, dict):
+            raise ExperienceMemoryError("store_corrupt", "snapshot is not an object")
+        evidence, metas = self._load_evidence_entries(entry["evidence_files"], "snapshot")
+        validate_experience_memory_snapshot(snapshot, evidence=evidence)
+        if snapshot["snapshot_sha256"] != snapshot_sha256:
+            raise ExperienceMemoryError("store_corrupt", "snapshot hash does not match index")
+        for key in (
+            "snapshot_id",
+            "parent_snapshot_sha256",
+            "created_at",
+            "expires_at",
+            "engine_version",
+            "schema_version",
+        ):
+            if entry[key] != snapshot[key]:
+                raise ExperienceMemoryError("store_corrupt", f"snapshot index {key} mismatch")
+        self._compare_evidence_entries(snapshot["evidence_files"], metas, "snapshot")
+        return {"snapshot": snapshot, "evidence": evidence, "index_record": entry}
+
     # -- snapshots ----------------------------------------------------------
 
     @_serialized_append
@@ -2480,38 +3037,9 @@ class ExperienceMemoryStore:
 
     def load_snapshot_bundle(self, snapshot_sha256: str) -> dict[str, Any]:
         _require_hex64(snapshot_sha256, "snapshot_sha256")
-        records = self.read_index()
-        entry = next(
-            (
-                record
-                for record in self._snapshot_entries(records)
-                if record.get("snapshot_sha256") == snapshot_sha256
-            ),
-            None,
-        )
-        if entry is None:
-            raise ExperienceMemoryError("snapshot_not_found", snapshot_sha256)
-        raw = self._read_bound_file(entry["snapshot_file"], "snapshot_file")
-        try:
-            snapshot = json.loads(raw.decode("utf-8"))
-        except (ValueError, UnicodeDecodeError) as exc:
-            raise ExperienceMemoryError("store_corrupt", "snapshot JSON invalid") from exc
-        if not isinstance(snapshot, dict):
-            raise ExperienceMemoryError("store_corrupt", "snapshot is not an object")
-        evidence: dict[str, bytes] = {}
-        for meta in entry["evidence_files"]:
-            evidence[meta["ref"]] = self._read_bound_file(
-                {
-                    "path": meta["path"],
-                    "sha256": meta["sha256"],
-                    "byte_length": meta["byte_length"],
-                },
-                f"evidence[{meta['ref']}]",
-            )
-        validate_experience_memory_snapshot(snapshot, evidence=evidence)
-        if snapshot["snapshot_sha256"] != snapshot_sha256:
-            raise ExperienceMemoryError("store_corrupt", "snapshot hash does not match index")
-        return {"snapshot": snapshot, "evidence": evidence, "index_record": entry}
+        with self.index_lock(exclusive=False):
+            records = self.read_index()
+            return self._load_snapshot_bundle_from_records(snapshot_sha256, records)
 
     def load_snapshot(self, snapshot_sha256: str) -> dict[str, Any]:
         return self.load_snapshot_bundle(snapshot_sha256)["snapshot"]
@@ -2528,13 +3056,29 @@ class ExperienceMemoryStore:
 
     # -- skill libraries ----------------------------------------------------
 
+    def _validate_library_for_store(
+        self, library: Any, evidence: Mapping[str, bytes]
+    ) -> dict[str, Any]:
+        if not isinstance(library, dict) or not isinstance(
+            library.get("source_snapshot_sha256"), str
+        ):
+            raise ExperienceMemoryError(
+                "invalid_skill_library", "library source_snapshot_sha256 required"
+            )
+        source_snapshot = self.load_snapshot(library["source_snapshot_sha256"])
+        return validate_skill_library(
+            library, evidence=evidence, source_snapshot=source_snapshot
+        )
+
     @_serialized_append
     def append_skill_library(
         self, library: dict[str, Any], *, evidence: Mapping[str, bytes]
     ) -> dict[str, Any]:
-        validation = validate_skill_library(library, evidence=evidence)
+        validation = self._validate_library_for_store(library, evidence)
         if not validation["checks"]["evidence_files_verified"]:
             raise ExperienceMemoryError("invalid_evidence_refs", "evidence was not verified")
+        if not validation["checks"]["gate_evidence_verified"]:
+            raise ExperienceMemoryError("gate_evidence_missing", "gate evidence was not verified")
         records = self.read_index()
         prior = self._library_entries(records)
         library_sha = library["library_sha256"]
@@ -2572,38 +3116,82 @@ class ExperienceMemoryStore:
 
     def load_skill_library_bundle(self, library_sha256: str) -> dict[str, Any]:
         _require_hex64(library_sha256, "library_sha256")
-        records = self.read_index()
-        entry = next(
-            (
-                record
-                for record in self._library_entries(records)
-                if record.get("library_sha256") == library_sha256
-            ),
-            None,
-        )
-        if entry is None:
-            raise ExperienceMemoryError("skill_library_not_found", library_sha256)
-        raw = self._read_bound_file(entry["library_file"], "library_file")
-        try:
-            library = json.loads(raw.decode("utf-8"))
-        except (ValueError, UnicodeDecodeError) as exc:
-            raise ExperienceMemoryError("store_corrupt", "library JSON invalid") from exc
-        if not isinstance(library, dict):
-            raise ExperienceMemoryError("store_corrupt", "library is not an object")
-        evidence: dict[str, bytes] = {}
-        for meta in entry["evidence_files"]:
-            evidence[meta["ref"]] = self._read_bound_file(
-                {
-                    "path": meta["path"],
-                    "sha256": meta["sha256"],
-                    "byte_length": meta["byte_length"],
-                },
-                f"evidence[{meta['ref']}]",
+        with self.index_lock(exclusive=False):
+            records = self.read_index()
+            entry = next(
+                (
+                    record
+                    for record in self._library_entries(records)
+                    if record.get("library_sha256") == library_sha256
+                ),
+                None,
             )
-        validate_skill_library(library, evidence=evidence)
-        if library["library_sha256"] != library_sha256:
-            raise ExperienceMemoryError("store_corrupt", "library hash does not match index")
-        return {"library": library, "evidence": evidence, "index_record": entry}
+            if entry is None:
+                raise ExperienceMemoryError("skill_library_not_found", library_sha256)
+            entry = _require_exact_keys(
+                entry,
+                {
+                    "record_type",
+                    "index_seq",
+                    "prev_record_sha256",
+                    "record_sha256",
+                    "library_id",
+                    "library_sha256",
+                    "parent_library_sha256",
+                    "source_snapshot_sha256",
+                    "created_at",
+                    "expires_at",
+                    "engine_version",
+                    "schema_version",
+                    "library_file",
+                    "evidence_files",
+                },
+                "skill_library_index",
+                "store_corrupt",
+            )
+            if entry["library_sha256"] != library_sha256:
+                raise ExperienceMemoryError("store_corrupt", "library index hash mismatch")
+            library_meta = _require_exact_keys(
+                entry["library_file"],
+                {"path", "sha256", "byte_length"},
+                "library_file",
+                "store_corrupt",
+            )
+            if library_meta["path"] != f"libraries/{library_sha256}.json":
+                raise ExperienceMemoryError("store_corrupt", "library file path mismatch")
+            raw = self._read_bound_file(library_meta, "library_file")
+            try:
+                library = json.loads(raw.decode("utf-8"))
+            except (ValueError, UnicodeDecodeError) as exc:
+                raise ExperienceMemoryError("store_corrupt", "library JSON invalid") from exc
+            if not isinstance(library, dict):
+                raise ExperienceMemoryError("store_corrupt", "library is not an object")
+            if library.get("library_sha256") != library_sha256:
+                raise ExperienceMemoryError("store_corrupt", "library hash does not match index")
+            for key in (
+                "library_id",
+                "parent_library_sha256",
+                "source_snapshot_sha256",
+                "created_at",
+                "expires_at",
+                "engine_version",
+                "schema_version",
+            ):
+                if entry[key] != library.get(key):
+                    raise ExperienceMemoryError(
+                        "store_corrupt", f"library index {key} mismatch"
+                    )
+            source_bundle = self._load_snapshot_bundle_from_records(
+                library["source_snapshot_sha256"], records
+            )
+            evidence, metas = self._load_evidence_entries(entry["evidence_files"], "library")
+            validate_skill_library(
+                library,
+                evidence=evidence,
+                source_snapshot=source_bundle["snapshot"],
+            )
+            self._compare_evidence_entries(library["evidence_files"], metas, "library")
+            return {"library": library, "evidence": evidence, "index_record": entry}
 
     def load_skill_library(self, library_sha256: str) -> dict[str, Any]:
         return self.load_skill_library_bundle(library_sha256)["library"]
@@ -2707,17 +3295,18 @@ class ExperienceMemoryStore:
     ) -> list[dict[str, Any]]:
         if snapshot_sha256 is not None and library_sha256 is not None:
             raise ExperienceMemoryError("invalid_lifecycle_event", "specify only one target")
-        records = self.read_index()
-        events = []
-        for record in records:
-            if record.get("record_type") != "lifecycle":
-                continue
-            if snapshot_sha256 is not None and record.get("snapshot_sha256") != snapshot_sha256:
-                continue
-            if library_sha256 is not None and record.get("library_sha256") != library_sha256:
-                continue
-            events.append(dict(record))
-        return events
+        with self.index_lock(exclusive=False):
+            records = self.read_index()
+            events = []
+            for record in records:
+                if record.get("record_type") != "lifecycle":
+                    continue
+                if snapshot_sha256 is not None and record.get("snapshot_sha256") != snapshot_sha256:
+                    continue
+                if library_sha256 is not None and record.get("library_sha256") != library_sha256:
+                    continue
+                events.append(dict(record))
+            return events
 
     def memory_lifecycle_status(
         self,
@@ -2725,49 +3314,63 @@ class ExperienceMemoryStore:
         snapshot_sha256: str | None = None,
         library_sha256: str | None = None,
         now: str | None = None,
+        lifecycle_context: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         if (snapshot_sha256 is None) == (library_sha256 is None):
             raise ExperienceMemoryError("invalid_lifecycle_event", "specify exactly one target")
         effective_now = _now_utc() if now is None else _require_utc(now, "now", "invalid_timestamp")
-        events = self.lifecycle_events(
-            snapshot_sha256=snapshot_sha256, library_sha256=library_sha256
-        )
-        precedence = {"revoked": 4, "quarantined": 3, "expired": 2, "stale": 1}
-        status = "active"
-        if events:
-            status = max(
-                (event["status"] for event in events),
-                key=lambda value: precedence[value],
+        with self.index_lock(exclusive=False):
+            events = self.lifecycle_events(
+                snapshot_sha256=snapshot_sha256, library_sha256=library_sha256
             )
-        reasons = [
-            {
-                "status": event["status"],
-                "reason_code": event["reason_code"],
-                "detail": event["detail"],
-                "proof_sha256": event["proof_sha256"],
-                "created_at": event["created_at"],
+            precedence = {
+                "active": 0,
+                "stale": 1,
+                "expired": 2,
+                "quarantined": 3,
+                "revoked": 4,
             }
-            for event in events
-        ]
-        document = (
-            self.load_snapshot(snapshot_sha256)
-            if snapshot_sha256 is not None
-            else self.load_skill_library(library_sha256)
-        )
-        expires_at = document.get("expires_at")
-        if expires_at is not None and _parse_utc(effective_now) >= _parse_utc(expires_at):
-            reasons.append(
+            reasons = [
                 {
-                    "status": "expired",
-                    "reason_code": "memory_expired",
-                    "detail": f"expires_at={expires_at}",
-                    "proof_sha256": None,
-                    "created_at": effective_now,
+                    "status": event["status"],
+                    "reason_code": event["reason_code"],
+                    "detail": event["detail"],
+                    "proof_sha256": event["proof_sha256"],
+                    "created_at": event["created_at"],
                 }
+                for event in events
+            ]
+            statuses = [event["status"] for event in events]
+            document = (
+                self.load_snapshot(snapshot_sha256)
+                if snapshot_sha256 is not None
+                else self.load_skill_library(library_sha256)
             )
-            if status in {"active", "stale"}:
-                status = "expired"
-        return {"status": status, "reasons": reasons, "events": events}
+            evaluated = _evaluate_document_lifecycle(
+                document, now=effective_now, lifecycle_context=lifecycle_context
+            )
+            statuses.append(evaluated["status"])
+            for reason in evaluated["reasons"]:
+                reasons.append(
+                    {
+                        "status": evaluated["status"],
+                        "reason_code": reason["code"],
+                        "detail": reason.get("detail", ""),
+                        "proof_sha256": None,
+                        "created_at": effective_now,
+                    }
+                )
+            status = max(statuses, key=lambda value: precedence.get(value, 0))
+            return {
+                "status": status,
+                "reasons": reasons,
+                "events": events,
+                "checks": {
+                    "drift_checked": lifecycle_context is not None,
+                    "clock_checked": True,
+                    "expiry_checked": document["expires_at"] is not None,
+                },
+            }
 
     # -- participation ------------------------------------------------------
 
@@ -2778,6 +3381,157 @@ class ExperienceMemoryStore:
             if record.get("record_type") == "lifecycle" and record.get("status") == "revoked"
         }
 
+    _PARTICIPATION_INDEX_KEYS = {
+        "record_type",
+        "index_seq",
+        "prev_record_sha256",
+        "record_sha256",
+        "participation_id",
+        "participation_record_sha256",
+        "snapshot_sha256",
+        "skill_library_sha256",
+        "target_kind",
+        "target_id",
+        "case_id",
+        "run_id",
+        "entered_prompt",
+        "referenced",
+        "affected_plan",
+        "applied",
+        "verified",
+        "success",
+        "unused",
+        "participation_file",
+        "verification_proof_sha256",
+        "verification_proof_file",
+    }
+
+    def _load_participation_canonical_locked(
+        self,
+        entry: Any,
+        records: Sequence[Mapping[str, Any]],
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
+        entry = _require_exact_keys(
+            entry, self._PARTICIPATION_INDEX_KEYS, "participation_index", "store_corrupt"
+        )
+        participation_id = _require_slug(
+            entry["participation_id"], "participation_id", "store_corrupt"
+        )
+        file_meta = _require_exact_keys(
+            entry["participation_file"],
+            {"path", "sha256", "byte_length"},
+            "participation_file",
+            "store_corrupt",
+        )
+        if file_meta["path"] != f"participation/{participation_id}.json":
+            raise ExperienceMemoryError("store_corrupt", "participation file path mismatch")
+        raw = self._read_bound_file(file_meta, "participation_file")
+        try:
+            record = json.loads(raw.decode("utf-8"))
+        except (ValueError, UnicodeDecodeError) as exc:
+            raise ExperienceMemoryError("store_corrupt", "participation JSON invalid") from exc
+        if not isinstance(record, dict):
+            raise ExperienceMemoryError("store_corrupt", "participation is not an object")
+        if raw != _canonical_json(record).encode("utf-8") + b"\n":
+            raise ExperienceMemoryError("store_corrupt", "participation is not canonical")
+        revoked = self._revoked_proofs(records)
+        validate_participation_record(record, revoked_proof_sha256s=sorted(revoked))
+        if record["participation_id"] != participation_id:
+            raise ExperienceMemoryError("store_corrupt", "participation id mismatch")
+        if entry["participation_record_sha256"] != record["record_sha256"]:
+            raise ExperienceMemoryError("store_corrupt", "participation index hash mismatch")
+        for key in (
+            "snapshot_sha256",
+            "skill_library_sha256",
+            "target_kind",
+            "target_id",
+            "case_id",
+            "run_id",
+            "entered_prompt",
+            "referenced",
+            "affected_plan",
+            "applied",
+            "verified",
+            "success",
+            "unused",
+        ):
+            if entry[key] != record[key]:
+                raise ExperienceMemoryError(
+                    "store_corrupt", f"participation index {key} mismatch"
+                )
+        proof = record["verification_proof"]
+        if record["verified"] is True:
+            if not isinstance(proof, dict):
+                raise ExperienceMemoryError("store_corrupt", "participation proof missing")
+            proof_hash = proof["proof_sha256"]
+            if entry["verification_proof_sha256"] != proof_hash:
+                raise ExperienceMemoryError("store_corrupt", "proof hash projection mismatch")
+            proof_meta = _require_exact_keys(
+                entry["verification_proof_file"],
+                {"path", "sha256", "byte_length"},
+                "verification_proof_file",
+                "store_corrupt",
+            )
+            if proof_meta["path"] != f"proofs/{proof_hash}.bin":
+                raise ExperienceMemoryError("store_corrupt", "proof file path mismatch")
+            proof_bytes = self._read_bound_file(proof_meta, "verification_proof_file")
+            if not proof_bytes or _sha256(proof_bytes) != proof_hash:
+                raise ExperienceMemoryError("store_corrupt", "verification proof mismatch")
+        else:
+            if entry["verification_proof_sha256"] is not None:
+                raise ExperienceMemoryError("store_corrupt", "unexpected proof hash projection")
+            if entry["verification_proof_file"] is not None:
+                raise ExperienceMemoryError("store_corrupt", "unexpected proof file projection")
+        return record, entry
+
+    def _participation_targets_valid_locked(self, record: Mapping[str, Any]) -> None:
+        snapshot_sha = record["snapshot_sha256"]
+        snapshot = self.load_snapshot(snapshot_sha)
+        if record["target_kind"] == "episode":
+            episode_ids = {episode["episode_id"] for episode in snapshot["episodes"]}
+            if record["target_id"] not in episode_ids:
+                raise ExperienceMemoryError("unknown_target", record["target_id"])
+        library_sha = record["skill_library_sha256"]
+        if library_sha is not None:
+            library = self.load_skill_library(library_sha)
+            if library["source_snapshot_sha256"] != snapshot_sha:
+                raise ExperienceMemoryError(
+                    "source_snapshot_mismatch", "skill library is not bound to the record snapshot"
+                )
+            if record["target_kind"] == "skill" and record["target_id"] not in {
+                skill["skill_id"] for skill in library["skills"]
+            }:
+                raise ExperienceMemoryError("unknown_target", record["target_id"])
+        elif record["target_kind"] == "skill":
+            raise ExperienceMemoryError(
+                "invalid_participation", "skill target requires skill_library_sha256"
+            )
+
+    def _participation_lifecycle_status_locked(
+        self,
+        record: Mapping[str, Any],
+        *,
+        now: str,
+        lifecycle_context: Mapping[str, Any] | None,
+    ) -> dict[str, Any]:
+        snapshot_status = self.memory_lifecycle_status(
+            snapshot_sha256=record["snapshot_sha256"],
+            now=now,
+            lifecycle_context=lifecycle_context,
+        )
+        if snapshot_status["status"] != "active":
+            return snapshot_status
+        library_sha = record["skill_library_sha256"]
+        if library_sha is not None:
+            library_status = self.memory_lifecycle_status(
+                library_sha256=library_sha,
+                now=now,
+                lifecycle_context=lifecycle_context,
+            )
+            if library_status["status"] != "active":
+                return library_status
+        return snapshot_status
+
     @_serialized_append
     def append_participation(
         self,
@@ -2785,6 +3539,7 @@ class ExperienceMemoryStore:
         *,
         verification_proof_bytes: bytes | None = None,
         now: str | None = None,
+        lifecycle_context: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         effective_now = _now_utc() if now is None else _require_utc(now, "now", "invalid_timestamp")
         records = self.read_index()
@@ -2812,24 +3567,30 @@ class ExperienceMemoryStore:
                 "verification_proof_bytes is only allowed when verified=true",
             )
         participation_id = record["participation_id"]
-        if any(
-            item.get("record_type") == "participation"
-            and item.get("participation_id") == participation_id
-            for item in records
-        ):
-            raise ExperienceMemoryError("duplicate_participation", participation_id)
+        existing_entry = next(
+            (
+                item
+                for item in records
+                if item.get("record_type") == "participation"
+                and item.get("participation_id") == participation_id
+            ),
+            None,
+        )
+        if existing_entry is not None:
+            existing, _ = self._load_participation_canonical_locked(existing_entry, records)
+            if _participation_stable_fields(existing) == _participation_stable_fields(record):
+                raise ExperienceMemoryError("duplicate_participation", participation_id)
+            raise ExperienceMemoryError(
+                "participation_conflict",
+                f"participation {participation_id} exists with different stable fields",
+            )
         snapshot_sha = record["snapshot_sha256"]
         if not any(
             item.get("record_type") == "snapshot" and item.get("snapshot_sha256") == snapshot_sha
             for item in records
         ):
             raise ExperienceMemoryError("unknown_snapshot", snapshot_sha)
-        snapshot = self.load_snapshot(snapshot_sha)
-        if record["target_kind"] == "episode":
-            episode_ids = {episode["episode_id"] for episode in snapshot["episodes"]}
-            if record["target_id"] not in episode_ids:
-                raise ExperienceMemoryError("unknown_target", record["target_id"])
-        else:
+        if record["target_kind"] == "skill":
             library_sha = record["skill_library_sha256"]
             if library_sha is None or not any(
                 item.get("record_type") == "skill_library"
@@ -2837,33 +3598,13 @@ class ExperienceMemoryStore:
                 for item in records
             ):
                 raise ExperienceMemoryError("unknown_skill_library", str(library_sha))
-            library = self.load_skill_library(library_sha)
-            if library["source_snapshot_sha256"] != snapshot_sha:
-                raise ExperienceMemoryError(
-                    "source_snapshot_mismatch", "skill library is not bound to the record snapshot"
-                )
-            if record["target_id"] not in {skill["skill_id"] for skill in library["skills"]}:
-                raise ExperienceMemoryError("unknown_target", record["target_id"])
-        # Recheck canonical lifecycle at commit under the same exclusive index lock:
-        # only active snapshots/libraries may accept new participation; precedence is
-        # revoked > quarantined > expired > stale (memory_lifecycle_status).
-        snapshot_status = self.memory_lifecycle_status(
-            snapshot_sha256=snapshot_sha, now=effective_now
+        self._participation_targets_valid_locked(record)
+        # Recheck canonical lifecycle at commit under the same exclusive index lock.
+        status = self._participation_lifecycle_status_locked(
+            record, now=effective_now, lifecycle_context=lifecycle_context
         )
-        if snapshot_status["status"] != "active":
-            _raise_lifecycle_error(
-                snapshot_status["status"], "snapshot", snapshot_status["reasons"]
-            )
-        if record["target_kind"] == "skill":
-            library_sha = record["skill_library_sha256"]
-            assert library_sha is not None
-            library_status = self.memory_lifecycle_status(
-                library_sha256=library_sha, now=effective_now
-            )
-            if library_status["status"] != "active":
-                _raise_lifecycle_error(
-                    library_status["status"], "skill library", library_status["reasons"]
-                )
+        if status["status"] != "active":
+            _raise_lifecycle_error(status["status"], "memory", status["reasons"])
         if record["verified"] is True:
             assert verification_proof_bytes is not None
             proof_file = self._write_immutable(
@@ -2877,7 +3618,7 @@ class ExperienceMemoryStore:
         payload = {
             "record_type": "participation",
             "participation_id": participation_id,
-            "record_sha256": record["record_sha256"],
+            "participation_record_sha256": record["record_sha256"],
             "snapshot_sha256": snapshot_sha,
             "skill_library_sha256": record["skill_library_sha256"],
             "target_kind": record["target_kind"],
@@ -2940,9 +3681,11 @@ class ExperienceMemoryStore:
     def lookup_or_create_skill_library(
         self, library: dict[str, Any], *, evidence: Mapping[str, bytes]
     ) -> dict[str, Any]:
-        validation = validate_skill_library(library, evidence=evidence)
+        validation = self._validate_library_for_store(library, evidence)
         if not validation["checks"]["evidence_files_verified"]:
             raise ExperienceMemoryError("invalid_evidence_refs", "evidence was not verified")
+        if not validation["checks"]["gate_evidence_verified"]:
+            raise ExperienceMemoryError("gate_evidence_missing", "gate evidence was not verified")
         library_sha = library["library_sha256"]
         with self.index_lock(exclusive=True):
             records = self.read_index()
@@ -2978,14 +3721,18 @@ class ExperienceMemoryStore:
         *,
         verification_proof_bytes: bytes | None = None,
         now: str | None = None,
+        lifecycle_context: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
         if not isinstance(record, dict):
             raise ExperienceMemoryError("invalid_participation", "record must be an object")
         participation_id = record.get("participation_id")
         if not isinstance(participation_id, str) or not participation_id:
             raise ExperienceMemoryError("invalid_participation", "participation_id required")
+        effective_now = _now_utc() if now is None else _require_utc(now, "now", "invalid_timestamp")
         with self.index_lock(exclusive=True):
             records = self.read_index()
+            revoked = self._revoked_proofs(records)
+            validate_participation_record(record, revoked_proof_sha256s=sorted(revoked))
             existing_index = next(
                 (
                     item
@@ -2996,24 +3743,12 @@ class ExperienceMemoryStore:
                 None,
             )
             if existing_index is not None:
-                existing = self.load_participation(participation_id)
-                stable_new = {
-                    key: value
-                    for key, value in record.items()
-                    if key not in ("created_at", "record_sha256")
-                }
-                stable_old = {
-                    key: value
-                    for key, value in existing.items()
-                    if key not in ("created_at", "record_sha256")
-                }
-                if stable_new != stable_old:
+                existing, _ = self._load_participation_canonical_locked(existing_index, records)
+                if _participation_stable_fields(existing) != _participation_stable_fields(record):
                     raise ExperienceMemoryError(
                         "participation_conflict",
                         f"participation {participation_id} exists with different stable fields",
                     )
-                revoked = self._revoked_proofs(records)
-                validate_participation_record(existing, revoked_proof_sha256s=sorted(revoked))
                 if verification_proof_bytes is not None:
                     if existing.get("verified") is not True:
                         raise ExperienceMemoryError(
@@ -3025,45 +3760,96 @@ class ExperienceMemoryStore:
                         raise ExperienceMemoryError(
                             "proof_hash_mismatch", "verification proof bytes mismatch"
                         )
+                self._participation_targets_valid_locked(existing)
+                status = self._participation_lifecycle_status_locked(
+                    existing, now=effective_now, lifecycle_context=lifecycle_context
+                )
+                if status["status"] != "active":
+                    _raise_lifecycle_error(status["status"], "memory", status["reasons"])
                 return {"record": existing, "created": False}
             self.append_participation(
-                record, verification_proof_bytes=verification_proof_bytes, now=now
+                record,
+                verification_proof_bytes=verification_proof_bytes,
+                now=effective_now,
+                lifecycle_context=lifecycle_context,
             )
-            return {"record": self.load_participation(participation_id), "created": True}
+            return {
+                "record": self.load_participation(
+                    participation_id, now=effective_now, lifecycle_context=lifecycle_context
+                ),
+                "created": True,
+            }
 
-    def load_participation(self, participation_id: str) -> dict[str, Any]:
+    def load_participation(
+        self,
+        participation_id: str,
+        *,
+        now: str | None = None,
+        lifecycle_context: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
         _require_slug(participation_id, "participation_id")
-        records = self.read_index()
-        entry = next(
-            (
-                item
-                for item in records
-                if item.get("record_type") == "participation"
-                and item.get("participation_id") == participation_id
-            ),
-            None,
-        )
-        if entry is None:
-            raise ExperienceMemoryError("participation_not_found", participation_id)
-        raw = self._read_bound_file(entry["participation_file"], "participation_file")
-        try:
-            record = json.loads(raw.decode("utf-8"))
-        except (ValueError, UnicodeDecodeError) as exc:
-            raise ExperienceMemoryError("store_corrupt", "participation JSON invalid") from exc
-        if not isinstance(record, dict):
-            raise ExperienceMemoryError("store_corrupt", "participation is not an object")
-        revoked = self._revoked_proofs(records)
-        validate_participation_record(record, revoked_proof_sha256s=sorted(revoked))
-        if record["participation_id"] != participation_id:
-            raise ExperienceMemoryError("store_corrupt", "participation id mismatch")
-        return record
+        effective_now = _now_utc() if now is None else _require_utc(now, "now", "invalid_timestamp")
+        with self.index_lock(exclusive=False):
+            records = self.read_index()
+            entry = next(
+                (
+                    item
+                    for item in records
+                    if item.get("record_type") == "participation"
+                    and item.get("participation_id") == participation_id
+                ),
+                None,
+            )
+            if entry is None:
+                raise ExperienceMemoryError("participation_not_found", participation_id)
+            record, _ = self._load_participation_canonical_locked(entry, records)
+            self._participation_targets_valid_locked(record)
+            status = self._participation_lifecycle_status_locked(
+                record, now=effective_now, lifecycle_context=lifecycle_context
+            )
+            if status["status"] != "active":
+                _raise_lifecycle_error(status["status"], "memory", status["reasons"])
+            return record
 
-    def list_participations(self) -> list[dict[str, Any]]:
-        return [
-            dict(record)
-            for record in self.read_index()
-            if record.get("record_type") == "participation"
-        ]
+    def list_participations(
+        self,
+        *,
+        now: str | None = None,
+        lifecycle_context: Mapping[str, Any] | None = None,
+    ) -> list[dict[str, Any]]:
+        effective_now = _now_utc() if now is None else _require_utc(now, "now", "invalid_timestamp")
+        with self.index_lock(exclusive=False):
+            records = self.read_index()
+            out: list[dict[str, Any]] = []
+            for entry in records:
+                if entry.get("record_type") != "participation":
+                    continue
+                record, _ = self._load_participation_canonical_locked(entry, records)
+                self._participation_targets_valid_locked(record)
+                status = self._participation_lifecycle_status_locked(
+                    record, now=effective_now, lifecycle_context=lifecycle_context
+                )
+                active = status["status"] == "active"
+                out.append(
+                    {
+                        "participation_id": record["participation_id"],
+                        "record_sha256": record["record_sha256"],
+                        "snapshot_sha256": record["snapshot_sha256"],
+                        "skill_library_sha256": record["skill_library_sha256"],
+                        "target_kind": record["target_kind"],
+                        "target_id": record["target_id"],
+                        "case_id": record["case_id"],
+                        "run_id": record["run_id"],
+                        "lifecycle_status": status["status"],
+                        "effective_success": bool(active and record["success"]),
+                        "effective_verified": bool(active and record["verified"]),
+                        "verification_proof_sha256": record["verification_proof"]["proof_sha256"]
+                        if record["verified"] is True
+                        else None,
+                        "verification_proof_file": entry["verification_proof_file"],
+                    }
+                )
+            return out
 
     # -- retrieval facade ---------------------------------------------------
 
@@ -3074,49 +3860,57 @@ class ExperienceMemoryStore:
         query: Mapping[str, Any],
         skill_library_sha256: str | None = None,
         now: str | None = None,
+        lifecycle_context: Mapping[str, Any] | None = None,
         **kwargs: Any,
     ) -> dict[str, Any]:
         effective_now = _now_utc() if now is None else _require_utc(now, "now", "invalid_timestamp")
-        status = self.memory_lifecycle_status(snapshot_sha256=snapshot_sha256, now=effective_now)
-        if status["status"] != "active":
-            if status["status"] == "expired":
-                raise ExperienceMemoryError(
-                    "memory_expired",
-                    f"expired reasons={[item['reason_code'] for item in status['reasons']]}",
-                )
-            raise ExperienceMemoryError(
-                "memory_not_active",
-                f"status={status['status']} "
-                f"reasons={[item['reason_code'] for item in status['reasons']]}",
+        with self.index_lock(exclusive=False):
+            status = self.memory_lifecycle_status(
+                snapshot_sha256=snapshot_sha256,
+                now=effective_now,
+                lifecycle_context=lifecycle_context,
             )
-        bundle = self.load_snapshot_bundle(snapshot_sha256)
-        library = None
-        skill_evidence = None
-        if skill_library_sha256 is not None:
-            lib_status = self.memory_lifecycle_status(
-                library_sha256=skill_library_sha256, now=effective_now
-            )
-            if lib_status["status"] != "active":
-                if lib_status["status"] == "expired":
+            if status["status"] != "active":
+                if status["status"] == "expired":
                     raise ExperienceMemoryError(
                         "memory_expired",
-                        "skill library expired reasons="
-                        f"{[item['reason_code'] for item in lib_status['reasons']]}",
+                        f"expired reasons={[item['reason_code'] for item in status['reasons']]}",
                     )
                 raise ExperienceMemoryError(
                     "memory_not_active",
-                    f"skill library status={lib_status['status']}",
+                    f"status={status['status']} "
+                    f"reasons={[item['reason_code'] for item in status['reasons']]}",
                 )
-            lib_bundle = self.load_skill_library_bundle(skill_library_sha256)
-            library = lib_bundle["library"]
-            skill_evidence = lib_bundle["evidence"]
-        return retrieve_memory_hints(
-            bundle["snapshot"],
-            evidence=bundle["evidence"],
-            query=query,
-            skill_library=library,
-            skill_evidence=skill_evidence,
-            source_snapshot=bundle["snapshot"],
-            now=effective_now,
-            **kwargs,
-        )
+            bundle = self.load_snapshot_bundle(snapshot_sha256)
+            library = None
+            skill_evidence = None
+            if skill_library_sha256 is not None:
+                lib_status = self.memory_lifecycle_status(
+                    library_sha256=skill_library_sha256,
+                    now=effective_now,
+                    lifecycle_context=lifecycle_context,
+                )
+                if lib_status["status"] != "active":
+                    if lib_status["status"] == "expired":
+                        raise ExperienceMemoryError(
+                            "memory_expired",
+                            "skill library expired reasons="
+                            f"{[item['reason_code'] for item in lib_status['reasons']]}",
+                        )
+                    raise ExperienceMemoryError(
+                        "memory_not_active",
+                        f"skill library status={lib_status['status']}",
+                    )
+                lib_bundle = self.load_skill_library_bundle(skill_library_sha256)
+                library = lib_bundle["library"]
+                skill_evidence = lib_bundle["evidence"]
+            return retrieve_memory_hints(
+                bundle["snapshot"],
+                evidence=bundle["evidence"],
+                query=query,
+                skill_library=library,
+                skill_evidence=skill_evidence,
+                source_snapshot=bundle["snapshot"],
+                now=effective_now,
+                **kwargs,
+            )
