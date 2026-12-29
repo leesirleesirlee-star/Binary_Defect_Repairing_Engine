@@ -1,0 +1,71 @@
+{
+  "schema_version": "EvolutionRunManifestV1",
+  "run_mode": "baseline",
+  "run_id": "run_2026-12-27_a0_0001",
+  "job_id": "tsk_0123456789abcdef",
+  "code_commit": "0b812effd6cc29d69c8df39b7c5bb686e3f167b2",
+  "corpus_sha256": "b2fbca436b0e112f4a44ad2fe387f7a47abbacff0cfa0c6ad8cd1115f8d710c8",
+  "protocol_sha256": "f48369948cf330dcf771c171d3a9845dbe31db35b0006356ea6804f39bd15933",
+  "contract_sha256": "833280d515008befbf34f8bdaa983f016e4fb40ae0f8f483c499643f6f69cc45",
+  "baseline_id": "baseline-a0-main",
+  "source_runs": [],
+  "proposer_adapter_version": "baseline.none@0",
+  "critic_record_id": null,
+  "critic_record_hash": null,
+  "merge_evidence_hash": null,
+  "gate_ledger_revision": null,
+  "gate_ledger_hash": null,
+  "approval_record_id": null,
+  "approval_record_hash": null,
+  "approval_status": "not_required",
+  "apply_intent_ref": null,
+  "apply_manifest_ref": null,
+  "guest_evidence_ref": null,
+  "verifier_attestation_ref": null,
+  "participation_id": null,
+  "memory_snapshot_sha256": null,
+  "memory_skill_library_sha256": null,
+  "stage_transitions": [
+    {
+      "stage": "admission",
+      "status": "completed",
+      "at": "2026-12-27T00:00:00Z"
+    },
+    {
+      "stage": "snapshot_memory",
+      "status": "skipped",
+      "at": "2026-12-27T00:00:01Z",
+      "detail": "baseline arm: no evolve memory"
+    },
+    {
+      "stage": "prompt",
+      "status": "completed",
+      "at": "2026-12-27T00:00:05Z"
+    },
+    {
+      "stage": "provider",
+      "status": "skipped",
+      "at": "2026-12-27T00:00:06Z",
+      "detail": "baseline arm: no provider plan"
+    },
+    {
+      "stage": "reporting",
+      "status": "completed",
+      "at": "2026-12-27T00:00:30Z"
+    }
+  ],
+  "failure": null,
+  "retry": null,
+  "cost": {
+    "provider_cost_usd": 0.0,
+    "guest_seconds": 0.0,
+    "tokens": 0
+  },
+  "artifacts": [
+    {
+      "path": "evidence/runs/2026-12-27/baseline-run-0001.json",
+      "kind": "report",
+      "digest": "854a903e987d235d8766e6f73fee86ed0c6930beca995b77ad868658973649b7"
+    }
+  ]
+}
