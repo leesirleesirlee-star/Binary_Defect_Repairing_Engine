@@ -1,0 +1,19 @@
+{
+  "template_only": true,
+  "policy_status": "TBD_POLICY",
+  "signer": "TBD_SIGNER",
+  "technical_fields": [
+    {"field": "protocol_baseline", "requirement": "bind frozen protocol baseline hash", "policy_status": "TBD_POLICY", "signer": "TBD_SIGNER", "value": "TBD_SHA256"},
+    {"field": "corpus_manifest_binding", "requirement": "manifest binds inventory/register/custody/candidate file SHAs", "policy_status": "TBD_POLICY", "signer": "TBD_SIGNER", "value": "TBD_SHA256"},
+    {"field": "split_policy", "requirement": "fit/validation/sealed_final_test agreement; conflicts fail closed", "policy_status": "TBD_POLICY", "signer": "TBD_SIGNER", "value": "TBD_POLICY"},
+    {"field": "denominator_targets", "requirement": "explicit positive denominators; zero denominators fail closed", "policy_status": "TBD_POLICY", "signer": "TBD_SIGNER", "value": "TBD_POLICY"},
+    {"field": "binary_digest_binding", "requirement": "non-zero binary/contract SHA-256 per case", "policy_status": "TBD_POLICY", "signer": "TBD_SIGNER", "value": "TBD_SHA256"},
+    {"field": "binary_family_policy", "requirement": "explicit family; family minimum is a gap, never inferred", "policy_status": "TBD_POLICY", "signer": "TBD_SIGNER", "value": "TBD_POLICY"},
+    {"field": "oracle_register_policy", "requirement": "producer/version/artifact SHA/validity/source/binding", "policy_status": "TBD_POLICY", "signer": "TBD_SIGNER", "value": "TBD_POLICY"},
+    {"field": "license_policy", "requirement": "closed classification only; verified requires source+SHA evidence", "policy_status": "TBD_POLICY", "signer": "TBD_SIGNER", "value": "TBD_POLICY"},
+    {"field": "custody_policy", "requirement": "sealed counts real evidence with source+SHA; plans are pending", "policy_status": "TBD_POLICY", "signer": "TBD_SIGNER", "value": "TBD_POLICY"},
+    {"field": "expanded_candidates_policy", "requirement": "check >=20 per item; never fill expected counts", "policy_status": "TBD_POLICY", "signer": "TBD_SIGNER", "value": "TBD_POLICY"},
+    {"field": "eligibility_and_reasons_policy", "requirement": "eligible/pending/excluded + reasons; pending never promoted", "policy_status": "TBD_POLICY", "signer": "TBD_SIGNER", "value": "TBD_POLICY"},
+    {"field": "output_and_hash_domain_policy", "requirement": "deterministic JSON+Markdown, input SHAs, report SHA, strict fail-closed", "policy_status": "TBD_POLICY", "signer": "TBD_SIGNER", "value": "TBD_POLICY"}
+  ]
+}
