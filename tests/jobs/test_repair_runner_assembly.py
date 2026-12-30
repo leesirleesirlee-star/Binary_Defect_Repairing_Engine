@@ -176,6 +176,44 @@ def test_version_mismatch() -> None:
         assemble_runner1_ports(doc, _reg_with("provider_plan_generator", _BadVersionProvider))
 
 
+@pytest.mark.parametrize("bad_version", [True, 1.0])
+def test_registration_version_strict_type_rejected_without_factory_calls(bad_version) -> None:
+    doc = build_local_composition_document(enabled=True)
+    doc["adapters"]["provider_plan_generator"]["adapter_version"] = 1
+    calls: list[str] = []
+    reg = _tracking_registry(calls)
+    aid = LOCAL_ADAPTER_IDS["provider_plan_generator"]
+    old = reg[aid]
+    reg[aid] = AdapterRegistration(
+        port=old.port,
+        owner_module=old.owner_module,
+        factory=old.factory,
+        adapter_version=bad_version,
+    )
+    with pytest.raises(RunnerPortError, match="port_adapter_version_mismatch"):
+        assemble_runner1_ports(doc, reg)
+    assert calls == []
+
+
+def test_registration_version_integer_one_positive_control() -> None:
+    doc = build_local_composition_document(enabled=True)
+    calls: list[str] = []
+    reg = _tracking_registry(calls)
+    aid = LOCAL_ADAPTER_IDS["provider_plan_generator"]
+    old = reg[aid]
+    reg[aid] = AdapterRegistration(
+        port=old.port,
+        owner_module=old.owner_module,
+        factory=old.factory,
+        adapter_version=1,
+    )
+    assembled = assemble_runner1_ports(doc, reg)
+    assert assembled.enabled is True
+    assert isinstance(assembled.adapters["provider_plan_generator"], LocalProviderPlanGenerator)
+    assert aid in calls
+    assert len(calls) == len(ALL_PORT_NAMES)
+
+
 def test_init_failure() -> None:
     doc = build_local_composition_document(enabled=True)
     with pytest.raises(RunnerPortError, match="port_adapter_init_failed"):

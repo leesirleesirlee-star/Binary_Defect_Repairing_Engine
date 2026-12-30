@@ -117,8 +117,7 @@ def assemble_runner1_ports(
         raise RunnerPortError(
             "port_factories_required", "enabled assembly requires an external adapter registry"
         )
-    captured: dict[str, Any] = {}
-    factories: dict[str, Callable[[Mapping[str, Any]], Any]] = {}
+    preflight: list[tuple[str, Mapping[str, Any], str, AdapterRegistration]] = []
     for port in selected:
         spec = validated["adapters"][port]
         adapter_id = spec["adapter_id"]
@@ -143,14 +142,17 @@ def assemble_runner1_ports(
                 "port_owner_mismatch",
                 f"adapter {adapter_id} owner mismatch for {port}; expected {expected_owner}",
             )
-        if registration.adapter_version != RUNNER1_ADAPTER_PROTOCOL_VERSION:
+        if (
+            type(registration.adapter_version) is not int
+            or registration.adapter_version != RUNNER1_ADAPTER_PROTOCOL_VERSION
+        ):
             raise RunnerPortError(
                 "port_adapter_version_mismatch",
                 f"adapter {adapter_id} registration version {registration.adapter_version!r} "
                 f"!= {RUNNER1_ADAPTER_PROTOCOL_VERSION}",
             )
         spec_version = spec.get("adapter_version", RUNNER1_ADAPTER_PROTOCOL_VERSION)
-        if spec_version != registration.adapter_version:
+        if type(spec_version) is not int or spec_version != registration.adapter_version:
             raise RunnerPortError(
                 "port_adapter_version_mismatch",
                 f"adapter {adapter_id} spec version {spec_version!r} != registration "
@@ -160,6 +162,10 @@ def assemble_runner1_ports(
             raise RunnerPortError(
                 "port_adapter_invalid", f"adapter {adapter_id} factory not callable"
             )
+        preflight.append((port, spec, adapter_id, registration))
+    captured: dict[str, Any] = {}
+    factories: dict[str, Callable[[Mapping[str, Any]], Any]] = {}
+    for port, _doc_spec, adapter_id, registration in preflight:
 
         def _factory(
             _spec: Mapping[str, Any],
