@@ -248,12 +248,40 @@ def _query(**overrides: object) -> dict:
     return value
 
 
+def _gate_artifact_for(snapshot: dict, skill: dict) -> bytes:
+    payload = {
+        "kind": canonical.SKILL_GATE_DECISION_KIND,
+        "schema_version": 1,
+        "skill_id": skill["skill_id"],
+        "defect_class": skill["defect_class"],
+        "binary_sha256": skill["binary_sha256"],
+        "contract_sha256": skill["contract_sha256"],
+        "source_snapshot_sha256": snapshot["snapshot_sha256"],
+        "source_episode_ids": sorted(skill["source_episode_ids"]),
+        "decision": "accepted",
+    }
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
+        "utf-8"
+    )
+
+
 def _report_evidence(report: dict) -> tuple[dict[str, bytes], dict[str, bytes]]:
     snap_refs = [entry["ref"] for entry in report["snapshot"]["evidence_files"]]
     lib_refs = [entry["ref"] for entry in report["skill_library"]["evidence_files"]]
+    skills_by_id = {skill["skill_id"]: skill for skill in report["skill_library"]["skills"]}
+    lib_evidence = {}
+    for ref in lib_refs:
+        if ref in SOURCE_EVIDENCE:
+            lib_evidence[ref] = SOURCE_EVIDENCE[ref]
+        elif ref.startswith("gate-decision-"):
+            lib_evidence[ref] = _gate_artifact_for(
+                report["snapshot"], skills_by_id[ref[len("gate-decision-") :]]
+            )
+        else:
+            raise KeyError(ref)
     return (
         {ref: SOURCE_EVIDENCE[ref] for ref in snap_refs},
-        {ref: SOURCE_EVIDENCE[ref] for ref in lib_refs},
+        lib_evidence,
     )
 
 
@@ -279,11 +307,16 @@ def test_ledger_to_library_and_snapshot_binds_gate_decision_evidence_and_hash() 
     assert report["source_snapshot_sha256"] == source["snapshot_sha256"]
     assert report["accepted_skill_ids"] == ["skill-a", "skill-b"]
     assert report["excluded_skills"] == []
-    assert report["gate_decision_sha256_by_skill"] == {
+    snapshot = report["snapshot"]
+    expected_gate_by_skill = {
+        skill_id: hashlib.sha256(_gate_artifact_for(snapshot, skill)).hexdigest()
+        for skill_id, skill in {s["skill_id"]: s for s in report["skill_library"]["skills"]}.items()
+    }
+    assert report["gate_provenance_sha256_by_skill"] == {
         "skill-a": expected_gate,
         "skill-b": expected_gate,
     }
-    snapshot = report["snapshot"]
+    assert report["gate_decision_sha256_by_skill"] == expected_gate_by_skill
     library = report["skill_library"]
     assert snapshot["kind"] == canonical.SNAPSHOT_KIND
     assert snapshot["parent_snapshot_sha256"] == source["snapshot_sha256"]
@@ -303,10 +336,10 @@ def test_ledger_to_library_and_snapshot_binds_gate_decision_evidence_and_hash() 
     skills = {skill["skill_id"]: skill for skill in library["skills"]}
     assert set(skills) == {"skill-a", "skill-b"}
     assert skills["skill-a"]["gate_status"] == "accepted"
-    assert skills["skill-a"]["gate_decision_sha256"] == expected_gate
-    assert skills["skill-b"]["gate_decision_sha256"] == expected_gate
+    assert skills["skill-a"]["gate_decision_sha256"] == expected_gate_by_skill["skill-a"]
+    assert skills["skill-b"]["gate_decision_sha256"] == expected_gate_by_skill["skill-b"]
     assert skills["skill-a"]["source_episode_ids"] == ["ep-a"]
-    assert skills["skill-a"]["evidence_refs"] == ["ev-a"]
+    assert skills["skill-a"]["evidence_refs"] == ["ev-a", "gate-decision-skill-a"]
     assert skills["skill-b"]["binary_sha256"] == HEX_B
     assert library["expires_at"] == EXPIRES
     assert snapshot["expires_at"] == EXPIRES
@@ -1183,10 +1216,15 @@ def test_se03_golden_rejection_history_full_provenance_and_retrieval() -> None:
     assert report["ledger_sha256"] == _canonical_sha(ledger)
     assert report["accepted_skill_ids"] == ["skill-a", "skill-b"]
     assert report["excluded_skills"] == []
-    assert report["gate_decision_sha256_by_skill"] == {
+    expected_gate_by_skill = {
+        skill_id: hashlib.sha256(_gate_artifact_for(report["snapshot"], skill)).hexdigest()
+        for skill_id, skill in {s["skill_id"]: s for s in report["skill_library"]["skills"]}.items()
+    }
+    assert report["gate_provenance_sha256_by_skill"] == {
         "skill-a": expected_gate,
         "skill-b": expected_gate,
     }
+    assert report["gate_decision_sha256_by_skill"] == expected_gate_by_skill
     prov_sha = report["skill_provenance_sha256"]
     assert len(prov_sha) == 64
     assert report["skill_provenance"]["skill-a"]["source_ids"] == ["hyp-1", "hyp-2"]
@@ -1206,9 +1244,9 @@ def test_se03_golden_rejection_history_full_provenance_and_retrieval() -> None:
     assert library["provenance"]["source_sha256"] == report["ledger_sha256"]
     assert snapshot["provenance"]["source_sha256"] == report["ledger_sha256"]
     skills = {skill["skill_id"]: skill for skill in library["skills"]}
-    assert skills["skill-a"]["gate_decision_sha256"] == expected_gate
-    assert skills["skill-b"]["gate_decision_sha256"] == expected_gate
-    assert skills["skill-a"]["evidence_refs"] == ["ev-a"]
+    assert skills["skill-a"]["gate_decision_sha256"] == expected_gate_by_skill["skill-a"]
+    assert skills["skill-b"]["gate_decision_sha256"] == expected_gate_by_skill["skill-b"]
+    assert skills["skill-a"]["evidence_refs"] == ["ev-a", "gate-decision-skill-a"]
     assert skills["skill-a"]["gate_status"] == "accepted"
     # Canonical validation + deterministic rebuild + retrieval with full provenance.
     evidence, skill_evidence = _report_evidence(report)
@@ -1246,7 +1284,10 @@ def test_se03_golden_rejection_history_full_provenance_and_retrieval() -> None:
     )
     assert result["episode_ids"] == ["ep-a"]
     assert result["skill_ids"] == ["skill-a"]
-    assert result["repair_hints"][1]["gate_decision_sha256"] == expected_gate
+    assert (
+        result["repair_hints"][1]["gate_decision_sha256"]
+        == report["gate_decision_sha256_by_skill"]["skill-a"]
+    )
     assert result["claims"]["memory_retrieved"] is True
     assert result["claims"]["s3_complete"] is False
     assert result["claims"]["v2_claim"] is False
@@ -1418,7 +1459,13 @@ def test_se03_golden_decision_critic_payload_and_provenance_tamper() -> None:
     rejection_report = _build(tampered_rejection, source)
     assert rejection_report["ledger_sha256"] != base_ledger_sha
     assert rejection_report["rejection_history_revisions"] == [1]
-    assert rejection_report["gate_decision_sha256_by_skill"]["skill-a"] == base_gate
+    expected_rej_gate = hashlib.sha256(
+        _gate_artifact_for(
+            rejection_report["snapshot"], rejection_report["skill_library"]["skills"][0]
+        )
+    ).hexdigest()
+    assert rejection_report["gate_provenance_sha256_by_skill"]["skill-a"] == base_gate
+    assert rejection_report["gate_decision_sha256_by_skill"]["skill-a"] == expected_rej_gate
     assert rejection_report["snapshot_sha256"] != base_snapshot_hex
     assert rejection_report["library_sha256"] != base_library_hex
     # Sealed-visible critic record flag is hidden-truth, never accepted.
@@ -1643,10 +1690,17 @@ def test_se03_golden_later_rejection_retirement_and_reject_only() -> None:
     assert report_later["gate_history_revisions"] == [2]
     assert report_later["accepted_skill_ids"] == ["skill-a", "skill-b"]
     assert report_later["excluded_skills"] == []
-    assert report_later["gate_decision_sha256_by_skill"] == {
+    expected_later_by_skill = {
+        skill_id: hashlib.sha256(_gate_artifact_for(report_later["snapshot"], skill)).hexdigest()
+        for skill_id, skill in {
+            s["skill_id"]: s for s in report_later["skill_library"]["skills"]
+        }.items()
+    }
+    assert report_later["gate_provenance_sha256_by_skill"] == {
         "skill-a": base_gate,
         "skill-b": base_gate,
     }
+    assert report_later["gate_decision_sha256_by_skill"] == expected_later_by_skill
     assert report_later["snapshot_sha256"] != base_build["snapshot_sha256"]
     assert report_later["skill_provenance_sha256"] == base_build["skill_provenance_sha256"]
     # Retirement: skill-b excluded/retired; skill-a remains; accepted rev2 gate hash stable.
@@ -1660,13 +1714,20 @@ def test_se03_golden_later_rejection_retirement_and_reject_only() -> None:
     assert report_retired["gate_history_revisions"] == [2, 3]
     assert report_retired["accepted_skill_ids"] == ["skill-a"]
     assert {"skill_id": "skill-b", "reason": "retired"} in report_retired["excluded_skills"]
-    assert report_retired["gate_decision_sha256_by_skill"] == {"skill-a": base_gate}
+    expected_retired_gate = hashlib.sha256(
+        _gate_artifact_for(report_retired["snapshot"], report_retired["skill_library"]["skills"][0])
+    ).hexdigest()
+    assert report_retired["gate_provenance_sha256_by_skill"] == {"skill-a": base_gate}
+    assert report_retired["gate_decision_sha256_by_skill"] == {"skill-a": expected_retired_gate}
     assert report_retired["skill_provenance_sha256"] != base_build["skill_provenance_sha256"]
     assert [skill["skill_id"] for skill in report_retired["skill_library"]["skills"]] == ["skill-a"]
     assert [ep["episode_id"] for ep in report_retired["snapshot"]["episodes"]] == ["ep-a"]
     assert "skill-b" not in json.dumps(report_retired["skill_library"])
     assert "ep-b" not in json.dumps(report_retired["snapshot"])
-    assert report_retired["skill_library"]["skills"][0]["gate_decision_sha256"] == base_gate
+    assert (
+        report_retired["skill_library"]["skills"][0]["gate_decision_sha256"]
+        == expected_retired_gate
+    )
     evidence, skill_evidence = _report_evidence(report_retired)
     result = bridge.retrieve_repair_memory_hints(
         report_retired["snapshot"],

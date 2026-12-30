@@ -1311,6 +1311,35 @@ def _merged_skill_entries(
     return [collected[skill_id] for skill_id in sorted(collected)]
 
 
+def _skill_gate_decision_ref(skill_id: str) -> str:
+    return "gate-decision-" + skill_id
+
+
+def _skill_gate_decision_artifact_bytes(
+    skill: Mapping[str, Any], source_snapshot_sha256: str
+) -> bytes:
+    """Canonical SkillGateDecisionV1 evidence artifact bytes for one accepted skill.
+
+    #487 requires every accepted skill to hash-bind a canonical gate decision
+    artifact; this is distinct from the bridge provenance hash returned by
+    gate_decision_sha256(ledger, revision).
+    """
+    payload = {
+        "kind": canonical.SKILL_GATE_DECISION_KIND,
+        "schema_version": 1,
+        "skill_id": skill["skill_id"],
+        "defect_class": skill["defect_class"],
+        "binary_sha256": skill["binary_sha256"],
+        "contract_sha256": skill["contract_sha256"],
+        "source_snapshot_sha256": source_snapshot_sha256,
+        "source_episode_ids": sorted(skill["source_episode_ids"]),
+        "decision": "accepted",
+    }
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
+        "utf-8"
+    )
+
+
 def gate_decision_sha256(ledger: Mapping[str, Any], revision: int) -> str:
     """SHA-256 binding full accepted history entry + merged-skill provenance.
 
@@ -1937,6 +1966,19 @@ def build_canonical_memory_from_ledger(
         cross_binary_similarity_enabled=source_policy["cross_binary_similarity_enabled"],
         preregistration=source_policy["preregistration"],
     )
+    # #487 mandatory SkillGateDecisionV1 evidence artifacts: each accepted skill's
+    # gate_decision_sha256 is the canonical artifact digest, and the artifact bytes
+    # are added to the library evidence under a dedicated evidence_ref.
+    canonical_gate_hashes: dict[str, str] = {}
+    for skill in skills:
+        artifact = _skill_gate_decision_artifact_bytes(skill, snapshot["snapshot_sha256"])
+        gate_ref = _skill_gate_decision_ref(skill["skill_id"])
+        skill["evidence_refs"] = sorted(set(skill["evidence_refs"]) | {gate_ref})
+        artifact_sha = hashlib.sha256(artifact).hexdigest()
+        skill["gate_decision_sha256"] = artifact_sha
+        library_evidence[gate_ref] = artifact
+        extra["skill_evidence_refs"][skill["skill_id"]] = list(skill["evidence_refs"])
+        canonical_gate_hashes[skill["skill_id"]] = artifact_sha
     library = canonical.seal_skill_library(
         library_id=library_id,
         skills=skills,
@@ -2031,7 +2073,8 @@ def build_canonical_memory_from_ledger(
         "ledger_sha256": ledger_hash,
         "accepted_skill_ids": sorted(accepted),
         "excluded_skills": excluded,
-        "gate_decision_sha256_by_skill": dict(sorted(gate_hashes.items())),
+        "gate_decision_sha256_by_skill": dict(sorted(canonical_gate_hashes.items())),
+        "gate_provenance_sha256_by_skill": dict(sorted(gate_hashes.items())),
         "gate_history_revisions": gate_history_revisions,
         "rejection_history_revisions": rejection_history_revisions,
         "skill_provenance": {
@@ -2053,7 +2096,8 @@ def build_canonical_memory_from_ledger(
             "ledger_sha256": ledger_hash,
             "source_snapshot_sha256": source["snapshot_sha256"],
             "source_snapshot_parent_sha256": snapshot["parent_snapshot_sha256"],
-            "gate_decision_sha256_by_skill": dict(sorted(gate_hashes.items())),
+            "gate_decision_sha256_by_skill": dict(sorted(canonical_gate_hashes.items())),
+            "gate_provenance_sha256_by_skill": dict(sorted(gate_hashes.items())),
             "gate_history_revisions": gate_history_revisions,
             "rejection_history_revisions": rejection_history_revisions,
             "skill_provenance": {

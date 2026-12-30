@@ -18,7 +18,7 @@
     "max_episodes": 5,
     "max_hint_chars": 5000,
     "max_skills": 2,
-    "prompt_chars": 1148,
+    "prompt_chars": 1172,
     "retrieval_cutoff": null,
     "scope_filtered_out": 0,
     "truncated": false
@@ -32,7 +32,7 @@
       "max_episodes": 5,
       "max_hint_chars": 5000,
       "max_skills": 2,
-      "prompt_chars": 1152,
+      "prompt_chars": 1176,
       "retrieval_cutoff": null,
       "truncated": false
     },
@@ -80,7 +80,8 @@
         "contract_sha256": "<sha256>",
         "defect_class": "cwe-121",
         "evidence_refs": [
-          "ev-a"
+          "ev-a",
+          "gate-decision-skill-a"
         ],
         "gate_decision_sha256": "<sha256>",
         "hint_id": "skill-a",
@@ -105,7 +106,7 @@
       "default": "exact_binary_same_contract",
       "preregistration": null
     },
-    "prompt_block": "{\"hints\":[{\"attention_point\":\"check index\",\"binary_sha256\":\"<sha256>\",\"case_id\":\"case-a\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"episode_id\":\"ep-a\",\"evidence_refs\":[\"ev-a\"],\"hint_id\":\"ep-a\",\"hint_type\":\"episode\",\"lesson\":\"guard index bound\",\"outcome\":{\"failure_class\":null,\"repair_accepted\":true,\"verified\":true},\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\"],\"skill_ids\":[\"skill-a\"]},{\"behavior_change\":\"guard index bound\",\"binary_sha256\":\"<sha256>\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"evidence_refs\":[\"ev-a\"],\"gate_decision_sha256\":\"<sha256>\",\"hint_id\":\"skill-a\",\"hint_type\":\"skill\",\"precondition\":\"index candidate available\",\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\",\"same_defect_class\",\"gate_accepted\"],\"skill_id\":\"skill-a\",\"source_episode_ids\":[\"ep-a\"]}],\"kind\":\"RepairMemoryHintBlockV1\",\"schema_version\":1}",
+    "prompt_block": "{\"hints\":[{\"attention_point\":\"check index\",\"binary_sha256\":\"<sha256>\",\"case_id\":\"case-a\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"episode_id\":\"ep-a\",\"evidence_refs\":[\"ev-a\"],\"hint_id\":\"ep-a\",\"hint_type\":\"episode\",\"lesson\":\"guard index bound\",\"outcome\":{\"failure_class\":null,\"repair_accepted\":true,\"verified\":true},\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\"],\"skill_ids\":[\"skill-a\"]},{\"behavior_change\":\"guard index bound\",\"binary_sha256\":\"<sha256>\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"evidence_refs\":[\"ev-a\",\"gate-decision-skill-a\"],\"gate_decision_sha256\":\"<sha256>\",\"hint_id\":\"skill-a\",\"hint_type\":\"skill\",\"precondition\":\"index candidate available\",\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\",\"same_defect_class\",\"gate_accepted\"],\"skill_id\":\"skill-a\",\"source_episode_ids\":[\"ep-a\"]}],\"kind\":\"RepairMemoryHintBlockV1\",\"schema_version\":1}",
     "prompt_hint_ids": [
       "ep-a",
       "skill-a"
@@ -139,7 +140,7 @@
       "max_episodes": 5,
       "max_hint_chars": 5000,
       "max_skills": 2,
-      "prompt_chars": 1152,
+      "prompt_chars": 1176,
       "retrieval_cutoff": null,
       "truncated": false
     },
@@ -187,7 +188,8 @@
         "contract_sha256": "<sha256>",
         "defect_class": "cwe-121",
         "evidence_refs": [
-          "ev-a"
+          "ev-a",
+          "gate-decision-skill-a"
         ],
         "gate_decision_sha256": "<sha256>",
         "hint_id": "skill-a",
@@ -212,7 +214,7 @@
       "default": "exact_binary_same_contract",
       "preregistration": null
     },
-    "prompt_block": "{\"hints\":[{\"attention_point\":\"check index\",\"binary_sha256\":\"<sha256>\",\"case_id\":\"case-a\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"episode_id\":\"ep-a\",\"evidence_refs\":[\"ev-a\"],\"hint_id\":\"ep-a\",\"hint_type\":\"episode\",\"lesson\":\"guard index bound\",\"outcome\":{\"failure_class\":null,\"repair_accepted\":true,\"verified\":true},\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\"],\"skill_ids\":[\"skill-a\"]},{\"behavior_change\":\"guard index bound\",\"binary_sha256\":\"<sha256>\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"evidence_refs\":[\"ev-a\"],\"gate_decision_sha256\":\"<sha256>\",\"hint_id\":\"skill-a\",\"hint_type\":\"skill\",\"precondition\":\"index candidate available\",\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\",\"same_defect_class\",\"gate_accepted\"],\"skill_id\":\"skill-a\",\"source_episode_ids\":[\"ep-a\"]}],\"kind\":\"ExperienceMemoryHintBlockV1\",\"schema_version\":1}",
+    "prompt_block": "{\"hints\":[{\"attention_point\":\"check index\",\"binary_sha256\":\"<sha256>\",\"case_id\":\"case-a\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"episode_id\":\"ep-a\",\"evidence_refs\":[\"ev-a\"],\"hint_id\":\"ep-a\",\"hint_type\":\"episode\",\"lesson\":\"guard index bound\",\"outcome\":{\"failure_class\":null,\"repair_accepted\":true,\"verified\":true},\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\"],\"skill_ids\":[\"skill-a\"]},{\"behavior_change\":\"guard index bound\",\"binary_sha256\":\"<sha256>\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"evidence_refs\":[\"ev-a\",\"gate-decision-skill-a\"],\"gate_decision_sha256\":\"<sha256>\",\"hint_id\":\"skill-a\",\"hint_type\":\"skill\",\"precondition\":\"index candidate available\",\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\",\"same_defect_class\",\"gate_accepted\"],\"skill_id\":\"skill-a\",\"source_episode_ids\":[\"ep-a\"]}],\"kind\":\"ExperienceMemoryHintBlockV1\",\"schema_version\":1}",
     "prompt_hint_ids": [
       "ep-a",
       "skill-a"
@@ -321,7 +323,8 @@
       "contract_sha256": "<sha256>",
       "defect_class": "cwe-121",
       "evidence_refs": [
-        "ev-a"
+        "ev-a",
+        "gate-decision-skill-a"
       ],
       "gate_decision_sha256": "<sha256>",
       "hint_id": "skill-a",
@@ -398,7 +401,7 @@
       "proof_sha256": "<sha256>"
     }
   ],
-  "prompt_block": "{\"hints\":[{\"attention_point\":\"check index\",\"binary_sha256\":\"<sha256>\",\"case_id\":\"case-a\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"episode_id\":\"ep-a\",\"evidence_refs\":[\"ev-a\"],\"hint_id\":\"ep-a\",\"hint_type\":\"episode\",\"lesson\":\"guard index bound\",\"outcome\":{\"failure_class\":null,\"repair_accepted\":true,\"verified\":true},\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\"],\"skill_ids\":[\"skill-a\"]},{\"behavior_change\":\"guard index bound\",\"binary_sha256\":\"<sha256>\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"evidence_refs\":[\"ev-a\"],\"gate_decision_sha256\":\"<sha256>\",\"hint_id\":\"skill-a\",\"hint_type\":\"skill\",\"precondition\":\"index candidate available\",\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\",\"same_defect_class\",\"gate_accepted\"],\"skill_id\":\"skill-a\",\"source_episode_ids\":[\"ep-a\"]}],\"kind\":\"RepairMemoryHintBlockV1\",\"schema_version\":1}",
+  "prompt_block": "{\"hints\":[{\"attention_point\":\"check index\",\"binary_sha256\":\"<sha256>\",\"case_id\":\"case-a\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"episode_id\":\"ep-a\",\"evidence_refs\":[\"ev-a\"],\"hint_id\":\"ep-a\",\"hint_type\":\"episode\",\"lesson\":\"guard index bound\",\"outcome\":{\"failure_class\":null,\"repair_accepted\":true,\"verified\":true},\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\"],\"skill_ids\":[\"skill-a\"]},{\"behavior_change\":\"guard index bound\",\"binary_sha256\":\"<sha256>\",\"contract_sha256\":\"<sha256>\",\"defect_class\":\"cwe-121\",\"evidence_refs\":[\"ev-a\",\"gate-decision-skill-a\"],\"gate_decision_sha256\":\"<sha256>\",\"hint_id\":\"skill-a\",\"hint_type\":\"skill\",\"precondition\":\"index candidate available\",\"reasons\":[\"same_binary_sha256\",\"same_contract_sha256\",\"same_defect_class\",\"gate_accepted\"],\"skill_id\":\"skill-a\",\"source_episode_ids\":[\"ep-a\"]}],\"kind\":\"RepairMemoryHintBlockV1\",\"schema_version\":1}",
   "prompt_hint_ids": [
     "ep-a",
     "skill-a"
@@ -440,7 +443,8 @@
       "contract_sha256": "<sha256>",
       "defect_class": "cwe-121",
       "evidence_refs": [
-        "ev-a"
+        "ev-a",
+        "gate-decision-skill-a"
       ],
       "gate_decision_sha256": "<sha256>",
       "hint_type": "repair_skill",
