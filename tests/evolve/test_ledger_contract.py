@@ -144,6 +144,34 @@ def test_hash_domains_are_separate_and_match_golden_vectors() -> None:
         assert hashlib.sha256((FIXTURES / name).read_bytes()).hexdigest() == info["sha256"]
 
 
+def test_plain_critic_hidden_truth_included_canonical_body_hash() -> None:
+    # M1 review finding 2 / W1-L7: canonical body hash includes
+    # hidden_truth_included; old excluding-flag record_id is rejected, never
+    # auto-converted.
+    ledger = _golden_ledger()
+    critic = copy.deepcopy(_accepted_entry(ledger)["critic_record"])
+    critic["hidden_truth_included"] = False
+    canonical_id = lc.critic_record_body_sha256(critic)
+    old_body = {
+        key: value
+        for key, value in critic.items()
+        if key not in ("record_id", "output", "raw_verdict", "hidden_truth_included")
+    }
+    old_id = _sha(old_body)
+    assert canonical_id != old_id
+    canonical = copy.deepcopy(critic)
+    canonical["record_id"] = canonical_id
+    assert lc.validate_critic_record(canonical, require_approved=True) == canonical
+    legacy = copy.deepcopy(critic)
+    legacy["record_id"] = old_id
+    before = copy.deepcopy(legacy)
+    assert (
+        _error_code(lc.validate_critic_record, legacy, require_approved=True)
+        == "critic_record_body_sha256_mismatch"
+    )
+    assert legacy == before  # no automatic conversion/mutation of old hash
+
+
 # --- GateLedgerV1 / GateHistoryEntryV1 / AcceptedGateDecisionV1 ----------
 
 
@@ -576,7 +604,7 @@ def test_decision_evidence_unknown_source_field_rejected_and_known_fields_bound(
     }
     evidence = {
         "gate_accepted": True,
-        "gate_sha256": entry["proposal_sha256"],
+        "gate_sha256": lc._sha256_json(entry["gate"]),
         "payload_sha256": entry["proposal_sha256"],
         "proposal_sha256": entry["proposal_sha256"],
         "source_proposal_sha256": binding["source_proposal_sha256"],
@@ -617,9 +645,34 @@ def test_decision_evidence_unknown_source_field_rejected_and_known_fields_bound(
         "gate_history_entry_sha256": "0" * 64,
     }
     assert _error_code(lc.validate_gate_ledger, tampered) == "decision_evidence_mismatch"
-    # Optional source_proposal_id on a direct #484 ledger remains accepted (#490/#495 parity).
+    # Every known evidence hash/flag is bound to the accepted entry/gate/critic.
+    for tampered_field, tampered_value in (
+        ("gate_sha256", "0" * 64),
+        ("payload_sha256", "0" * 64),
+        ("proposal_sha256", "0" * 64),
+        ("critic_record_sha256", "0" * 64),
+        ("gate_accepted", False),
+    ):
+        tampered = copy.deepcopy(bound)
+        _accepted_entry(tampered)["decision"]["evidence"][tampered_field] = tampered_value
+        assert _error_code(lc.validate_gate_ledger, tampered) == "decision_evidence_mismatch"
+    # Direct #484-style critics have no source binding: source_* evidence must be
+    # rejected, not accepted unbound (M1 review finding 3).
     direct = copy.deepcopy(ledger)
     _accepted_entry(direct)["decision"]["evidence"] = {"source_proposal_id": "proposal-1"}
+    assert (
+        _error_code(lc.validate_gate_ledger, direct) == "decision_evidence_source_binding_required"
+    )
+    direct = copy.deepcopy(ledger)
+    _accepted_entry(direct)["decision"]["evidence"] = {
+        "gate_accepted": True,
+        "gate_sha256": lc._sha256_json(_accepted_entry(direct)["gate"]),
+        "payload_sha256": _accepted_entry(direct)["proposal_sha256"],
+        "proposal_sha256": _accepted_entry(direct)["proposal_sha256"],
+        "critic_record_sha256": lc.critic_record_envelope_sha256(
+            _accepted_entry(direct)["critic_record"]
+        ),
+    }
     assert lc.validate_gate_ledger(direct) == direct
     mutated = copy.deepcopy(direct)
     _accepted_entry(mutated)["decision"]["evidence"]["source_extra"] = "x"
@@ -646,7 +699,9 @@ def test_projection_requires_ledger_or_trusted_digest_and_rejects_resealed_omiss
         )
         == "untrusted_projection_validation"
     )
-    # Trusted projection digest or selected-IDs + omission-audit digests allow no-ledger validation.
+    # Full projection digest is the only no-ledger trusted anchor. Selected-IDs +
+    # omission-audit digests alone do NOT anchor selected_skill content or ledger
+    # metadata and must fail closed.
     assert (
         lc.validate_target_scoped_gate_projection(
             proj, expected_projection_sha256=proj["projection_sha256"]
@@ -654,12 +709,79 @@ def test_projection_requires_ledger_or_trusted_digest_and_rejects_resealed_omiss
         == proj
     )
     assert (
-        lc.validate_target_scoped_gate_projection(
+        _error_code(
+            lc.validate_target_scoped_gate_projection,
             proj,
             expected_selected_skill_ids_sha256=proj["selected_skill_ids_sha256"],
             expected_omission_audit_sha256=proj["omission_audit_sha256"],
         )
-        == proj
+        == "untrusted_projection_validation"
+    )
+    # Modified selected-skill injectable content with unchanged IDs/omission audit
+    # and recomputed projection/snapshot must fail under dual-digest mode, under an
+    # old trusted full-projection digest, and with ledger recalc.
+    content_tampered = copy.deepcopy(proj)
+    content_tampered["selected_skills"][0]["behavior_change"] = "tampered-injectable-content"
+    content_tampered["selected_skills"][0]["precondition"] = "tampered-precondition"
+    _reseal_projection(content_tampered)
+    assert content_tampered["selected_skill_ids_sha256"] == proj["selected_skill_ids_sha256"]
+    assert content_tampered["omission_audit_sha256"] == proj["omission_audit_sha256"]
+    assert (
+        _error_code(
+            lc.validate_target_scoped_gate_projection,
+            content_tampered,
+            expected_selected_skill_ids_sha256=proj["selected_skill_ids_sha256"],
+            expected_omission_audit_sha256=proj["omission_audit_sha256"],
+        )
+        == "untrusted_projection_validation"
+    )
+    assert (
+        _error_code(
+            lc.validate_target_scoped_gate_projection,
+            content_tampered,
+            expected_projection_sha256=proj["projection_sha256"],
+            expected_selected_skill_ids_sha256=proj["selected_skill_ids_sha256"],
+            expected_omission_audit_sha256=proj["omission_audit_sha256"],
+        )
+        == "projection_sha256_mismatch"
+    )
+    assert (
+        _error_code(lc.validate_target_scoped_gate_projection, content_tampered, ledger=validated)
+        == "projection_mismatch"
+    )
+    # Forged ledger metadata (sha/revision) under dual-digest path must fail.
+    metadata_tampered = copy.deepcopy(proj)
+    metadata_tampered["ledger_sha256"] = "0" * 64
+    metadata_tampered["ledger_revision"] = proj["ledger_revision"] + 1
+    _reseal_projection(metadata_tampered)
+    assert (
+        _error_code(
+            lc.validate_target_scoped_gate_projection,
+            metadata_tampered,
+            expected_selected_skill_ids_sha256=proj["selected_skill_ids_sha256"],
+            expected_omission_audit_sha256=proj["omission_audit_sha256"],
+        )
+        == "untrusted_projection_validation"
+    )
+    assert (
+        _error_code(
+            lc.validate_target_scoped_gate_projection,
+            metadata_tampered,
+            expected_projection_sha256=proj["projection_sha256"],
+        )
+        == "projection_sha256_mismatch"
+    )
+    # Unknown top-level projection keys are rejected even with recomputed self-hash.
+    extra_key = copy.deepcopy(proj)
+    extra_key["z_extra_field"] = "x"
+    _reseal_projection(extra_key)
+    assert (
+        _error_code(
+            lc.validate_target_scoped_gate_projection,
+            extra_key,
+            expected_projection_sha256=extra_key["projection_sha256"],
+        )
+        == "invalid_projection"
     )
     # Resealed projection dropping selected skills/audit: self-consistent but untrusted/tampered.
     resealed = copy.deepcopy(proj)

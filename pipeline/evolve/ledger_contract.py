@@ -495,7 +495,9 @@ def _validate_critic_core(
     allow_gate_only: bool = False,
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
     doc = _require_dict(record, "critic record", "invalid_critic_record")
-    body = {key: doc[key] for key in _CRITIC_BODY_KEYS if key in doc}
+    # Canonical body view: all fields except record_id/output/raw_verdict
+    # (includes hidden_truth_included and allowed envelope extras consistently).
+    body = _critic_body_view(doc)
     missing = sorted(_CRITIC_BODY_KEYSET - set(body))
     if missing:
         _fail("invalid_critic_record", "missing body keys: " + ", ".join(missing))
@@ -585,7 +587,7 @@ def _source_body_validate(source: Any) -> dict[str, Any]:
     record_id = _require_sha256(
         doc.get("record_id"), "source critic record_id", "invalid_critic_record"
     )
-    if record_id != _sha256_json(body):
+    if record_id != critic_record_body_sha256(doc):
         _fail(
             "critic_record_body_sha256_mismatch", "source critic record_id does not match body hash"
         )
@@ -602,9 +604,8 @@ def _build_critic_source_binding(
     raw_output: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     source = _source_body_validate(source_critic_record)
-    body = _critic_body_view(source)
     source_record_id = source["record_id"]
-    if source_record_id != _sha256_json(body):
+    if source_record_id != critic_record_body_sha256(source):
         _fail("critic_record_body_sha256_mismatch", "source critic body hash mismatch")
     output = _critic_output(source)
     if output is None:
@@ -769,11 +770,14 @@ def validate_critic_record(
     body, output = _validate_critic_core(
         doc, require_approved=require_approved, allow_gate_only=allow_gate_only
     )
-    if doc.get("record_id") != _sha256_json(body):
-        # Legacy rejection records (no raw output) in #484/#495 golden vectors
-        # retain a non-recomputable historical record_id. Approved records and
-        # any record with raw output must always bind record_id to body.
-        if require_approved or output is not None:
+    if doc.get("record_id") != critic_record_body_sha256(doc):
+        # Legacy rejection records (no raw output, no hidden_truth_included flag)
+        # in pre-canonical #484/#495 vectors may retain a non-recomputable
+        # historical record_id. Approved records, records with raw output, and
+        # any record with explicit hidden_truth_included must bind the canonical
+        # body hash (including hidden_truth_included); old excluding-flag IDs are
+        # rejected, never auto-converted.
+        if require_approved or output is not None or "hidden_truth_included" in doc:
             _fail("critic_record_body_sha256_mismatch", "record_id does not match critic body hash")
     if output is not None and body["output_sha256"] != _sha256_json(output):
         _fail("critic_output_sha256_mismatch", "output_sha256 does not match raw output")
@@ -1079,9 +1083,15 @@ def _validate_rates_and_common(doc: Mapping[str, Any], label: str, gate: Mapping
 
 
 def _validate_decision_evidence(
-    decision: Mapping[str, Any], critic: Mapping[str, Any], label: str
+    decision: Mapping[str, Any],
+    critic: Mapping[str, Any],
+    label: str,
+    *,
+    entry_proposal_sha256: str,
+    entry_payload_sha256: str,
+    entry_gate_sha256: str,
 ) -> None:
-    """Reject unknown/hidden evidence fields and bind known source_* evidence."""
+    """Reject unknown/hidden evidence fields and bind all known evidence hashes."""
     if "evidence" not in decision:
         return
     evidence = _require_dict(decision["evidence"], f"{label}.decision.evidence", "invalid_decision")
@@ -1091,13 +1101,30 @@ def _validate_decision_evidence(
             "unknown_evidence_field",
             f"{label}.decision.evidence has unexpected keys: " + ", ".join(unknown),
         )
-    if "gate_accepted" in evidence and type(evidence["gate_accepted"]) is not bool:
-        _fail("invalid_decision_evidence", "evidence.gate_accepted must be boolean")
-    for field in ("gate_sha256", "payload_sha256", "proposal_sha256", "critic_record_sha256"):
+    if "gate_accepted" in evidence:
+        if type(evidence["gate_accepted"]) is not bool:
+            _fail("invalid_decision_evidence", "evidence.gate_accepted must be boolean")
+        if evidence["gate_accepted"] is not True:
+            _fail(
+                "decision_evidence_mismatch",
+                f"{label}.decision.evidence.gate_accepted does not match accepted gate",
+            )
+    expected_hashes = {
+        "gate_sha256": entry_gate_sha256,
+        "payload_sha256": entry_payload_sha256,
+        "proposal_sha256": entry_proposal_sha256,
+        "critic_record_sha256": critic_record_envelope_sha256(critic),
+    }
+    for field, expected_value in expected_hashes.items():
         if field in evidence:
-            _require_sha256(
+            actual = _require_sha256(
                 evidence[field], f"{label}.decision.evidence.{field}", "invalid_decision_evidence"
             )
+            if actual != expected_value:
+                _fail(
+                    "decision_evidence_mismatch",
+                    f"{label}.decision.evidence.{field} does not match accepted entry/gate/critic",
+                )
     for field in _DECISION_EVIDENCE_SOURCE_SHA_FIELDS:
         if field in evidence:
             _require_sha256(
@@ -1127,6 +1154,15 @@ def _validate_decision_evidence(
             "invalid_decision_evidence",
         )
     binding = critic.get("critic_source_binding")
+    source_evidence_fields = set(_CRITIC_SOURCE_ALLOWED_FIELDS) | {"source_binding", "hash_domains"}
+    if not isinstance(binding, dict):
+        unbound = sorted(field for field in source_evidence_fields if field in evidence)
+        if unbound:
+            _fail(
+                "decision_evidence_source_binding_required",
+                f"{label}.decision.evidence requires critic_source_binding for: "
+                + ", ".join(unbound),
+            )
     if isinstance(binding, dict):
         for field in _CRITIC_SOURCE_ALLOWED_FIELDS:
             if field in evidence and evidence[field] != binding[field]:
@@ -1289,7 +1325,14 @@ def _validate_accepted_gate_entry(doc: dict[str, Any], label: str, revision: int
         _require_dict(
             decision["merged_stats"], f"{label}.decision.merged_stats", "invalid_decision"
         )
-    _validate_decision_evidence(decision, critic, label)
+    _validate_decision_evidence(
+        decision,
+        critic,
+        label,
+        entry_proposal_sha256=proposal_sha,
+        entry_payload_sha256=_sha256_json(payload),
+        entry_gate_sha256=_sha256_json(gate),
+    )
 
 
 def _validate_rejected_gate_entry(doc: dict[str, Any], label: str, revision: int) -> None:
@@ -1482,6 +1525,30 @@ def validate_gate_ledger(ledger: Any) -> dict[str, Any]:
 # F4 Option B: deterministic target-scoped projection; full ledger stays authority
 # ---------------------------------------------------------------------------
 
+_PROJECTION_ALLOWED_KEYS = frozenset(
+    {
+        "schema_version",
+        "kind",
+        "authority",
+        "ledger_id",
+        "ledger_revision",
+        "ledger_sha256",
+        "gate_revision",
+        "target",
+        "target_sha256",
+        "filter_policy",
+        "filter_policy_version",
+        "selected_skill_ids",
+        "selected_skill_ids_sha256",
+        "selected_skills",
+        "audit",
+        "omission_audit_sha256",
+        "snapshot_binding",
+        "claims",
+        "projection_sha256",
+    }
+)
+
 _FILTER_FIELDS = (
     ("binary_sha256", "binary_sha256_mismatch"),
     ("contract_sha256", "contract_sha256_mismatch"),
@@ -1664,16 +1731,26 @@ def validate_target_scoped_gate_projection(
 ) -> dict[str, Any]:
     """Validate TargetScopedGateProjectionV1 and detect staleness/tamper.
 
-    Without the full ledger, a caller must supply a trusted projection digest
-    (expected_projection_sha256, or both expected selected-IDs and omission-audit
-    digests) from an authenticated manifest; expected ledger hashes/revisions
-    alone are not sufficient to detect resealed selection/omission tamper.
+    Without the full ledger, a caller must supply the trusted full projection
+    digest (expected_projection_sha256) from an authenticated manifest. That
+    digest covers selected_skills content, target, ledger metadata, filter
+    policy and omission audit. Expected selected-IDs and omission-audit digests
+    alone are NOT a trusted anchor (they do not cover injectable selected-skill
+    content or ledger metadata); expected ledger hashes/revisions alone are not
+    sufficient either. With ledger=, the projection is recomputed and compared.
     """
     doc = _require_dict(projection, "target projection", "invalid_projection")
     if doc.get("kind") != TARGET_SCOPED_GATE_PROJECTION_KIND or doc.get("schema_version") != 1:
         _fail("invalid_projection", "kind/schema_version mismatch")
-    # M1 F4/A9: projections also reject hidden/sealed truth leakage.
+    # M1 F4/A9: projections also reject hidden/sealed truth leakage (before
+    # schema unknown-key cleanup so hidden keys keep hidden_truth_forbidden).
     scan_hidden_truth(doc, mode="derived", path="projection")
+    unknown_projection = sorted(set(doc) - _PROJECTION_ALLOWED_KEYS)
+    if unknown_projection:
+        _fail(
+            "invalid_projection",
+            "projection has unexpected keys: " + ", ".join(unknown_projection),
+        )
     if doc.get("authority") != "full_gate_ledger":
         _fail("invalid_projection", "authority must be full_gate_ledger")
     claimed = _require_sha256(
@@ -1843,16 +1920,17 @@ def validate_target_scoped_gate_projection(
                 "projection_omission_audit_sha256_mismatch",
                 "omission audit SHA does not match trusted expected digest",
             )
-    if (
-        expected_selected_skill_ids_sha256 is not None
-        and expected_omission_audit_sha256 is not None
-    ):
-        trusted_anchor = True
+    # Dual selected-IDs + omission-audit digests do NOT cover selected_skills
+    # content, target, filter policy or ledger metadata; only the full projection
+    # digest (expected_projection_sha256) or a full ledger recomputation anchors
+    # content/metadata. Dual digests are still checked when supplied, but never
+    # establish trusted_anchor on their own.
     if ledger is None and not trusted_anchor:
         _fail(
             "untrusted_projection_validation",
-            "projection validation requires ledger= or trusted projection/selected-IDs "
-            "+ omission-audit digests",
+            "projection validation requires ledger= or expected_projection_sha256 "
+            "(full projection/content digest); selected-IDs + omission-audit digests "
+            "alone are not a trusted anchor",
         )
     if ledger is not None:
         validated = validate_gate_ledger(ledger)
@@ -2166,8 +2244,6 @@ def validate_repair_memory_hints(
         _fail("invalid_export_bundle", "export_bundle.skill_library_sha256 mismatch")
     if export_bundle.get("ledger_revision") != doc["ledger_revision"]:
         _fail("invalid_export_bundle", "export_bundle.ledger_revision mismatch")
-    if doc.get("ledger_sha256") != _sha256_json(doc.get("query")) and False:
-        pass
     if doc.get("scope_filtered_out_ids") is not None:
         _require_list(
             doc["scope_filtered_out_ids"], "scope_filtered_out_ids", "invalid_repair_memory_hints"
