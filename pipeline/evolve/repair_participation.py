@@ -64,8 +64,12 @@ Adapter design — Port/Protocol dependency inversion (design only; no productio
   verdict/proof, then calls persist_repair_participation with the real job id/request
   fingerprint; on restart/crash it recovers from persisted canonical state via
   read_repair_participation/validate/rebuild (canonical store is authority; secondary
-  projection is derived). Operator-injected job state, provenance, or verdicts are never
-  accepted inputs; persisted state and public bindings are re-verified on every read.
+  projection is derived). Operator-injected job state, provenance, or verdicts are not
+  accepted as authority or flags; this module does not authenticate caller provenance.
+  Caller-supplied mappings and proof bytes are re-verified only against the module's
+  internal bindings/proof hashes (and, on reads, persisted canonical state/public
+  bindings) under a trusted adapter contract; a direct caller controls the mappings it
+  supplies. The Jobs/M4 adapter must source them from trusted builders/verifiers.
 - Import boundary: pipeline.evolve may_depend_on is empty; all Jobs/AI/verifier coupling
   lives in the adapter/runner module owned by Jobs/M4 and uses only public APIs. This
   PR does not modify modules.json, CODEOWNERS, Jobs, M1 or M4 and claims no production
@@ -95,6 +99,17 @@ Binding & success rules:
   canonical record with identical binding is returned as replayed=true;
   conflicting reuse of an id/record hash raises. The append-only index never
   duplicates an identical participation entry.
+- Trust-boundary residuals (see PR residual register for full list): the caller
+  selects memory_snapshot_sha256/skill_library_sha256 and supplies gated-prompt
+  provenance including gate_snapshot_sha256 and gate_revision; the module validates
+  internal consistency against those values but cannot authenticate that the memory
+  snapshot/library was built from an accepted ledger or that the gate snapshot/revision
+  came from a trusted gate. The trusted adapter contract (#495 strict external anchors,
+  build/verify/retrieve) is responsible for that provenance. Caller-supplied verifier
+  verdicts/proof bytes are re-verified only against internal proof SHA-256/bindings and
+  are not independent verification of external effects. No exactly-once, durable outbox,
+  rollback, or TOCTOU-elimination claim: persistence is idempotent via canonical store
+  participation identity; execution truth remains with the adapter/runner.
 - Fail closed (RepairParticipationError with stable code) on: missing or
   mismatched job/request/prompt/plan/verifier bindings (cross-job/cross-target),
   scope (binary/contract) mismatch, hidden-truth keys, missing/forged/revoked
