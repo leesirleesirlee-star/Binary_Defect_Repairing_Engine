@@ -37,3 +37,7 @@ No code/PDF/source changes in this audit; #275 is not declared P0-closed by merg
 
 ## 4. Checker limitations cleanup follow-up (#394)
 - Follow-up PR #394 (module:infra; head 9e810da8) updates scripts/check_charter_pdf.py limitations to match the final reviewed publication: 0 Type3/Type0 STHeiti, page-57 historical defects fixed/137 exact matches, and removes the stale 'no PR was opened, approved or merged' claim (replaced by M1/owner publication acceptance has not been recorded; checker does not establish governance approval, publication acceptance, or release authorization). It adds tests/scripts/test_check_charter_pdf_limitations.py guarding those facts and the frozen PDF/source SHA-256. PDF/source/publication JSON are unchanged; no PDF regeneration. #394 was approved by M1 (@leesirleesirlee-star) and merged 2026-12-18T17:17:35Z (merge 8b02c8cf4b); checker limitations cleanup is RESOLVED on main. PUBLICATION_EVIDENCE_AUDIT remains COMPLETED (notes resolved); P0_SCOPE_ACCEPTANCE remains PENDING_FORMAL_M1_D4.
+
+
+## 5. Post-merge re-verification 2026-12-19
+- On current main 7fce8673 (after #394 merge): PDF SHA-256 still b358d38a3e320548b1bd5aa7980243afba7d245be304a985970e4b93a9ff0f73; source SHA-256 still bd1168a980d2030c504a56e909a3b83cb0ef72c7ef65df8b8cd70346bbe53f67; no PDF/source change from checker cleanup (#394 merged 8b02c8cf4b; only scripts/check_charter_pdf.py + test). Publication delivery/audit remain MERGED/COMPLETED; P0 scope acceptance PENDING_FORMAL_M1_D4; not P0-closed.

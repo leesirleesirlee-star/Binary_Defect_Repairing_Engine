@@ -34,3 +34,10 @@
 
 ## 5. Merge updates
 - #389 replay isolation merged 2026-12-18T17:21:24Z (merge 1137ddc1e1; head 02e24943; approved by M1). #394 checker limitations cleanup merged 2026-12-18T17:17:35Z (merge 8b02c8cf4b). Current main 1137ddc1e1e...; cloud/Generic/Production statuses unchanged (PRODUCTION_SANDBOX NOT CONFIRMED).
+
+
+## 6. Re-verification 2026-12-19 (cloud run IDs and guest files)
+
+- #360 head 44bd6c7f evidence: README and provenance-binding.json record cloud run 50246974972 on head 6e3abcba (artifact id 17204596606; cloud-verification-artifact-summary-50246974972.json) as the provenance-bound 7/7 run with identical candidate SHAs; PR #360 body also records the later cloud-acceptance run 50264568670 on 44bd6c7f succeeding 7/7 on the same candidates (CI green at 44bd6c7f). These are two real runs, not a conflict: 50246974972 is the artifact-bound run, 50264568670 is the current-head rerun; after #360 is rebased/merged a fresh run on the final tree is still required.
+- Guest test/evidence files present on main: tests/guest/{fake_limactl.py,lima_test_support.py,test_attestation.py,test_lima_backend.py,test_lima_backend_real.py,test_live_guest.py,test_s1_cgroup_real.py,test_s1_guest.py,test_s1_production_real.py}; docs/guest/evidence/2026-12-16-production-guest-backend.{md,json}; docs/guest/evidence/2026-12-16-cgroup-aggregate-quota.{md,json}; docs/e2e/2026-12-16-ws2d-acceptance.{md,json}. Real guest tests are marker-excluded from host suite and require real guest/cloud runs; they are not counted as host PASS.
+- Cloud/Generic confirmations remain scoped: GUEST_CLOUD_ACCEPTANCE_CONFIRMED (open #360 evidence), GENERIC_GUEST_ACCEPTANCE_CONFIRMED (#268); PRODUCTION_SANDBOX_ACCEPTANCE NOT CONFIRMED; no hardware remote attestation/production trust root; D4 pending.

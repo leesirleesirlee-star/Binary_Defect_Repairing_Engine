@@ -48,3 +48,13 @@ Cloud acceptance: #360 PR body records run 50264568670 on head 44bd6c7f with 7/7
 - After #366/#370/#371 are authorized/merged and #372/#361 dependencies resolved, run a NEW real-provider/cloud re-capture (new run ID, new hashes, no old backfill) to close over-read-01 and provider request ID gaps; until then keep PRODUCTION/complete-provider evidence as OPEN/EVIDENCE_PENDING.
 - Do not fabricate provider responses/request IDs/response hashes; do not turn test values into real evidence; do not expand Live-AI production scope before D4.
 - Relation to D4: #356/#357/#353 live-AI/provider scope is a candidate DEFERRED_WITH_ACCEPTANCE or P0_BLOCKING decision for M1 in 28-d4-scope-impact-analysis.md; no M2 decision.
+
+
+## 5. Live-AI read-only inventory 2026-12-19 (main 7fce8673; D4 pending)
+
+- Current PRs: #372 merged dfb859be0f2e; #360 (7/7 cloud evidence, open; base old main); #361 open (base old); #366 open (base old main); #370 open (base #366; modules failure pending rebase); #371 open (base #361); D4 PENDING_FORMAL_M1_D4; provider capture PARTIAL/OPEN.
+- Seven fixtures at evidence snapshot: prompt_sha256 7/7; response_sha256 6/7, over-read-01 not_captured; provider_request_id 7/7 not_captured (not not_provided_by_provider); model/usage present.
+- Default paths (from #360 evidence): null-deref-01/heap-overflow-01/double-free-01/use-after-free-01/format-string-01 via run_live_repair real provider -> FixPlanV3 -> deterministic apply (format-string also via apply_plan CLI; double-free/use-after-free via apply_bypass_call); stack-overflow-01 legacy ContractV1 path; over-read-01 via run_auto.py --planner live (failure-history 3 attempts; response_sha256 not persisted).
+- Guard class schema/compiler/validator: pipeline/ai/guard_authoring.py and guard class schema are NOT present on main; they are introduced/refined by open PRs #361/#371 and docs #373. No main-branch claim of complete guard classes or compiler/validator.
+- GUI plan_origin=live_model: current main GUI emits plan_origin=human_template (or null), no live_model product path; #353 product live orchestration remains not implemented; cloud 7/7 evidence is research/acceptance evidence only.
+- Provider metadata capture code (extract_response_metadata/run_plan fields) is in open #366/#370/#371, not in merged main; no backfill of old request IDs/response hashes; after D4 scope decision and capture PRs effective, new real provider calls/run IDs required (over-read-01 included).
