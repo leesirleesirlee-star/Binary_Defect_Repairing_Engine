@@ -27,6 +27,14 @@ autonomous path. `tests/repair/test_legacy_isolation.py` enforces both the
 import isolation and the absence of first-fixture residue outside the legacy
 package.
 
+## P1-4 Scribe-style backend PoC
+
+`scribe_backend_poc.py` is a research-only PoC (issue #321): a
+`ScribeRewritePlanV1` schema and same-size in-place rewrite footprint validator
+that refuses header/PHDR/size/WX changes and any changed byte outside declared
+executable function ranges. It does not decompile/recompile/execute and never
+claims `verified`. See `docs/repair/SCRIBE_BACKEND_POC.md`.
+
 ## Input
 
 - The original ELF.

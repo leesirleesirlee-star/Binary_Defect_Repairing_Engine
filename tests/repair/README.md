@@ -15,3 +15,6 @@ binding, strict complete-request and dependency-snapshot requirements
 profile denial, scope mismatch, actual-UTC expiry/dependency drift, request
 validation and failure exceptions. No test claims an allowed SUPPORTED repair;
 that requires a future independently verified profile.
+P1-4 (#321): `test_scribe_backend_poc.py` covers the Scribe-style rewrite footprint
+validator: declared in-function changes, undeclared-change/structural/header/size/
+WX refusals, plan validation and unsupported ELF handling.
