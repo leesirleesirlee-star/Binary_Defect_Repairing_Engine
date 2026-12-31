@@ -2151,6 +2151,9 @@ def test_snapshot_external_anchors_fail_closed() -> None:
         _build(ledger, source, expected_source_snapshot_sha256=None)
     assert exc.value.code == "source_snapshot_anchor_required"
     with pytest.raises(bridge.BridgeError) as exc:
+        _build(ledger, source, expected_source_snapshot_sha256="")
+    assert exc.value.code == "source_snapshot_anchor_required"
+    with pytest.raises(bridge.BridgeError) as exc:
         _build(ledger, source, expected_source_snapshot_sha256=HEX_P)
     assert exc.value.code == "source_snapshot_mismatch"
     verify_kwargs = {
@@ -2165,6 +2168,9 @@ def test_snapshot_external_anchors_fail_closed() -> None:
     assert exc.value.code == "snapshot_anchor_required"
     with pytest.raises(bridge.BridgeError) as exc:
         bridge.verify_bridge_lineage(snapshot, expected_snapshot_sha256=None, **verify_kwargs)  # type: ignore[arg-type]
+    assert exc.value.code == "snapshot_anchor_required"
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.verify_bridge_lineage(snapshot, expected_snapshot_sha256="", **verify_kwargs)  # type: ignore[arg-type]
     assert exc.value.code == "snapshot_anchor_required"
     with pytest.raises(bridge.BridgeError) as exc:
         bridge.verify_bridge_lineage(snapshot, expected_snapshot_sha256=HEX_P, **verify_kwargs)  # type: ignore[arg-type]
@@ -2208,6 +2214,16 @@ def test_snapshot_external_anchors_fail_closed() -> None:
             query=_query(),
             skill_library=report["skill_library"],
             skill_evidence=skill_evidence,
+            expected_snapshot_sha256="",
+        )
+    assert exc.value.code == "snapshot_anchor_required"
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.retrieve_repair_memory_hints(
+            snapshot,
+            evidence=evidence,
+            query=_query(),
+            skill_library=report["skill_library"],
+            skill_evidence=skill_evidence,
             expected_snapshot_sha256=HEX_P,
         )
     assert exc.value.code == "snapshot_sha256_mismatch"
@@ -2222,6 +2238,9 @@ def test_store_retrieval_external_snapshot_anchor(tmp_path: Path, monkeypatch) -
     snapshot_sha = report["snapshot_sha256"]
     with pytest.raises(bridge.BridgeError) as exc:
         bridge.retrieve_repair_hints_from_store(store, None, query=_query(), now=NOW)  # type: ignore[arg-type]
+    assert exc.value.code == "snapshot_anchor_required"
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.retrieve_repair_hints_from_store(store, "", query=_query(), now=NOW)
     assert exc.value.code == "snapshot_anchor_required"
     with pytest.raises(bridge.BridgeError) as exc:
         bridge.retrieve_repair_hints_from_store(store, "not-a-sha", query=_query(), now=NOW)
