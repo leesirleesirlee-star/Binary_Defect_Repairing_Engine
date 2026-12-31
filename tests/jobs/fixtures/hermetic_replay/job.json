@@ -1,0 +1,123 @@
+{
+  "admission": {
+    "policy_version": "RepairJobAdmissionV1",
+    "reason_codes": [],
+    "status": "accepted"
+  },
+  "binary": {
+    "artifact_ref": "var/artifacts/sha256/81a92b59767181aa5837cb66d4b91099173aa25550bf719cdd5e6460382a2759",
+    "elf": {
+      "class": "ELF64",
+      "endianness": "little",
+      "header_valid": true,
+      "machine": "EM_X86_64",
+      "os_abi": "System V",
+      "program_headers_valid": true,
+      "recognized": true,
+      "section_headers_present": true,
+      "segments_valid": true,
+      "truncated": false,
+      "type": "ET_EXEC"
+    },
+    "original_name": "synthetic.elf",
+    "sha256": "81a92b59767181aa5837cb66d4b91099173aa25550bf719cdd5e6460382a2759",
+    "size": 13056
+  },
+  "cases": {
+    "case_bundle_sha256": "2be430e798dc5b6bc5f7bc5e24000fa601c0cc8306ec573ad8053cd4dadd4170",
+    "case_set_sha256": "41020b39af7eac74224bd6257e3284b67b35b81df6daa313b25f4b3cc9c078e1",
+    "invalid_case_ids": [],
+    "records": [
+      {
+        "canonical_sha256": "8fa4d1d0948c2d1c6f2adf895f2cc4a216ee228dec37855a36c1b43282c95c5e",
+        "case_id": "case-valid",
+        "expectation": {
+          "exit_code": 0
+        },
+        "input": {
+          "argv": [
+            "guard",
+            "safe"
+          ],
+          "env": {},
+          "stdin_artifact_ref": null,
+          "stdin_sha256": null
+        },
+        "kind": "valid_regression",
+        "raw_artifact": {
+          "artifact_ref": "var/artifacts/sha256/66f00fc74651a6bf0a8d3bf12658da5a405055da8ef0594a7414c5886ba7b52e",
+          "sha256": "66f00fc74651a6bf0a8d3bf12658da5a405055da8ef0594a7414c5886ba7b52e",
+          "size": 186
+        },
+        "raw_sha256": "66f00fc74651a6bf0a8d3bf12658da5a405055da8ef0594a7414c5886ba7b52e",
+        "reason_code": null,
+        "validation_status": "valid"
+      },
+      {
+        "canonical_sha256": "5ea218901a305e94099ed9b1bba3d80643d61e45a9868f670c1244926fcdad81",
+        "case_id": "case-invalid",
+        "expectation": {
+          "exit_code": 0
+        },
+        "input": {
+          "argv": [
+            "guard",
+            "null"
+          ],
+          "env": {},
+          "stdin_artifact_ref": null,
+          "stdin_sha256": null
+        },
+        "kind": "invalid_poc",
+        "raw_artifact": {
+          "artifact_ref": "var/artifacts/sha256/888b7c87a87bb60f83c7ed7ed3acab6bf8281cc3d95cacfb445252b79cc9b25d",
+          "sha256": "888b7c87a87bb60f83c7ed7ed3acab6bf8281cc3d95cacfb445252b79cc9b25d",
+          "size": 183
+        },
+        "raw_sha256": "888b7c87a87bb60f83c7ed7ed3acab6bf8281cc3d95cacfb445252b79cc9b25d",
+        "reason_code": null,
+        "validation_status": "valid"
+      }
+    ],
+    "valid_case_ids": [
+      "case-invalid",
+      "case-valid"
+    ]
+  },
+  "contract": {
+    "artifact_ref": "var/artifacts/sha256/e6ba3c11b640bd49395ce518d109d48230d68cc653302975eb0f649202185b2a",
+    "binary_sha256": "81a92b59767181aa5837cb66d4b91099173aa25550bf719cdd5e6460382a2759",
+    "case_set_sha256": "41020b39af7eac74224bd6257e3284b67b35b81df6daa313b25f4b3cc9c078e1",
+    "schema": "RepairContractV1",
+    "sha256": "e6ba3c11b640bd49395ce518d109d48230d68cc653302975eb0f649202185b2a"
+  },
+  "evidence": [],
+  "execution": {
+    "status": "not_started"
+  },
+  "intake_mode": "general_upload",
+  "job_id": "tsk_0123456789abcdef",
+  "proofs": {
+    "behaviour": {
+      "status": "not_run"
+    },
+    "compliance": {
+      "status": "not_run"
+    }
+  },
+  "provenance": {
+    "admission_policy_version": "RepairJobAdmissionV1",
+    "analyzer_version": "elfstatic-1",
+    "binary_sha256": "81a92b59767181aa5837cb66d4b91099173aa25550bf719cdd5e6460382a2759",
+    "case_bundle_sha256": "2be430e798dc5b6bc5f7bc5e24000fa601c0cc8306ec573ad8053cd4dadd4170",
+    "case_set_sha256": "41020b39af7eac74224bd6257e3284b67b35b81df6daa313b25f4b3cc9c078e1",
+    "contract_sha256": "e6ba3c11b640bd49395ce518d109d48230d68cc653302975eb0f649202185b2a",
+    "evidence_bundle_sha256": "7b22ed9bb1dd099b236d14fee9a77c6bd1840bb51bee9870625d20d114ff80e7",
+    "request_fingerprint": "3919796c47dc7a6cbf4aa2c83df38e23bd95d932a92d14d59178dc2ecf31ef81"
+  },
+  "request": {
+    "execution_backend": "github-linux",
+    "repair_backend": "s1"
+  },
+  "schema_version": "RepairJobV1"
+}
