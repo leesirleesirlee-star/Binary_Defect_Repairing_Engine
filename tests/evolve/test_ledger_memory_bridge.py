@@ -3105,3 +3105,56 @@ def test_bridge_full_nested_flag_source_envelope_positive_and_old_hash_rejected(
     with pytest.raises(bridge.BridgeError) as exc:
         _build(old, source)
     assert exc.value.code == expected
+
+
+def test_store_parent_lifecycle_stale_and_quarantined_rejected(tmp_path: Path) -> None:
+    ledger = _accepted_ledger()
+    for status in ("stale", "quarantined"):
+        # Parent library non-active.
+        store_lib = canonical.ExperienceMemoryStore(tmp_path / f"store-parent-lib-{status}")
+        source = _source_snapshot()
+        store_lib.append_snapshot(source, evidence=SOURCE_EVIDENCE)
+        report = _build(ledger, source, store=store_lib)
+        new_source = _append_new_source(store_lib, report["snapshot_sha256"])
+        _append_lifecycle(
+            store_lib,
+            library_sha256=report["library_sha256"],
+            status=status,
+            reason_code=f"parent_library_{status}",
+        )
+        before_lib = len(store_lib.list_skill_libraries())
+        with pytest.raises(bridge.BridgeError) as exc:
+            _build(
+                ledger,
+                new_source,
+                library_id=f"lib-parent-{status}",
+                snapshot_id=f"child-parent-lib-{status}",
+                store=store_lib,
+                parent_library_sha256=report["library_sha256"],
+            )
+        assert exc.value.code == "parent_library_not_active"
+        assert len(store_lib.list_skill_libraries()) == before_lib
+        # Parent snapshot non-active.
+        store_snap = canonical.ExperienceMemoryStore(tmp_path / f"store-parent-snap-{status}")
+        old_source = _source_snapshot()
+        store_snap.append_snapshot(old_source, evidence=SOURCE_EVIDENCE)
+        _append_lifecycle(
+            store_snap,
+            snapshot_sha256=old_source["snapshot_sha256"],
+            status=status,
+            reason_code=f"parent_snapshot_{status}",
+        )
+        head_source = _append_new_source(
+            store_snap, old_source["snapshot_sha256"], f"source-head-{status}"
+        )
+        before_snap = len(store_snap.list_snapshots())
+        with pytest.raises(bridge.BridgeError) as exc:
+            _build(
+                ledger,
+                head_source,
+                snapshot_id=f"child-parent-snap-{status}",
+                store=store_snap,
+                parent_snapshot_sha256=old_source["snapshot_sha256"],
+            )
+        assert exc.value.code == "parent_snapshot_not_active"
+        assert len(store_snap.list_snapshots()) == before_snap
