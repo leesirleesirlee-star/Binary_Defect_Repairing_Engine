@@ -73,6 +73,7 @@ P4 (#142) dual holdout + Goodhart-gap rotation, all additive and opt-in
 
 from __future__ import annotations
 
+import copy
 import json
 import math
 import random
@@ -961,78 +962,394 @@ def _validate_canonical_critic(record: dict[str, Any], *, require_approved: bool
         raise EvolveError(f"{exc.code}: {exc.detail}") from exc
 
 
-def _canonical_ledger_validation_applicable(ledger: dict[str, Any]) -> bool:
-    """True only when canonical validate_gate_ledger can validate the whole ledger.
+# P1/P4 additive #484 keys that may appear on *rejected* gate history entries.
+# Canonical GateHistoryEntryV1 (approved #504) accepts these on accepted gate
+# entries but its rejected-entry schema predates these #484 extensions.
+REJECTED_GATE_EXTENSION_KEYS = frozenset(
+    {
+        "cost",
+        "cost_budget",
+        "cost_measured",
+        "skill_costs",
+        "costs_unmeasured",
+        "gate_rate",
+        "measurement_rate",
+        "goodhart",
+    }
+)
 
-    Canonical GateLedgerV1 does not model all #484 legacy/extended shapes:
-    direct P1 apply_gate ledgers without decision/critic, legacy unscoped active
-    skills, non-contiguous revision fixtures and explicit demo-only accepted
-    critics are outside canonical approved semantics. Those paths are validated
-    at their explicit boundaries (canonical critic/scope checks, or legacy
-    caller tests); production evolution-loop ledgers with decisions/critics and
-    canonical scopes are validated with canonical validate_gate_ledger.
+# Explicit non-production boundaries: these #484 legacy/demo-only forms are
+# NOT canonical production authority and are never counted as canonically
+# validated whole-ledger production ledgers. They remain supported only at
+# their explicit legacy/demo boundary (preserving #484 tests):
+#   - legacy_direct_accepted_without_decision_or_critic: direct apply_gate()
+#     output where the caller supplied no decision/critic record.
+#   - demo_only_accepted: accepted gate entries whose critic mode is "demo"
+#     (explicit allow_offline_demo_judge path; canonical would reject with
+#     critic_not_production).
+#   - legacy_unscoped_active_skills: pre-F3 active rows without recorded
+#     binary_sha256/contract_sha256 scope.
+# Any other production-compatible ledger (including rejected gates with known
+# cost/measurement extensions) MUST pass canonical validate_gate_ledger on a
+# projection; malformed shape fails closed.
+CANONICAL_LEDGER_PRODUCTION = "production_compatible"
+CANONICAL_LEDGER_DEMO_ONLY = "demo_only_accepted"
+CANONICAL_LEDGER_LEGACY_DIRECT = "legacy_direct_accepted_without_decision_or_critic"
+CANONICAL_LEDGER_LEGACY_UNSCOPED = "legacy_unscoped_active_skills"
+CANONICAL_LEDGER_INVALID_SHAPE = "invalid_ledger_shape"
+
+
+def _canonical_ledger_validation_boundary(ledger: dict[str, Any]) -> str:
+    """Classify the exact whole-ledger validation boundary for a produced ledger.
+
+    Production-compatible ledgers MUST get canonical validate_gate_ledger on a
+    projection (only known rejected-gate extension keys stripped). The three
+    named legacy/demo boundary classes are explicitly non-production and are
+    validated at their explicit boundaries (canonical critic/scope checks, or
+    legacy caller tests); invalid shape fails closed in the validator.
     """
     history = ledger.get("history")
     revision = ledger.get("revision")
-    if not isinstance(history, list) or not isinstance(revision, int) or isinstance(revision, bool):
-        return False
-    revisions = [
-        entry.get("revision") for entry in history if isinstance(entry, dict)
-    ]
-    if any(not isinstance(item, int) or isinstance(item, bool) for item in revisions):
-        return False
-    if sorted(revisions) != list(range(1, revision + 1)):
-        return False
-    # #484 P1 cost/measurement extensions on rejected gate entries are not part
-    # of canonical GateHistoryEntryV1 rejected-entry keys; validate those legacy
-    # rows only at their explicit boundary (scope/critic checks).
-    rejected_gate_extension_keys = frozenset(
-        {
-            "cost",
-            "cost_budget",
-            "cost_measured",
-            "skill_costs",
-            "costs_unmeasured",
-            "gate_rate",
-            "measurement_rate",
-            "goodhart",
-        }
-    )
+    if (
+        not isinstance(history, list)
+        or not isinstance(revision, int)
+        or isinstance(revision, bool)
+    ):
+        return CANONICAL_LEDGER_INVALID_SHAPE
     for entry in history:
         if not isinstance(entry, dict):
-            return False
-        if entry.get("accepted") is False and "gate" in entry:
-            if set(entry) & rejected_gate_extension_keys:
-                return False
+            return CANONICAL_LEDGER_INVALID_SHAPE
+
+    # 1. Direct apply_gate() accepted output without decision/critic record.
+    for entry in history:
+        if entry.get("accepted") is True and "gate" in entry:
+            if not isinstance(entry.get("decision"), dict) or not isinstance(
+                entry.get("critic_record"), dict
+            ):
+                return CANONICAL_LEDGER_LEGACY_DIRECT
+
+    # 2. Explicit demo-only accepted critic (allow_offline_demo_judge path).
+    for entry in history:
         if entry.get("accepted") is True and "gate" in entry:
             critic = entry.get("critic_record")
-            if not isinstance(entry.get("decision"), dict):
-                return False
-            if not isinstance(critic, dict):
-                return False
-            if critic.get("mode") == "demo":
-                return False
+            if isinstance(critic, dict) and critic.get("mode") == "demo":
+                return CANONICAL_LEDGER_DEMO_ONLY
+
+    # 3. Legacy pre-F3 active rows without recorded binary/contract scope.
     for key in ("active_skills", "retired_skills", "revoked_skills"):
         rows = ledger.get(key) or []
         if not isinstance(rows, list):
-            return False
+            return CANONICAL_LEDGER_INVALID_SHAPE
         for skill in rows:
             if not isinstance(skill, dict):
-                return False
-            if key == "active_skills" or skill.get("status") == "active":
-                if not (
-                    isinstance(skill.get("binary_sha256"), str)
-                    and isinstance(skill.get("contract_sha256"), str)
+                return CANONICAL_LEDGER_INVALID_SHAPE
+            if not (
+                isinstance(skill.get("binary_sha256"), str)
+                and isinstance(skill.get("contract_sha256"), str)
+            ):
+                return CANONICAL_LEDGER_LEGACY_UNSCOPED
+
+    # 4. Production-compatible shape requires contiguous history revisions.
+    revisions: list[int] = []
+    for entry in history:
+        entry_revision = entry.get("revision")
+        if not isinstance(entry_revision, int) or isinstance(entry_revision, bool):
+            return CANONICAL_LEDGER_INVALID_SHAPE
+        revisions.append(entry_revision)
+    if sorted(revisions) != list(range(1, revision + 1)):
+        return CANONICAL_LEDGER_INVALID_SHAPE
+    return CANONICAL_LEDGER_PRODUCTION
+
+
+def _canonical_ledger_validation_applicable(ledger: dict[str, Any]) -> bool:
+    """True iff production-compatible; canonical whole-ledger validation is required."""
+    return _canonical_ledger_validation_boundary(ledger) == CANONICAL_LEDGER_PRODUCTION
+
+
+def _canonical_ledger_projection(ledger: dict[str, Any]) -> dict[str, Any]:
+    """Deep-copy ledger stripping ONLY known rejected-gate P1/P4 extension keys.
+
+    Unknown keys are deliberately retained so canonical validation fails closed
+    on them; accepted gate entries are not stripped.
+    """
+    projection = copy.deepcopy(ledger)
+    for entry in projection.get("history", []):
+        if isinstance(entry, dict) and entry.get("accepted") is False and "gate" in entry:
+            for key in REJECTED_GATE_EXTENSION_KEYS:
+                entry.pop(key, None)
+            # gate.as_dict() embeds the same P4 goodhart report; canonical
+            # hidden scan rejects its legitimate gate_holdout_ids key, so the
+            # known goodhart extension is also stripped from the rejected gate
+            # object (validated locally by _validate_rejected_gate_extensions).
+            if isinstance(entry.get("gate"), dict):
+                entry["gate"].pop("goodhart", None)
+    return projection
+
+
+def _validate_rejected_gate_extensions(ledger: dict[str, Any]) -> None:
+    """Locally validate the known additive extensions stripped from rejected gate rows."""
+    for index, entry in enumerate(ledger.get("history", [])):
+        if not (
+            isinstance(entry, dict)
+            and entry.get("accepted") is False
+            and "gate" in entry
+        ):
+            continue
+        present = {key: entry[key] for key in REJECTED_GATE_EXTENSION_KEYS if key in entry}
+        if not present:
+            continue
+        # Hidden-truth policy still applies to extension payloads even though
+        # they are stripped from the canonical projection. The P4 goodhart
+        # rotation report legitimately contains holdout/reserve id lists; its
+        # fixed key allowlist and value shapes are validated locally below, and
+        # any unknown key (including hidden markers) fails closed.
+        scan_payload = {key: value for key, value in present.items() if key != "goodhart"}
+        try:
+            canonical_ledger.scan_hidden_truth(
+                scan_payload, mode="opaque", path=f"history[{index}].rejected_gate_extensions"
+            )
+        except canonical_ledger.CanonicalContractError as exc:
+            raise EvolveError(f"{exc.code}: {exc.detail}") from exc
+        for key, value in present.items():
+            if key in ("cost", "cost_budget"):
+                _measure(key, value)
+            elif key == "cost_measured":
+                if type(value) is not bool:
+                    raise EvolveError("cost_measured must be boolean")
+            elif key == "skill_costs":
+                if not isinstance(value, dict):
+                    raise EvolveError("skill_costs must be an object")
+                for skill_id, measured in value.items():
+                    if not isinstance(skill_id, str) or not skill_id:
+                        raise EvolveError("skill_costs keys must be non-empty strings")
+                    amount = _measure(f"skill_costs[{skill_id!r}]", measured)
+                    if amount is None:
+                        raise EvolveError("skill_costs values must be numbers, not null")
+            elif key == "costs_unmeasured":
+                if not isinstance(value, list) or not all(
+                    isinstance(item, str) and item for item in value
                 ):
-                    return False
-    return True
+                    raise EvolveError("costs_unmeasured must be a list of non-empty strings")
+            elif key in ("gate_rate", "measurement_rate"):
+                if value is not None and (
+                    isinstance(value, bool)
+                    or not isinstance(value, (int, float))
+                    or not math.isfinite(float(value))
+                    or not 0 <= float(value) <= 1
+                ):
+                    raise EvolveError(f"rejected gate extension {key} must be a rate in [0, 1]")
+            elif key == "goodhart":
+                allowed_goodhart = {
+                    "gap",
+                    "threshold",
+                    "rotated",
+                    "rotated_in",
+                    "rotated_out",
+                    "gate_holdout_ids",
+                    "reserve_ids",
+                }
+                if not isinstance(value, dict):
+                    raise EvolveError("rejected gate extension goodhart must be an object")
+                unknown_goodhart = sorted(set(value) - allowed_goodhart)
+                if unknown_goodhart:
+                    raise EvolveError(
+                        "rejected gate extension goodhart has unexpected keys: "
+                        + ", ".join(unknown_goodhart)
+                    )
+                for rate_key in ("gap", "threshold"):
+                    rate = value.get(rate_key)
+                    if (
+                        isinstance(rate, bool)
+                        or not isinstance(rate, (int, float))
+                        or not math.isfinite(float(rate))
+                    ):
+                        raise EvolveError(
+                            f"rejected gate extension goodhart.{rate_key} must be a number"
+                        )
+                if type(value.get("rotated")) is not bool:
+                    raise EvolveError("rejected gate extension goodhart.rotated must be boolean")
+                for list_key in (
+                    "rotated_in",
+                    "rotated_out",
+                    "gate_holdout_ids",
+                    "reserve_ids",
+                ):
+                    items = value.get(list_key)
+                    if not isinstance(items, list) or not all(
+                        isinstance(item, str) and item for item in items
+                    ):
+                        raise EvolveError(
+                            f"rejected gate extension goodhart.{list_key} must be a string list"
+                        )
+
+
+def _validate_rejected_gate_decisions(ledger: dict[str, Any]) -> None:
+    """Enforce canonical decision/evidence/source-binding invariants on rejected gate rows.
+
+    Canonical #504 rejected-entry validation checks decision.payload/critic equality
+    but does not validate decision.stage/allowed keys/evidence hashes/source binding.
+    #484 records decisions on rejected gate rows, so mirror the canonical accepted
+    decision+evidence invariants here using canonical helpers (no local second
+    evidence validator); all other fields still go through canonical validate_gate_ledger.
+    """
+    for index, entry in enumerate(ledger.get("history", [])):
+        if not (
+            isinstance(entry, dict)
+            and entry.get("accepted") is False
+            and "gate" in entry
+            and "decision" in entry
+        ):
+            continue
+        decision = entry.get("decision")
+        if not isinstance(decision, dict):
+            raise EvolveError(
+                "invalid_history_entry", f"history[{index}].decision must be an object"
+            )
+        label = f"history[{index}].decision"
+        stage = decision.get("stage")
+        # #484 explicit retire/rollback decisions carry a known skill_id
+        # extension; every other unknown decision key fails closed. Regular
+        # rejected-gate decisions must use stage gate.
+        allowed_decision = set(canonical_ledger._DECISION_ALLOWED)
+        if stage in ("rollback", "retire"):
+            allowed_decision.add("skill_id")
+        unknown = sorted(set(decision) - allowed_decision)
+        if unknown:
+            raise EvolveError(
+                "invalid_decision", f"{label} has unexpected keys: " + ", ".join(unknown)
+            )
+        if stage in ("rollback", "retire"):
+            skill_id = decision.get("skill_id")
+            if not isinstance(skill_id, str) or not skill_id:
+                raise EvolveError("invalid_decision", f"{label}.skill_id must be non-empty string")
+        elif "stage" in decision and stage != "gate":
+            raise EvolveError("invalid_decision", f"{label}.stage must be gate")
+        if "accepted" in decision and decision["accepted"] is not False:
+            raise EvolveError(
+                "decision_accepted_mismatch", f"{label}.accepted must be false for rejected gate"
+            )
+        if "revision" in decision and decision["revision"] != entry.get("revision"):
+            raise EvolveError("invalid_decision", f"{label}.revision mismatch")
+        if "gate" in decision and decision["gate"] != entry.get("gate"):
+            raise EvolveError(
+                "invalid_decision", f"{label}.gate differs from entry gate"
+            )
+        if "payload" in decision:
+            if not isinstance(decision["payload"], dict):
+                raise EvolveError("invalid_decision", f"{label}.payload must be an object")
+            if "payload" in entry and decision["payload"] != entry["payload"]:
+                raise EvolveError(
+                    "decision_payload_mismatch", f"{label}.payload differs from entry"
+                )
+            if "payload_sha256" in decision and (
+                canonical_ledger.gate_proposal_sha256(decision["payload"])
+                != decision["payload_sha256"]
+            ):
+                raise EvolveError("invalid_decision", f"{label}.payload_sha256 mismatch")
+        elif "payload_sha256" in decision:
+            raise EvolveError("invalid_decision", f"{label}.payload_sha256 without payload")
+        critic = entry.get("critic_record")
+        decision_critic = decision.get("critic_record")
+        if decision_critic is not None:
+            if critic is not None and decision_critic != critic:
+                raise EvolveError(
+                    "decision_critic_mismatch", f"{label}.critic_record differs from entry"
+                )
+            if critic is None:
+                critic = decision_critic
+        if "critic_record_id" in decision:
+            if not isinstance(critic, dict) or critic.get("record_id") != decision[
+                "critic_record_id"
+            ]:
+                raise EvolveError(
+                    "invalid_decision", f"{label}.critic_record_id does not bind critic_record"
+                )
+        if "critic_record_sha256" in decision:
+            if not isinstance(critic, dict) or canonical_ledger.critic_record_envelope_sha256(
+                critic
+            ) != decision["critic_record_sha256"]:
+                raise EvolveError(
+                    "invalid_decision",
+                    f"{label}.critic_record_sha256 does not bind critic_record",
+                )
+        if "source_proposal_sha256" in decision:
+            if (
+                not isinstance(critic, dict)
+                or critic.get("proposal_sha256") != decision["source_proposal_sha256"]
+            ):
+                raise EvolveError(
+                    "invalid_decision",
+                    f"{label}.source_proposal_sha256 does not bind critic proposal",
+                )
+        if "accepted_changes" in decision and decision["accepted_changes"] != entry.get(
+            "accepted_changes"
+        ):
+            raise EvolveError("invalid_decision", f"{label}.accepted_changes mismatch")
+        binding = critic.get("critic_source_binding") if isinstance(critic, dict) else None
+        if "critic_source_binding" in decision:
+            if not isinstance(binding, dict) or decision["critic_source_binding"] != binding:
+                raise EvolveError(
+                    "invalid_decision", f"{label}.critic_source_binding does not bind critic"
+                )
+        if "hash_domains" in decision:
+            if not isinstance(binding, dict):
+                raise EvolveError(
+                    "invalid_decision", f"{label}.hash_domains without source binding"
+                )
+            expected_domains = {
+                "critic_record_body_sha256": binding["critic_record_body_sha256"],
+                "critic_record_envelope_sha256": binding["critic_record_envelope_sha256"],
+                "gate_proposal_sha256": binding["gate_proposal_sha256"],
+                "gate_history_entry_sha256": binding["gate_history_entry_sha256"],
+            }
+            if decision["hash_domains"] != expected_domains:
+                raise EvolveError("invalid_decision", f"{label}.hash_domains mismatch")
+        if "evidence" in decision:
+            if not isinstance(critic, dict):
+                raise EvolveError("invalid_decision", f"{label}.evidence requires critic_record")
+            payload = entry.get("payload")
+            entry_payload_hash = (
+                canonical_ledger.gate_proposal_sha256(payload)
+                if isinstance(payload, dict)
+                else entry.get("proposal_sha256")
+            )
+            try:
+                canonical_ledger._validate_decision_evidence(
+                    decision,
+                    critic,
+                    label,
+                    entry_proposal_sha256=entry["proposal_sha256"],
+                    entry_payload_sha256=entry_payload_hash,
+                    entry_gate_sha256=canonical_ledger._sha256_json(entry["gate"]),
+                )
+            except canonical_ledger.CanonicalContractError as exc:
+                raise EvolveError(f"{exc.code}: {exc.detail}") from exc
 
 
 def _validate_produced_ledger_canonical(ledger: dict[str, Any]) -> None:
-    if not _canonical_ledger_validation_applicable(ledger):
+    """Enforce canonical whole-ledger validation for production-compatible ledgers.
+
+    Known additive rejected-gate extensions are stripped only for the canonical
+    projection and validated locally; every other field stays and is checked by
+    canonical validate_gate_ledger (history shape, decision/evidence/source
+    binding, hidden scan, unknown keys). Demo/legacy boundaries are explicit
+    non-production; invalid shape fails closed.
+    """
+    boundary = _canonical_ledger_validation_boundary(ledger)
+    if boundary == CANONICAL_LEDGER_INVALID_SHAPE:
+        raise EvolveError(
+            "invalid_ledger",
+            "produced ledger is neither canonical-validatable nor an explicit legacy/demo boundary",
+        )
+    if boundary != CANONICAL_LEDGER_PRODUCTION:
+        # Explicit non-production boundary (see classification above); do not
+        # advertise as canonically validated production authority.
         return
+    _validate_rejected_gate_extensions(ledger)
+    _validate_rejected_gate_decisions(ledger)
+    projection = _canonical_ledger_projection(ledger)
     try:
-        canonical_ledger.validate_gate_ledger(ledger)
+        canonical_ledger.validate_gate_ledger(projection)
     except canonical_ledger.CanonicalContractError as exc:
         raise EvolveError(f"{exc.code}: {exc.detail}") from exc
 

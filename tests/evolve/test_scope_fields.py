@@ -23,8 +23,10 @@ from typing import Any
 
 import pytest
 
+from pipeline.evolve import gate as gate_module
 from pipeline.evolve import ledger_contract as canonical_ledger
 from pipeline.evolve.critic import (
+    OFFLINE_DEMO_JUDGE_SPEC,
     JudgeSpec,
     canonical_sha256,
     critique_recorded,
@@ -464,3 +466,226 @@ def test_real484_golden_fixtures_unchanged_and_canonically_accepted() -> None:
         assert hashlib.sha256(data).hexdigest() == info["sha256"], name
         ledger = json.loads(data)
         assert canonical_ledger.validate_gate_ledger(ledger) == ledger
+
+
+def _rejected_gate_result(**overrides: Any) -> GateResult:
+    kwargs: dict[str, Any] = {
+        "accepted": False,
+        "baseline_rate": 0.5,
+        "candidate_rate": 0.5,
+        "reasons": ["regressed"],
+    }
+    kwargs.update(overrides)
+    return GateResult(**kwargs)
+
+
+def test_canonical_ledger_validation_cost_rejected_gate_projection_and_fail_closed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    scoped = _hypothesis("skill-1")
+    scoped.update({"binary_sha256": BINARY, "contract_sha256": CONTRACT})
+    gate = _rejected_gate_result(
+        candidate_rate=0.4,
+        measurement_rate=0.3,
+        goodhart={
+            "gap": 0.1,
+            "threshold": 0.2,
+            "rotated": False,
+            "rotated_in": [],
+            "rotated_out": [],
+            "gate_holdout_ids": ["h-1"],
+            "reserve_ids": [],
+        },
+    )
+    original = gate_module.canonical_ledger.validate_gate_ledger
+    calls: list[dict[str, Any]] = []
+
+    def spy(document: dict[str, Any]) -> dict[str, Any]:
+        calls.append(copy.deepcopy(document))
+        return original(document)
+
+    monkeypatch.setattr(gate_module.canonical_ledger, "validate_gate_ledger", spy)
+    ledger = apply_gate(
+        new_ledger("cost-rejected"),
+        gate=gate,
+        proposal={"hypotheses": [scoped], "routes": []},
+        heldout_id="heldout-scope",
+        cost=1.0,
+        cost_budget=2.0,
+        skill_costs={"skill-1": 0.4},
+    )
+    entry = ledger["history"][-1]
+    assert entry["accepted"] is False
+    for key in (
+        "cost",
+        "cost_budget",
+        "cost_measured",
+        "skill_costs",
+        "gate_rate",
+        "measurement_rate",
+        "goodhart",
+    ):
+        assert key in entry, key
+    assert (
+        gate_module._canonical_ledger_validation_boundary(ledger)
+        == gate_module.CANONICAL_LEDGER_PRODUCTION
+    )
+    assert gate_module._canonical_ledger_validation_applicable(ledger) is True
+    # Production-compatible cost-rejected ledger MUST invoke canonical validation,
+    # on a projection with only known extensions stripped.
+    assert len(calls) == 1
+    projected_entry = calls[0]["history"][-1]
+    for key in gate_module.REJECTED_GATE_EXTENSION_KEYS:
+        assert key not in projected_entry, key
+    assert projected_entry["accepted"] is False
+
+    # Unknown extension keys are retained in the projection and fail closed.
+    unknown = copy.deepcopy(ledger)
+    unknown["history"][-1]["unknown_extension"] = "x"
+    assert gate_module._canonical_ledger_validation_applicable(unknown) is True
+    assert "unknown_extension" in gate_module._canonical_ledger_projection(unknown)["history"][-1]
+    with pytest.raises(EvolveError) as exc:
+        gate_module._validate_produced_ledger_canonical(unknown)
+    assert "unknown_extension" in str(exc.value)
+
+    # Known extension values/shape are validated locally.
+    bad_cost = copy.deepcopy(ledger)
+    bad_cost["history"][-1]["cost"] = "not-a-number"
+    with pytest.raises(EvolveError):
+        gate_module._validate_produced_ledger_canonical(bad_cost)
+    bad_flag = copy.deepcopy(ledger)
+    bad_flag["history"][-1]["cost_measured"] = "yes"
+    with pytest.raises(EvolveError):
+        gate_module._validate_produced_ledger_canonical(bad_flag)
+
+
+def test_run_evolution_loop_cost_rejected_gate_stays_canonical_and_tamper_rejected() -> None:
+    result = run_evolution_loop(
+        ledger=new_ledger("cost-loop"),
+        heldout_id="heldout-scope",
+        proposal=_proposal(_hypothesis("h1")),
+        fit_evidence=_fit(),
+        gate=lambda **kwargs: _rejected_gate_result(),
+        cost=1.0,
+        cost_budget=2.0,
+        skill_costs={"h1": 0.4},
+    )
+    assert result["accepted"] is False
+    ledger = result["ledger"]
+    entry = ledger["history"][-1]
+    assert entry["accepted"] is False
+    assert "cost" in entry and "cost_budget" in entry and "cost_measured" in entry
+    assert (
+        gate_module._canonical_ledger_validation_boundary(ledger)
+        == gate_module.CANONICAL_LEDGER_PRODUCTION
+    )
+    assert gate_module._canonical_ledger_validation_applicable(ledger) is True
+    gate_module._validate_produced_ledger_canonical(ledger)
+    canonical_ledger.validate_gate_ledger(gate_module._canonical_ledger_projection(ledger))
+
+    tamper_cases = (
+        (
+            "decision_stage",
+            "invalid_decision",
+            lambda d: d["history"][-1]["decision"].__setitem__("stage", "critic"),
+        ),
+        (
+            "decision_evidence",
+            "decision_evidence_mismatch",
+            lambda d: d["history"][-1]["decision"].__setitem__(
+                "evidence", {"gate_sha256": "0" * 64}
+            ),
+        ),
+        (
+            "history_critic_record",
+            "critic_record_body_sha256_mismatch",
+            lambda d: d["history"][-1]["critic_record"].__setitem__("record_id", "0" * 64),
+        ),
+    )
+    for label, expected, mutate in tamper_cases:
+        tampered = copy.deepcopy(ledger)
+        mutate(tampered)
+        with pytest.raises(EvolveError) as exc:
+            gate_module._validate_produced_ledger_canonical(tampered)
+        assert expected in str(exc.value), label
+        assert "cost" in tampered["history"][-1]
+
+
+def test_non_production_canonical_ledger_boundaries_are_explicit() -> None:
+    # Demo-only accepted critic: boundary is explicit non-production; canonical
+    # production validation rejects the raw demo ledger.
+    demo = run_evolution_loop(
+        ledger=new_ledger("demo-boundary"),
+        heldout_id="heldout-scope",
+        proposal=_proposal(_hypothesis("h1")),
+        fit_evidence=_fit(),
+        judge_spec=OFFLINE_DEMO_JUDGE_SPEC,
+        allow_offline_demo_judge=True,
+        gate=_accepting_gate,
+    )
+    assert demo["accepted"] is True
+    assert (
+        gate_module._canonical_ledger_validation_boundary(demo["ledger"])
+        == gate_module.CANONICAL_LEDGER_DEMO_ONLY
+    )
+    assert gate_module._canonical_ledger_validation_applicable(demo["ledger"]) is False
+    with pytest.raises(canonical_ledger.CanonicalContractError) as exc:
+        canonical_ledger.validate_gate_ledger(demo["ledger"])
+    assert exc.value.code == "critic_not_production"
+
+    # Legacy direct apply_gate accepted output without decision/critic.
+    scoped = _hypothesis("skill-1")
+    scoped.update({"binary_sha256": BINARY, "contract_sha256": CONTRACT})
+    direct = apply_gate(
+        new_ledger("legacy-direct"),
+        gate=_accepting_gate(),
+        proposal={"hypotheses": [scoped], "routes": []},
+        heldout_id="heldout-scope",
+    )
+    assert [skill["id"] for skill in direct["active_skills"]] == ["skill-1"]
+    assert (
+        gate_module._canonical_ledger_validation_boundary(direct)
+        == gate_module.CANONICAL_LEDGER_LEGACY_DIRECT
+    )
+    assert gate_module._canonical_ledger_validation_applicable(direct) is False
+    with pytest.raises(canonical_ledger.CanonicalContractError) as exc:
+        canonical_ledger.validate_gate_ledger(direct)
+    assert exc.value.code == "missing_decision_or_payload"
+
+    # Legacy unscoped active rows.
+    legacy = new_ledger("legacy-unscoped")
+    legacy["revision"] = 1
+    legacy["active_skills"] = [
+        {
+            "id": "legacy-skill",
+            "defect_class": "x",
+            "precondition": "p",
+            "behavior_change": "b",
+            "status": "active",
+            "added_revision": 1,
+        }
+    ]
+    unscoped_out = apply_gate(
+        legacy,
+        gate=_rejected_gate_result(),
+        proposal={"hypotheses": [scoped], "routes": []},
+        heldout_id="heldout-scope",
+    )
+    assert [skill["id"] for skill in unscoped_out["active_skills"]] == ["legacy-skill"]
+    assert (
+        gate_module._canonical_ledger_validation_boundary(unscoped_out)
+        == gate_module.CANONICAL_LEDGER_LEGACY_UNSCOPED
+    )
+    assert gate_module._canonical_ledger_validation_applicable(unscoped_out) is False
+    with pytest.raises(canonical_ledger.CanonicalContractError):
+        canonical_ledger.validate_gate_ledger(unscoped_out)
+
+    # Invalid shape is not an explicit boundary: it fails closed.
+    bad = {"history": "not-a-list", "revision": 1}
+    assert (
+        gate_module._canonical_ledger_validation_boundary(bad)
+        == gate_module.CANONICAL_LEDGER_INVALID_SHAPE
+    )
+    assert gate_module._canonical_ledger_validation_applicable(bad) is False
+    with pytest.raises(EvolveError):
+        gate_module._validate_produced_ledger_canonical(bad)
