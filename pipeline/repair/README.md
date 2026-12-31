@@ -27,6 +27,14 @@ autonomous path. `tests/repair/test_legacy_isolation.py` enforces both the
 import isolation and the absence of first-fixture residue outside the legacy
 package.
 
+## P1-3 binary rewriter backend PoC
+
+`rewriter_backend_poc.py` is a research-only PoC (issue #319): an E9-trampoline
+rewrite for one 5-byte `E8` call site using cave-free executable-space injection.
+It returns candidate bytes plus a hash-bound `TrampolineRewriteV1` record and
+never executes the candidate, writes a verdict or claims `verified`. See
+`docs/repair/REWRITER_BACKEND_POC.md`.
+
 ## Input
 
 - The original ELF.
