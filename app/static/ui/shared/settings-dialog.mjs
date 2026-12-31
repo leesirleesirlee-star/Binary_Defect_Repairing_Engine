@@ -1,12 +1,11 @@
 import {assistantKey} from './assistant-key.mjs?v=20261125c';
-import {enableDialogCloseMotion} from './dialog-motion.mjs?v=20261125c';
 import {el} from './dom.mjs?v=20261125c';
 import {icon} from './icons.mjs?v=20261125c';
 import {LANGUAGES} from './languages.mjs?v=20261125c';
 import {modelPicker} from './model-picker.mjs?v=20261125c';
 import {settingsCopy} from './settings-copy.mjs?v=20261125c';
 import {
-  getSetting, getSettings, importSettings, resetSettings, setSetting,
+  getSetting, getSettings, importSettings, motionReduced, resetSettings, setSetting,
 } from './settings-preferences.mjs?v=20261125c';
 
 const BUILD = new URL(import.meta.url).searchParams.get('v') || 'dev';
@@ -53,18 +52,41 @@ export function openSettingsDialog(adapter = {}) {
   const t = key => st(locale, key);
   const trigger = document.activeElement;
   let active = adapter.initialSection || 'general';
+  const history = [];
+  let backButton;
 
   const nav = el('nav', {class: 'settings-nav', 'aria-label': t('settingsTitle')});
   const content = el('div', {class: 'settings-content', tabindex: '-1'});
   const navButtons = new Map();
   let modal;
+  let closing = false;
 
   function close() {
-    if (!modal?.open) return;
-    modal.close();
+    if (!modal?.open || closing) return;
+    if (motionReduced()) {
+      modal.close();
+      return;
+    }
+    closing = true;
+    modal.setAttribute('data-closing', 'true');
+    let finished = false;
+    const finish = event => {
+      if (event && event.pseudoElement === '::backdrop') return;
+      if (finished || !modal?.open) return;
+      finished = true;
+      clearTimeout(fallback);
+      modal.removeEventListener('animationend', finish);
+      modal.removeAttribute('data-closing');
+      modal.close();
+    };
+    /* 340ms dialog animation; the backdrop goes first (240ms). animationend is
+     * the normal path, the timer is only a safety net for interrupted CSS. */
+    const fallback = setTimeout(() => finish(), 380);
+    modal.addEventListener('animationend', finish);
   }
 
-  function activate(id) {
+  function activate(id, {push = true, focus = true} = {}) {
+    if (push && id !== active && content.children.length) history.push(active);
     active = id;
     for (const [key, button] of navButtons) {
       button.classList.toggle('active', key === id);
@@ -72,9 +94,10 @@ export function openSettingsDialog(adapter = {}) {
       else button.removeAttribute('aria-current');
     }
     for (const section of content.children) section.hidden = section.id !== 'settings-' + id;
+    if (backButton) backButton.hidden = history.length === 0;
     const heading = content.querySelector('.settings-section:not([hidden]) h2');
     heading?.setAttribute('tabindex', '-1');
-    heading?.focus({preventScroll: true});
+    if (focus) heading?.focus({preventScroll: true});
   }
 
   function generalSection() {
@@ -148,8 +171,11 @@ export function openSettingsDialog(adapter = {}) {
       adapter.openModel ? t('modelOpenConfig') : t('modelConfigArchive'));
     openConfig.addEventListener('click', () => {
       if (adapter.openModel) {
-        close();
-        setTimeout(() => adapter.openModel(), 160);
+        /* Keep Settings open underneath the nested model dialog. Closing the
+         * model dialog then returns focus to this button (the previous level),
+         * instead of dropping the user all the way back to Chat. */
+        openConfig.focus({preventScroll: true});
+        adapter.openModel();
       } else {
         location.assign('/ui/chat/');
       }
@@ -299,7 +325,10 @@ export function openSettingsDialog(adapter = {}) {
     const copy = el('button', {type: 'button', class: 'settings-button'}, icon('file', 16), t('aboutCopy'));
     copy.addEventListener('click', async () => {
       const diagnostics = {
-        app: 'BinaryRepair', build: BUILD, href: location.href,
+        app: 'BinaryRepair', version: t('aboutVersionValue'),
+        capabilityStage: t('aboutStageValue'), verification: t('aboutVerificationValue'),
+        verificationPolicy: t('aboutVerificationDesc'), legacyBaseline: t('aboutLegacyValue'),
+        build: BUILD, href: location.href,
         settings: getSettings(), theme: adapter.getTheme?.() || 'system',
         language: locale, model: adapter.getModel?.() || 'default',
         backend: backend.textContent, provider: provider.textContent,
@@ -316,12 +345,16 @@ export function openSettingsDialog(adapter = {}) {
 
     return el('section', {class: 'settings-section', id: 'settings-about', hidden: true},
       el('h2', {}, t('navAbout')),
-      row(t('aboutVersion'), null, el('span', {class: 'settings-value'}, 'BinaryRepair · MVP2')),
-      row(t('aboutBuild'), null, el('span', {class: 'settings-value'}, 'G1–G4')),
+      row(t('aboutVersion'), null, el('span', {class: 'settings-value'}, t('aboutVersionValue'))),
+      row(t('aboutBuild'), null, el('span', {class: 'settings-value'}, t('aboutStageValue'))),
+      row(t('aboutVerification'), t('aboutVerificationDesc'),
+        el('span', {class: 'settings-value'}, t('aboutVerificationValue'))),
       row(t('aboutBackend'), null, backend),
       row(t('aboutSession'), null, el('span', {class: 'settings-value'}, t('sessionLocal'))),
       row(t('aboutProvider'), null, provider),
       row(t('aboutModel'), null, model),
+      row(t('aboutLegacy'), t('aboutLegacyDesc'),
+        el('span', {class: 'settings-value'}, t('aboutLegacyValue'))),
       el('div', {class: 'settings-links'},
         el('a', {class: 'settings-button', href: '/welcome'}, t('aboutWelcome')),
         el('a', {class: 'settings-button', href: '/ui/chat/'}, t('aboutConversation')),
@@ -409,25 +442,32 @@ export function openSettingsDialog(adapter = {}) {
     activate(active);
   }
 
-  const closeButton = el('button', {type: 'button', class: 'settings-close settings-close-arrow',
-    'aria-label': t('close'), title: t('close')}, icon('back', 18));
-  closeButton.addEventListener('click', close);
+  backButton = el('button', {type: 'button', class: 'settings-close settings-close-arrow',
+    'aria-label': t('back'), title: t('back'), hidden: true}, icon('back', 18));
+  backButton.addEventListener('click', () => {
+    if (!history.length) return;
+    activate(history.pop(), {push: false});
+  });
   const done = el('button', {type: 'button', class: 'settings-button primary'}, t('done'));
   done.addEventListener('click', close);
 
   modal = el('dialog', {class: 'settings-dialog', 'aria-label': t('settingsTitle')},
     el('header', {class: 'settings-head'},
       el('div', {}, el('h2', {}, t('settingsTitle')), el('p', {}, t('settingsSubtitle'))),
-      closeButton),
+      backButton),
     el('div', {class: 'settings-body'}, nav, content),
     el('footer', {class: 'settings-foot'},
       el('span', {class: 'settings-foot-note'}, t('aboutLocalOnly')), done));
+  modal.addEventListener('cancel', event => {
+    event.preventDefault();
+    close();
+  });
   modal.addEventListener('close', () => {
+    closing = false;
     modal.remove();
     if (trigger?.isConnected) trigger.focus();
   });
   document.body.append(modal);
-  enableDialogCloseMotion(modal);
   renderSections();
   modal.showModal();
   return modal;

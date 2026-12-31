@@ -46,6 +46,7 @@ header.top nav { display: flex; gap: 14px; flex-wrap: wrap; }
 header.top a { color: var(--muted); text-decoration: none; }
 header.top a:hover { color: var(--accent); }
 main { display: grid; grid-template-columns: minmax(240px, 320px) 1fr; gap: 16px; padding: 16px 20px 40px; }
+main.main-full { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
 h2 { font-size: 15px; margin: 0 0 10px; }
@@ -90,3 +91,19 @@ th { color: var(--muted); font-weight: 600; }
 .timeline li { border-bottom: 1px dashed var(--line); padding: 3px 0; }
 .error { color: var(--bad); }
 button + button { margin-left: 0; }
+
+/* Human-readable first screen: the raw technical tabs stay available below. */
+.gw-overview {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.gw-overview h2 { margin: 0 0 8px; font-size: 18px; }
+.gw-overview ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; line-height: 1.55; }
+.gw-overview-next { margin: 8px 0 4px; color: var(--accent); font-size: 13px; font-weight: 600; line-height: 1.55; }
+.gw-overview .muted { margin: 0; font-size: 12px; line-height: 1.5; }
+.gw-more { margin: 6px 0; }
+.gw-more summary { cursor: pointer; color: var(--muted); font-size: 12px; }
