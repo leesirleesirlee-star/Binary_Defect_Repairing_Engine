@@ -1,0 +1,61 @@
+# Deterministic ELF64 binary facts (P1-2, issue #310)
+
+Owner: M4 analysis (implemented under project-owner lead direction by M2).
+
+## Purpose
+
+`pipeline/analyze/elf_facts.py` is the first P1-2 expansion slice: it extracts
+deterministic header, program-header and section-header facts for Linux x86-64
+ELF64 `ET_EXEC` and PIE `ET_DYN` binaries, including stripped detection, so
+analysis and capability selection no longer depend on ad-hoc header parsing.
+
+## API
+
+- `extract_elf_facts(data, max_bytes=None) -> BinaryFactsV1 dict`:
+  - `source`: SHA-256 and byte length of the ELF bytes (no file path);
+  - `identity`: format, class, endianness, machine, ELF type, PIE flag,
+    `stripped` (None when no section table exists), OS/ABI;
+  - `header`: entry, phoff/shoff, flags, header/entry sizes and counts;
+  - `program_headers` / `load_segments` with type, R/W/X flags, offset, vaddr,
+    filesz/memsz, align;
+  - `section_headers` with name, type, flags, addr, offset, size, link/info,
+    alignment and entry size;
+  - `features`: has_interp, has_dynamic, has_symtab, has_dynsym,
+    has_debug_info, has_wx_segment, section_table_present, static_linking;
+  - `confidence`: per-fact source confidence (high/unknown);
+  - `limitations`: explicit scope limits;
+  - `resource_limits`: max bytes/program headers/section headers.
+- `extract_elf_facts_from_file(path)`: size-checked file reader;
+  missing/unreadable files raise `elf_unreadable`.
+
+## Supported scope and fail-closed errors
+
+Supported: ELF64, little-endian, machine x86-64, type `ET_EXEC` or `ET_DYN`
+(PIE). Resource limits: 64 MiB input, 1024 program headers, 4096 sections.
+
+Malformed/unsupported inputs raise `ElfFactsError` with stable codes:
+`elf_too_large`, `elf_truncated`, `elf_invalid_magic`,
+`elf_unsupported_class`, `elf_unsupported_endian`, `elf_unsupported_machine`,
+`elf_unsupported_type`, `elf_too_many_program_headers`, `elf_too_many_sections`,
+`elf_invalid_program_header_size`, `elf_invalid_section_header_size`,
+`elf_program_header_table_truncated`, `elf_section_header_table_truncated`,
+`elf_segment_out_of_bounds`, `elf_invalid_shstrndx`,
+`elf_section_data_truncated`, `elf_unreadable`.
+
+## Boundaries and follow-up P1-2 slices
+
+- Header/program/section facts only; no instruction decoding, CFG,
+  call/branch/load/store/format site facts, ABI inference, symbol recovery or
+  dataflow facts yet. No external toolchain (Ghidra, GTIRB/DDisasm, angr) is
+  invoked in this slice.
+- `stripped` is derived only from absence of `.symtab`; when no section table
+  is present it is `None` with unknown confidence rather than guessed.
+- Tests use a synthetic ELF64 builder for positive/negative/attack cases and
+  the read-only frozen fixture `fixtures/stack-overflow-01/vuln.elf` for a real
+  binary; no fixture bytes or paths are embedded in returned facts.
+- Next P1-2 slices: richer site extraction (call/branch/load/store/format),
+  symbol/function boundary recovery, ABI/calling-convention inference, toolchain
+  adapters and unified fact provenance/confidence for strategy generation.
+- Complements the P1-1 capability registry: analysis facts feed capability
+  requests/scopes (`elf-x86-64-et-exec-s1` EXPERIMENTAL; PIE/stripped
+  UNSUPPORTED) without claiming support.
