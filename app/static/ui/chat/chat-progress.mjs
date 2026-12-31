@@ -103,14 +103,20 @@ export function createProgress(t) {
     el('span', {class: 'milestone-dot', 'aria-hidden': 'true'}, icon('check', 9)),
     el('span', {}, t(key)), el('span', {class: 'visually-hidden'})));
   const note = el('span', {class: 'milestone-note', role: 'status'});
+  const list = el('ol', {}, steps);
   const panel = el('section', {class: 'repair-progress', 'aria-label': t('repairProgress')},
-    el('header', {}, el('h3', {}, t('repairProgress')), note), el('ol', {}, steps));
+    el('header', {}, el('h3', {}, t('repairProgress')), note), list);
 
   function update(chat) {
     const {states, detail, verdict} = repairProgress(chat);
     const message = [detail, verdict].filter(Boolean).map(key => t(key)).join(' · ');
     if (note.textContent !== message) note.textContent = message;
     note.dataset.success = String(verdict === 'success_within_scope');
+    const completed = states.filter(state => state === 'completed').length;
+    const percent = Math.round((completed / states.length) * 100) + '%';
+    if (list.style.getPropertyValue('--milestone-progress') !== percent) {
+      list.style.setProperty('--milestone-progress', percent);
+    }
     for (const [index, step] of steps.entries()) {
       const state = states[index];
       if (step.dataset.state === state) continue;

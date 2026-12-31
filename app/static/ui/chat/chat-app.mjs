@@ -174,6 +174,7 @@ function announce(chat, event) {
 const previewMode = params.get('preview') === '1';
 const engine = previewMode ? chatPreview({notify: announce}) : chatTask({notify: announce});
 const requestedJob = params.get('job');
+const legacyMode = params.get('mode') === 'legacy';
 const restored = !previewMode ? loadHistory() : null;
 let restoredSession = false;
 if (restored?.chats?.length) {
@@ -408,7 +409,7 @@ function openConversationMenu(chat, anchor) {
 
 function mount() {
   root.lang = locale;
-  document.title = 'BinaryRepair · ' + t('conversation');
+  document.title = 'BinaryRepair · ' + t(legacyMode ? 'legacyConversation' : 'conversation');
   stopFlyout();
   stopSpring();
   document.querySelector('#skip').textContent = t('skip');
@@ -453,6 +454,10 @@ function mount() {
   const header = el('header', {class: 'chat-header'}, openNav, title,
     el('span', {class: 'preview-label'}, el('span', {'aria-hidden': 'true'}),
       t(engine.live ? 'liveLabel' : 'preview')), modeBadge, openExecution, language);
+  if (legacyMode) {
+    header.append(el('a', {class: 'control legacy-return', href: '/ui/chat/'},
+      icon('back', 16), t('backToGeneral')));
+  }
   const heroAttach = control(t('attachBinary'), () => file.click(),
     {glyph: 'file', tone: 'primary hero-attach'});
   const heroCases = control(t('attachCases'), () => casesInput.click(),
