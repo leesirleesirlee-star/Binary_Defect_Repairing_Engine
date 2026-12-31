@@ -343,7 +343,7 @@ def test_merge_is_opt_in_and_not_wired_into_the_repair_pipeline() -> None:
         source = path.read_text(encoding="utf-8")
         for needle in needles:
             if needle in source:
-                wired.append(f"{path.relative_to(pipeline_dir)} ({needle})")
+                wired.append(f"{path.relative_to(pipeline_dir).as_posix()} ({needle})")
     allowed = {"evolve/evolution_loop.py"}
     unexpected = [item for item in wired if item.split(" ", 1)[0] not in allowed]
     assert unexpected == []

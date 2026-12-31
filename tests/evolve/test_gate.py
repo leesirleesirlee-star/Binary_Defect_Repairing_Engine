@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import copy
+import hashlib
+import json
 from pathlib import Path
 
 import pytest
 
+from pipeline.evolve import ledger_contract as canonical_ledger
 from pipeline.evolve.gate import (
     EvolveError,
     GateResult,
@@ -29,8 +33,7 @@ def _heldout() -> dict:
 def _results(ids: list[str], repaired: set[str]) -> dict:
     return {
         "cases": [
-            {"id": case_id, "defect_class": "x", "repaired": case_id in repaired}
-            for case_id in ids
+            {"id": case_id, "defect_class": "x", "repaired": case_id in repaired} for case_id in ids
         ]
     }
 
@@ -71,9 +74,7 @@ def _gate(
         sweep=sweep or _sweep(),
         mandatory=_mandatory(),
         mandatory_results=(
-            mandatory_results
-            if mandatory_results is not None
-            else {"mandatory-1": True}
+            mandatory_results if mandatory_results is not None else {"mandatory-1": True}
         ),
     )
 
@@ -133,6 +134,53 @@ def test_gate_rejects_failed_mandatory_case() -> None:
     assert gate.mandatory_failed == ["mandatory-1"]
 
 
+def _production_critic(proposal_sha: str) -> dict:
+    raw_output = {"label": "approved", "reason": "critic approved"}
+    critic = {
+        "schema_version": 1,
+        "authority": "critic_advisory_not_verifier",
+        "mode": "production",
+        "judge_id": "evolve.strict-deterministic-judge",
+        "judge_version": "1",
+        "judge_called": True,
+        "proposal_id": "propose-gate",
+        "proposal_sha256": proposal_sha,
+        "prompt_sha256": "3" * 64,
+        "fit_evidence_sha256": "4" * 64,
+        "input_sha256": "5" * 64,
+        "output": raw_output,
+        "output_sha256": hashlib.sha256(
+            json.dumps(raw_output, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest(),
+        "verdict": {"ok": True, "reason": "critic approved", "stage": "judge"},
+        "visible_inputs": ["proposal", "fit_evidence"],
+        "sealed_visible": False,
+        "hidden_truth_included": False,
+    }
+    critic["record_id"] = canonical_ledger.critic_record_body_sha256(critic)
+    return critic
+
+
+def _accepted_decision(
+    proposal: dict, gate: GateResult, revision: int, accepted_changes: dict
+) -> dict:
+    proposal_sha = canonical_ledger.gate_proposal_sha256(proposal)
+    critic = _production_critic(proposal_sha)
+    return {
+        "stage": "gate",
+        "accepted": True,
+        "revision": revision,
+        "gate": gate.as_dict(),
+        "payload": copy.deepcopy(proposal),
+        "payload_sha256": proposal_sha,
+        "critic_record": copy.deepcopy(critic),
+        "critic_record_id": critic["record_id"],
+        "critic_record_sha256": canonical_ledger.critic_record_envelope_sha256(critic),
+        "source_proposal_sha256": critic["proposal_sha256"],
+        "accepted_changes": copy.deepcopy(accepted_changes),
+    }
+
+
 def test_ledger_accepts_proposal_and_records_curve() -> None:
     ledger = new_ledger("test")
     proposal = {
@@ -165,6 +213,8 @@ def test_ledger_rejection_retires_active_skill() -> None:
             {
                 "id": "skill-1",
                 "defect_class": "x",
+                "precondition": "p",
+                "behavior_change": "b",
                 "binary_sha256": "1" * 64,
                 "contract_sha256": "2" * 64,
             }
@@ -172,7 +222,19 @@ def test_ledger_rejection_retires_active_skill() -> None:
         "routes": [],
     }
     ledger = new_ledger("test")
-    ledger = apply_gate(ledger, gate=_gate(), proposal=proposal, heldout_id="heldout-seven")
+    accepting = _gate()
+    ledger = apply_gate(
+        ledger,
+        gate=accepting,
+        proposal=proposal,
+        heldout_id="heldout-seven",
+        decision=_accepted_decision(
+            proposal,
+            accepting,
+            revision=1,
+            accepted_changes={"hypotheses": ["skill-1"], "routes": []},
+        ),
+    )
     assert ledger["active_skills"][0]["status"] == "active"
 
     bad_gate = _gate(

@@ -147,9 +147,7 @@ def _record_body_ok(record: dict[str, Any]) -> None:
     assert canonical_ledger.critic_record_body_sha256(record) == record["record_id"]
     canonical_ledger.validate_critic_record(
         record,
-        require_approved=(
-            record["verdict"]["ok"] is True and record["mode"] == "production"
-        ),
+        require_approved=(record["verdict"]["ok"] is True and record["mode"] == "production"),
     )
     assert "output" in record
     assert canonical_sha256(record["output"]) == record["output_sha256"]
@@ -624,6 +622,77 @@ def digest_active(ledger: dict[str, Any]) -> list[str]:
     return [row["id"] for row in ledger.get("active_skills", [])]
 
 
+def _canonical_legacy_active_ledger(name: str, skill: dict[str, Any]) -> dict[str, Any]:
+    """Canonical-valid ledger with one historical unscoped active skill (no backfill)."""
+    payload = {
+        "hypotheses": [
+            {
+                "id": skill["id"],
+                "defect_class": skill["defect_class"],
+                "precondition": skill["precondition"],
+                "behavior_change": skill["behavior_change"],
+            }
+        ],
+        "routes": [],
+    }
+    proposal_sha = canonical_ledger.gate_proposal_sha256(payload)
+    raw_output = {"label": "approved", "reason": "critic approved"}
+    critic = {
+        "schema_version": 1,
+        "authority": "critic_advisory_not_verifier",
+        "mode": "production",
+        "judge_id": "evolve.strict-deterministic-judge",
+        "judge_version": "1",
+        "judge_called": True,
+        "proposal_id": "propose-legacy",
+        "proposal_sha256": proposal_sha,
+        "prompt_sha256": "3" * 64,
+        "fit_evidence_sha256": "4" * 64,
+        "input_sha256": "5" * 64,
+        "output": raw_output,
+        "output_sha256": canonical_sha256(raw_output),
+        "verdict": {"ok": True, "reason": "critic approved", "stage": "judge"},
+        "visible_inputs": ["proposal", "fit_evidence"],
+        "sealed_visible": False,
+        "hidden_truth_included": False,
+    }
+    critic["record_id"] = canonical_ledger.critic_record_body_sha256(critic)
+    gate = _gate(True).as_dict()
+    accepted_changes = {"hypotheses": [skill["id"]], "routes": []}
+    ledger = new_ledger(name)
+    ledger["revision"] = 1
+    ledger["history"] = [
+        {
+            "revision": 1,
+            "heldout_id": "heldout-se03",
+            "accepted": True,
+            "baseline_rate": 0.5,
+            "candidate_rate": 1.0,
+            "gate": gate,
+            "proposal_sha256": proposal_sha,
+            "reasons": [],
+            "accepted_changes": accepted_changes,
+            "payload": copy.deepcopy(payload),
+            "critic_record": copy.deepcopy(critic),
+            "decision": {
+                "stage": "gate",
+                "accepted": True,
+                "revision": 1,
+                "gate": copy.deepcopy(gate),
+                "payload": copy.deepcopy(payload),
+                "payload_sha256": proposal_sha,
+                "critic_record": copy.deepcopy(critic),
+                "critic_record_id": critic["record_id"],
+                "critic_record_sha256": canonical_ledger.critic_record_envelope_sha256(critic),
+                "source_proposal_sha256": proposal_sha,
+                "accepted_changes": copy.deepcopy(accepted_changes),
+            },
+        }
+    ]
+    ledger["active_skills"] = [copy.deepcopy(skill)]
+    return ledger
+
+
 def test_duplicate_or_conflicting_active_signature_fails_closed() -> None:
     gate_calls: list[dict[str, Any]] = []
 
@@ -661,16 +730,18 @@ def test_duplicate_or_conflicting_active_signature_fails_closed() -> None:
 
     # A legacy active row without failure_signature is still conflict-checked
     # by recomputing its failure signature from fields.
-    legacy = new_ledger("se03-legacy")
-    legacy["active_skills"] = [
+    legacy = _canonical_legacy_active_ledger(
+        "se03-legacy",
         {
             "id": "legacy-skill",
             "defect_class": "buffer-over-read",
             "precondition": "read length can exceed destination capacity",
             "behavior_change": "legacy behavior",
             "status": "active",
-        }
-    ]
+            "added_revision": 1,
+        },
+    )
+    legacy_active_before = copy.deepcopy(legacy["active_skills"])
     third = run_evolution_loop(
         ledger=legacy,
         heldout_id="heldout-se03",
@@ -680,8 +751,8 @@ def test_duplicate_or_conflicting_active_signature_fails_closed() -> None:
     )
     assert third["accepted"] is False
     assert third["gate_called"] is False
-    assert third["ledger"]["active_skills"] == legacy["active_skills"]
-    assert third["ledger"]["revision"] == 1
+    assert third["ledger"]["active_skills"] == legacy_active_before
+    assert third["ledger"]["revision"] == 2
     assert "conflicting active failure signature" in third["decisions"][0]["reason"]
 
 

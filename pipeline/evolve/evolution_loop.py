@@ -49,8 +49,16 @@ from pipeline.evolve.critic import (
     strict_deterministic_judge,
 )
 from pipeline.evolve.gate import (
+    CANONICAL_LEDGER_DEMO_ONLY,
+    CANONICAL_LEDGER_HISTORICAL_DEMO,
+    CANONICAL_LEDGER_INVALID_SHAPE,
+    CANONICAL_LEDGER_LEGACY_DIRECT,
+    CANONICAL_LEDGER_MIXED,
+    CANONICAL_LEDGER_PRODUCTION,
     EvolveError,
     GateResult,
+    _canonical_ledger_validation_boundary,
+    _ledger_is_fresh,
     apply_gate,
     evaluate_gate,
     record_rejection,
@@ -86,8 +94,10 @@ def _validate_judge_fields(spec: JudgeSpec) -> None:
     if not isinstance(spec.judge_version, str) or not spec.judge_version.strip():
         raise EvolveError("judge_version must be a non-empty string")
     prompt = spec.prompt_sha256
-    if not isinstance(prompt, str) or len(prompt) != 64 or any(
-        char not in "0123456789abcdef" for char in prompt
+    if (
+        not isinstance(prompt, str)
+        or len(prompt) != 64
+        or any(char not in "0123456789abcdef" for char in prompt)
     ):
         raise EvolveError("prompt_sha256 must be a 64-hex string")
     if not callable(spec.judge):
@@ -96,9 +106,7 @@ def _validate_judge_fields(spec: JudgeSpec) -> None:
 
 def _is_offline_identity(spec: JudgeSpec) -> bool:
     callable_name = getattr(spec.judge, "__name__", "")
-    tokens = " ".join(
-        (spec.judge_id, spec.judge_version, callable_name)
-    ).lower()
+    tokens = " ".join((spec.judge_id, spec.judge_version, callable_name)).lower()
     return spec.demo_only or any(marker in tokens for marker in _OFFLINE_MARKERS)
 
 
@@ -152,12 +160,9 @@ def resolve_judge(
             spec.judge_version != PRODUCTION_JUDGE_VERSION
             or spec.prompt_sha256 != PRODUCTION_JUDGE_PROMPT_SHA256
         ):
-            raise EvolveError(
-                "production judge identity/version/prompt mismatch"
-            )
+            raise EvolveError("production judge identity/version/prompt mismatch")
         raise EvolveError(
-            "production judge identity requires the built-in "
-            "strict_deterministic_judge callable"
+            "production judge identity requires the built-in strict_deterministic_judge callable"
         )
     return spec, False
 
@@ -165,14 +170,10 @@ def resolve_judge(
 def _fit_evidence_guard(fit_evidence: Any) -> None:
     path = sealed_key_path(fit_evidence)
     if path is not None:
-        raise EvolveError(
-            f"critic fit evidence may not include sealed/held-out data: {path}"
-        )
+        raise EvolveError(f"critic fit evidence may not include sealed/held-out data: {path}")
 
 
-def _active_conflicts(
-    ledger: dict[str, Any], active_skills: list[dict[str, Any]]
-) -> list[str]:
+def _active_conflicts(ledger: dict[str, Any], active_skills: list[dict[str, Any]]) -> list[str]:
     active = ledger.get("active_skills", [])
     if not isinstance(active, list):
         raise EvolveError("ledger active_skills is not a list")
@@ -308,6 +309,45 @@ def run_evolution_loop(
     resolved_judge, demo_only = resolve_judge(
         judge_spec, allow_offline_demo_judge=allow_offline_demo_judge
     )
+    input_boundary = _canonical_ledger_validation_boundary(ledger)
+    if input_boundary == CANONICAL_LEDGER_INVALID_SHAPE:
+        raise EvolveError("invalid_ledger", "loop target ledger shape invalid")
+    if input_boundary == CANONICAL_LEDGER_MIXED:
+        raise EvolveError(
+            "mixed_nonproduction_ledger",
+            "loop target mixes production/demo/legacy entries; fail closed",
+        )
+    if input_boundary == CANONICAL_LEDGER_LEGACY_DIRECT:
+        raise EvolveError(
+            "legacy_direct_read_only",
+            "legacy direct acceptance is read-only/non-production; no loop writes",
+        )
+    if input_boundary == CANONICAL_LEDGER_HISTORICAL_DEMO:
+        raise EvolveError(
+            "historical_demo_read_only",
+            "historical demo replay ledger is read-only non-production; no loop writes",
+        )
+    if demo_only:
+        if input_boundary == CANONICAL_LEDGER_DEMO_ONLY:
+            pass
+        elif input_boundary == CANONICAL_LEDGER_PRODUCTION and _ledger_is_fresh(ledger):
+            pass
+        else:
+            raise EvolveError(
+                "demo_mode_production_ledger_forbidden",
+                "demo mode requires a fresh ledger or an existing all-demo ledger; "
+                "a production ledger cannot receive demo writes",
+            )
+        if cost is not None or cost_budget is not None or skill_costs is not None:
+            raise EvolveError(
+                "demo_output_production_or_cost_p4_forbidden",
+                "demo mode cannot produce cost/P4 output",
+            )
+    elif input_boundary == CANONICAL_LEDGER_DEMO_ONLY:
+        raise EvolveError(
+            "demo_ledger_production_run_forbidden",
+            "demo-only ledger cannot be targeted by a production loop run",
+        )
     proposal_sha256 = canonical_ledger.gate_proposal_sha256(proposal)
     verdict, critic_record = critique_recorded(
         proposal, judge_spec=resolved_judge, fit_evidence=fit_evidence
@@ -644,11 +684,7 @@ def retire_skill(
     active = ledger.get("active_skills", [])
     if not isinstance(active, list):
         raise EvolveError("ledger active_skills is not a list")
-    matches = [
-        row
-        for row in active
-        if isinstance(row, dict) and row.get("id") == skill_id
-    ]
+    matches = [row for row in active if isinstance(row, dict) and row.get("id") == skill_id]
     if not matches:
         raise EvolveError(f"skill {skill_id!r} is not active and cannot be retired")
     existing = matches[0]
@@ -661,9 +697,12 @@ def retire_skill(
         if isinstance(existing.get("evidence"), list)
         else [],
     }
-    rollback_id = "rollback-" + canonical_sha256(
-        {"skill_id": skill_id, "revision": int(ledger["revision"]), "reason": reason}
-    )[:16]
+    rollback_id = (
+        "rollback-"
+        + canonical_sha256(
+            {"skill_id": skill_id, "revision": int(ledger["revision"]), "reason": reason}
+        )[:16]
+    )
     proposal = {
         "schema_version": SCHEMA_VERSION,
         "proposal_id": rollback_id,
@@ -725,6 +764,4 @@ def rollback_skill(
     heldout_id: str = "rollback",
 ) -> dict[str, Any]:
     """Alias for retire_skill: rollback via a new immutable ledger revision."""
-    return retire_skill(
-        ledger, skill_id=skill_id, reason=reason, heldout_id=heldout_id
-    )
+    return retire_skill(ledger, skill_id=skill_id, reason=reason, heldout_id=heldout_id)
