@@ -33,6 +33,7 @@ import copy
 from collections.abc import Callable, Sequence
 from typing import Any
 
+from pipeline.evolve import ledger_contract as canonical_ledger
 from pipeline.evolve.critic import (
     OFFLINE_DEMO_JUDGE_SPEC,
     PRODUCTION_JUDGE_ID,
@@ -307,7 +308,7 @@ def run_evolution_loop(
     resolved_judge, demo_only = resolve_judge(
         judge_spec, allow_offline_demo_judge=allow_offline_demo_judge
     )
-    proposal_sha256 = canonical_sha256(proposal)
+    proposal_sha256 = canonical_ledger.gate_proposal_sha256(proposal)
     verdict, critic_record = critique_recorded(
         proposal, judge_spec=resolved_judge, fit_evidence=fit_evidence
     )
@@ -417,7 +418,7 @@ def run_evolution_loop(
             "reason": reason,
             "reasons": [reason],
             "payload": copy.deepcopy(payload),
-            "payload_sha256": canonical_sha256(payload),
+            "payload_sha256": canonical_ledger.gate_proposal_sha256(payload),
             "critic_record_id": record["record_id"],
             "revision": new_ledger["revision"],
         }
@@ -456,7 +457,7 @@ def run_evolution_loop(
             "reason": reason,
             "reasons": [reason],
             "payload": copy.deepcopy(payload),
-            "payload_sha256": canonical_sha256(payload),
+            "payload_sha256": canonical_ledger.gate_proposal_sha256(payload),
             "critic_record_id": record["record_id"],
             "revision": new_ledger["revision"],
         }
@@ -521,7 +522,7 @@ def run_evolution_loop(
         ),
         "reasons": list(gate_result.reasons),
         "payload": copy.deepcopy(gate_proposal),
-        "payload_sha256": canonical_sha256(gate_proposal),
+        "payload_sha256": canonical_ledger.gate_proposal_sha256(gate_proposal),
         "critic_record_id": record["record_id"],
         "revision": new_ledger["revision"],
         "source_proposal_sha256": proposal_sha256,

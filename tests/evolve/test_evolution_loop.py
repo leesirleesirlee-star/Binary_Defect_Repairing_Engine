@@ -22,6 +22,7 @@ from typing import Any
 import pytest
 
 from pipeline.evolve import evolution_loop
+from pipeline.evolve import ledger_contract as canonical_ledger
 from pipeline.evolve.critic import (
     OFFLINE_DEMO_JUDGE_ID,
     OFFLINE_DEMO_JUDGE_SPEC,
@@ -141,12 +142,15 @@ def _record_body_ok(record: dict[str, Any]) -> None:
         "authority",
     ):
         assert key in record, key
-    body = {
-        key: value
-        for key, value in record.items()
-        if key not in {"record_id", "output"}
-    }
-    assert canonical_sha256(body) == record["record_id"]
+    assert record["hidden_truth_included"] is False
+    # Canonical CriticRecordV1 body hash is authoritative (includes the flag).
+    assert canonical_ledger.critic_record_body_sha256(record) == record["record_id"]
+    canonical_ledger.validate_critic_record(
+        record,
+        require_approved=(
+            record["verdict"]["ok"] is True and record["mode"] == "production"
+        ),
+    )
     assert "output" in record
     assert canonical_sha256(record["output"]) == record["output_sha256"]
 
@@ -490,6 +494,7 @@ def test_approve_does_not_replace_verifier_gate_rejection_retained(
     assert ledger == before
     assert result["accepted"] is False
     assert result["critic_records"][0]["verdict"]["ok"] is True
+    assert result["critic_records"][0]["authority"] == "critic_advisory_not_verifier"
     assert result["stages"] == ["critic", "merge", "gate", "ledger"]
     assert result["ledger"]["active_skills"] == []
     assert result["ledger"]["revision"] == 1

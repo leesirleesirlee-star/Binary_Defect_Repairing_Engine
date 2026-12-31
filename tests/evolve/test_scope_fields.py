@@ -9,16 +9,21 @@ Synthetic/local only; module:evolve. Covers:
   gates with legacy unscoped proposals remain unaffected;
 - full loop active skills/gate proposal carry scope from fit evidence;
 - CriticRecord/raw judge output: critic_records[].output hashes to output_sha256
-  while record_id body excludes output (#497 F5 contract).
+  while the canonical record_id body includes hidden_truth_included and excludes
+  output/record_id/raw_verdict (#504/#497 F5 contract).
 """
 
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
+from pathlib import Path
 from typing import Any
 
 import pytest
 
+from pipeline.evolve import ledger_contract as canonical_ledger
 from pipeline.evolve.critic import (
     JudgeSpec,
     canonical_sha256,
@@ -327,9 +332,10 @@ def test_full_loop_active_skill_carries_scope_and_raw_critic_output() -> None:
     assert result["stages"] == ["critic", "merge", "gate", "ledger"]
     record = result["critic_records"][0]
     assert set(record["output"]) == {"ok", "reason"}
+    assert record["hidden_truth_included"] is False
     assert canonical_sha256(record["output"]) == record["output_sha256"]
-    body = {key: value for key, value in record.items() if key not in {"record_id", "output"}}
-    assert canonical_sha256(body) == record["record_id"]
+    assert canonical_ledger.critic_record_body_sha256(record) == record["record_id"]
+    assert record["authority"] == "critic_advisory_not_verifier"
 
     active = result["ledger"]["active_skills"][0]
     assert active["binary_sha256"] == BINARY
@@ -403,7 +409,7 @@ def test_full_loop_missing_scope_rejected_before_gate_and_retained() -> None:
     assert "declared scope does not match" in rejected["critic_records"][0]["verdict"]["reason"]
 
 
-def test_critic_record_raw_output_hash_binding_and_record_id_excludes_output() -> None:
+def test_critic_record_raw_output_hash_binding_and_canonical_record_id() -> None:
     raw_output = {"ok": True, "reason": "synthetic independent approval"}
     spec = JudgeSpec(
         judge_id="test.scope-output-critic",
@@ -417,24 +423,21 @@ def test_critic_record_raw_output_hash_binding_and_record_id_excludes_output() -
     assert verdict.ok is True
     payload = record.as_dict()
     assert payload["output"] == raw_output
+    assert payload["hidden_truth_included"] is False
     assert canonical_sha256(payload["output"]) == payload["output_sha256"]
-    body = {
-        key: value for key, value in payload.items() if key not in {"record_id", "output"}
-    }
-    assert canonical_sha256(body) == payload["record_id"]
+    assert canonical_ledger.critic_record_body_sha256(payload) == payload["record_id"]
+    canonical_ledger.validate_critic_record(payload, require_approved=True)
 
     # Resigning a tampered output_sha256 does not change the raw output; a
     # verifier with the raw output recomputes the mismatch (F5).
     tampered = copy.deepcopy(payload)
     tampered["output_sha256"] = "0" * 64
-    tampered_body = {
-        key: value for key, value in tampered.items() if key not in {"record_id", "output"}
-    }
-    tampered["record_id"] = canonical_sha256(tampered_body)
+    tampered["record_id"] = canonical_ledger.critic_record_body_sha256(tampered)
     assert canonical_sha256(tampered["output"]) != tampered["output_sha256"]
-    assert canonical_sha256(
-        {key: value for key, value in tampered.items() if key not in {"record_id", "output"}}
-    ) == tampered["record_id"]
+    assert canonical_ledger.critic_record_body_sha256(tampered) == tampered["record_id"]
+    with pytest.raises(canonical_ledger.CanonicalContractError) as exc:
+        canonical_ledger.validate_critic_record(tampered, require_approved=True)
+    assert exc.value.code == "critic_output_sha256_mismatch"
 
     # Structural rejects record the verdict object as raw output; no judge call.
     structural_verdict, structural = critique_recorded(
@@ -446,8 +449,18 @@ def test_critic_record_raw_output_hash_binding_and_record_id_excludes_output() -
     payload = structural.as_dict()
     assert payload["judge_called"] is False
     assert payload["output"] == structural_verdict.as_dict()
+    assert payload["hidden_truth_included"] is False
     assert canonical_sha256(payload["output"]) == payload["output_sha256"]
-    body = {
-        key: value for key, value in payload.items() if key not in {"record_id", "output"}
-    }
-    assert canonical_sha256(body) == payload["record_id"]
+    assert canonical_ledger.critic_record_body_sha256(payload) == payload["record_id"]
+    canonical_ledger.validate_critic_record(payload, require_approved=False)
+
+
+def test_real484_golden_fixtures_unchanged_and_canonically_accepted() -> None:
+    fixtures_dir = Path(__file__).resolve().parent / "fixtures" / "ledger_contract"
+    manifest = json.loads((fixtures_dir / "golden_manifest.json").read_text(encoding="utf-8"))
+    assert manifest["fixtures"]
+    for name, info in manifest["fixtures"].items():
+        data = (fixtures_dir / name).read_bytes()
+        assert hashlib.sha256(data).hexdigest() == info["sha256"], name
+        ledger = json.loads(data)
+        assert canonical_ledger.validate_gate_ledger(ledger) == ledger

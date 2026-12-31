@@ -42,6 +42,7 @@ import hashlib
 import re
 from typing import Any
 
+from pipeline.evolve import ledger_contract as canonical_ledger
 from pipeline.evolve.gate import EvolveError
 
 SCHEMA_VERSION = 1
@@ -79,6 +80,27 @@ def _signature_for(defect_class: str, precondition: str) -> str:
     return defect_class.strip().lower() + "::" + "+".join(_signature_tokens(precondition))
 
 
+def _scope_validation_error(
+    binary_sha: Any, contract_sha: Any, defect_class: Any, *, label: str
+) -> str | None:
+    """Validate one hypothesis scope through canonical GateScopeV1; message or None."""
+    try:
+        canonical_ledger.validate_gate_scope(
+            {
+                "binary_sha256": binary_sha,
+                "contract_sha256": contract_sha,
+                "defect_class": defect_class,
+            }
+        )
+    except canonical_ledger.CanonicalContractError:
+        if not (isinstance(binary_sha, str) and len(binary_sha) == 64):
+            return f"{label} has an invalid binary_sha256"
+        if not (isinstance(contract_sha, str) and len(contract_sha) == 64):
+            return f"{label} has an invalid contract_sha256"
+        return f"{label} has an invalid scope"
+    return None
+
+
 def _validate_hypothesis(row: Any) -> dict[str, Any]:
     """Validate one hypothesis row and normalize its evidence (fail closed)."""
     if not isinstance(row, dict):
@@ -106,18 +128,15 @@ def _validate_hypothesis(row: Any) -> dict[str, Any]:
         raise EvolveError(
             f"hypothesis {hypothesis_id!r} must declare both binary_sha256 and contract_sha256"
         )
-    for scope_field, value in (
-        ("binary_sha256", binary_sha),
-        ("contract_sha256", contract_sha),
-    ):
-        if value is not None and (
-            not isinstance(value, str)
-            or len(value) != 64
-            or any(char not in "0123456789abcdef" for char in value)
-        ):
-            raise EvolveError(
-                f"hypothesis {hypothesis_id!r} has an invalid {scope_field}"
-            )
+    if binary_sha is not None:
+        issue = _scope_validation_error(
+            binary_sha,
+            contract_sha,
+            defect_class,
+            label=f"hypothesis {hypothesis_id!r}",
+        )
+        if issue is not None:
+            raise EvolveError(issue)
     normalized: dict[str, Any] = {
         "id": hypothesis_id,
         "defect_class": defect_class,
@@ -140,6 +159,14 @@ def _require_scope(row: dict[str, Any]) -> dict[str, str]:
         raise EvolveError(
             f"hypothesis {hypothesis_id!r} has no recorded binary_sha256/contract_sha256 scope"
         )
+    issue = _scope_validation_error(
+        binary_sha,
+        contract_sha,
+        row.get("defect_class"),
+        label=f"hypothesis {hypothesis_id!r}",
+    )
+    if issue is not None:
+        raise EvolveError(issue)
     return {"binary_sha256": binary_sha, "contract_sha256": contract_sha}
 
 

@@ -39,6 +39,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from pipeline.evolve import ledger_contract as canonical_ledger
 from pipeline.evolve.gate import EvolveError, GateResult
 
 SCHEMA_VERSION = 1
@@ -217,7 +218,10 @@ HYPOTHESIS_KEYS = frozenset(
 )
 SCOPE_FIELDS = ("binary_sha256", "contract_sha256")
 FIT_EVIDENCE_KEYS = frozenset({"schema_version", "sweep_id", "failures"})
-# Keys that would indicate sealed/held-out/gate data leaking into critic input.
+# Supplemental gate-data keys not covered by canonical HiddenTruthScanPolicyV1.
+# Hidden/truth/golden/oracle/expected/sealed markers are handled by canonical
+# ledger_contract.scan_hidden_truth; these legacy extra tokens preserve #484
+# sealed/held-out gate-data rejection semantics.
 SEALED_KEY_TOKENS = (
     "sealed",
     "heldout",
@@ -229,15 +233,14 @@ SEALED_KEY_TOKENS = (
     "candidate",
 )
 
-
 def canonical_sha256(value: Any) -> str:
     """SHA-256 of canonical JSON (sorted keys, compact separators)."""
     payload = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def sealed_key_path(value: Any, path: str = "fit_evidence") -> str | None:
-    """Return the first sealed/held-out-looking key path, else None."""
+def _sealed_extra_key_path(value: Any, path: str = "fit_evidence") -> str | None:
+    """Return the first supplemental sealed/gate-data key path, else None."""
     if isinstance(value, dict):
         for key, child in value.items():
             if not isinstance(key, str):
@@ -245,14 +248,49 @@ def sealed_key_path(value: Any, path: str = "fit_evidence") -> str | None:
             lower = key.lower()
             if any(token in lower for token in SEALED_KEY_TOKENS):
                 return f"{path}.{key}"
-            found = sealed_key_path(child, f"{path}.{key}")
+            found = _sealed_extra_key_path(child, f"{path}.{key}")
             if found is not None:
                 return found
     elif isinstance(value, list):
         for index, child in enumerate(value):
-            found = sealed_key_path(child, f"{path}[{index}]")
+            found = _sealed_extra_key_path(child, f"{path}[{index}]")
             if found is not None:
                 return found
+    return None
+
+
+def sealed_key_path(value: Any, path: str = "fit_evidence") -> str | None:
+    """Return the first hidden/sealed/held-out-looking key path, else None.
+
+    Canonical HiddenTruthScanPolicyV1 is authoritative for hidden/truth/golden/
+    oracle/expected/sealed markers; the supplemental check preserves #484's
+    sealed/held-out gate-data boundary (measurement/reserve/baseline/candidate).
+    """
+    try:
+        canonical_ledger.scan_hidden_truth(value, mode="derived", path=path)
+    except canonical_ledger.CanonicalContractError as exc:
+        return exc.detail or path
+    return _sealed_extra_key_path(value, path)
+
+
+def _scope_validation_error(
+    binary_sha: Any, contract_sha: Any, defect_class: Any, *, label: str
+) -> str | None:
+    """Validate a recorded scope through canonical GateScopeV1; return message or None."""
+    try:
+        canonical_ledger.validate_gate_scope(
+            {
+                "binary_sha256": binary_sha,
+                "contract_sha256": contract_sha,
+                "defect_class": defect_class,
+            }
+        )
+    except canonical_ledger.CanonicalContractError:
+        if not _is_sha256_hex(binary_sha):
+            return f"{label} has an invalid binary_sha256"
+        if not _is_sha256_hex(contract_sha):
+            return f"{label} has an invalid contract_sha256"
+        return f"{label} has an invalid scope"
     return None
 
 
@@ -299,16 +337,21 @@ def _fit_failure_map(
             return None, f"fit evidence failures[{index}] has no input_sha256"
         binary_sha = row.get("binary_sha256")
         contract_sha = row.get("contract_sha256")
-        if binary_sha is not None and not _is_sha256_hex(binary_sha):
-            return None, f"fit evidence failures[{index}] has an invalid binary_sha256"
-        if contract_sha is not None and not _is_sha256_hex(contract_sha):
-            return None, f"fit evidence failures[{index}] has an invalid contract_sha256"
         if (binary_sha is None) != (contract_sha is None):
             return (
                 None,
                 f"fit evidence failures[{index}] must provide both "
                 "binary_sha256 and contract_sha256",
             )
+        if binary_sha is not None:
+            issue = _scope_validation_error(
+                binary_sha,
+                contract_sha,
+                defect_class,
+                label=f"fit evidence failures[{index}]",
+            )
+            if issue is not None:
+                return None, issue
         if case_id in mapping:
             return None, f"fit evidence has duplicate case id {case_id!r}"
         mapping[case_id] = {
@@ -378,6 +421,15 @@ def derive_hypothesis_scopes(
                 f"cannot derive scope: hypothesis {hypothesis_id!r} must declare both "
                 "binary_sha256 and contract_sha256"
             )
+        if declared_binary is not None:
+            issue = _scope_validation_error(
+                declared_binary,
+                declared_contract,
+                hypothesis.get("defect_class"),
+                label=f"hypothesis {hypothesis_id!r}",
+            )
+            if issue is not None:
+                raise EvolveError(f"cannot derive scope: {issue}")
         if declared_binary is not None and (
             declared_binary != binary_sha or declared_contract != contract_sha
         ):
@@ -461,10 +513,14 @@ def _strict_judge_violations(proposal: Any, fit_evidence: Any) -> list[str]:
                 f"hypothesis {hypothesis_id!r} must declare both binary_sha256 and contract_sha256"
             )
         elif declared_binary is not None:
-            if not _is_sha256_hex(declared_binary):
-                violations.append(f"hypothesis {hypothesis_id!r} has an invalid binary_sha256")
-            if not _is_sha256_hex(declared_contract):
-                violations.append(f"hypothesis {hypothesis_id!r} has an invalid contract_sha256")
+            issue = _scope_validation_error(
+                declared_binary,
+                declared_contract,
+                defect_class,
+                label=f"hypothesis {hypothesis_id!r}",
+            )
+            if issue is not None:
+                violations.append(issue)
         cited_scopes: set[tuple[str, str]] = set()
         for item in evidence:
             if not isinstance(item, str) or not item or len(item) > MAX_EVIDENCE_ID:
@@ -594,10 +650,12 @@ class CriticRecord:
     verdict: dict[str, Any]
     visible_inputs: list[str]
     sealed_visible: bool = False
+    hidden_truth_included: bool = False
     authority: str = "critic_advisory_not_verifier"
     # Raw judge output (or the structural verdict when the judge was not called).
     # It is intentionally NOT part of the record_id body: output_sha256 commits
     # to it (canonical SHA-256), and the #497 bridge can verify that binding.
+    # hidden_truth_included IS part of the canonical CriticRecordV1 body hash.
     output: Any = None
 
     def as_dict(self) -> dict[str, Any]:
@@ -617,6 +675,7 @@ class CriticRecord:
             "verdict": self.verdict,
             "visible_inputs": list(self.visible_inputs),
             "sealed_visible": self.sealed_visible,
+            "hidden_truth_included": self.hidden_truth_included,
             "authority": self.authority,
             "output": copy.deepcopy(self.output),
         }
@@ -697,9 +756,12 @@ def critique_recorded(
         "verdict": verdict.as_dict(),
         "visible_inputs": ["proposal", "fit_evidence"],
         "sealed_visible": False,
+        "hidden_truth_included": False,
         "authority": "critic_advisory_not_verifier",
     }
-    record_id = canonical_sha256(body)
+    # Canonical CriticRecordV1 body hash (includes hidden_truth_included;
+    # excludes record_id/output). No local record-id hashing.
+    record_id = canonical_ledger.critic_record_body_sha256(body)
     record = CriticRecord(
         schema_version=1,
         record_id=record_id,
@@ -716,9 +778,22 @@ def critique_recorded(
         verdict=verdict.as_dict(),
         visible_inputs=["proposal", "fit_evidence"],
         sealed_visible=False,
+        hidden_truth_included=False,
         authority="critic_advisory_not_verifier",
         output=raw_output,
     )
+    # Validate the produced record with the approved canonical CriticRecordV1
+    # contract. Demo records are validated structurally (no forced
+    # require_approved); production approved verdicts require approved semantics.
+    try:
+        canonical_ledger.validate_critic_record(
+            record.as_dict(),
+            require_approved=(not judge_spec.demo_only and verdict.ok),
+        )
+    except canonical_ledger.CanonicalContractError as exc:
+        raise EvolveError(
+            f"critic record failed canonical validation: {exc.code}: {exc.detail}"
+        ) from exc
     return verdict, record
 
 

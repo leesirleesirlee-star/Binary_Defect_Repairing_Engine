@@ -73,12 +73,13 @@ P4 (#142) dual holdout + Goodhart-gap rotation, all additive and opt-in
 
 from __future__ import annotations
 
-import hashlib
 import json
 import math
 import random
 from dataclasses import dataclass, field
 from typing import Any
+
+from pipeline.evolve import ledger_contract as canonical_ledger
 
 SCHEMA_VERSION = 1
 
@@ -86,11 +87,6 @@ SCHEMA_VERSION = 1
 class EvolveError(Exception):
     """Raised when the sweep/held-out/proposal documents are malformed."""
 
-
-def _sha256_json(value: Any) -> str:
-    return hashlib.sha256(
-        json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    ).hexdigest()
 
 
 def _case_map(document: dict[str, Any], label: str) -> dict[str, dict[str, Any]]:
@@ -957,6 +953,90 @@ def evaluate_gate(
 
 
 
+def _validate_canonical_critic(record: dict[str, Any], *, require_approved: bool) -> None:
+    """Validate one critic record through canonical CriticRecordV1 (approved only when required)."""
+    try:
+        canonical_ledger.validate_critic_record(record, require_approved=require_approved)
+    except canonical_ledger.CanonicalContractError as exc:
+        raise EvolveError(f"{exc.code}: {exc.detail}") from exc
+
+
+def _canonical_ledger_validation_applicable(ledger: dict[str, Any]) -> bool:
+    """True only when canonical validate_gate_ledger can validate the whole ledger.
+
+    Canonical GateLedgerV1 does not model all #484 legacy/extended shapes:
+    direct P1 apply_gate ledgers without decision/critic, legacy unscoped active
+    skills, non-contiguous revision fixtures and explicit demo-only accepted
+    critics are outside canonical approved semantics. Those paths are validated
+    at their explicit boundaries (canonical critic/scope checks, or legacy
+    caller tests); production evolution-loop ledgers with decisions/critics and
+    canonical scopes are validated with canonical validate_gate_ledger.
+    """
+    history = ledger.get("history")
+    revision = ledger.get("revision")
+    if not isinstance(history, list) or not isinstance(revision, int) or isinstance(revision, bool):
+        return False
+    revisions = [
+        entry.get("revision") for entry in history if isinstance(entry, dict)
+    ]
+    if any(not isinstance(item, int) or isinstance(item, bool) for item in revisions):
+        return False
+    if sorted(revisions) != list(range(1, revision + 1)):
+        return False
+    # #484 P1 cost/measurement extensions on rejected gate entries are not part
+    # of canonical GateHistoryEntryV1 rejected-entry keys; validate those legacy
+    # rows only at their explicit boundary (scope/critic checks).
+    rejected_gate_extension_keys = frozenset(
+        {
+            "cost",
+            "cost_budget",
+            "cost_measured",
+            "skill_costs",
+            "costs_unmeasured",
+            "gate_rate",
+            "measurement_rate",
+            "goodhart",
+        }
+    )
+    for entry in history:
+        if not isinstance(entry, dict):
+            return False
+        if entry.get("accepted") is False and "gate" in entry:
+            if set(entry) & rejected_gate_extension_keys:
+                return False
+        if entry.get("accepted") is True and "gate" in entry:
+            critic = entry.get("critic_record")
+            if not isinstance(entry.get("decision"), dict):
+                return False
+            if not isinstance(critic, dict):
+                return False
+            if critic.get("mode") == "demo":
+                return False
+    for key in ("active_skills", "retired_skills", "revoked_skills"):
+        rows = ledger.get(key) or []
+        if not isinstance(rows, list):
+            return False
+        for skill in rows:
+            if not isinstance(skill, dict):
+                return False
+            if key == "active_skills" or skill.get("status") == "active":
+                if not (
+                    isinstance(skill.get("binary_sha256"), str)
+                    and isinstance(skill.get("contract_sha256"), str)
+                ):
+                    return False
+    return True
+
+
+def _validate_produced_ledger_canonical(ledger: dict[str, Any]) -> None:
+    if not _canonical_ledger_validation_applicable(ledger):
+        return
+    try:
+        canonical_ledger.validate_gate_ledger(ledger)
+    except canonical_ledger.CanonicalContractError as exc:
+        raise EvolveError(f"{exc.code}: {exc.detail}") from exc
+
+
 def _provenance_fields(skill: dict[str, Any]) -> dict[str, Any]:
     """Validate optional merge provenance fields without changing legacy rows."""
     out: dict[str, Any] = {}
@@ -998,33 +1078,29 @@ def _provenance_fields(skill: dict[str, Any]) -> dict[str, Any]:
         ):
             raise EvolveError("skill behavior_change_variants must be a list of strings")
         out["behavior_change_variants"] = sorted(set(value))
+    # Scope presence/validity is enforced canonically by _require_skill_scope;
+    # propagate the already-validated recorded scope without re-validating locally.
     for scope_field in ("binary_sha256", "contract_sha256"):
         if scope_field in skill:
-            value = skill[scope_field]
-            if (
-                not isinstance(value, str)
-                or len(value) != 64
-                or any(char not in "0123456789abcdef" for char in value)
-            ):
-                raise EvolveError(f"skill {scope_field} must be a 64-hex string")
-            out[scope_field] = value
+            out[scope_field] = skill[scope_field]
     return out
 
 
 def _require_skill_scope(skill: dict[str, Any]) -> None:
-    """Accepted active skills must carry recorded binary/contract scope (F3)."""
+    """Accepted active skills must carry canonical GateScopeV1 binary/contract scope (F3)."""
     skill_id = skill.get("id")
-    missing = [
-        field
-        for field in ("binary_sha256", "contract_sha256")
-        if not isinstance(skill.get(field), str)
-        or len(skill[field]) != 64
-        or any(char not in "0123456789abcdef" for char in skill[field])
-    ]
-    if missing:
+    try:
+        canonical_ledger.validate_gate_scope(
+            {
+                "binary_sha256": skill.get("binary_sha256"),
+                "contract_sha256": skill.get("contract_sha256"),
+                "defect_class": skill.get("defect_class"),
+            }
+        )
+    except canonical_ledger.CanonicalContractError as exc:
         raise EvolveError(
             f"active skill {skill_id!r} requires valid binary_sha256 and contract_sha256 scope"
-        )
+        ) from exc
 
 
 def record_rejection(
@@ -1075,12 +1151,14 @@ def record_rejection(
         "reasons": list(normalized),
         "baseline_rate": None,
         "candidate_rate": None,
-        "proposal_sha256": _sha256_json(payload_copy),
+        "proposal_sha256": canonical_ledger.gate_proposal_sha256(payload_copy),
         "payload": payload_copy,
     }
     if record_copy is not None:
+        _validate_canonical_critic(record_copy, require_approved=False)
         entry["critic_record"] = record_copy
     next_ledger.setdefault("history", []).append(entry)
+    _validate_produced_ledger_canonical(next_ledger)
     return next_ledger
 
 
@@ -1174,7 +1252,7 @@ def apply_gate(
         "baseline_rate": gate.baseline_rate,
         "candidate_rate": gate.candidate_rate,
         "gate": gate.as_dict(),
-        "proposal_sha256": _sha256_json(proposal),
+        "proposal_sha256": canonical_ledger.gate_proposal_sha256(proposal),
         "reasons": list(gate.reasons),
     }
     if gate.measurement_rate is not None:
@@ -1322,7 +1400,12 @@ def apply_gate(
             entry["payload"] = decision_copy["payload"]
         if "critic_record" in decision_copy:
             entry["critic_record"] = decision_copy["critic_record"]
+    critic_record = entry.get("critic_record")
+    if isinstance(critic_record, dict):
+        require_approved = bool(gate.accepted and critic_record.get("mode") != "demo")
+        _validate_canonical_critic(critic_record, require_approved=require_approved)
     next_ledger["history"].append(entry)
+    _validate_produced_ledger_canonical(next_ledger)
     return next_ledger
 
 

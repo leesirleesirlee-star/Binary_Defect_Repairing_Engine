@@ -16,6 +16,7 @@ Acceptance points covered here:
 from __future__ import annotations
 
 import ast
+import copy
 import json
 from pathlib import Path
 from typing import Any
@@ -23,10 +24,17 @@ from typing import Any
 import pytest
 
 from pipeline.evolve import critic as critic_module
+from pipeline.evolve import ledger_contract as canonical_ledger
 from pipeline.evolve.critic import (
+    PRODUCTION_JUDGE_ID,
+    PRODUCTION_JUDGE_PROMPT_SHA256,
+    PRODUCTION_JUDGE_VERSION,
     CriticVerdict,
+    JudgeSpec,
     ReviewOutcome,
+    canonical_sha256,
     critique,
+    critique_recorded,
     offline_permissive_judge,
     review_before_gate,
 )
@@ -306,3 +314,81 @@ def test_critic_is_opt_in_and_not_wired_into_the_pipeline() -> None:
     unexpected = [item for item in wired if item.split(" ", 1)[0] not in allowed]
     assert unexpected == []
     assert all(item.startswith("evolve/evolution_loop.py ") for item in wired)
+
+
+def _production_critic_record() -> dict[str, Any]:
+    spec = JudgeSpec(
+        judge_id=PRODUCTION_JUDGE_ID,
+        judge_version=PRODUCTION_JUDGE_VERSION,
+        prompt_sha256=PRODUCTION_JUDGE_PROMPT_SHA256,
+        judge=lambda _proposal, _fit: {"ok": True, "reason": "grounded"},
+    )
+    verdict, record = critique_recorded(_proposal(), judge_spec=spec, fit_evidence=None)
+    assert verdict.ok is True
+    return record.as_dict()
+
+
+def test_canonical_critic_record_id_old_hash_output_and_hidden_negatives() -> None:
+    record = _production_critic_record()
+    assert record["hidden_truth_included"] is False
+    assert record["authority"] == "critic_advisory_not_verifier"
+    assert canonical_ledger.critic_record_body_sha256(record) == record["record_id"]
+    canonical_ledger.validate_critic_record(record, require_approved=True)
+
+    # Old excluding-flag record_id with explicit hidden_truth_included:false rejected.
+    old = copy.deepcopy(record)
+    old_id = canonical_sha256(
+        {
+            key: value
+            for key, value in old.items()
+            if key not in {"record_id", "output", "raw_verdict", "hidden_truth_included"}
+        }
+    )
+    assert old_id != record["record_id"]
+    old["record_id"] = old_id
+    assert old["hidden_truth_included"] is False
+    with pytest.raises(canonical_ledger.CanonicalContractError) as exc:
+        canonical_ledger.validate_critic_record(old, require_approved=True)
+    assert exc.value.code == "critic_record_body_sha256_mismatch"
+
+    # Raw output tamper: record_id body still matches, output hash does not.
+    output_tampered = copy.deepcopy(record)
+    output_tampered["output"]["reason"] = "tampered raw output"
+    with pytest.raises(canonical_ledger.CanonicalContractError) as exc:
+        canonical_ledger.validate_critic_record(output_tampered, require_approved=True)
+    assert exc.value.code == "critic_output_sha256_mismatch"
+
+    # hidden_truth_included=true is never accepted.
+    hidden = copy.deepcopy(record)
+    hidden["hidden_truth_included"] = True
+    with pytest.raises(canonical_ledger.CanonicalContractError) as exc:
+        canonical_ledger.validate_critic_record(hidden, require_approved=True)
+    assert exc.value.code == "hidden_truth_forbidden"
+
+
+def test_canonical_source_binding_tamper_rejected() -> None:
+    fixture_path = (
+        Path(__file__).resolve().parents[1]
+        / "contract"
+        / "fixtures"
+        / "critic_record_convention_se03.json"
+    )
+    record = json.loads(fixture_path.read_text(encoding="utf-8"))["critic_record"]
+    canonical_ledger.validate_critic_record(record, require_approved=True)
+    cases = (
+        ("critic_source_field_mismatch", lambda c: c.__setitem__("source_proposal_id", "tampered")),
+        (
+            "critic_source_binding_mismatch",
+            lambda c: c["critic_source_binding"].__setitem__("source_proposal_id", "tampered"),
+        ),
+        (
+            "critic_source_field_mismatch",
+            lambda c: c.__setitem__("source_critic_record_sha256", "0" * 64),
+        ),
+    )
+    for expected_code, mutate in cases:
+        tampered = copy.deepcopy(record)
+        mutate(tampered)
+        with pytest.raises(canonical_ledger.CanonicalContractError) as exc:
+            canonical_ledger.validate_critic_record(tampered, require_approved=True)
+        assert exc.value.code == expected_code
