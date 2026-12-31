@@ -47,6 +47,12 @@ def _read_ref(root: Path, ref: Any) -> tuple[bytes, str, str]:
 
 
 def _build_general(payload: dict[str, Any], root: Path) -> dict[str, Any]:
+    # auto_contract is a strict optional JSON boolean: omitted -> False; strings,
+    # integers, null, lists and objects are request-shape errors before any artifact
+    # read or auto-contract draft write.
+    auto_contract = payload.get("auto_contract", False)
+    if not isinstance(auto_contract, bool):
+        raise admission.AdmissionInputError("invalid_request")
     binary_bytes, binary_sha, binary_ref = _read_ref(root, payload.get("binary_ref"))
     if payload.get("binary_sha256") not in (None, binary_sha):
         raise admission.AdmissionInputError("invalid_request")
@@ -88,7 +94,7 @@ def _build_general(payload: dict[str, Any], root: Path) -> dict[str, Any]:
         request=payload.get("request") or {},
         idempotency_key=payload.get("idempotency_key"),
         root=root,
-        auto_contract=bool(payload.get("auto_contract")),
+        auto_contract=auto_contract,
         defect=str(payload.get("defect") or ""),
     )
 

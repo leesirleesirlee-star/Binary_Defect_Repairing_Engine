@@ -43,7 +43,10 @@ matching and filename heuristics on the general upload path.
   missing/mismatched stdin makes the case invalid. argv/env have structural
   bounds (non-empty argv, non-empty argv[0], no NUL, env key regex). Cases with
   broken argv/env/stdin stay preserved as invalid with `canonical_sha256=null`.
-  With `auto_contract=true` (JSON boolean) and `defect`, and no explicit
+  With `auto_contract=true` (strict JSON boolean; omitted defaults to `false`;
+  non-booleans such as `"true"`, `"false"`, `0`, `1`, `null`, lists or objects
+  are rejected as `{"error": "invalid_request"}` with exit 2 before any artifact
+  read/auto-contract draft write) and `defect` (string), and no explicit
   `contract_ref`, `build-general` attaches a system-generated provisional
   `RepairContractV1` draft (`documented_process` criteria source); it is
   admission-only and still requires normal human approval before execution — it
@@ -67,8 +70,13 @@ matching and filename heuristics on the general upload path.
   - `build-general` fields: `root`, `binary_ref`, optional `binary_sha256`,
     `case_files`, optional `evidence_files`, optional `contract_ref`, `job_id`,
     optional `original_name`, `request`, optional `idempotency_key`, and
-    optional `auto_contract` (JSON boolean) + `defect` (string) for the #461
-    provisional auto-contract draft. `build-legacy` keeps the frozen
+    optional `auto_contract` + `defect` (string) for the #461 provisional
+    auto-contract draft. `auto_contract` is a **strict optional JSON boolean**
+    (`true`/`false`; omitted defaults to `false`): strings `"true"`/`"false"`,
+    integers `0`/`1`, `null`, lists/objects and other non-booleans are rejected
+    as `{"error": "invalid_request"}` with exit 2 before any artifact read or
+    auto-contract draft write (CLI `_build_general` and
+    `admission.build_general_job` both enforce this). `build-legacy` keeps the frozen
     fixture/demo adapter fields. `manual-reconcile` (`root`, `job_id`, `actor`,
     `resolution`, `evidence_digest`, `expected_version`, `expected_token`) and
     `revoke-approval` (`root`, `job_id`, `actor`, `reason`, `evidence_digest`)
@@ -105,9 +113,11 @@ matching and filename heuristics on the general upload path.
   `criteria_source.kind="documented_process"`, is hash-bound and persisted by
   `build-general`; it is a provisional boundary only (entry point/PT_LOAD
   fallback, not binary localisation) and **requires human approval before any
-  execution**. It does not make a job Verified or authorize `execute-s1`; #461
-  is Jobs-only — GUI/API upload forwarding of `auto_contract`/`defect` is a
-  separate pending integration dependency.
+  execution**. Its `auto_contract` input is a strict optional JSON boolean (see
+  `__main__.py`/`admission.py` above); non-booleans fail as `invalid_request`
+  before any draft is built or written. It does not make a job Verified or
+  authorize `execute-s1`; #461 is Jobs-only — GUI/API upload forwarding of
+  `auto_contract`/`defect` is a separate pending integration dependency.
 
 ## Approval and execution boundary (current main)
 
@@ -141,7 +151,9 @@ matching and filename heuristics on the general upload path.
   `revoke-approval`.
 - **#461 auto-contract:** provisional `RepairContractV1` draft only; **requires
   human approval** before execution; no Verified/execution authorization, no
-  bypass of the guard. `build-general` remains static admission
+  bypass of the guard. `auto_contract` is a strict JSON boolean in
+  `build-general` (non-booleans rejected as `invalid_request` before artifact
+  reads/draft writes). `build-general` remains static admission
   (`proofs=not_run`, `execution=not_started`).
 - **No P0-09 closure/acceptance:** #414 merged and #461 merged do not close
   P0-09; bootstrap residual + GUI writer PR + production Trust Root/IAM remain
@@ -198,10 +210,12 @@ structured case descriptors in `case_files` (`.json` items with
 JSON / plain-text case lists through the labelled adapter.
 
 The Jobs CLI (`build-general`) additionally accepts optional `auto_contract`
-(JSON boolean) and `defect` (string) for #461 provisional `RepairContractV1`
-drafts; GUI/API `/api/tasks/upload` forwarding of these two fields is **not** on
-main (#461 is Jobs-only; pending separate GUI/API PR). Auto-contract still
-requires human approval and never authorizes execution or implies Verified.
+(strict JSON boolean; omitted defaults to `false`; non-booleans are rejected as
+`invalid_request` before artifact reads/draft writes) and `defect` (string) for
+#461 provisional `RepairContractV1` drafts; GUI/API `/api/tasks/upload`
+forwarding of these two fields is **not** on main (#461 is Jobs-only; pending
+separate GUI/API PR). Auto-contract still requires human approval and never
+authorizes execution or implies Verified.
 
 ## Tests
 
