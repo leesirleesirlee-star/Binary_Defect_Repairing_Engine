@@ -5,6 +5,8 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -35,9 +37,28 @@ PROVENANCE = {
 EVAL_CASES = ["case-eval-1"]
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "ledger_memory_bridge"
 _SKILL_SCOPES = {"skill-a": (HEX_A, HEX_A), "skill-b": (HEX_A, HEX_B)}
+# Independently pinned external digests for the default fixture (computed once
+# from the frozen fixture, embedded as literals; anchor tests never derive
+# these expectations from the object under validation or from build output).
+PINNED_DEFAULT_SOURCE_SNAPSHOT_SHA256 = (
+    "e08ea2b16cb2d27b8986b4904718cfb0dc237ecfb3e6bda7e826e1471a3924a2"
+)
+PINNED_DEFAULT_LEDGER_SHA256 = "9a6fa2d6a9538549002315ab829e7b2cfa3412b6afa675fcc7bbaa41d944fff3"
+PINNED_DEFAULT_CHILD_SNAPSHOT_SHA256 = (
+    "6858b42397b7aec2cc2de485945dc96d65f62a789b431f5ba05e3c47e3cb3dea"
+)
+PINNED_DEFAULT_LIBRARY_SHA256 = "0758b604e8496831b2dd5aab23838a75353609263f2b09fcf2b5fd2812736537"
+PINNED_DEFAULT_PROVENANCE_SHA256 = (
+    "80b380d61f905963900be80f28fb267a0802e8241f5f31b5766120b9eb335e84"
+)
 
 
-def _source_snapshot() -> dict:
+def _source_snapshot(
+    *,
+    snapshot_id: str = "source-snap",
+    parent_snapshot_sha256: str | None = None,
+    expires_at: str | None = EXPIRES,
+) -> dict:
     train = [
         {
             "case_id": "case-a",
@@ -85,7 +106,7 @@ def _source_snapshot() -> dict:
         },
     ]
     return canonical.seal_experience_memory_snapshot(
-        snapshot_id="source-snap",
+        snapshot_id=snapshot_id,
         train_cases=train,
         episodes=episodes,
         evidence=SOURCE_EVIDENCE,
@@ -93,7 +114,8 @@ def _source_snapshot() -> dict:
         provenance=PROVENANCE,
         engine_version="evolve-engine-1",
         created_at=CREATED,
-        expires_at=EXPIRES,
+        expires_at=expires_at,
+        parent_snapshot_sha256=parent_snapshot_sha256,
     )
 
 
@@ -236,6 +258,10 @@ def _build(ledger, snapshot, bindings=None, **overrides: object):
     }
     if isinstance(snapshot, dict) and "snapshot_sha256" in snapshot:
         kwargs["expected_source_snapshot_sha256"] = snapshot["snapshot_sha256"]
+    # Functional tests use the input fixture's explicit ledger hash as the
+    # caller-supplied anchor; dedicated anchor tests below pin external literals.
+    if "expected_ledger_sha256" not in kwargs:
+        kwargs["expected_ledger_sha256"] = bridge.ledger_sha256(ledger)
     kwargs.update(overrides)
     return bridge.build_canonical_memory_from_ledger(**kwargs)  # type: ignore[arg-type]
 
@@ -247,6 +273,13 @@ def _retrieve(snapshot, **kwargs: object):
         and "expected_snapshot_sha256" not in kwargs
     ):
         kwargs["expected_snapshot_sha256"] = snapshot["snapshot_sha256"]
+    # Functional retrieval tests pass the supplied library's fixture digest as
+    # the caller anchor; dedicated anchor tests use pinned external literals.
+    if (
+        isinstance(kwargs.get("skill_library"), dict)
+        and "expected_skill_library_sha256" not in kwargs
+    ):
+        kwargs["expected_skill_library_sha256"] = kwargs["skill_library"]["library_sha256"]
     return bridge.retrieve_repair_memory_hints(snapshot, **kwargs)  # type: ignore[arg-type]
 
 
@@ -566,23 +599,23 @@ def test_bridge_store_append_only_idempotent_and_parent_checks(tmp_path: Path) -
     assert again["library_sha256"] == report["library_sha256"]
     assert len(store.list_snapshots()) == 2
     assert len(store.list_skill_libraries()) == 1
-    # A second revision can append only with explicit parent pointers matching the chain.
-    second = _build(
-        ledger,
-        source,
-        library_id="lib-2",
-        snapshot_id="child-snap-2",
-        store=store,
-        parent_snapshot_sha256=report["snapshot_sha256"],
-        parent_library_sha256=report["library_sha256"],
-    )
-    assert second["snapshot"]["parent_snapshot_sha256"] == report["snapshot_sha256"]
-    assert second["skill_library"]["parent_library_sha256"] == report["library_sha256"]
-    assert len(store.list_snapshots()) == 3
-    assert len(store.list_skill_libraries()) == 2
-    assert second["store_records"]["skill_library"]["prev_record_sha256"]
-    # Wrong parent fails closed; no partial append.
+    # New child creation requires the SOURCE to be the current store head. The old
+    # source is now superseded (even with explicit parent pointers); no append.
     before_snaps = len(store.list_snapshots())
+    before_libs = len(store.list_skill_libraries())
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(
+            ledger,
+            source,
+            library_id="lib-2",
+            snapshot_id="child-snap-2",
+            store=store,
+            parent_snapshot_sha256=report["snapshot_sha256"],
+            parent_library_sha256=report["library_sha256"],
+        )
+    assert exc.value.code == "source_snapshot_superseded"
+    assert len(store.list_snapshots()) == before_snaps
+    assert len(store.list_skill_libraries()) == before_libs
     with pytest.raises(bridge.BridgeError) as exc:
         _build(
             ledger,
@@ -593,7 +626,7 @@ def test_bridge_store_append_only_idempotent_and_parent_checks(tmp_path: Path) -
             parent_snapshot_sha256=report["snapshot_sha256"],
             parent_library_sha256=HEX_P,
         )
-    assert exc.value.code == "store_parent_mismatch"
+    assert exc.value.code == "source_snapshot_superseded"
     assert len(store.list_snapshots()) == before_snaps
     # Store without source snapshot fails closed.
     empty = canonical.ExperienceMemoryStore(tmp_path / "empty")
@@ -1302,6 +1335,7 @@ def test_se03_golden_rejection_history_full_provenance_and_retrieval() -> None:
         expected_ledger_revision=2,
         expected_skill_provenance_sha256=prov_sha,
         expected_snapshot_sha256=snapshot["snapshot_sha256"],
+        expected_skill_library_sha256=library["library_sha256"],
     )
     assert lineage["skill_provenance_sha256"] == prov_sha
     again = _build(ledger, source)
@@ -2143,6 +2177,7 @@ def test_snapshot_external_anchors_fail_closed() -> None:
         "engine_version": "evolve-engine-1",
         "created_at": CREATED,
         "expires_at": EXPIRES,
+        "expected_ledger_sha256": bridge.ledger_sha256(ledger),
     }
     with pytest.raises(bridge.BridgeError) as exc:
         bridge.build_canonical_memory_from_ledger(**build_kwargs)  # type: ignore[arg-type]
@@ -2162,6 +2197,7 @@ def test_snapshot_external_anchors_fail_closed() -> None:
         "skill_evidence": skill_evidence,
         "expected_ledger_sha256": report["ledger_sha256"],
         "expected_ledger_revision": 1,
+        "expected_skill_library_sha256": report["skill_library"]["library_sha256"],
     }
     with pytest.raises(bridge.BridgeError) as exc:
         bridge.verify_bridge_lineage(snapshot, **verify_kwargs)  # type: ignore[arg-type]
@@ -2195,6 +2231,7 @@ def test_snapshot_external_anchors_fail_closed() -> None:
             evidence=evidence2,
             skill_evidence=skill_evidence2,
             expected_snapshot_sha256=snapshot["snapshot_sha256"],
+            expected_skill_library_sha256=report2["skill_library"]["library_sha256"],
         )
     assert exc.value.code == "snapshot_sha256_mismatch"
     # Retrieval requires the same external snapshot anchor.
@@ -2245,13 +2282,16 @@ def test_store_retrieval_external_snapshot_anchor(tmp_path: Path, monkeypatch) -
     with pytest.raises(bridge.BridgeError) as exc:
         bridge.retrieve_repair_hints_from_store(store, "not-a-sha", query=_query(), now=NOW)
     assert exc.value.code == "snapshot_anchor_required"
+    new_source = _source_snapshot(
+        snapshot_id="source-head-anchor-2", parent_snapshot_sha256=report["snapshot_sha256"]
+    )
+    store.append_snapshot(new_source, evidence=SOURCE_EVIDENCE)
     report2 = _build(
         ledger,
-        source,
+        new_source,
         library_id="lib-anchor-2",
         snapshot_id="child-snap-anchor-2",
         store=store,
-        parent_snapshot_sha256=report["snapshot_sha256"],
         parent_library_sha256=report["library_sha256"],
     )
     snapshot_sha2 = report2["snapshot_sha256"]
@@ -2261,3 +2301,807 @@ def test_store_retrieval_external_snapshot_anchor(tmp_path: Path, monkeypatch) -
     with pytest.raises(bridge.BridgeError) as exc:
         bridge.retrieve_repair_hints_from_store(store, snapshot_sha, query=_query(), now=NOW)
     assert exc.value.code == "snapshot_sha256_mismatch"
+
+
+# ---------------------------------------------------------------------------
+# R45 trust-model regressions: external library/ledger anchors, lifecycle
+# ---------------------------------------------------------------------------
+
+
+def _pinned_build(ledger: dict, source: dict, **overrides: object):
+    kwargs: dict[str, object] = {
+        "ledger": ledger,
+        "source_snapshot": source,
+        "source_evidence": SOURCE_EVIDENCE,
+        "skill_bindings": _bindings(),
+        "library_id": "lib-1",
+        "snapshot_id": "child-snap-1",
+        "engine_version": "evolve-engine-1",
+        "created_at": CREATED,
+        "expires_at": EXPIRES,
+        "expected_ledger_sha256": PINNED_DEFAULT_LEDGER_SHA256,
+        "expected_source_snapshot_sha256": PINNED_DEFAULT_SOURCE_SNAPSHOT_SHA256,
+    }
+    kwargs.update(overrides)
+    return bridge.build_canonical_memory_from_ledger(**kwargs)  # type: ignore[arg-type]
+
+
+def _resean_library(
+    library: dict,
+    snapshot: dict,
+    skill_evidence: dict[str, bytes],
+    skills: list[dict],
+) -> dict:
+    policy = library["retrieval_policy"]
+    return canonical.seal_skill_library(
+        library_id=library["library_id"],
+        skills=sorted(skills, key=lambda item: item["skill_id"]),
+        evidence=skill_evidence,
+        provenance=library["provenance"],
+        engine_version=library["engine_version"],
+        created_at=library["created_at"],
+        expires_at=library["expires_at"],
+        source_snapshot_sha256=snapshot["snapshot_sha256"],
+        parent_library_sha256=library["parent_library_sha256"],
+        cross_binary_similarity_enabled=policy["cross_binary_similarity_enabled"],
+        preregistration=policy["preregistration"],
+        source_snapshot=snapshot,
+    )
+
+
+def test_external_library_anchor_pinned_positive_and_forged_injection_rejected() -> None:
+    source = _source_snapshot()
+    ledger = _accepted_ledger()
+    report = _pinned_build(ledger, source)
+    assert report["ledger_sha256"] == PINNED_DEFAULT_LEDGER_SHA256
+    assert report["snapshot_sha256"] == PINNED_DEFAULT_CHILD_SNAPSHOT_SHA256
+    assert report["library_sha256"] == PINNED_DEFAULT_LIBRARY_SHA256
+    assert report["skill_provenance_sha256"] == PINNED_DEFAULT_PROVENANCE_SHA256
+    snapshot = report["snapshot"]
+    library = report["skill_library"]
+    evidence, skill_evidence = _report_evidence(report)
+    # Positive external trust path: all anchors are the pinned literals, NOT
+    # values read from snapshot/library/build output.
+    lineage = bridge.verify_bridge_lineage(
+        snapshot,
+        skill_library=library,
+        evidence=evidence,
+        skill_evidence=skill_evidence,
+        expected_ledger_sha256=PINNED_DEFAULT_LEDGER_SHA256,
+        expected_ledger_revision=1,
+        expected_snapshot_sha256=PINNED_DEFAULT_CHILD_SNAPSHOT_SHA256,
+        expected_skill_library_sha256=PINNED_DEFAULT_LIBRARY_SHA256,
+    )
+    assert lineage["skill_provenance_sha256"] == PINNED_DEFAULT_PROVENANCE_SHA256
+    retrieved = bridge.retrieve_repair_memory_hints(
+        snapshot,
+        evidence=evidence,
+        query=_query(),
+        skill_library=library,
+        skill_evidence=skill_evidence,
+        expected_snapshot_sha256=PINNED_DEFAULT_CHILD_SNAPSHOT_SHA256,
+        expected_skill_library_sha256=PINNED_DEFAULT_LIBRARY_SHA256,
+        expected_ledger_sha256=PINNED_DEFAULT_LEDGER_SHA256,
+        expected_ledger_revision=1,
+    )
+    assert retrieved["skill_ids"] == ["skill-a"]
+
+    # Missing/None/empty/wrong/malformed library anchors fail closed.
+    base_verify = {
+        "skill_library": library,
+        "evidence": evidence,
+        "skill_evidence": skill_evidence,
+        "expected_ledger_sha256": PINNED_DEFAULT_LEDGER_SHA256,
+        "expected_ledger_revision": 1,
+        "expected_snapshot_sha256": PINNED_DEFAULT_CHILD_SNAPSHOT_SHA256,
+    }
+    for bad_anchor, expected_code in (
+        (None, "skill_library_anchor_required"),
+        ("", "skill_library_anchor_required"),
+        (HEX_P, "skill_library_sha256_mismatch"),
+        ("not-hex", "invalid_field"),
+    ):
+        with pytest.raises(bridge.BridgeError) as exc:
+            bridge.verify_bridge_lineage(
+                snapshot, expected_skill_library_sha256=bad_anchor, **base_verify
+            )
+        assert exc.value.code == expected_code
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.verify_bridge_lineage(snapshot, **base_verify)
+    assert exc.value.code == "skill_library_anchor_required"
+
+    base_retrieve = {
+        "skill_library": library,
+        "evidence": evidence,
+        "query": _query(),
+        "skill_evidence": skill_evidence,
+        "expected_ledger_sha256": PINNED_DEFAULT_LEDGER_SHA256,
+        "expected_ledger_revision": 1,
+        "expected_snapshot_sha256": PINNED_DEFAULT_CHILD_SNAPSHOT_SHA256,
+    }
+    for bad_anchor, expected_code in (
+        (None, "skill_library_anchor_required"),
+        ("", "skill_library_anchor_required"),
+        (HEX_P, "skill_library_sha256_mismatch"),
+        ("not-hex", "invalid_field"),
+    ):
+        with pytest.raises(bridge.BridgeError) as exc:
+            bridge.retrieve_repair_memory_hints(
+                snapshot, expected_skill_library_sha256=bad_anchor, **base_retrieve
+            )
+        assert exc.value.code == expected_code
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.retrieve_repair_memory_hints(snapshot, **base_retrieve)
+    assert exc.value.code == "skill_library_anchor_required"
+    # No library => library anchor not required.
+    bridge.verify_bridge_lineage(
+        snapshot,
+        evidence=evidence,
+        expected_snapshot_sha256=PINNED_DEFAULT_CHILD_SNAPSHOT_SHA256,
+    )
+
+    # Forged library: inject a never-accepted skill with a self-created canonical
+    # gate artifact, reseal canonically with self-reported new library_sha256.
+    forged_skill = copy.deepcopy(library["skills"][0])
+    forged_skill["skill_id"] = "skill-forged"
+    forged_skill["evidence_refs"] = [
+        ref for ref in forged_skill["evidence_refs"] if not ref.startswith("gate-decision-")
+    ]
+    artifact = _gate_artifact_for(snapshot, forged_skill)
+    gate_ref = "gate-decision-skill-forged"
+    forged_skill["evidence_refs"] = sorted(set(forged_skill["evidence_refs"]) | {gate_ref})
+    forged_skill["gate_decision_sha256"] = hashlib.sha256(artifact).hexdigest()
+    forged_evidence = {**skill_evidence, gate_ref: artifact}
+    forged = _resean_library(
+        library,
+        snapshot,
+        forged_evidence,
+        [forged_skill, *[copy.deepcopy(s) for s in library["skills"]]],
+    )
+    assert forged["library_sha256"] != PINNED_DEFAULT_LIBRARY_SHA256
+    canonical.validate_skill_library(forged, evidence=forged_evidence, source_snapshot=snapshot)
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.verify_bridge_lineage(
+            snapshot,
+            skill_library=forged,
+            evidence=evidence,
+            skill_evidence=forged_evidence,
+            expected_ledger_sha256=PINNED_DEFAULT_LEDGER_SHA256,
+            expected_ledger_revision=1,
+            expected_snapshot_sha256=PINNED_DEFAULT_CHILD_SNAPSHOT_SHA256,
+            expected_skill_library_sha256=PINNED_DEFAULT_LIBRARY_SHA256,
+        )
+    assert exc.value.code == "skill_library_sha256_mismatch"
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.retrieve_repair_memory_hints(
+            snapshot,
+            evidence=evidence,
+            query=_query(),
+            skill_library=forged,
+            skill_evidence=forged_evidence,
+            expected_ledger_sha256=PINNED_DEFAULT_LEDGER_SHA256,
+            expected_ledger_revision=1,
+            expected_snapshot_sha256=PINNED_DEFAULT_CHILD_SNAPSHOT_SHA256,
+            expected_skill_library_sha256=PINNED_DEFAULT_LIBRARY_SHA256,
+        )
+    assert exc.value.code == "skill_library_sha256_mismatch"
+
+    # Altered accepted skill body, canonically resealed, is rejected under the
+    # pinned external library anchor.
+    altered_skills = copy.deepcopy(library["skills"])
+    altered_skills[0]["behavior_change"] = "tampered skill body"
+    altered = _resean_library(library, snapshot, skill_evidence, altered_skills)
+    assert altered["library_sha256"] != PINNED_DEFAULT_LIBRARY_SHA256
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.verify_bridge_lineage(
+            snapshot,
+            skill_library=altered,
+            evidence=evidence,
+            skill_evidence=skill_evidence,
+            expected_ledger_sha256=PINNED_DEFAULT_LEDGER_SHA256,
+            expected_ledger_revision=1,
+            expected_snapshot_sha256=PINNED_DEFAULT_CHILD_SNAPSHOT_SHA256,
+            expected_skill_library_sha256=PINNED_DEFAULT_LIBRARY_SHA256,
+        )
+    assert exc.value.code == "skill_library_sha256_mismatch"
+
+
+def test_build_requires_external_ledger_anchor_and_no_store_side_effects(tmp_path: Path) -> None:
+    source = _source_snapshot()
+    ledger = _accepted_ledger()
+    store = canonical.ExperienceMemoryStore(tmp_path / "store")
+    store.append_snapshot(source, evidence=SOURCE_EVIDENCE)
+    base_kwargs = {
+        "ledger": ledger,
+        "source_snapshot": source,
+        "source_evidence": SOURCE_EVIDENCE,
+        "skill_bindings": _bindings(),
+        "library_id": "lib-anchor",
+        "snapshot_id": "child-snap-anchor",
+        "engine_version": "evolve-engine-1",
+        "created_at": CREATED,
+        "expires_at": EXPIRES,
+        "expected_source_snapshot_sha256": PINNED_DEFAULT_SOURCE_SNAPSHOT_SHA256,
+        "store": store,
+    }
+    before_snaps = len(store.list_snapshots())
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.build_canonical_memory_from_ledger(**base_kwargs)  # type: ignore[arg-type]
+    assert exc.value.code == "ledger_anchor_required"
+    for bad_anchor, expected_code in (
+        (None, "ledger_anchor_required"),
+        ("", "ledger_anchor_required"),
+        ("not-hex", "invalid_field"),
+        (HEX_P, "ledger_hash_mismatch"),
+    ):
+        with pytest.raises(bridge.BridgeError) as exc:
+            bridge.build_canonical_memory_from_ledger(
+                expected_ledger_sha256=bad_anchor, **base_kwargs
+            )  # type: ignore[arg-type]
+        assert exc.value.code == expected_code
+    assert len(store.list_snapshots()) == before_snaps
+    assert store.list_skill_libraries() == []
+    # Tampered ledger content that remains canonical-valid (optional merged_stats)
+    # is rejected by the pinned external ledger anchor, with no store append.
+    tampered = copy.deepcopy(ledger)
+    tampered["history"][-1]["decision"]["merged_stats"] = {"tampered": 1}
+    canonical_ledger.validate_gate_ledger(tampered)
+    with pytest.raises(bridge.BridgeError) as exc:
+        _pinned_build(tampered, source, store=store)
+    assert exc.value.code == "ledger_hash_mismatch"
+    assert len(store.list_snapshots()) == before_snaps
+    # History deletion, entry revision/reorder and source/hypothesis swaps fail
+    # closed before any store append.
+    deleted = copy.deepcopy(ledger)
+    deleted["history"] = []
+    reordered = copy.deepcopy(ledger)
+    reordered["revision"] = 2
+    reordered["history"][0]["revision"] = 2
+    swapped = copy.deepcopy(ledger)
+    swapped["active_skills"][0]["binary_sha256"] = HEX_B
+    for bad in (deleted, reordered, swapped):
+        with pytest.raises(bridge.BridgeError):
+            _pinned_build(bad, source, store=store)
+        assert len(store.list_snapshots()) == before_snaps
+        assert store.list_skill_libraries() == []
+    # Positive pinned external anchors build and persist one child.
+    report = _pinned_build(ledger, source, store=store)
+    assert report["snapshot_sha256"] == PINNED_DEFAULT_CHILD_SNAPSHOT_SHA256
+    assert report["library_sha256"] == PINNED_DEFAULT_LIBRARY_SHA256
+    assert len(store.list_snapshots()) == before_snaps + 1
+    assert len(store.list_skill_libraries()) == 1
+
+
+def test_source_lifecycle_expiry_and_child_expiry_constraints() -> None:
+    ledger = _accepted_ledger()
+    ledger_sha = bridge.ledger_sha256(ledger)
+    source = _source_snapshot()
+    # Source expired at child created_at.
+    expired_source = _source_snapshot(expires_at="2026-12-25T01:00:00Z")
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.build_canonical_memory_from_ledger(
+            ledger,
+            source_snapshot=expired_source,
+            source_evidence=SOURCE_EVIDENCE,
+            skill_bindings=_bindings(),
+            library_id="lib-expired",
+            snapshot_id="child-expired",
+            engine_version="evolve-engine-1",
+            created_at="2026-12-25T02:00:00Z",
+            expires_at="2026-12-25T03:00:00Z",
+            expected_ledger_sha256=ledger_sha,
+            expected_source_snapshot_sha256=expired_source["snapshot_sha256"],
+        )
+    assert exc.value.code == "source_snapshot_not_active"
+    assert "expired" in str(exc.value)
+    assert "memory_expired" in str(exc.value)
+    # Clock anomaly (created_at before source created_at) => stale/non-active.
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.build_canonical_memory_from_ledger(
+            ledger,
+            source_snapshot=source,
+            source_evidence=SOURCE_EVIDENCE,
+            skill_bindings=_bindings(),
+            library_id="lib-clock",
+            snapshot_id="child-clock",
+            engine_version="evolve-engine-1",
+            created_at="2026-12-24T23:00:00Z",
+            expires_at="2026-12-25T01:00:00Z",
+            expected_ledger_sha256=ledger_sha,
+            expected_source_snapshot_sha256=source["snapshot_sha256"],
+        )
+    assert exc.value.code == "source_snapshot_not_active"
+    # Child expiry missing or beyond a finite source expiry is rejected.
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(ledger, source, expires_at=None)
+    assert exc.value.code == "child_expiry_exceeds_source"
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(ledger, source, expires_at="2099-12-27T00:00:00Z")
+    assert exc.value.code == "child_expiry_exceeds_source"
+    # Source with no finite expiry permits child no-expiry.
+    no_expiry_source = _source_snapshot(expires_at=None)
+    report = _build(ledger, no_expiry_source, expires_at=None)
+    assert report["snapshot"]["expires_at"] is None
+
+
+def _append_new_source(store, parent_sha: str, snapshot_id: str = "source-head-2") -> dict:
+    new_source = _source_snapshot(snapshot_id=snapshot_id, parent_snapshot_sha256=parent_sha)
+    store.append_snapshot(new_source, evidence=SOURCE_EVIDENCE)
+    return new_source
+
+
+def _append_lifecycle(
+    store,
+    *,
+    snapshot_sha256: str | None = None,
+    library_sha256: str | None = None,
+    status: str,
+    reason_code: str = "test_lifecycle_event",
+) -> None:
+    proof = f"proof-{status}-{reason_code}".encode()
+    store.append_lifecycle_event(
+        snapshot_sha256=snapshot_sha256,
+        library_sha256=library_sha256,
+        status=status,
+        reason_code=reason_code,
+        proof_sha256=hashlib.sha256(proof).hexdigest(),
+        proof=proof,
+        created_at=CREATED,
+    )
+
+
+def test_store_source_lifecycle_revoked_quarantined_stale_and_expired_rejected(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ledger = _accepted_ledger()
+    source = _source_snapshot()
+    for status in ("revoked", "quarantined", "stale"):
+        store = canonical.ExperienceMemoryStore(tmp_path / f"store-{status}")
+        store.append_snapshot(source, evidence=SOURCE_EVIDENCE)
+        _append_lifecycle(
+            store,
+            snapshot_sha256=source["snapshot_sha256"],
+            status=status,
+            reason_code=f"source_{status}",
+        )
+        before = len(store.list_snapshots())
+        with pytest.raises(bridge.BridgeError) as exc:
+            _build(ledger, source, store=store)
+        assert exc.value.code == "source_snapshot_not_active"
+        assert status in str(exc.value)
+        assert len(store.list_snapshots()) == before
+        assert store.list_skill_libraries() == []
+    # Store lookup/status errors fail closed as source_snapshot_not_active.
+    store = canonical.ExperienceMemoryStore(tmp_path / "store-lookup-error")
+    store.append_snapshot(source, evidence=SOURCE_EVIDENCE)
+    monkeypatch.setattr(
+        store,
+        "memory_lifecycle_status",
+        lambda **kwargs: (_ for _ in ()).throw(
+            canonical.ExperienceMemoryError("store_corrupt", "injected lookup failure")
+        ),
+    )
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(ledger, source, store=store)
+    assert exc.value.code == "source_snapshot_not_active"
+    # Expired source document rejected in both non-store and store modes.
+    expired_source = _source_snapshot(expires_at="2026-12-25T01:00:00Z")
+    store_expired = canonical.ExperienceMemoryStore(tmp_path / "store-expired")
+    store_expired.append_snapshot(expired_source, evidence=SOURCE_EVIDENCE)
+    before = len(store_expired.list_snapshots())
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.build_canonical_memory_from_ledger(
+            ledger,
+            source_snapshot=expired_source,
+            source_evidence=SOURCE_EVIDENCE,
+            skill_bindings=_bindings(),
+            library_id="lib-expired-store",
+            snapshot_id="child-expired-store",
+            engine_version="evolve-engine-1",
+            created_at="2026-12-25T02:00:00Z",
+            expires_at="2026-12-25T03:00:00Z",
+            expected_ledger_sha256=bridge.ledger_sha256(ledger),
+            expected_source_snapshot_sha256=expired_source["snapshot_sha256"],
+            store=store_expired,
+        )
+    assert exc.value.code == "source_snapshot_not_active"
+    assert len(store_expired.list_snapshots()) == before
+
+
+def test_store_parent_snapshot_library_lifecycle_and_missing_parents(tmp_path: Path) -> None:
+    ledger = _accepted_ledger()
+    source = _source_snapshot()
+    # Parent library revoked: source is active/head; library parent is revoked.
+    store = canonical.ExperienceMemoryStore(tmp_path / "store-parent-lib")
+    store.append_snapshot(source, evidence=SOURCE_EVIDENCE)
+    report = _build(ledger, source, store=store)
+    new_source = _append_new_source(store, report["snapshot_sha256"])
+    _append_lifecycle(
+        store,
+        library_sha256=report["library_sha256"],
+        status="revoked",
+        reason_code="parent_library_revoked",
+    )
+    before_snaps = len(store.list_snapshots())
+    before_libs = len(store.list_skill_libraries())
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(
+            ledger,
+            new_source,
+            library_id="lib-parent-lib",
+            snapshot_id="child-parent-lib",
+            store=store,
+            parent_library_sha256=report["library_sha256"],
+        )
+    assert exc.value.code == "parent_library_not_active"
+    assert len(store.list_snapshots()) == before_snaps
+    assert len(store.list_skill_libraries()) == before_libs
+    # Parent snapshot revoked via explicit parent pointer (source itself active/head).
+    store_ps = canonical.ExperienceMemoryStore(tmp_path / "store-parent-snap")
+    old_source = _source_snapshot()
+    store_ps.append_snapshot(old_source, evidence=SOURCE_EVIDENCE)
+    _append_lifecycle(
+        store_ps,
+        snapshot_sha256=old_source["snapshot_sha256"],
+        status="revoked",
+        reason_code="parent_snapshot_revoked",
+    )
+    active_head = _append_new_source(store_ps, old_source["snapshot_sha256"], "source-head-ps")
+    before_ps = len(store_ps.list_snapshots())
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(
+            ledger,
+            active_head,
+            snapshot_id="child-parent-snap",
+            store=store_ps,
+            parent_snapshot_sha256=old_source["snapshot_sha256"],
+        )
+    assert exc.value.code == "parent_snapshot_not_active"
+    assert len(store_ps.list_snapshots()) == before_ps
+    # Missing parent library / parent snapshot fail closed.
+    store_missing = canonical.ExperienceMemoryStore(tmp_path / "store-missing-parent")
+    store_missing.append_snapshot(source, evidence=SOURCE_EVIDENCE)
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(ledger, source, store=store_missing, parent_library_sha256=HEX_P)
+    assert exc.value.code == "parent_library_not_active"
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(ledger, source, store=store_missing, parent_snapshot_sha256=HEX_P)
+    assert exc.value.code == "parent_snapshot_not_active"
+    assert len(store_missing.list_snapshots()) == 1
+    # Active-but-not-head explicit parent snapshot still fails store_parent_mismatch.
+    store_mismatch = canonical.ExperienceMemoryStore(tmp_path / "store-parent-mismatch")
+    store_mismatch.append_snapshot(source, evidence=SOURCE_EVIDENCE)
+    first = _build(ledger, source, store=store_mismatch)
+    second_source = _append_new_source(store_mismatch, first["snapshot_sha256"])
+    before_mismatch = len(store_mismatch.list_snapshots())
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(
+            ledger,
+            second_source,
+            snapshot_id="child-parent-mismatch",
+            store=store_mismatch,
+            parent_snapshot_sha256=first["snapshot_sha256"],
+        )
+    assert exc.value.code == "store_parent_mismatch"
+    assert len(store_mismatch.list_snapshots()) == before_mismatch
+
+
+def test_store_active_source_chain_positive_and_idempotent_replay(tmp_path: Path) -> None:
+    ledger = _accepted_ledger()
+    source = _source_snapshot()
+    store = canonical.ExperienceMemoryStore(tmp_path / "store-chain")
+    store.append_snapshot(source, evidence=SOURCE_EVIDENCE)
+    first = _build(ledger, source, store=store)
+    assert first["idempotent_replay"] is False
+    # Source is no longer store head; identical replay creates no new active child
+    # and is allowed while the source remains active.
+    replay = _build(ledger, source, store=store)
+    assert replay["idempotent_replay"] is True
+    assert replay["snapshot_sha256"] == first["snapshot_sha256"]
+    assert replay["library_sha256"] == first["library_sha256"]
+    # New active source snapshot becomes store head; chain a second child with parent pointers.
+    new_source = _append_new_source(store, first["snapshot_sha256"])
+    second = _build(
+        ledger,
+        new_source,
+        library_id="lib-2",
+        snapshot_id="child-snap-2",
+        store=store,
+        parent_library_sha256=first["library_sha256"],
+    )
+    assert second["snapshot"]["parent_snapshot_sha256"] == new_source["snapshot_sha256"]
+    assert second["skill_library"]["parent_library_sha256"] == first["library_sha256"]
+    assert store.current_head_snapshot_sha256() == second["snapshot_sha256"]
+    assert store.current_head_skill_library_sha256() == second["library_sha256"]
+    assert len(store.list_snapshots()) == 4
+    assert len(store.list_skill_libraries()) == 2
+    # Old source with explicit parent pointers is still rejected as superseded.
+    before = len(store.list_snapshots())
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(
+            ledger,
+            source,
+            library_id="lib-3",
+            snapshot_id="child-snap-3",
+            store=store,
+            parent_snapshot_sha256=first["snapshot_sha256"],
+            parent_library_sha256=first["library_sha256"],
+        )
+    assert exc.value.code == "source_snapshot_superseded"
+    assert len(store.list_snapshots()) == before
+
+
+def test_store_append_failure_orphan_and_retry_store_inconsistent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ledger = _accepted_ledger()
+    source = _source_snapshot()
+    store = canonical.ExperienceMemoryStore(tmp_path / "store-append-fail")
+    store.append_snapshot(source, evidence=SOURCE_EVIDENCE)
+    original_append_library = store.append_skill_library
+
+    def failing_append_library(*args, **kwargs):
+        raise RuntimeError("injected library append failure")
+
+    monkeypatch.setattr(store, "append_skill_library", failing_append_library)
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(ledger, source, store=store)
+    assert exc.value.code == "store_append_failed"
+    assert "library append failed" in str(exc.value)
+    # Snapshot append happened; library append failed: orphan snapshot remains.
+    assert len(store.list_snapshots()) == 2
+    assert store.list_skill_libraries() == []
+    # Retry with the original append method must fail closed with store_inconsistent;
+    # it must never silently overwrite or complete the partial bridge output.
+    monkeypatch.setattr(store, "append_skill_library", original_append_library)
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(ledger, source, store=store)
+    assert exc.value.code == "store_inconsistent"
+    assert len(store.list_snapshots()) == 2
+    assert store.list_skill_libraries() == []
+
+
+def test_store_revocation_serializes_with_build_under_exclusive_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ledger = _accepted_ledger()
+    source = _source_snapshot()
+    store = canonical.ExperienceMemoryStore(tmp_path / "store-lock")
+    store.append_snapshot(source, evidence=SOURCE_EVIDENCE)
+    original_status = store.memory_lifecycle_status
+    checked = threading.Event()
+    release = threading.Event()
+    revoke_started = threading.Event()
+    revoke_done = threading.Event()
+
+    def wrapped_status(**kwargs):
+        result = original_status(**kwargs)
+        if kwargs.get("snapshot_sha256") == source["snapshot_sha256"] and not checked.is_set():
+            checked.set()
+            assert release.wait(timeout=5), "test barrier timed out"
+        return result
+
+    monkeypatch.setattr(store, "memory_lifecycle_status", wrapped_status)
+    build_result: dict[str, object] = {}
+
+    def do_build() -> None:
+        try:
+            build_result["report"] = _build(ledger, source, store=store)
+            build_result["error"] = None
+        except Exception as error:  # noqa: BLE001 - captured for assertion
+            build_result["error"] = error
+
+    def do_revoke() -> None:
+        revoke_started.set()
+        _append_lifecycle(
+            store,
+            snapshot_sha256=source["snapshot_sha256"],
+            status="revoked",
+            reason_code="concurrent_revocation",
+        )
+        revoke_done.set()
+
+    builder = threading.Thread(target=do_build)
+    builder.start()
+    assert checked.wait(timeout=5)
+    revoker = threading.Thread(target=do_revoke)
+    revoker.start()
+    assert revoke_started.wait(timeout=5)
+    # Build holds the exclusive store index lock across lifecycle check + append;
+    # the revocation cannot interleave between lifecycle check and append.
+    time.sleep(0.25)
+    assert not revoke_done.is_set()
+    release.set()
+    builder.join(timeout=5)
+    revoker.join(timeout=5)
+    assert not builder.is_alive() and not revoker.is_alive()
+    assert build_result["error"] is None
+    assert revoke_done.is_set()
+    assert len(store.list_snapshots()) == 2
+    assert len(store.list_skill_libraries()) == 1
+    # Revocation is now recorded; any later new child build fails closed.
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(
+            ledger,
+            source,
+            library_id="lib-after-revoke",
+            snapshot_id="child-after-revoke",
+            store=store,
+        )
+    assert exc.value.code == "source_snapshot_not_active"
+    assert len(store.list_snapshots()) == 2
+
+
+def test_store_library_anchor_pinned_positive_and_monkeypatched_bundle_mismatch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ledger = _accepted_ledger()
+    source = _source_snapshot()
+    store = canonical.ExperienceMemoryStore(tmp_path / "store-lib-anchor")
+    store.append_snapshot(source, evidence=SOURCE_EVIDENCE)
+    report = _pinned_build(ledger, source, store=store)
+    assert report["library_sha256"] == PINNED_DEFAULT_LIBRARY_SHA256
+    # Positive store retrieval uses externally pinned snapshot/library literals.
+    result = bridge.retrieve_repair_hints_from_store(
+        store,
+        PINNED_DEFAULT_CHILD_SNAPSHOT_SHA256,
+        skill_library_sha256=PINNED_DEFAULT_LIBRARY_SHA256,
+        query=_query(),
+        now=NOW,
+    )
+    assert result["skill_ids"] == ["skill-a"]
+    # Missing/empty/malformed library anchors fail closed.
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.retrieve_repair_hints_from_store(
+            store,
+            PINNED_DEFAULT_CHILD_SNAPSHOT_SHA256,
+            skill_library_sha256="",
+            query=_query(),
+            now=NOW,
+        )
+    assert exc.value.code == "skill_library_anchor_required"
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.retrieve_repair_hints_from_store(
+            store,
+            PINNED_DEFAULT_CHILD_SNAPSHOT_SHA256,
+            skill_library_sha256="not-hex",
+            query=_query(),
+            now=NOW,
+        )
+    assert exc.value.code == "invalid_field"
+    correct_bundle = store.load_skill_library_bundle(PINNED_DEFAULT_LIBRARY_SHA256)
+    tampered_library = copy.deepcopy(correct_bundle["library"])
+    tampered_library["library_sha256"] = "0" * 64
+    tampered_bundle = {
+        "library": tampered_library,
+        "evidence": correct_bundle["evidence"],
+        "index_record": correct_bundle["index_record"],
+    }
+    monkeypatch.setattr(store, "load_skill_library_bundle", lambda _sha: tampered_bundle)
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.retrieve_repair_hints_from_store(
+            store,
+            PINNED_DEFAULT_CHILD_SNAPSHOT_SHA256,
+            skill_library_sha256=PINNED_DEFAULT_LIBRARY_SHA256,
+            query=_query(),
+            now=NOW,
+        )
+    assert exc.value.code == "skill_library_sha256_mismatch"
+
+
+def test_bridge_unbound_source_binding_hash_domains_rejected() -> None:
+    source = _source_snapshot()
+    # Direct critic has no source binding: evidence carrying source_binding/hash_domains
+    # is unbound and must fail closed at the bridge boundary.
+    direct = _accepted_ledger()
+    direct["history"][-1]["decision"]["evidence"] = {
+        "source_binding": {"kind": "CriticSourceBindingV1", "schema_version": 1},
+        "hash_domains": {"critic_record_body_sha256": "0" * 64},
+    }
+    assert _canonical_error_code(direct) == "decision_evidence_source_binding_required"
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(direct, source)
+    assert exc.value.code == "decision_evidence_source_binding_required"
+    # Source-bound golden: unbound/mismatched evidence source_binding and hash_domains.
+    golden = _load_golden("se03_ledger_reject_accept.json")
+    base = _build(golden, source)
+    assert base["accepted_skill_ids"] == ["skill-a", "skill-b"]
+    for label, mutate in (
+        (
+            "evidence_source_binding_mismatch",
+            lambda d: d["history"][1]["decision"]["evidence"].__setitem__(
+                "source_binding", {"kind": "CriticSourceBindingV1", "schema_version": 1}
+            ),
+        ),
+        (
+            "evidence_hash_domains_mismatch",
+            lambda d: d["history"][1]["decision"]["evidence"]["hash_domains"].__setitem__(
+                "critic_record_body_sha256", "0" * 64
+            ),
+        ),
+    ):
+        tampered = copy.deepcopy(golden)
+        mutate(tampered)
+        expected = _canonical_error_code(tampered)
+        assert expected is not None, label
+        with pytest.raises(bridge.BridgeError) as exc:
+            _build(tampered, source)
+        assert exc.value.code == expected, label
+
+
+def _nested_flag_source_ledger(*, nested_old_hash: bool = False) -> dict:
+    """Rebuild golden #495 source envelope with explicit nested hidden_truth_included:false."""
+    ledger = copy.deepcopy(_load_golden("se03_ledger_reject_accept.json"))
+    entry = ledger["history"][1]
+    critic = entry["critic_record"]
+    source = copy.deepcopy(critic["source_critic_record"])
+    source["hidden_truth_included"] = False
+    if nested_old_hash:
+        old_body = {
+            key: value
+            for key, value in source.items()
+            if key not in {"record_id", "output", "raw_verdict", "hidden_truth_included"}
+        }
+        source["record_id"] = bridge._sha256_json(old_body)
+    else:
+        source["record_id"] = canonical_ledger.critic_record_body_sha256(source)
+    source_sha = canonical_ledger.critic_record_envelope_sha256(source)
+    binding = copy.deepcopy(critic["critic_source_binding"])
+    binding["source_critic_record_id"] = source["record_id"]
+    binding["source_critic_record_sha256"] = source_sha
+    binding["critic_record_body_sha256"] = source["record_id"]
+    binding["critic_record_envelope_sha256"] = source_sha
+    critic["source_critic_record"] = copy.deepcopy(source)
+    critic["critic_source_binding"] = copy.deepcopy(binding)
+    for field in (
+        "source_proposal_id",
+        "source_proposal_sha256",
+        "source_critic_record_id",
+        "source_critic_record_sha256",
+        "source_fit_evidence_sha256",
+        "source_output_sha256",
+        "source_judge_id",
+        "source_judge_version",
+        "source_prompt_sha256",
+    ):
+        critic[field] = binding[field]
+    critic["record_id"] = canonical_ledger.critic_record_body_sha256(critic)
+    critic_sha = canonical_ledger.critic_record_envelope_sha256(critic)
+    entry["critic_record"] = copy.deepcopy(critic)
+    decision = entry["decision"]
+    decision["critic_record"] = copy.deepcopy(critic)
+    decision["critic_record_id"] = critic["record_id"]
+    decision["critic_record_sha256"] = critic_sha
+    decision["critic_source_binding"] = copy.deepcopy(binding)
+    domains = {
+        "critic_record_body_sha256": binding["critic_record_body_sha256"],
+        "critic_record_envelope_sha256": binding["critic_record_envelope_sha256"],
+        "gate_proposal_sha256": binding["gate_proposal_sha256"],
+        "gate_history_entry_sha256": binding["gate_history_entry_sha256"],
+    }
+    evidence = decision["evidence"]
+    evidence["source_binding"] = copy.deepcopy(binding)
+    evidence["hash_domains"] = copy.deepcopy(domains)
+    for field in list(evidence):
+        if field.startswith("source_") and field in binding:
+            evidence[field] = binding[field]
+    return ledger
+
+
+def test_bridge_full_nested_flag_source_envelope_positive_and_old_hash_rejected() -> None:
+    source = _source_snapshot()
+    nested = _nested_flag_source_ledger()
+    assert (
+        nested["history"][1]["critic_record"]["source_critic_record"]["hidden_truth_included"]
+        is False
+    )
+    canonical_ledger.validate_gate_ledger(copy.deepcopy(nested))
+    report = _build(nested, source)
+    assert report["accepted_skill_ids"] == ["skill-a", "skill-b"]
+    # Bridge-level canonical rejection of an old excluding-flag nested source ID.
+    old = _nested_flag_source_ledger(nested_old_hash=True)
+    expected = _canonical_error_code(old)
+    assert expected is not None
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(old, source)
+    assert exc.value.code == expected

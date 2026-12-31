@@ -448,8 +448,14 @@ def verify_bridge_lineage(
     expected_ledger_revision: int | None = None,
     expected_skill_provenance_sha256: str | None = None,
     expected_snapshot_sha256: str | None | object = _ANCHOR_UNSET,
+    expected_skill_library_sha256: str | None | object = _ANCHOR_UNSET,
 ) -> dict[str, Any]:
-    """Verify canonical bridge snapshot/library provenance with external snapshot anchor."""
+    """Verify canonical bridge snapshot/library provenance with external snapshot/library anchors.
+
+    Whenever a skill_library is supplied, an independently supplied external
+    expected_skill_library_sha256 is REQUIRED; the library's self-reported
+    library_sha256/provenance is never its own trust anchor.
+    """
     if not isinstance(snapshot, Mapping):
         raise BridgeError("invalid_bridge_document", "snapshot must be an object")
     if snapshot.get("kind") == canonical.LEGACY_SNAPSHOT_KIND:
@@ -485,6 +491,20 @@ def verify_bridge_lineage(
         )
     if skill_library is not None:
         if (
+            expected_skill_library_sha256 is _ANCHOR_UNSET
+            or expected_skill_library_sha256 is None
+            or expected_skill_library_sha256 == ""
+        ):
+            raise BridgeError(
+                "skill_library_anchor_required",
+                "expected_skill_library_sha256 external anchor is required with skill_library",
+            )
+        wanted_library = _require_hex64(
+            expected_skill_library_sha256,
+            "expected_skill_library_sha256",
+            "invalid_field",
+        )
+        if (
             not isinstance(skill_library, Mapping)
             or skill_library.get("kind") != canonical.SKILL_LIBRARY_KIND
         ):
@@ -495,6 +515,12 @@ def verify_bridge_lineage(
             )
         except canonical.ExperienceMemoryError as exc:
             raise BridgeError("skill_library_mismatch", f"{exc.code}: {exc.detail}") from exc
+        actual_library_sha = skill_library.get("library_sha256")
+        if wanted_library != actual_library_sha:
+            raise BridgeError(
+                "skill_library_sha256_mismatch",
+                f"expected {wanted_library}, skill_library {actual_library_sha}",
+            )
         lib_lineage = _apply_bridge_lineage(
             skill_library,
             expected_ledger_sha256=expected_ledger_sha256,
@@ -509,6 +535,18 @@ def verify_bridge_lineage(
             raise BridgeError(
                 "skill_library_mismatch", "library source snapshot differs from snapshot"
             )
+    elif (
+        expected_skill_library_sha256 is not _ANCHOR_UNSET
+        and expected_skill_library_sha256 is not None
+        and expected_skill_library_sha256 != ""
+    ):
+        # No library supplied: anchor is not required; if one is supplied, at
+        # least enforce its format consistently.
+        _require_hex64(
+            expected_skill_library_sha256,
+            "expected_skill_library_sha256",
+            "invalid_field",
+        )
     return {
         **lineage,
         "snapshot_sha256": snapshot.get("snapshot_sha256"),
@@ -749,6 +787,184 @@ def _validate_bindings(
     )
 
 
+def _lifecycle_detail(status: Mapping[str, Any]) -> str:
+    raw_codes = status.get("reason_codes")
+    codes: list[str] = []
+    if isinstance(raw_codes, list):
+        codes = [code for code in raw_codes if isinstance(code, str)]
+    elif isinstance(status.get("reasons"), list):
+        for item in status["reasons"]:
+            if isinstance(item, Mapping):
+                code = item.get("reason_code") or item.get("code")
+                if isinstance(code, str):
+                    codes.append(code)
+    return f"status={status.get('status')!r} reason_codes={codes}"
+
+
+def _require_source_active(
+    source: Mapping[str, Any], *, now: str, child_expires_at: str | None
+) -> dict[str, Any]:
+    """Document-level source lifecycle at now (document/clock; no store events)."""
+    try:
+        lifecycle = canonical.evaluate_memory_lifecycle(source, now=now)
+    except canonical.ExperienceMemoryError as exc:
+        raise BridgeError(
+            "source_snapshot_not_active", f"lifecycle lookup failed: {exc.code}: {exc.detail}"
+        ) from exc
+    if lifecycle.get("status") != "active":
+        raise BridgeError(
+            "source_snapshot_not_active",
+            f"source snapshot {_lifecycle_detail(lifecycle)}",
+        )
+    source_expires_at = source.get("expires_at")
+    if source_expires_at is not None:
+        if child_expires_at is None or child_expires_at > source_expires_at:
+            raise BridgeError(
+                "child_expiry_exceeds_source",
+                f"source expires_at={source_expires_at}, child expires_at={child_expires_at}",
+            )
+    return lifecycle
+
+
+def _store_item_lifecycle_active(
+    store: canonical.ExperienceMemoryStore,
+    *,
+    now: str,
+    snapshot_sha256: str | None = None,
+    library_sha256: str | None = None,
+    code: str,
+    label: str,
+) -> dict[str, Any]:
+    try:
+        status = store.memory_lifecycle_status(
+            snapshot_sha256=snapshot_sha256,
+            library_sha256=library_sha256,
+            now=now,
+        )
+    except canonical.ExperienceMemoryError as exc:
+        raise BridgeError(
+            code, f"{label} lifecycle lookup failed: {exc.code}: {exc.detail}"
+        ) from exc
+    if not isinstance(status, Mapping) or status.get("status") != "active":
+        if isinstance(status, Mapping):
+            detail = _lifecycle_detail(status)
+        else:
+            detail = "status=UNKNOWN"
+        raise BridgeError(code, f"{label} {detail}")
+    return dict(status)
+
+
+def _store_build_transaction_locked(
+    store: canonical.ExperienceMemoryStore,
+    *,
+    source: Mapping[str, Any],
+    snapshot: dict[str, Any],
+    library: dict[str, Any],
+    snapshot_evidence: Mapping[str, bytes],
+    library_evidence: Mapping[str, bytes],
+    created_at: str,
+) -> tuple[bool, dict[str, Any]]:
+    """Store-mode source/parent lifecycle, replay and append under exclusive index_lock.
+
+    Operational note: if append_snapshot succeeds and append_skill_library fails,
+    an orphan snapshot remains; a retry fails closed with store_inconsistent
+    (never overwritten/completed silently). Operator reconciliation is required.
+    """
+    source_sha = source["snapshot_sha256"]
+    try:
+        snapshot_entries = store.list_snapshots()
+        library_entries = store.list_skill_libraries()
+    except canonical.ExperienceMemoryError as exc:
+        raise BridgeError(
+            "source_snapshot_not_active", f"store lookup failed: {exc.code}: {exc.detail}"
+        ) from exc
+    if not any(entry.get("snapshot_sha256") == source_sha for entry in snapshot_entries):
+        raise BridgeError("source_snapshot_missing_from_store", source_sha)
+    # Store lifecycle events (revoked/quarantined/stale/expired) are authoritative
+    # in store mode; non-store mode has document-only lifecycle.
+    _store_item_lifecycle_active(
+        store,
+        now=created_at,
+        snapshot_sha256=source_sha,
+        code="source_snapshot_not_active",
+        label="source snapshot",
+    )
+    existing_snapshot = next(
+        (
+            entry
+            for entry in snapshot_entries
+            if entry.get("snapshot_sha256") == snapshot["snapshot_sha256"]
+        ),
+        None,
+    )
+    existing_library = next(
+        (
+            entry
+            for entry in library_entries
+            if entry.get("library_sha256") == library["library_sha256"]
+        ),
+        None,
+    )
+    if existing_snapshot is not None or existing_library is not None:
+        if existing_snapshot is None or existing_library is None:
+            raise BridgeError("store_inconsistent", "partial bridge output already stored")
+        loaded_snapshot = store.load_snapshot_bundle(snapshot["snapshot_sha256"])["snapshot"]
+        loaded_library = store.load_skill_library_bundle(library["library_sha256"])["library"]
+        if loaded_snapshot != snapshot or loaded_library != library:
+            raise BridgeError("duplicate_bridge_output", "stored bridge output differs")
+        # Idempotent replay of an identical already-stored output creates no new
+        # active child; allowed when the source is still active even if source is
+        # no longer the store head (supersession applies to NEW child creation).
+        return True, {"snapshot": existing_snapshot, "skill_library": existing_library}
+    head_snapshot = store.current_head_snapshot_sha256()
+    if head_snapshot != source_sha:
+        raise BridgeError(
+            "source_snapshot_superseded",
+            f"source snapshot {source_sha} is not current store head {head_snapshot!r}",
+        )
+    # Parent lifecycle checks are explicit before parent-head equality checks,
+    # so a revoked/missing explicit parent reports parent_*_not_active and fails closed.
+    parent_snapshot = snapshot["parent_snapshot_sha256"]
+    if parent_snapshot is not None:
+        _store_item_lifecycle_active(
+            store,
+            now=created_at,
+            snapshot_sha256=parent_snapshot,
+            code="parent_snapshot_not_active",
+            label="parent snapshot",
+        )
+    parent_library = library["parent_library_sha256"]
+    if parent_library is not None:
+        _store_item_lifecycle_active(
+            store,
+            now=created_at,
+            library_sha256=parent_library,
+            code="parent_library_not_active",
+            label="parent skill library",
+        )
+    head_library = store.current_head_skill_library_sha256()
+    if head_snapshot != snapshot["parent_snapshot_sha256"]:
+        raise BridgeError(
+            "store_parent_mismatch",
+            f"store snapshot head {head_snapshot!r} != bridge parent "
+            f"{snapshot['parent_snapshot_sha256']!r}",
+        )
+    if head_library != library["parent_library_sha256"]:
+        raise BridgeError(
+            "store_parent_mismatch",
+            f"store library head {head_library!r} != bridge parent "
+            f"{library['parent_library_sha256']!r}",
+        )
+    snapshot_record = store.append_snapshot(snapshot, evidence=snapshot_evidence)
+    try:
+        library_record = store.append_skill_library(library, evidence=library_evidence)
+    except Exception as exc:  # noqa: BLE001 - fail closed with bridge context
+        raise BridgeError(
+            "store_append_failed", f"library append failed after snapshot: {exc}"
+        ) from exc
+    return False, {"snapshot": snapshot_record, "skill_library": library_record}
+
+
 def build_canonical_memory_from_ledger(
     ledger: Mapping[str, Any],
     *,
@@ -761,7 +977,7 @@ def build_canonical_memory_from_ledger(
     created_at: str,
     expires_at: str | None = None,
     expected_ledger_revision: int | None = None,
-    expected_ledger_sha256: str | None = None,
+    expected_ledger_sha256: str | None | object = _ANCHOR_UNSET,
     expected_source_snapshot_sha256: str | None | object = _ANCHOR_UNSET,
     expected_gate_decision_sha256_by_skill: Mapping[str, str] | None = None,
     expected_skill_provenance_sha256: str | None = None,
@@ -770,7 +986,27 @@ def build_canonical_memory_from_ledger(
     custody: str = "evolve-gate-ledger-bridge",
     store: canonical.ExperienceMemoryStore | None = None,
 ) -> dict[str, Any]:
-    """Build canonical snapshot + SkillLibraryV1 from a verified gate ledger revision."""
+    """Build canonical snapshot + SkillLibraryV1 from a verified gate ledger revision.
+
+    Admission trust requires BOTH independently supplied external anchors:
+    expected_ledger_sha256 (trusted ledger/commitment) and
+    expected_source_snapshot_sha256. Source lifecycle is evaluated at created_at
+    (document expiry/clock; store mode additionally checks store lifecycle events).
+    Child expiry may not exceed a finite source expiry; non-store mode has no
+    store revocation/supersession authority (document/clock/parent fields only).
+    """
+    if (
+        expected_ledger_sha256 is _ANCHOR_UNSET
+        or expected_ledger_sha256 is None
+        or expected_ledger_sha256 == ""
+    ):
+        raise BridgeError(
+            "ledger_anchor_required",
+            "expected_ledger_sha256 external ledger anchor is required",
+        )
+    wanted_ledger = _require_hex64(
+        expected_ledger_sha256, "expected_ledger_sha256", "invalid_field"
+    )
     ledger_doc = _canonical_call(canonical_ledger.validate_gate_ledger, dict(ledger))
     _require_slug(library_id, "library_id")
     _require_slug(snapshot_id, "snapshot_id")
@@ -782,10 +1018,8 @@ def build_canonical_memory_from_ledger(
             raise BridgeError("invalid_timestamp", "expires_at must be after created_at")
     _require_str(custody, "custody", "invalid_provenance")
     ledger_hash = ledger_sha256(ledger_doc)
-    if expected_ledger_sha256 is not None:
-        wanted = _require_hex64(expected_ledger_sha256, "expected_ledger_sha256", "invalid_field")
-        if wanted != ledger_hash:
-            raise BridgeError("ledger_hash_mismatch", f"expected {wanted}, actual {ledger_hash}")
+    if wanted_ledger != ledger_hash:
+        raise BridgeError("ledger_hash_mismatch", f"expected {wanted_ledger}, actual {ledger_hash}")
     if expected_ledger_revision is not None:
         wanted_rev = _require_int(
             expected_ledger_revision, "expected_ledger_revision", "invalid_field", minimum=0
@@ -801,6 +1035,7 @@ def build_canonical_memory_from_ledger(
         source_evidence,
         expected_source_snapshot_sha256=expected_source_snapshot_sha256,
     )
+    _require_source_active(source, now=created_at, child_expires_at=expires_at)
     accepted, excluded, gate_hashes = _resolve_active_skills(ledger_doc)
     if not accepted:
         raise BridgeError("no_active_skills", "no gate-accepted active skills to bridge")
@@ -897,66 +1132,16 @@ def build_canonical_memory_from_ledger(
     if store is not None:
         if not isinstance(store, canonical.ExperienceMemoryStore):
             raise BridgeError("invalid_store", "store must be canonical ExperienceMemoryStore")
-        snapshot_entries = store.list_snapshots()
-        library_entries = store.list_skill_libraries()
-        if not any(
-            entry["snapshot_sha256"] == source["snapshot_sha256"] for entry in snapshot_entries
-        ):
-            raise BridgeError("source_snapshot_missing_from_store", source["snapshot_sha256"])
-        existing_snapshot = next(
-            (
-                entry
-                for entry in snapshot_entries
-                if entry["snapshot_sha256"] == snapshot["snapshot_sha256"]
-            ),
-            None,
-        )
-        existing_library = next(
-            (
-                entry
-                for entry in library_entries
-                if entry["library_sha256"] == library["library_sha256"]
-            ),
-            None,
-        )
-        if existing_snapshot is not None or existing_library is not None:
-            if existing_snapshot is None or existing_library is None:
-                raise BridgeError("store_inconsistent", "partial bridge output already stored")
-            loaded_snapshot = store.load_snapshot_bundle(snapshot["snapshot_sha256"])["snapshot"]
-            loaded_library = store.load_skill_library_bundle(library["library_sha256"])["library"]
-            if loaded_snapshot != snapshot or loaded_library != library:
-                raise BridgeError("duplicate_bridge_output", "stored bridge output differs")
-            idempotent_replay = True
-            store_records = {
-                "snapshot": existing_snapshot,
-                "skill_library": existing_library,
-            }
-        else:
-            head_snapshot = store.current_head_snapshot_sha256()
-            head_library = store.current_head_skill_library_sha256()
-            if head_snapshot != snapshot["parent_snapshot_sha256"]:
-                raise BridgeError(
-                    "store_parent_mismatch",
-                    f"store snapshot head {head_snapshot!r} != bridge parent "
-                    f"{snapshot['parent_snapshot_sha256']!r}",
-                )
-            if head_library != library["parent_library_sha256"]:
-                raise BridgeError(
-                    "store_parent_mismatch",
-                    f"store library head {head_library!r} != bridge parent "
-                    f"{library['parent_library_sha256']!r}",
-                )
-            snapshot_record = store.append_snapshot(snapshot, evidence=child_payload["evidence"])
-            try:
-                library_record = store.append_skill_library(library, evidence=library_evidence)
-            except Exception as exc:  # noqa: BLE001 - fail closed with bridge context
-                raise BridgeError(
-                    "store_append_failed", f"library append failed after snapshot: {exc}"
-                ) from exc
-            store_records = {
-                "snapshot": snapshot_record,
-                "skill_library": library_record,
-            }
+        with store.index_lock(exclusive=True):
+            idempotent_replay, store_records = _store_build_transaction_locked(
+                store,
+                source=source,
+                snapshot=snapshot,
+                library=library,
+                snapshot_evidence=child_payload["evidence"],
+                library_evidence=library_evidence,
+                created_at=created_at,
+            )
     snapshot_validation = canonical.validate_experience_memory_snapshot(
         snapshot, evidence=child_payload["evidence"]
     )
@@ -1174,6 +1359,7 @@ def retrieve_repair_memory_hints(
     expected_ledger_revision: int | None = None,
     expected_skill_provenance_sha256: str | None = None,
     expected_snapshot_sha256: str | None | object = _ANCHOR_UNSET,
+    expected_skill_library_sha256: str | None | object = _ANCHOR_UNSET,
     max_episodes: int = 2,
     max_skills: int = 2,
     max_attention_points: int = 5,
@@ -1200,6 +1386,7 @@ def retrieve_repair_memory_hints(
         expected_ledger_revision=expected_ledger_revision,
         expected_skill_provenance_sha256=expected_skill_provenance_sha256,
         expected_snapshot_sha256=expected_snapshot_sha256,
+        expected_skill_library_sha256=expected_skill_library_sha256,
     )
     effective_now = _now_utc() if now is None else _require_utc(now, "now", "invalid_timestamp")
     _ensure_active(snapshot, lifecycle, effective_now)
@@ -1442,10 +1629,27 @@ def retrieve_repair_hints_from_store(
         )
     library = None
     skill_evidence = None
+    wanted_library_sha: str | None = None
     if skill_library_sha256 is not None:
-        library_status = store.memory_lifecycle_status(
-            library_sha256=skill_library_sha256, now=effective_now
+        if not isinstance(skill_library_sha256, str) or skill_library_sha256 == "":
+            raise BridgeError(
+                "skill_library_anchor_required",
+                "skill_library_sha256 external anchor must be non-empty 64-hex",
+            )
+        wanted_library_sha = _require_hex64(
+            skill_library_sha256, "skill_library_sha256", "invalid_field"
         )
+        try:
+            library_status = store.memory_lifecycle_status(
+                library_sha256=wanted_library_sha, now=effective_now
+            )
+        except canonical.ExperienceMemoryError as exc:
+            if exc.code in {"hash_mismatch", "store_corrupt"}:
+                raise BridgeError(
+                    "skill_library_sha256_mismatch",
+                    f"store library lookup failed: {exc.code}: {exc.detail}",
+                ) from exc
+            raise
         if library_status["status"] != "active":
             if library_status["status"] == "expired":
                 raise canonical.ExperienceMemoryError(
@@ -1457,9 +1661,23 @@ def retrieve_repair_hints_from_store(
                 "memory_not_active",
                 f"skill library status={library_status['status']}",
             )
-        library_bundle = store.load_skill_library_bundle(skill_library_sha256)
+        try:
+            library_bundle = store.load_skill_library_bundle(wanted_library_sha)
+        except canonical.ExperienceMemoryError as exc:
+            if exc.code in {"hash_mismatch", "store_corrupt"}:
+                raise BridgeError(
+                    "skill_library_sha256_mismatch",
+                    f"store library load failed: {exc.code}: {exc.detail}",
+                ) from exc
+            raise
         library = library_bundle["library"]
         skill_evidence = library_bundle["evidence"]
+        loaded_library_sha = library.get("library_sha256") if isinstance(library, Mapping) else None
+        if loaded_library_sha != wanted_library_sha:
+            raise BridgeError(
+                "skill_library_sha256_mismatch",
+                f"expected {wanted_library_sha}, store library {loaded_library_sha}",
+            )
     result = retrieve_repair_memory_hints(
         snapshot_bundle["snapshot"],
         evidence=snapshot_bundle["evidence"],
@@ -1471,6 +1689,7 @@ def retrieve_repair_hints_from_store(
         expected_ledger_revision=expected_ledger_revision,
         expected_skill_provenance_sha256=expected_skill_provenance_sha256,
         expected_snapshot_sha256=snapshot_sha256,
+        expected_skill_library_sha256=wanted_library_sha,
         max_episodes=max_episodes,
         max_skills=max_skills,
         max_attention_points=max_attention_points,
