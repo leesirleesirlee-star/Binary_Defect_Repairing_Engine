@@ -1,12 +1,54 @@
 # 37 — Project closeout execution backlog and release gates
 
 > **Current-state pointer (2026-12-25):** see [plan/45 — Current project state 2026-12-25](45-current-project-state-2026-12-25.md); this dated Plan 37 snapshot/backlog is preserved as history and is not rewritten here.
+> **Historical 2026-12-25 refresh (superseded by Plan 45):** an earlier #342 refresh drafted a 2026-12-25 16:25 SGT snapshot before Plan 45 merged; it is **not** current state and is not duplicated here. For current state use Plan 45; for dated 2026-12-24 history see [plan/44](44-current-state-snapshot-2026-12-24.md) and [plan/44b](44-current-state-snapshot-2026-12-24b.md). The historical snapshots below are preserved with their stated cutoffs.
 
-**Status:** execution plan, 2026-12-16; current-state snapshot refreshed 2026-12-16 18:39 SGT. This document decomposes the approved direction in [plan/34](34-generality-delivery-plan.md) and records the P0 backlog and release gates; it remains a dated plan, not evidence that open work, production isolation, generality or a pilot exists, and it is **not** an acceptance claim.  
-**Execution lead:** M2 under the 2026-12-15 project-owner direction.  
-**Module ownership:** each implementation PR is owned by exactly one module/seat; cross-module integration is coordinated through public interfaces and M1 review.  
-**Current state (2026-12-16 18:39 SGT):** main is `63264f1e50c6a5a05835848edde3289eaa5063d4`; the former WS2b-3/4 and WS2c-preparation stack #268–#273 is merged (main commits `6c6e2d0`, `7594460`, `5ed2336`, `1bd37b6`, `2c5141b`, `63264f1`); the P0 implementation PRs #288–#298 are open and the WS2d E2E work (#284) is in progress. Re-check GitHub for live PR heads, CI and approval records; this snapshot asserts neither approval nor acceptance.  
+## Historical snapshot (2026-12-24, 02:10 SGT; superseded by Plan 45; preserved)
+
+**Live facts (GitHub, 2026-12-24 02:10 SGT):** main 4263e242be7c7a8a7ded3658debcb56c81701d6f; 70 open PRs; 28 open non-PR issues. **Merged:** #415 be5dca2 (P0-09-1 DAG), #419 2fd475d4 (P0-8 residual register + validator; D-03-EX-02), #423 4263e242 (GUI job-bound Outcome binary + P0 residual four-surface; D-03-EX-03; GUI-only 6 files). **Pending M1 exact-head review (0 formal reviews):** #414 Service Guard Head 5db5ab71 / Base main 4263e242 / CI 51387405213 success; #448 CompilerRuntimeSnapshotV1 Head 1943914c / Base stack parent #447 1566840d / CI 51388319429 success; #461 #438 Jobs successor Head f9c4f7a7 / Base main 4263e242 / CI 51389586775 success. **Docs/evidence synced:** #455 Head a168c6f6 / CI 51402587557 success, status DECIDED (D1–D7 comment 7999667354; scope only minimum Jobs Service Guard); #420 Head d4e2a55d / CI 51399609269 success, marked historical/superseded by #455; #417 Head b821068e (Wave 5A archive current-state mapping rev4; CI pending at snapshot); #454 Head ff2980d3 / CI 51399631884 success (workflow proposal for Owner/M1; real main capture still BLOCKED); #460 Head 9ea835d3 (legacy isolation matrix; CI pending at snapshot); #462 Head be46f552 / CI 51403024288 success (strict fail-closed routing; preview=1 semantics decision requested from M1); #429 Head e882d284 (read-only replay redesign, D6; CI pending at snapshot). **M1 decisions:** D1–D7 (#455 7999667354) and snapshot (#448 7999704790) are decided; implementation submitted does not equal acceptance. **CLJ1:** conflict audit written (clj-reconciliation-2026-12-24/P0-5_CLJ1_CONFLICT_AUDIT.md); #449–#453 still base on old #448 36410187; #451 duplicate CompilerManifestV1 and V1/V2 mutations must be replayed onto V2/V3; #450/#452 bypass #414 guard and need guard integration; #414 must land before #450/#452; #448 gate NOT cleared. **GUI:** #424–#428 still on old stack; #438 GUI successor not created; #461 carries Jobs; #442–#444 M1-owned P1 docs parked pending M1 written P1 write authorization; #418 untouched. **Replay:** #429 read-only redesign local/pushed; #430–#437 not yet adapted; D6 read-only is binding. **P0-10:** production Trust Root/key/Release still Owner/M1 BLOCKED. **D-03:** ACTIVE, temporary, P0-only; D-03-EX numbering/ledger by M1. **P0-8:** register 18/9/4/5, 36-case denominator and R001–R010 m1_acceptance PENDING unchanged; #423 merge is not P0-8 acceptance; P0 Gate A–E not passed. **#354** still OPEN; #355 CLOSED is not completion. **#300** capability registry: design/consumer gap remains; no new SUPPORTED claim; ET_EXEC S1 EXPERIMENTAL, PIE stripped UNSUPPORTED. **ADR-0019** not effective; **R1 #395 D4** separate from R-W2 D1–D7 and not complete. **P1/P2** tools/validators/evidence remain gated by M1/M4/Owner approvals; no production SUPPORTED, real benchmark holdout, self-evolution, training or partner-pilot claim.
+
+**Status taxonomy:** IMPLEMENTED / PR_OPEN / CI_GREEN / COMMENTED / APPROVED / MERGED / M1_ACCEPTED / PRODUCTION_VERIFIED / SUPPORTED remain separate. CI green, local tests, D-03-EX candidates and posted reports are not M1 approval/acceptance or production claims. No open item below is claimed accepted; M1 exact-head review and Owner decisions remain authoritative. Evidence for this snapshot: round-2026-12-24a plus teammate outputs (pr417/docs-sync/legacy-gui/replay/clj-reconciliation-2026-12-24).
+
+---
+
+## Historical snapshot (2026-12-23d; preserved)
+
+**Live facts (from GitHub):** main 505f19150bdd4e3be09a1f439fe643ffe2d06170; 70 open PRs (M2 65 / M1 5); 28 open non-PR issues. **#355 is CLOSED** (GUI acceptance/four-surface is not thereby complete; historical "355 remains OPEN" text is superseded). #409/#421/#422 are MERGED; #412/#413 are closed superseded; #457/#458 merged. **#459 D-03 is ACTIVE** (temporary M1+M2 P0 execution/Critical review exception; expires earlier of M4 return or 2026-12-31 23:59:59 SGT; no CODEOWNERS/ruleset/approval-pool change). #414 OPEN/incomplete (CLI approval only; direct service bypass remains; base behind); #423 OPEN/mergeable dirty (rebase/single-module pending; #422 dependency merged); #454 OPEN (base behind; provenance v2 implemented, real API capture pending; api_capture_verified is not trusted attestation); #455 OPEN/status:deferred (D1-D7 WAIT_M1_DECISION; reference only); #415 OPEN (DAG refresh pending; base 505f191); #342 is this unmerged PR (base updated; M4 old review dismissed, not reusable); #418 M1-authored, COMMENTED only; #438 M1-authored, cross-module, CI failed, split/takeover pending; #445-#453 OPEN with 0 formal reviews; #300 OPEN (design done, contract slice pending); #348's M3-exclusive wording is historical/superseded by D-01A/D-03; #439-#441/#442-#444 M1-authored docs pending D-03/M1 handling (#442 head changed, old review not reusable).
+
+**Operational approval:** all PRs seek formal approval only from M1; M1 must review the exact final Head; M2/M1 never self-approve; old-head approvals not reused. Formal CODEOWNERS pool (M1/M3/M4/M5), protect-main, required checks and branch protection unchanged; D-03 does not change governance configuration. Every Critical P0 PR using D-03 requires M1-recorded D-03-EX (id, exact Head/Base, CI, M1 evidence, Critical gap, accepted residual); none claimed until M1 records it.
+
+**Status taxonomy:** IMPLEMENTED / PR_OPEN / CI_GREEN / COMMENTED / APPROVED / MERGED / M1_ACCEPTED / PRODUCTION_VERIFIED / SUPPORTED are separate; no open item is claimed merged/approved/M1-accepted/production-verified/SUPPORTED by this snapshot. Plan 37 remains an execution backlog, not acceptance evidence.
+
+---
+
+## Historical snapshot (2026-12-23b; preserved)
+
+**Main:** cd8c2cdcf984ed786b51fa5a4aebf80b2cfaf2c0. **Open PRs:** 75 (M2 68 / M1 7). **Open non-PR issues:** 28. **Queue triage (2026-12-22):** 5 queue units / 25 PRs, 14 deferred, 29 parked, 16 closed-not-merged. This snapshot is a dated tracker input, not approval, merge, P0 acceptance or production support.
+
+**Status taxonomy (do not collapse):** each item is tracked separately as implementation / PR open / exact-head CI green / review COMMENTED / review APPROVED / merged / M1 accepted / production verified. Only GitHub/live records establish the first seven; only M1 acceptance and Owner/security authorization establish acceptance/trust-root claims; none of the open P0/P1/P2 items below is claimed as merged, M1-accepted, production-verified or production SUPPORTED.
+
+| Area | Current state (2026-12-23b) | Not claimed / next gate |
+|---|---|---|
+| CLJ1 #445–#453 | 9 PRs open; ADR-0020 fixed; exact-head test/modules green; 0 formal reviews; 2026-12-23b packet frozen | Not approved/merge-ready; needs final-head non-author Code Owner review and sequential merge |
+| P0-8 #409/#417/#419/#421/#422/#423/#454 | Open; #454 provenance V1 implemented (new head); #419 register not merged; #422 M1 COMMENTED Critical dual-review clarification WAIT_M1 | Not accepted; clean-main rerun and M1 residual acceptance pending; #423 depends #422 |
+| R-W2 #414/#420/#455 | #414 CLI-only; #420 one-page proposal; #455 reference hardening (new head) still WAIT_M1_DECISION/status:deferred; #415/#416 deferred | R-W2-01/R-W2-02 not fixed; no production service guard/durable claim/exactly-once claim |
+| GUI #418/#424–#428/#438 | #418 COMMENTED review + fail-closed prep; #424–#428 stack open; #438 cross-module CI failing and real-machine partial | #355 not closed; #438 split waits M1 written confirmation; real-machine interactive file picker/upload/screen reader not run; no self-approval |
+| Replay 6D #429–#437 | #429/#430 core open; #431–#437 deferred; 2026-12-23b dependency review | Fixture replay is not real Job/Outcome/Release acceptance; 6D-4..6D-7 not implemented |
+| P0-10 Trust Root | Existing Ed25519 KeyRegistry/EvidenceBundle/ReleaseEnvelope/CapabilityTrustRootV1; 2026-12-23b operational design + negative-test prototype | PolicyApproval TrustContext/root/Owner key custody/authoritative revocation not provisioned; production BLOCKED |
+| P1 #197 | Preregistration V2 frozen (2026-12-23b); original positive 8/10, negative 0/10 audited | Not approved; no experiment run; 8/10 not cross-binary/class generality; sealed holdout/4 arms pending |
+| P1/P2 other | #300/#326/#325/#310/#324/#323/#243/#319/#321/#331–#335 etc. remain open; parked/deferred as triaged | No production SUPPORTED, real evolution, training or partner pilot claim; M4 analysis/ai/audit ownership respected |
+| Governance | #422 WAIT_M1_CLARIFICATION; #442–#444 COMMENTED only with body/BOM fixes pending M1; #412/#413 awaiting M1; #405 PROPOSED/BLOCKED/NOT EFFECTIVE; #287/plan/37 refreshed | M2 no self-approval/merge; no ruleset/CODEOWNERS/module change; #405 not authority |
+
+**Snapshot evidence:** local evidence directories round-2026-12-23b, clj1-final-review-2026-12-23b, p0-8-provenance-v1-2026-12-23b, rw2-formal-conformance-2026-12-23b, pr418-fail-closed-2026-12-23b, pr355-parity-matrix-2026-12-23b, replay-6d-dependency-2026-12-23b, p0-10-trust-root-design-2026-12-23b, prereg-v2-197-freeze-2026-12-23b.
+
+---
+
+**Status:** execution plan, 2026-12-16. This document decomposes the approved direction in [plan/34](34-generality-delivery-plan.md) and records the P0 backlog and release gates. **Its 2026-12-16 18:39 SGT state snapshot is retained as a historical snapshot and is superseded by the 2026-12-18 status note below.** Plan 37 remains the execution backlog and release-gate plan, not current PR/approval status; plan/43-p1-p2-acceptance-matrix.md (added by PR #344, merged separately) is the current dated P1/P2 batch-review snapshot, [plan/35](35-evidence-ledger.md) is canonical for evidence denominators, and live GitHub heads/CI/reviews/approvals are authoritative. This document is not evidence that open work, production isolation, generality or a pilot exists, and it is **not** an acceptance claim.
+**Execution lead:** M2 under the 2026-12-15 project-owner direction.
+**Module ownership:** each implementation PR is owned by exactly one module/seat; cross-module integration is coordinated through public interfaces and M1 review.
+**Historical state snapshot (2026-12-16 18:39 SGT — superseded, retained for audit):** main was `63264f1e50c6a5a05835848edde3289eaa5063d4`; the former WS2b-3/4 and WS2c-preparation stack #268–#273 was merged (main commits `6c6e2d0`, `7594460`, `5ed2336`, `1bd37b6`, `2c5141b`, `63264f1`); the P0 implementation PRs #288–#298 were open and the WS2d E2E work (#284) was in progress. Re-check GitHub for live PR heads, CI and approval records; this snapshot asserts neither approval nor acceptance.
 **Parent design:** [plan/36](36-legacy-api-compatibility-boundary.md).
+**Current status (2026-12-18 SGT):** P0 implementation is complete on main `6e0f8e3b`: #268–#274 and P0 PRs #288–#299 are merged; P0 issues #275–#287 remain open administratively for owner acceptance. P1-1 core is complete on main `db8c259`: #301 `c52e422`, #302 `c746ba3`, #308 `9502e7d`, #303 `15cf573`, #304 `aed7cb0`, #305 `4d9aa0b`, #306 `0e61d07`, #307 `c180e2a`, #309 `c77ee49`, #346 attestation follow-up `f225c34`, and #347 #198 correction `db8c259` are merged; no P1-1 PRs remain open. #346 remains issuer-signed verification primitives only (no production trust root, sealed evaluation or admission wiring; no production SUPPORTED claim). At the 2026-12-18 snapshot 27 P1/P2 PRs are open: P1-2 stack #311–#318 plus acceptance follow-up #351; standalone P1/P2 PRs; governance #349/#350. #349 (`bf837e8`) was rebased onto main `db8c259` ; #350 (`e93b27ed`) is based on #349, with test job green and modules expected to fail until M3 approves its current head (self-protection bootstrap); #351 (`a4e67d0f`, based on #318) includes spec-threshold extended section numbering (SHN_LORESERVE 0xff00, cap 65536), section0 SHT_NULL validation and SHN_UNDEF handling. P1-2 stack #311–#318 and #351 were restacked onto main db8c259 (new heads: #311 987f1a02, #312 c7f21730, #314 41614a3d, #315 22908d4b, #316 88eb019f, #317 7e3a43ce, #313 ad6bc080, #318 c7dd9ffa, #351 2405a40a; tests/analysis 201 passed 1 skipped; full host suite 2400 passed, 7 skipped, 23 deselected, 123 subtests passed; current-head approvals pending). P0 implementation PRs are merged, but P0 acceptance/closeout is NOT complete: #360 (head 6e3abcba; cloud-acceptance run 50246974972 success, 7/7 verified by independent verifier on GitHub x86_64; provenance-binding; earlier run 50245428823 superseded), #361 (head f2696d29), #364 (head 3d47d74b) and #366 (head 25810f45; provider response metadata capture; existing request IDs remain not_captured) are open; #358 (head 70d72272), #359 (head c97884d7; B6/B7 four-surface audit 20 tests + app 294 passed + 123 subtests; two real GUI defects fixed; explicit OutcomeV2 CLI/Oracle-expiry/legacy-null/residual-risk gaps documented), #363 (head ffb007e1), #365 (head e7ab2939; fixed reviewed PDF 61 pages b358d38a..., source bd1168a9..., checker scripts/check_charter_pdf.py exit 0 pass anomaly_count 0; initial 64-page export b0f7cfb8... defects found and fixed; M1 publication acceptance pending), #362 (head b87bec47; acceptance package 12 baseline, 13 four-surface results, 14 provenance limits, 15 PDF QA, 16 P0-09, draft M1 review package), #342 and #344 are open; current-head formal reviews are absent; no production SUPPORTED claim; no self-approval. P0 remaining: #353 product default live-AI/GUI plan_origin=live_model integration and #356 full guard-class schema/compiler/validator/negative suite; provider request-ID/over-read response-hash closure or formal M1 limitation acceptance; #275 M1 publication acceptance; #355/#359 final merged-head rerun; #350 M3 current-head bootstrap approval; final P0-09 merged-main audit; approvals/merge/post-merge validation and issue closure. Live heads/CI/reviews are on GitHub; the current batch-review snapshot and dependency map are in plan/43-p1-p2-acceptance-matrix.md (PR #344, head updated); the #287 tracker body is the authoritative live status and run history. Older comments or snapshots in this file are not current approval or capability status. This status note asserts neither approval/acceptance nor production capability.
 
 ---
 
@@ -133,8 +175,8 @@ Do not expose a hard-coded backend label as though it selected a real runtime ba
 
 ### P0-0 — Close and merge the current stack — COMPLETE
 
-**Status (2026-12-16 18:39 SGT):** COMPLETE — #268–#273 are merged on main through commits `6c6e2d0`, `7594460`, `5ed2336`, `1bd37b6`, `2c5141b`, `63264f1`. The task list below is retained as the completion record; approval/CI records live in GitHub PR history and are not re-asserted here.  
-**Owner:** M2 coordination; each PR owner/module remains responsible for its own code.  
+**Status (2026-12-16 18:39 SGT):** COMPLETE — #268–#273 are merged on main through commits `6c6e2d0`, `7594460`, `5ed2336`, `1bd37b6`, `2c5141b`, `63264f1`. The task list below is retained as the completion record; approval/CI records live in GitHub PR history and are not re-asserted here.
+**Owner:** M2 coordination; each PR owner/module remains responsible for its own code.
 **PRs (merged):** #268–#273.
 
 Tasks:
@@ -153,8 +195,8 @@ Tasks:
 
 ### P0-1 — M5 package-owned legacy S1.1 engine adapter
 
-**Status:** open PR #288 (not merged on main at the 2026-12-16 18:39 SGT snapshot).  
-**Owner/module:** M5, `module:repair`.  
+**Status:** open PR #288 (not merged on main at the 2026-12-16 18:39 SGT snapshot).
+**Owner/module:** M5, `module:repair`.
 **Suggested package:** `pipeline/repair/legacy_s1_engine.py`.
 
 Tasks:
@@ -178,8 +220,8 @@ Required tests:
 
 ### P0-2 — M3 package-owned legacy ContractV2 compliance adapter
 
-**Status:** open PR #289 (not merged on main at the 2026-12-16 18:39 SGT snapshot).  
-**Owner/module:** M3, `module:verify`.  
+**Status:** open PR #289 (not merged on main at the 2026-12-16 18:39 SGT snapshot).
+**Owner/module:** M3, `module:verify`.
 **Suggested package:** `pipeline/verify/legacy_contract_compliance.py`.
 
 Tasks:
@@ -201,7 +243,7 @@ Required tests:
 
 ### P0-3 — M2 legacy compatibility facade and benchmark wrapper migration
 
-**Status:** open PR #292 (not merged on main at the 2026-12-16 18:39 SGT snapshot).  
+**Status:** open PR #292 (not merged on main at the 2026-12-16 18:39 SGT snapshot).
 **Owner/module:** M2, `module:infra`.
 
 Tasks:
@@ -215,7 +257,7 @@ Tasks:
 
 ### P0-4 — M4 generic Strategy Authoring interface
 
-**Status:** open PR #293 (not merged on main at the 2026-12-16 18:39 SGT snapshot).  
+**Status:** open PR #293 (not merged on main at the 2026-12-16 18:39 SGT snapshot).
 **Owner/module:** M4, `module:ai` (coordinate public schema/contract with M1 and M5).
 
 The existing S1.2 prompt/runner is a one-case, fixture-oriented workflow. It is not yet a generic authoring interface for arbitrary admitted RepairJobV1 inputs.
@@ -235,7 +277,7 @@ Required tests: schema/semantic rejection, prompt excludes source/secret/oracle 
 
 ### P0-5 — Freeze contract and test-case lifecycle for general uploads
 
-**Status:** open PR #291 (not merged on main at the 2026-12-16 18:39 SGT snapshot).  
+**Status:** open PR #291 (not merged on main at the 2026-12-16 18:39 SGT snapshot).
 **Owners:** M1 contract policy; M3 case/oracle policy; M2 orchestration; M4 analysis supplies evidence only.
 
 Tasks:
@@ -251,7 +293,7 @@ Tasks:
 
 ### P0-6 — M2 GUI and one-front-door WS2c
 
-**Status:** open PR #297 (not merged on main at the 2026-12-16 18:39 SGT snapshot); the legacy adapter/facade work it depends on is in open PRs #288/#289/#292, and contract/Outcome lifecycle in #291.  
+**Status:** open PR #297 (not merged on main at the 2026-12-16 18:39 SGT snapshot); the legacy adapter/facade work it depends on is in open PRs #288/#289/#292, and contract/Outcome lifecycle in #291.
 **Owner/module:** M2, `module:gui` for `app/**`; `module:infra` for `scripts/**` wrappers/runner changes. Split into separate PRs where module paths differ.
 
 Tasks:
@@ -273,7 +315,7 @@ Required tests: no strategy descriptor, wrong schema/ref/size/SHA, stale approva
 
 ### P0-7 — M3 production GuestBackend and attestation
 
-**Status:** open PRs #296 (guest backend) and #298 (verify-side attestation/scope validation), not merged on main at the 2026-12-16 18:39 SGT snapshot.  
+**Status:** open PRs #296 (guest backend) and #298 (verify-side attestation/scope validation), not merged on main at the 2026-12-16 18:39 SGT snapshot.
 **Owner/module:** M3, `module:guest` and/or `module:verify` (split PRs by actual path).
 
 Tasks:
@@ -299,7 +341,7 @@ Required tests:
 
 ### P0-8 — WS2d general end-to-end and attack suite
 
-**Status:** in progress (#284); not merged at the 2026-12-16 18:39 SGT snapshot.  
+**Status:** in progress (#284); not merged at the 2026-12-16 18:39 SGT snapshot.
 **Owners:** M2 integration/Jobs; M3 guest/verify; M5 repair; M4 authoring; M1 gate. Each implementation remains in its owned module; cross-module wiring is split or explicitly authorised.
 
 End-to-end acceptance scenario:
@@ -331,7 +373,7 @@ Attack matrix (each attack must produce an explicit failed/refused/not_run resul
 
 ### P0-9 — WS3 two-proof gate and compliance coverage
 
-**Status:** open PR #295 (not merged on main at the 2026-12-16 18:39 SGT snapshot).  
+**Status:** open PR #295 (not merged on main at the 2026-12-16 18:39 SGT snapshot).
 **Owners:** M3 (verify) + M1 (contract), with M5 and M4 review.
 
 Tasks:

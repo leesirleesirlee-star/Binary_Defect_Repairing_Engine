@@ -1,6 +1,8 @@
 # Plan 39 — WS2d end-to-end and adversarial acceptance harness (#284)
 
-**Status:** implemented and accepted on `p0/e2e-umbrella` `e3ea4b6` (module:infra only). Evidence: [`docs/e2e/2026-12-16-ws2d-acceptance.json`](../e2e/2026-12-16-ws2d-acceptance.json) and [`docs/e2e/2026-12-16-ws2d-acceptance.md`](../e2e/2026-12-16-ws2d-acceptance.md). Commit at evidence run: `f792915`; final branch commit adds only this plan, the evidence JSON and its Markdown companion (see `git log -1 p0/ws2d-e2e`).
+**Status:** implemented and accepted on `p0/e2e-umbrella` `e3ea4b6` (module:infra only).
+
+> **Current-state pointer (2026-12-25; #342):** WS2d (#284/#299) remains implemented/accepted on its recorded scope; this plan is the **historical WS2d acceptance record**, not current PR/approval status. For current 2026-12-25 state see [Plan 45 — Current project state 2026-12-25](45-current-project-state-2026-12-25.md); dated history is preserved in [Plan 44](44-current-state-snapshot-2026-12-24.md), [Plan 44b](44-current-state-snapshot-2026-12-24b.md), and [Plan 37](37-project-closeout-execution-backlog.md). Governance: **D-03 ACTIVE** (temporary M1+M2 P0 execution/Critical-review exception, **P0-only**, limited to fixture/guest/verify; **not** analysis/ai/audit; **not** P1/P2; expires earlier of M4 return or **2026-12-31 23:59:59 SGT**; per-Critical-P0 **D-03-EX** required; issue #459); **G0 #466 NOT ADOPTED / NOT EFFECTIVE**; **#405 ADR-0019 NOT EFFECTIVE**. No production/acceptance claim. Evidence: [`docs/e2e/2026-12-16-ws2d-acceptance.json`](../e2e/2026-12-16-ws2d-acceptance.json) and [`docs/e2e/2026-12-16-ws2d-acceptance.md`](../e2e/2026-12-16-ws2d-acceptance.md). Commit at evidence run: `f792915`; final branch commit adds only this plan, the evidence JSON and its Markdown companion (see `git log -1 p0/ws2d-e2e`).
 
 ## 1. Scope and files (module:infra only)
 
