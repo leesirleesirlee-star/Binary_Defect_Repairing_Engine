@@ -13,6 +13,7 @@ htmlcov/
 
 # Runtime artifacts; never commit job data, logs or session tokens
 var/
+artifacts/
 .env
 *.log
 
