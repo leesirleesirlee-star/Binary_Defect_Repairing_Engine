@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from pipeline.evolve import experience_memory as canonical
+from pipeline.evolve import ledger_contract as canonical_ledger
 from pipeline.evolve import ledger_memory_bridge as bridge
 from pipeline.evolve.gate import GateResult, apply_gate, new_ledger
 
@@ -233,8 +234,20 @@ def _build(ledger, snapshot, bindings=None, **overrides: object):
         "created_at": CREATED,
         "expires_at": EXPIRES,
     }
+    if isinstance(snapshot, dict) and "snapshot_sha256" in snapshot:
+        kwargs["expected_source_snapshot_sha256"] = snapshot["snapshot_sha256"]
     kwargs.update(overrides)
     return bridge.build_canonical_memory_from_ledger(**kwargs)  # type: ignore[arg-type]
+
+
+def _retrieve(snapshot, **kwargs: object):
+    if (
+        isinstance(snapshot, dict)
+        and "snapshot_sha256" in snapshot
+        and "expected_snapshot_sha256" not in kwargs
+    ):
+        kwargs["expected_snapshot_sha256"] = snapshot["snapshot_sha256"]
+    return bridge.retrieve_repair_memory_hints(snapshot, **kwargs)  # type: ignore[arg-type]
 
 
 def _query(**overrides: object) -> dict:
@@ -401,12 +414,13 @@ def test_retired_revoked_rejected_and_inactive_skills_are_excluded() -> None:
     assert {"skill_id": "skill-b", "reason": "revoked"} in report["excluded_skills"]
     assert "skill-b" not in [skill["skill_id"] for skill in report["skill_library"]["skills"]]
 
+    # Canonical contract rejects non-active status in active_skills; retired/revoked
+    # exclusions are expressed through canonical retired_skills/revoked_skills/history.
     inactive_ledger = _accepted_ledger(("skill-a", "skill-b"))
     inactive_ledger["active_skills"][1]["status"] = "rejected"
-    report = _build(inactive_ledger, source, bindings=_bindings(("skill-a",)))
-    assert report["accepted_skill_ids"] == ["skill-a"]
-    assert {"skill_id": "skill-b", "reason": "rejected"} in report["excluded_skills"]
-    assert "skill-b" not in [skill["skill_id"] for skill in report["skill_library"]["skills"]]
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(inactive_ledger, source, bindings=_bindings(("skill-a",)))
+    assert exc.value.code == _canonical_error_code(inactive_ledger) == "invalid_skill"
 
     # No active accepted skill left -> fail closed, not an empty library.
     all_retired = apply_gate(
@@ -441,9 +455,11 @@ def test_unapproved_duplicate_and_gate_mismatch_fail_closed() -> None:
             "added_revision": 1,
         }
     )
+    unapproved_expected = _canonical_error_code(unapproved)
     with pytest.raises(bridge.BridgeError) as exc:
         _build(unapproved, source)
-    assert exc.value.code == "unapproved_skill"
+    assert exc.value.code == (unapproved_expected or "unapproved_skill")
+    assert unapproved_expected is not None
     # Active skill pointing at a rejected gate revision -> unapproved.
     rejected_rev = copy.deepcopy(ledger)
     rejected_entry = copy.deepcopy(rejected_rev["history"][0])
@@ -457,14 +473,16 @@ def test_unapproved_duplicate_and_gate_mismatch_fail_closed() -> None:
     rejected_rev["history"].append(rejected_entry)
     rejected_rev["revision"] = 2
     rejected_rev["active_skills"][0]["added_revision"] = 2
+    rejected_expected = _canonical_error_code(rejected_rev)
     with pytest.raises(bridge.BridgeError) as exc:
         _build(rejected_rev, source)
-    assert exc.value.code == "unapproved_skill"
+    assert exc.value.code == (rejected_expected or "unapproved_skill")
     duplicate = copy.deepcopy(ledger)
     duplicate["active_skills"].append(copy.deepcopy(duplicate["active_skills"][0]))
+    duplicate_expected = _canonical_error_code(duplicate)
     with pytest.raises(bridge.BridgeError) as exc:
         _build(duplicate, source)
-    assert exc.value.code == "duplicate_skill"
+    assert exc.value.code == (duplicate_expected or "duplicate_skill")
     # Gate revision/hash/decision mismatches.
     with pytest.raises(bridge.BridgeError) as exc:
         _build(ledger, source, expected_ledger_revision=2)
@@ -507,9 +525,11 @@ def test_unapproved_duplicate_and_gate_mismatch_fail_closed() -> None:
     assert exc.value.code == "legacy_not_canonical_authority"
     hidden_ledger = copy.deepcopy(ledger)
     hidden_ledger["truth_defect_site"] = {"address": "0x1"}
+    hidden_expected = _canonical_error_code(hidden_ledger)
     with pytest.raises(bridge.BridgeError) as exc:
         _build(hidden_ledger, source)
-    assert exc.value.code == "hidden_truth_forbidden"
+    assert hidden_expected is not None
+    assert exc.value.code == hidden_expected
     # Binding mismatches fail closed.
     bad_bindings = _bindings()
     bad_bindings["skill-a"]["binary_sha256"] = HEX_B
@@ -609,7 +629,7 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
     evidence, skill_evidence = _report_evidence(report)
     snapshot = report["snapshot"]
     library = report["skill_library"]
-    result = bridge.retrieve_repair_memory_hints(
+    result = _retrieve(
         snapshot,
         evidence=evidence,
         query=_query(),
@@ -720,7 +740,7 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
     assert result["claims"]["legacy_authority"] is False
     prompt_sha = hashlib.sha256(result["prompt_block"].encode("utf-8")).hexdigest()
     # Defect scope is strict: same binary/contract episode of another defect class is filtered out.
-    other_defect = bridge.retrieve_repair_memory_hints(
+    other_defect = _retrieve(
         snapshot,
         evidence=evidence,
         query=_query(defect_class="cwe-122"),
@@ -907,7 +927,7 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
 
     # Stale/mismatched gate binding and tampered/legacy inputs fail closed on retrieval.
     with pytest.raises(bridge.BridgeError) as exc:
-        bridge.retrieve_repair_memory_hints(
+        _retrieve(
             snapshot,
             evidence=evidence,
             query=_query(),
@@ -917,7 +937,7 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
         )
     assert exc.value.code == "ledger_hash_mismatch"
     with pytest.raises(bridge.BridgeError) as exc:
-        bridge.retrieve_repair_memory_hints(
+        _retrieve(
             snapshot,
             evidence=evidence,
             query=_query(),
@@ -928,7 +948,7 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
     assert exc.value.code == "stale_ledger_revision"
     stale = canonical.evaluate_memory_lifecycle(snapshot, now=NOW, current_schema_version=2)
     with pytest.raises(canonical.ExperienceMemoryError) as exc:
-        bridge.retrieve_repair_memory_hints(
+        _retrieve(
             snapshot,
             evidence=evidence,
             query=_query(),
@@ -938,7 +958,7 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
         )
     assert exc.value.code == "memory_not_active"
     with pytest.raises(canonical.ExperienceMemoryError) as exc:
-        bridge.retrieve_repair_memory_hints(
+        _retrieve(
             snapshot,
             evidence=evidence,
             query=_query(),
@@ -949,13 +969,13 @@ def test_repair_hints_exact_scope_proofs_and_participation(tmp_path: Path) -> No
     assert exc.value.code == "memory_expired"
     legacy = {"kind": canonical.LEGACY_SNAPSHOT_KIND, "schema_version": 1}
     with pytest.raises(bridge.BridgeError) as exc:
-        bridge.retrieve_repair_memory_hints(legacy, evidence=evidence, query=_query())
+        _retrieve(legacy, evidence=evidence, query=_query())
     assert exc.value.code == "legacy_not_canonical_authority"
     # Tampered bridge snapshot/library provenance/hash is rejected.
     tampered = copy.deepcopy(snapshot)
     tampered["provenance"]["builder"] = "evolve-ledger-memory-bridge@1:ledger-rev-9"
     with pytest.raises(bridge.BridgeError) as exc:
-        bridge.retrieve_repair_memory_hints(
+        _retrieve(
             tampered,
             evidence=evidence,
             query=_query(),
@@ -1054,7 +1074,7 @@ def test_store_retrieval_blocks_stale_revoked_expired_and_ledger_mismatch(tmp_pa
     assert exc.value.code == "memory_expired"
     expired_evidence, expired_skill_evidence = _report_evidence(expired_report)
     with pytest.raises(canonical.ExperienceMemoryError) as exc:
-        bridge.retrieve_repair_memory_hints(
+        _retrieve(
             expired_report["snapshot"],
             evidence=expired_evidence,
             query=_query(),
@@ -1081,7 +1101,7 @@ def test_no_hidden_truth_in_bridge_outputs_and_no_governance_changes(tmp_path: P
     ):
         assert token not in memory_text
     evidence, skill_evidence = _report_evidence(report)
-    result = bridge.retrieve_repair_memory_hints(
+    result = _retrieve(
         report["snapshot"],
         evidence=evidence,
         query=_query(),
@@ -1135,6 +1155,15 @@ def _canonical_sha(value: object) -> str:
     ).hexdigest()
 
 
+def _canonical_error_code(doc: object) -> str | None:
+    """Return canonical #504 error code for a ledger, or None if canonical accepts it."""
+    try:
+        canonical_ledger.validate_gate_ledger(copy.deepcopy(doc))
+    except canonical_ledger.CanonicalContractError as exc:
+        return exc.code
+    return None
+
+
 def test_scoped_skills_required_and_no_unscoped_fallback() -> None:
     source = _source_snapshot()
     ledger = _accepted_ledger()
@@ -1143,9 +1172,10 @@ def test_scoped_skills_required_and_no_unscoped_fallback() -> None:
     for field in ("contract_sha256", "binary_sha256"):
         unscoped = copy.deepcopy(ledger)
         del unscoped["active_skills"][0][field]
+        expected = _canonical_error_code(unscoped)
         with pytest.raises(bridge.BridgeError) as exc:
             _build(unscoped, source)
-        assert exc.value.code == "skill_scope_required"
+        assert exc.value.code == (expected or "skill_scope_required")
     bad_contract = _bindings()
     bad_contract["skill-a"]["contract_sha256"] = HEX_B
     with pytest.raises(bridge.BridgeError) as exc:
@@ -1162,9 +1192,13 @@ def test_se03_golden_rejection_history_full_provenance_and_retrieval() -> None:
     manifest = _golden_manifest()
     assert manifest["source_pr"] == 484
     assert manifest["source_commit"] == "88751193ab15411e7ae75e0234c04ee3d412073c"
+    # Manifest must hash-pin every fixture it lists, including real484 (W5).
+    assert "real484_11a9627f_merged_ledger.json" in manifest["fixtures"]
+    for manifest_name, manifest_info in manifest["fixtures"].items():
+        fixture_bytes = (FIXTURES / manifest_name).read_bytes()
+        assert manifest_info["sha256"] == hashlib.sha256(fixture_bytes).hexdigest(), manifest_name
     name = "se03_ledger_reject_accept.json"
     fixture_bytes = (FIXTURES / name).read_bytes()
-    assert manifest["fixtures"][name]["sha256"] == hashlib.sha256(fixture_bytes).hexdigest()
     ledger = _load_golden(name)
     ledger_before = copy.deepcopy(ledger)
     # Real #484 record_rejection entry: no gate object, stage/reasons/payload/critic_record.
@@ -1267,12 +1301,13 @@ def test_se03_golden_rejection_history_full_provenance_and_retrieval() -> None:
         expected_ledger_sha256=report["ledger_sha256"],
         expected_ledger_revision=2,
         expected_skill_provenance_sha256=prov_sha,
+        expected_snapshot_sha256=snapshot["snapshot_sha256"],
     )
     assert lineage["skill_provenance_sha256"] == prov_sha
     again = _build(ledger, source)
     assert again["snapshot_sha256"] == report["snapshot_sha256"]
     assert again["library_sha256"] == report["library_sha256"]
-    result = bridge.retrieve_repair_memory_hints(
+    result = _retrieve(
         snapshot,
         evidence=evidence,
         query=_query(),
@@ -1357,9 +1392,11 @@ def test_se03_golden_decision_critic_payload_and_provenance_tamper() -> None:
     for mutate in semantic_mutators:
         tampered = copy.deepcopy(ledger)
         mutate(tampered)
+        expected = _canonical_error_code(tampered)
+        assert expected is not None
         with pytest.raises(bridge.BridgeError) as exc:
             _build(tampered, source)
-        assert exc.value.code == "ledger_inconsistent"
+        assert exc.value.code == expected
         with pytest.raises(bridge.BridgeError) as exc:
             _build(
                 tampered,
@@ -1369,7 +1406,7 @@ def test_se03_golden_decision_critic_payload_and_provenance_tamper() -> None:
                     "skill-b": base_gate,
                 },
             )
-        assert exc.value.code == "ledger_inconsistent"
+        assert exc.value.code == expected
 
     # Dropping an approved hypothesis from accepted_changes makes that active skill unapproved.
     def rebind_history(doc: dict) -> None:
@@ -1390,9 +1427,10 @@ def test_se03_golden_decision_critic_payload_and_provenance_tamper() -> None:
     dropped = copy.deepcopy(ledger)
     dropped["history"][1]["accepted_changes"]["hypotheses"] = ["skill-a"]
     rebind_history(dropped)
+    dropped_expected = _canonical_error_code(dropped)
     with pytest.raises(bridge.BridgeError) as exc:
         _build(dropped, source)
-    assert exc.value.code == "unapproved_skill"
+    assert exc.value.code == (dropped_expected or "unapproved_skill")
     # MR-6: legitimate raw critic output keys (label) and participation case names
     # (holdout-case-1) are allowed; actual hidden/truth markers remain forbidden.
     # Gate-bound golden fixture already carries raw critic output {"label": "approved", ...};
@@ -1446,9 +1484,11 @@ def test_se03_golden_decision_critic_payload_and_provenance_tamper() -> None:
     tampered_rejection["history"][0]["payload"]["hypotheses"][0]["precondition"] = (
         "tampered rejection payload"
     )
+    rejection_expected = _canonical_error_code(tampered_rejection)
     with pytest.raises(bridge.BridgeError) as exc:
         _build(tampered_rejection, source)
-    assert exc.value.code == "invalid_ledger"
+    assert rejection_expected is not None
+    assert exc.value.code == rejection_expected
     tampered_rejection["history"][0]["proposal_sha256"] = _canonical_sha(
         tampered_rejection["history"][0]["payload"]
     )
@@ -1477,7 +1517,7 @@ def test_se03_golden_decision_critic_payload_and_provenance_tamper() -> None:
     # Retrieval enforces expected skill-provenance binding and rejects tampered snapshot.
     evidence, skill_evidence = _report_evidence(base_report)
     with pytest.raises(bridge.BridgeError) as exc:
-        bridge.retrieve_repair_memory_hints(
+        _retrieve(
             base_report["snapshot"],
             evidence=evidence,
             query=_query(),
@@ -1491,7 +1531,7 @@ def test_se03_golden_decision_critic_payload_and_provenance_tamper() -> None:
         "evolve-ledger-memory-bridge@1:ledger-rev-2:skill-prov-" + "0" * 64
     )
     with pytest.raises(bridge.BridgeError) as exc:
-        bridge.retrieve_repair_memory_hints(
+        _retrieve(
             tampered_snapshot,
             evidence=evidence,
             query=_query(),
@@ -1647,9 +1687,15 @@ def test_f2_source_binding_tampers_cross_binding_and_direct_shape_rejected() -> 
     for label, mutate in cases:
         doc = copy.deepcopy(base)
         mutate(doc)
+        expected = _canonical_error_code(doc)
+        if expected is None:
+            # Canonical Option A accepts absent/partial evidence; bridge must not
+            # reintroduce a local evidence-completeness requirement.
+            _build(doc, source)
+            continue
         with pytest.raises(bridge.BridgeError) as exc:
             _build(doc, source)
-        assert exc.value.code == "ledger_inconsistent", label
+        assert exc.value.code == expected, label
     # Valid direct merged-loop shape (source != gate proposal, no source_* fields) remains accepted.
     direct = copy.deepcopy(base)
     critic = direct["history"][1]["critic_record"]
@@ -1729,7 +1775,7 @@ def test_se03_golden_later_rejection_retirement_and_reject_only() -> None:
         == expected_retired_gate
     )
     evidence, skill_evidence = _report_evidence(report_retired)
-    result = bridge.retrieve_repair_memory_hints(
+    result = _retrieve(
         report_retired["snapshot"],
         evidence=evidence,
         query=_query(),
@@ -1744,7 +1790,7 @@ def test_se03_golden_later_rejection_retirement_and_reject_only() -> None:
     assert reject_only["revision"] == 1
     assert reject_only["active_skills"] == [] and reject_only["retired_skills"] == []
     assert reject_only["history"][0]["stage"] == "merge"
-    bridge._validate_ledger(reject_only)
+    canonical_ledger.validate_gate_ledger(reject_only)
     with pytest.raises(bridge.BridgeError) as exc:
         bridge.gate_decision_sha256(reject_only, 1)
     assert exc.value.code == "unapproved_skill"
@@ -1813,9 +1859,16 @@ def test_f3_strict_accepted_history_rejects_gate_only_and_forged_critic() -> Non
     for label, mutate in cases:
         doc = copy.deepcopy(base)
         mutate(doc)
+        expected = _canonical_error_code(doc)
+        if expected is None:
+            # Canonical #504 accepts this optional-field omission (e.g. missing
+            # decision.critic_record_id); bridge must not reintroduce a stricter
+            # local duplicate rule under Option B migration.
+            _build(doc, source)
+            continue
         with pytest.raises(bridge.BridgeError) as exc:
             _build(doc, source)
-        assert exc.value.code == "ledger_inconsistent", label
+        assert exc.value.code == expected, label
     # record_rejection-only history remains a valid non-accepted ledger.
     assert _load_golden("se03_ledger_reject_only.json")["history"][0]["accepted"] is False
 
@@ -1832,7 +1885,7 @@ def test_n1_authentic_484_merged_ledger_direct_shape_accepted() -> None:
     assert entry["decision"]["source_proposal_sha256"] == entry["critic_record"]["proposal_sha256"]
     assert "critic_record_id" not in entry["decision"]
     assert "critic_record_sha256" not in entry["decision"]
-    validated = bridge._validate_ledger(ledger)
+    validated = canonical_ledger.validate_gate_ledger(ledger)
     assert validated["revision"] == ledger["revision"]
     gate_sha = bridge.gate_decision_sha256(ledger, 1)
     assert isinstance(gate_sha, str) and len(gate_sha) == 64
@@ -1863,21 +1916,329 @@ def test_n2_shared_hidden_truth_vectors() -> None:
     for vector in fixture["vectors"]:
         expect = vector["expect"]
         if expect == "reject":
-            with pytest.raises(bridge.BridgeError) as exc:
-                bridge._scan_hidden_truth(vector["value"], mode=vector["mode"])
+            with pytest.raises(canonical_ledger.CanonicalContractError) as exc:
+                canonical_ledger.scan_hidden_truth(vector["value"], mode=vector["mode"])
             assert exc.value.code == "hidden_truth_forbidden", vector["id"]
             inject = ledger_paths.get(vector["where"])
             if inject is not None and vector["where"] != "participation":
                 doc = copy.deepcopy(golden)
                 inject(doc, vector["key"], vector["value"])
-                with pytest.raises(bridge.BridgeError) as exc:
-                    bridge._validate_ledger(doc)
+                with pytest.raises(canonical_ledger.CanonicalContractError) as exc:
+                    canonical_ledger.validate_gate_ledger(doc)
                 assert exc.value.code == "hidden_truth_forbidden", vector["id"]
         else:
             assert expect == "accept", vector["id"]
-            bridge._scan_hidden_truth(vector["value"], mode=vector["mode"])
+            canonical_ledger.scan_hidden_truth(vector["value"], mode=vector["mode"])
     # Legitimate reason/label/case-id values remain accepted through the ledger.
     assert _build(_load_golden("se03_ledger_reject_accept.json"), source)["accepted_skill_ids"] == [
         "skill-a",
         "skill-b",
     ]
+
+
+# ---------------------------------------------------------------------------
+# R43 Option B migration regressions: W1-W5, Option A evidence, strict anchors
+# ---------------------------------------------------------------------------
+
+
+def test_w1_plain_critic_hidden_flag_canonical_hash_and_old_hash_rejection() -> None:
+    source = _source_snapshot()
+    base = _accepted_ledger()
+    entry = base["history"][-1]
+    critic = entry["critic_record"]
+    assert "hidden_truth_included" not in critic
+    old_id = critic["record_id"]
+    flagged = copy.deepcopy(critic)
+    flagged["hidden_truth_included"] = False
+    canonical_id = canonical_ledger.critic_record_body_sha256(flagged)
+    assert canonical_id != old_id
+    # Explicit hidden_truth_included:false with old excluding-flag record_id: reject.
+    old_doc = copy.deepcopy(base)
+    old_doc["history"][-1]["critic_record"]["hidden_truth_included"] = False
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(old_doc, source)
+    assert exc.value.code == "critic_record_body_sha256_mismatch"
+    with pytest.raises(canonical_ledger.CanonicalContractError) as canonical_exc:
+        canonical_ledger.validate_critic_record(flagged, require_approved=True)
+    assert canonical_exc.value.code == "critic_record_body_sha256_mismatch"
+    # Canonical body hash (including the flag) is accepted by canonical and bridge.
+    good = copy.deepcopy(base)
+    good_entry = good["history"][-1]
+    good_critic = good_entry["critic_record"]
+    good_critic["hidden_truth_included"] = False
+    good_critic["record_id"] = canonical_id
+    good_entry["decision"]["critic_record"] = copy.deepcopy(good_critic)
+    good_entry["decision"]["critic_record_id"] = canonical_id
+    good_entry["decision"]["critic_record_sha256"] = canonical_ledger.critic_record_envelope_sha256(
+        good_critic
+    )
+    report = _build(good, source)
+    assert report["accepted_skill_ids"] == ["skill-a", "skill-b"]
+    assert bridge.canonical_critic_record_id(good_critic) == canonical_id
+
+
+def test_w1_historical_rejection_carveout_read_only() -> None:
+    ledger = _load_golden("se03_ledger_reject_accept.json")
+    rejection = copy.deepcopy(ledger["history"][0]["critic_record"])
+    assert "output" not in rejection
+    assert "hidden_truth_included" not in rejection
+    # Historical no-output/no-flag rejection record_id is read-only history; canonical
+    # carve-out accepts it but it cannot be promoted to approved evidence.
+    rejection["record_id"] = "0" * 64
+    assert canonical_ledger.validate_critic_record(rejection) == rejection
+    with pytest.raises(canonical_ledger.CanonicalContractError) as exc:
+        canonical_ledger.validate_critic_record(rejection, require_approved=True)
+    assert exc.value.code
+
+
+def test_w2_source_nested_critic_canonical_body_hash() -> None:
+    golden = _load_golden("se03_ledger_reject_accept.json")
+    source_critic = copy.deepcopy(golden["history"][1]["critic_record"]["source_critic_record"])
+    assert "hidden_truth_included" not in source_critic
+    old_id = source_critic["record_id"]
+    source_critic["hidden_truth_included"] = False
+    canonical_id = canonical_ledger.critic_record_body_sha256(source_critic)
+    assert canonical_id != old_id
+    assert bridge.canonical_critic_record_id(source_critic) == canonical_id
+    canonical_source = copy.deepcopy(source_critic)
+    canonical_source["record_id"] = canonical_id
+    assert (
+        canonical_ledger.validate_critic_record(canonical_source, require_approved=True)
+        == canonical_source
+    )
+    # Canonical source-body validator (used inside source binding) agrees.
+    assert canonical_ledger._source_body_validate(canonical_source) == canonical_source
+    old_source = copy.deepcopy(source_critic)
+    old_source["record_id"] = old_id
+    with pytest.raises(canonical_ledger.CanonicalContractError) as exc:
+        canonical_ledger.validate_critic_record(old_source, require_approved=True)
+    assert exc.value.code == "critic_record_body_sha256_mismatch"
+    with pytest.raises(canonical_ledger.CanonicalContractError) as exc:
+        canonical_ledger._source_body_validate(old_source)
+    assert exc.value.code == "critic_record_body_sha256_mismatch"
+    # Bridge no longer has a local source-body validator; canonical rejects old source.
+    assert not hasattr(bridge, "_validate_source_critic_record")
+    bad_ledger = copy.deepcopy(golden)
+    bad_ledger["history"][1]["critic_record"]["source_critic_record"]["hidden_truth_included"] = (
+        False
+    )
+    expected = _canonical_error_code(bad_ledger)
+    assert expected is not None
+    with pytest.raises(bridge.BridgeError) as bridge_exc:
+        _build(bad_ledger, _source_snapshot())
+    assert bridge_exc.value.code == expected
+
+
+def test_w3_evidence_present_fields_bound_and_option_a_missing_evidence() -> None:
+    source = _source_snapshot()
+    golden = _load_golden("se03_ledger_reject_accept.json")
+    base_report = _build(golden, source)
+    assert base_report["accepted_skill_ids"] == ["skill-a", "skill-b"]
+    assert "evidence" in golden["history"][1]["decision"]
+    # Option A: absence allowed for legacy compatibility; no backfill/synthetic evidence.
+    no_evidence = copy.deepcopy(golden)
+    no_evidence["history"][1]["decision"].pop("evidence")
+    assert _canonical_error_code(no_evidence) is None
+    report = _build(no_evidence, source)
+    assert report["accepted_skill_ids"] == ["skill-a", "skill-b"]
+    assert "evidence" not in no_evidence["history"][1]["decision"]
+    # Original golden is not mutated/backfilled by the build.
+    assert "evidence" in golden["history"][1]["decision"]
+    assert report["claims"]["ledger_written"] is False
+    # Present known evidence fields are strictly bound.
+    for field, bad in (
+        ("gate_sha256", "0" * 64),
+        ("payload_sha256", "0" * 64),
+        ("proposal_sha256", "0" * 64),
+        ("critic_record_sha256", "0" * 64),
+        ("gate_accepted", False),
+    ):
+        tampered = copy.deepcopy(golden)
+        tampered["history"][1]["decision"]["evidence"][field] = bad
+        expected = _canonical_error_code(tampered)
+        assert expected == "decision_evidence_mismatch", field
+        with pytest.raises(bridge.BridgeError) as exc:
+            _build(tampered, source)
+        assert exc.value.code == expected, field
+    # Unknown evidence key and bad source binding fail closed canonically.
+    unknown = copy.deepcopy(golden)
+    unknown["history"][1]["decision"]["evidence"]["unknown_evidence"] = "x"
+    assert _canonical_error_code(unknown) == "unknown_evidence_field"
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(unknown, source)
+    assert exc.value.code == "unknown_evidence_field"
+    bad_source = copy.deepcopy(golden)
+    bad_source["history"][1]["decision"]["evidence"]["source_proposal_sha256"] = "0" * 64
+    expected_source = _canonical_error_code(bad_source)
+    assert expected_source is not None
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(bad_source, source)
+    assert exc.value.code == expected_source
+    # Direct unbound source_* evidence fails closed (Option A rule).
+    direct = _accepted_ledger()
+    direct["history"][-1]["decision"]["evidence"] = {"source_proposal_id": "proposal-1"}
+    assert _canonical_error_code(direct) == "decision_evidence_source_binding_required"
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(direct, source)
+    assert exc.value.code == "decision_evidence_source_binding_required"
+
+
+def test_w4_canonical_hidden_policy_boundaries() -> None:
+    fixture = json.loads((FIXTURES / "hidden_truth_vectors.json").read_text(encoding="utf-8"))
+    for vector in fixture["vectors"]:
+        if vector["expect"] == "reject":
+            with pytest.raises(canonical_ledger.CanonicalContractError) as exc:
+                canonical_ledger.scan_hidden_truth(vector["value"], mode=vector["mode"])
+            assert exc.value.code == "hidden_truth_forbidden", vector["id"]
+        else:
+            assert vector["expect"] == "accept", vector["id"]
+            canonical_ledger.scan_hidden_truth(vector["value"], mode=vector["mode"])
+    # Unshared boundaries follow canonical semantics, not the removed local scanner.
+    assert canonical_ledger.scan_hidden_truth({"label_text": "x"}, mode="opaque") == {
+        "label_text": "x"
+    }
+    double_encoded = {"note": '{"oracle": "secret"}'}
+    assert canonical_ledger.scan_hidden_truth(double_encoded, mode="opaque") == double_encoded
+    with pytest.raises(canonical_ledger.CanonicalContractError) as exc:
+        canonical_ledger.scan_hidden_truth({"participation": {"gold-case": "ok"}}, mode="opaque")
+    assert exc.value.code == "hidden_truth_forbidden"
+    # No second local hidden policy/scanner remains in the bridge.
+    for removed in (
+        "_scan_hidden_truth",
+        "_HIDDEN_TRUTH_SCAN_POLICY_V1",
+        "_HIDDEN_ALLOW_OPAQUE",
+        "_reject_ledger_hidden_truth",
+    ):
+        assert not hasattr(bridge, removed)
+
+
+def test_w5_real484_fixture_manifest_pinned() -> None:
+    name = "real484_11a9627f_merged_ledger.json"
+    manifest = _golden_manifest()
+    assert name in manifest["fixtures"]
+    fixture_bytes = (FIXTURES / name).read_bytes()
+    digest = hashlib.sha256(fixture_bytes).hexdigest()
+    assert digest == "78c9ad237412169a974a947c01a01b5f4ad013a019e932af4dcb8502475e97e6"
+    assert manifest["fixtures"][name]["sha256"] == digest
+    assert manifest["fixtures"][name]["history_kinds"] == ["gate"]
+    assert manifest["fixtures"][name]["revision"] == 1
+    ledger = json.loads(fixture_bytes)
+    assert canonical_ledger.validate_gate_ledger(ledger) == ledger
+    assert isinstance(bridge.gate_decision_sha256(ledger, 1), str)
+
+
+def test_snapshot_external_anchors_fail_closed() -> None:
+    source = _source_snapshot()
+    ledger = _accepted_ledger()
+    report = _build(ledger, source)
+    snapshot = report["snapshot"]
+    evidence, skill_evidence = _report_evidence(report)
+    build_kwargs = {
+        "ledger": ledger,
+        "source_snapshot": source,
+        "source_evidence": SOURCE_EVIDENCE,
+        "skill_bindings": _bindings(),
+        "library_id": "lib-anchor",
+        "snapshot_id": "child-snap-anchor",
+        "engine_version": "evolve-engine-1",
+        "created_at": CREATED,
+        "expires_at": EXPIRES,
+    }
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.build_canonical_memory_from_ledger(**build_kwargs)  # type: ignore[arg-type]
+    assert exc.value.code == "source_snapshot_anchor_required"
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(ledger, source, expected_source_snapshot_sha256=None)
+    assert exc.value.code == "source_snapshot_anchor_required"
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(ledger, source, expected_source_snapshot_sha256=HEX_P)
+    assert exc.value.code == "source_snapshot_mismatch"
+    verify_kwargs = {
+        "skill_library": report["skill_library"],
+        "evidence": evidence,
+        "skill_evidence": skill_evidence,
+        "expected_ledger_sha256": report["ledger_sha256"],
+        "expected_ledger_revision": 1,
+    }
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.verify_bridge_lineage(snapshot, **verify_kwargs)  # type: ignore[arg-type]
+    assert exc.value.code == "snapshot_anchor_required"
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.verify_bridge_lineage(snapshot, expected_snapshot_sha256=None, **verify_kwargs)  # type: ignore[arg-type]
+    assert exc.value.code == "snapshot_anchor_required"
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.verify_bridge_lineage(snapshot, expected_snapshot_sha256=HEX_P, **verify_kwargs)  # type: ignore[arg-type]
+    assert exc.value.code == "snapshot_sha256_mismatch"
+    assert (
+        bridge.verify_bridge_lineage(
+            snapshot,
+            expected_snapshot_sha256=snapshot["snapshot_sha256"],
+            **verify_kwargs,  # type: ignore[arg-type]
+        )["snapshot_sha256"]
+        == snapshot["snapshot_sha256"]
+    )
+    # Self-rehashed second snapshot cannot pass with the old external expected digest.
+    report2 = _build(ledger, source, snapshot_id="child-snap-anchor-2")
+    snapshot2 = report2["snapshot"]
+    evidence2, skill_evidence2 = _report_evidence(report2)
+    assert snapshot2["snapshot_sha256"] != snapshot["snapshot_sha256"]
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.verify_bridge_lineage(
+            snapshot2,
+            skill_library=report2["skill_library"],
+            evidence=evidence2,
+            skill_evidence=skill_evidence2,
+            expected_snapshot_sha256=snapshot["snapshot_sha256"],
+        )
+    assert exc.value.code == "snapshot_sha256_mismatch"
+    # Retrieval requires the same external snapshot anchor.
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.retrieve_repair_memory_hints(
+            snapshot,
+            evidence=evidence,
+            query=_query(),
+            skill_library=report["skill_library"],
+            skill_evidence=skill_evidence,
+        )
+    assert exc.value.code == "snapshot_anchor_required"
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.retrieve_repair_memory_hints(
+            snapshot,
+            evidence=evidence,
+            query=_query(),
+            skill_library=report["skill_library"],
+            skill_evidence=skill_evidence,
+            expected_snapshot_sha256=HEX_P,
+        )
+    assert exc.value.code == "snapshot_sha256_mismatch"
+
+
+def test_store_retrieval_external_snapshot_anchor(tmp_path: Path, monkeypatch) -> None:
+    source = _source_snapshot()
+    ledger = _accepted_ledger()
+    store = canonical.ExperienceMemoryStore(tmp_path / "store")
+    store.append_snapshot(source, evidence=SOURCE_EVIDENCE)
+    report = _build(ledger, source, store=store)
+    snapshot_sha = report["snapshot_sha256"]
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.retrieve_repair_hints_from_store(store, None, query=_query(), now=NOW)  # type: ignore[arg-type]
+    assert exc.value.code == "snapshot_anchor_required"
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.retrieve_repair_hints_from_store(store, "not-a-sha", query=_query(), now=NOW)
+    assert exc.value.code == "snapshot_anchor_required"
+    report2 = _build(
+        ledger,
+        source,
+        library_id="lib-anchor-2",
+        snapshot_id="child-snap-anchor-2",
+        store=store,
+        parent_snapshot_sha256=report["snapshot_sha256"],
+        parent_library_sha256=report["library_sha256"],
+    )
+    snapshot_sha2 = report2["snapshot_sha256"]
+    assert snapshot_sha2 != snapshot_sha
+    other_bundle = store.load_snapshot_bundle(snapshot_sha2)
+    monkeypatch.setattr(store, "load_snapshot_bundle", lambda _sha: other_bundle)
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.retrieve_repair_hints_from_store(store, snapshot_sha, query=_query(), now=NOW)
+    assert exc.value.code == "snapshot_sha256_mismatch"

@@ -32,6 +32,14 @@
       ],
       "revision": 1,
       "sha256": "779d32f83a51b815b42a4621bd0c8e6d071fa6b4adbae3cf721fcf76974e41bd"
+    },
+    "real484_11a9627f_merged_ledger.json": {
+      "history_kinds": [
+        "gate"
+      ],
+      "revision": 1,
+      "sha256": "78c9ad237412169a974a947c01a01b5f4ad013a019e932af4dcb8502475e97e6",
+      "source_note": "Authentic #484 11a9627f merged-loop direct-shape ledger; historical read-only provenance fixture."
     }
   },
   "gate_py_sha256": "47037f46a84bffcaab3e0c796b78383d4c1fec7e84e16eca33305c5d6795619c",

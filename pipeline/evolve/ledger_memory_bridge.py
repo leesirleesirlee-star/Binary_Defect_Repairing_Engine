@@ -43,12 +43,12 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import unicodedata
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
 from pipeline.evolve import experience_memory as canonical
+from pipeline.evolve import ledger_contract as canonical_ledger
 
 BRIDGE_VERSION = "evolve-ledger-memory-bridge@1"
 BRIDGE_SOURCE_KIND = "evolve-gate-ledger-bridge-v1"
@@ -57,23 +57,13 @@ REPAIR_RETRIEVAL_KIND = "RepairMemoryHintsV1"
 HINT_BLOCK_KIND = "RepairMemoryHintBlockV1"
 AUTHORITY_MODULE = "pipeline.evolve.experience_memory"
 LEDGER_SCHEMA_VERSION = 1
+_ANCHOR_UNSET: Any = object()
 _BUILDER_RE = re.compile(
     r"^evolve-ledger-memory-bridge@1:ledger-rev-([0-9]+):skill-prov-([0-9a-f]{64})$"
 )
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _SLUG = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
 _UTC = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
-_HIDDEN_KEY_TOKENS = (
-    "truth",
-    "hidden",
-    "expected",
-    "golden",
-    "answer",
-    "sealed",
-    "holdout",
-    "training_data",
-    "label",
-)
 
 
 class BridgeError(ValueError):
@@ -83,6 +73,14 @@ class BridgeError(ValueError):
         self.code = code
         self.detail = detail
         super().__init__(f"{code}: {detail}" if detail else code)
+
+
+def _canonical_call(fn, *args, **kwargs):
+    """Delegate to canonical #504 validators; preserve canonical error codes."""
+    try:
+        return fn(*args, **kwargs)
+    except canonical_ledger.CanonicalContractError as exc:
+        raise BridgeError(exc.code, exc.detail) from exc
 
 
 def _canonical_json(value: Any) -> str:
@@ -135,947 +133,9 @@ def _now_utc() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-_HIDDEN_FORBIDDEN_TOKENS = (
-    "truth",
-    "hidden",
-    "oracle",
-    "gold",
-    "answer",
-    "sealed",
-    "holdout",
-    "training_data",
-    "expected",
-    "label",
-)
-_HIDDEN_ALLOW_DERIVED = frozenset({"reason", "reasons"})
-_HIDDEN_ALLOW_OPAQUE = frozenset(
-    {
-        "label",
-        "labels",
-        "reason",
-        "reasons",
-        "case_id",
-        "case_ids",
-        "defect_class",
-        "message",
-        "detail",
-        "details",
-        "explanation",
-    }
-)
-_HIDDEN_CASE_MAP_FIELDS = frozenset({"participation", "attribution"})
-_HIDDEN_FLAGS = frozenset({"hidden_truth_included", "sealed_visible"})
-_ZERO_WIDTH_CHARS = dict.fromkeys(
-    map(
-        ord,
-        "\u00ad\u180e\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u202c\u202d"
-        "\u202e\u2060\u2061\u2062\u2063\u2064\ufeff",
-    )
-)
-_HOMOGLYPHS = str.maketrans(
-    {
-        "а": "a",
-        "в": "b",
-        "е": "e",
-        "к": "k",
-        "м": "m",
-        "н": "h",
-        "о": "o",
-        "р": "p",
-        "с": "c",
-        "т": "t",
-        "у": "y",
-        "х": "x",
-        "і": "i",
-        "ј": "j",
-        "ѕ": "s",
-        "ԁ": "d",
-        "ӏ": "l",
-        "ɡ": "g",
-        "ʏ": "y",
-        "α": "a",
-        "β": "b",
-        "ε": "e",
-        "ο": "o",
-        "ρ": "p",
-        "τ": "t",
-        "υ": "u",
-        "χ": "x",
-        "ι": "i",
-        "κ": "k",
-        "ν": "v",
-        "μ": "m",
-        "η": "n",
-    }
-)
-
-
-def _decode_hidden_escapes(value: str) -> str:
-    text = value
-    bs = chr(92)
-    for _ in range(2):
-        if (bs + "u") not in text and (bs + "x") not in text and (bs + "/") not in text:
-            break
-        decoded = re.sub(
-            re.escape(bs) + r"u([0-9a-fA-F]{4})",
-            lambda m: chr(int(m.group(1), 16)),
-            text,
-        )
-        decoded = re.sub(
-            re.escape(bs) + r"x([0-9a-fA-F]{2})",
-            lambda m: chr(int(m.group(1), 16)),
-            decoded,
-        )
-        decoded = decoded.replace(bs + "/", "/")
-        if decoded == text:
-            break
-        text = decoded
-    return text
-
-
-def _normalize_hidden_key(key: str) -> tuple[str, list[str]]:
-    text = _decode_hidden_escapes(key)
-    text = unicodedata.normalize("NFKC", text)
-    text = "".join(ch for ch in text if ord(ch) not in _ZERO_WIDTH_CHARS)
-    text = "".join(ch for ch in text if unicodedata.category(ch) not in ("Cf", "Cc"))
-    text = text.casefold().translate(_HOMOGLYPHS)
-    normalized = re.sub(r"[^a-z0-9]+", "_", text).strip("_")
-    tokens = [token for token in normalized.split("_") if token]
-    return normalized, tokens
-
-
-def _dangerous_hidden_key(key: str, mode: str) -> bool:
-    if mode == "case_map":
-        return False
-    normalized, _tokens = _normalize_hidden_key(key)
-    allow = _HIDDEN_ALLOW_DERIVED if mode == "derived" else _HIDDEN_ALLOW_OPAQUE
-    if normalized in allow:
-        return False
-    return any(token in normalized for token in _HIDDEN_FORBIDDEN_TOKENS)
-
-
-def _decode_double_encoded_json(value: str) -> Any:
-    text = value.strip()
-    for _ in range(2):
-        if not text or text[0] not in '"{[':
-            return None
-        try:
-            decoded = json.loads(text)
-        except (ValueError, TypeError):
-            return None
-        if isinstance(decoded, (dict, list)):
-            return decoded
-        if isinstance(decoded, str) and decoded != text:
-            text = decoded.strip()
-            continue
-        return None
-    return None
-
-
-def _scan_hidden_truth(value: Any, *, mode: str = "opaque", path: str = "") -> None:
-    """Canonical HiddenTruthScanPolicyV1 shared tokenizer/allowlist/path rules."""
-    if mode not in ("derived", "opaque", "case_map"):
-        raise BridgeError("hidden_truth_forbidden", f"invalid scan mode {mode!r}")
-    if isinstance(value, dict):
-        for key, child in value.items():
-            if not isinstance(key, str):
-                raise BridgeError("hidden_truth_forbidden", f"{path} key is not a string")
-            normalized, _tokens = _normalize_hidden_key(key)
-            child_path = f"{path}.{key}" if path else key
-            if normalized in _HIDDEN_FLAGS:
-                if child is not False:
-                    raise BridgeError("hidden_truth_forbidden", child_path)
-                continue
-            if mode == "case_map":
-                _scan_hidden_truth(child, mode="opaque", path=child_path)
-                continue
-            if _dangerous_hidden_key(key, mode):
-                raise BridgeError("hidden_truth_forbidden", child_path)
-            if (
-                mode == "opaque"
-                and normalized in _HIDDEN_CASE_MAP_FIELDS
-                and isinstance(child, dict)
-            ):
-                _scan_hidden_truth(child, mode="case_map", path=child_path)
-                continue
-            if isinstance(child, str):
-                decoded = _decode_double_encoded_json(child)
-                if decoded is not None:
-                    _scan_hidden_truth(decoded, mode="opaque", path=child_path)
-                    continue
-            _scan_hidden_truth(child, mode=mode, path=child_path)
-    elif isinstance(value, (list, tuple)):
-        for index, child in enumerate(value):
-            _scan_hidden_truth(child, mode=mode, path=f"{path}[{index}]")
-
-
-def _reject_hidden_truth(value: Any, path: str = "") -> None:
-    _scan_hidden_truth(value, mode="derived", path=path)
-
-
-def _check_hidden_key(key: Any, value: Any, path: str) -> None:
-    if not isinstance(key, str):
-        raise BridgeError("hidden_truth_forbidden", f"{path} key is not a string")
-    normalized, _tokens = _normalize_hidden_key(key)
-    if normalized == "hidden_truth_included":
-        if value is not False:
-            raise BridgeError("hidden_truth_forbidden", path)
-        return
-    if normalized == "sealed_visible":
-        if value is not False:
-            raise BridgeError("hidden_truth_forbidden", path)
-        return
-    if _dangerous_hidden_key(key, "derived"):
-        raise BridgeError("hidden_truth_forbidden", path)
-
-
-def _reject_dangerous_hidden(value: Any, path: str = "") -> None:
-    _scan_hidden_truth(value, mode="opaque", path=path)
-
-
-def _reject_ledger_hidden_truth(ledger: Mapping[str, Any]) -> None:
-    for key in ledger:
-        _check_hidden_key(key, ledger[key], str(key))
-    for collection in ("active_skills", "retired_skills", "revoked_skills"):
-        for index, entry in enumerate(ledger.get(collection) or []):
-            _scan_hidden_truth(entry, mode="derived", path=f"{collection}[{index}]")
-    for index, entry in enumerate(ledger.get("history") or []):
-        if isinstance(entry, dict):
-            for key in entry:
-                _check_hidden_key(key, entry[key], f"history[{index}].{key}")
-    _scan_hidden_truth(ledger, mode="opaque", path="ledger")
-
-
-_CRITIC_REQUIRED_KEYS = frozenset(
-    {
-        "schema_version",
-        "record_id",
-        "proposal_id",
-        "proposal_sha256",
-        "judge_id",
-        "judge_version",
-        "prompt_sha256",
-        "mode",
-        "fit_evidence_sha256",
-        "input_sha256",
-        "output_sha256",
-        "judge_called",
-        "verdict",
-        "visible_inputs",
-        "sealed_visible",
-        "authority",
-    }
-)
-_CRITIC_OUTPUT_KEYS = frozenset({"output", "raw_verdict"})
-
-
 def canonical_critic_record_id(critic: Mapping[str, Any]) -> str:
-    # Canonical body excludes record_id and raw output keys (same candidates as #490).
-    body = {
-        key: value
-        for key, value in critic.items()
-        if key not in ({"record_id"} | _CRITIC_OUTPUT_KEYS)
-    }
-    return _sha256_json(body)
-
-
-def _validate_production_critic_record(critic: Mapping[str, Any], index: int) -> None:
-    name = f"history[{index}].critic_record"
-    missing = sorted(_CRITIC_REQUIRED_KEYS - set(critic))
-    if missing:
-        raise BridgeError("ledger_inconsistent", f"{name} missing critic fields {missing}")
-    if critic.get("schema_version") != 1:
-        raise BridgeError("ledger_inconsistent", f"{name}.schema_version must be 1")
-    if critic.get("authority") != "critic_advisory_not_verifier":
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"{name}.authority must be critic_advisory_not_verifier "
-            "(gate-only provenance is not injectable critic approval)",
-        )
-    if critic.get("mode") != "production":
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"{name}.mode must be production (gate_only is not injectable critic approval)",
-        )
-    if critic.get("judge_called") is not True:
-        raise BridgeError("ledger_inconsistent", f"{name}.judge_called must be true")
-    if critic.get("sealed_visible") is not False:
-        raise BridgeError("ledger_inconsistent", f"{name}.sealed_visible must be false")
-    if "hidden_truth_included" in critic and critic.get("hidden_truth_included") is not False:
-        raise BridgeError("ledger_inconsistent", f"{name}.hidden_truth_included must be false")
-    for field in ("judge_id", "judge_version", "proposal_id"):
-        value = critic.get(field)
-        if not isinstance(value, str) or not value:
-            raise BridgeError("ledger_inconsistent", f"{name}.{field} must be non-empty string")
-    for field in (
-        "proposal_sha256",
-        "record_id",
-        "prompt_sha256",
-        "fit_evidence_sha256",
-        "input_sha256",
-        "output_sha256",
-    ):
-        _require_hex64(critic.get(field), f"{name}.{field}", "ledger_inconsistent")
-    visible = critic.get("visible_inputs")
-    if not isinstance(visible, list) or not all(isinstance(item, str) and item for item in visible):
-        raise BridgeError("ledger_inconsistent", f"{name}.visible_inputs must be a list of strings")
-    verdict = critic.get("verdict")
-    if not isinstance(verdict, dict):
-        raise BridgeError("ledger_inconsistent", f"{name}.verdict must be an object")
-    if verdict.get("ok") is not True:
-        raise BridgeError(
-            "ledger_inconsistent", f"{name}.verdict.ok must be true for approved critic"
-        )
-    if verdict.get("stage") != "judge":
-        raise BridgeError("ledger_inconsistent", f"{name}.verdict.stage must be judge")
-    reason = verdict.get("reason")
-    if not isinstance(reason, str) or not reason:
-        raise BridgeError("ledger_inconsistent", f"{name}.verdict.reason must be non-empty string")
-    output = critic.get("output")
-    if not isinstance(output, dict):
-        raise BridgeError("ledger_inconsistent", f"{name}.output raw critic output is required")
-    if _sha256_json(output) != critic["output_sha256"]:
-        raise BridgeError("ledger_inconsistent", f"{name}.output_sha256 does not bind raw output")
-    candidates = [
-        {
-            key: value
-            for key, value in critic.items()
-            if key not in ({"record_id"} | _CRITIC_OUTPUT_KEYS)
-        },
-        {key: critic[key] for key in _CRITIC_REQUIRED_KEYS if key != "record_id"},
-    ]
-    if not any(_sha256_json(body) == critic["record_id"] for body in candidates):
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"{name}.record_id does not match canonical critic record body",
-        )
-    for source_field in (
-        "source_proposal_id",
-        "source_proposal_sha256",
-        "source_critic_record_id",
-        "source_critic_record_sha256",
-    ):
-        if source_field in critic:
-            if source_field.endswith("_sha256") or (
-                source_field.endswith("_id") and "critic_record" in source_field
-            ):
-                _require_hex64(
-                    critic[source_field], f"{name}.{source_field}", "ledger_inconsistent"
-                )
-            elif not isinstance(critic[source_field], str) or not critic[source_field]:
-                raise BridgeError(
-                    "ledger_inconsistent", f"{name}.{source_field} must be non-empty string"
-                )
-
-
-_SOURCE_FLAT_KEYS = frozenset(
-    {
-        "source_proposal_id",
-        "source_proposal_sha256",
-        "source_critic_record_id",
-        "source_critic_record_sha256",
-        "source_fit_evidence_sha256",
-        "source_output_sha256",
-        "source_judge_id",
-        "source_judge_version",
-        "source_prompt_sha256",
-    }
-)
-_SOURCE_HEX_KEYS = frozenset(
-    {
-        "source_proposal_sha256",
-        "source_critic_record_id",
-        "source_critic_record_sha256",
-        "source_fit_evidence_sha256",
-        "source_output_sha256",
-        "source_prompt_sha256",
-        "critic_record_body_sha256",
-        "critic_record_envelope_sha256",
-        "gate_proposal_sha256",
-        "gate_history_entry_sha256",
-    }
-)
-_SOURCE_STR_KEYS = frozenset({"source_proposal_id", "source_judge_id", "source_judge_version"})
-_SOURCE_OBJECT_FIELDS = frozenset({"source_critic_record", "critic_source_binding"})
-_SOURCE_BINDING_KEYS = frozenset(
-    {
-        "kind",
-        "schema_version",
-        "source_proposal_id",
-        "source_proposal_sha256",
-        "source_critic_record_id",
-        "source_critic_record_sha256",
-        "source_fit_evidence_sha256",
-        "source_output_sha256",
-        "source_judge_id",
-        "source_judge_version",
-        "source_prompt_sha256",
-        "critic_record_body_sha256",
-        "critic_record_envelope_sha256",
-        "gate_proposal_sha256",
-        "gate_history_entry_sha256",
-    }
-)
-_EVIDENCE_SOURCE_KEYS = frozenset(
-    {
-        "source_proposal_sha256",
-        "source_critic_record_id",
-        "source_critic_record_sha256",
-        "source_fit_evidence_sha256",
-        "source_output_sha256",
-        "source_judge_id",
-        "source_judge_version",
-        "source_prompt_sha256",
-    }
-)
-_EVIDENCE_HASH_DOMAIN_KEYS = frozenset(
-    {
-        "critic_record_body_sha256",
-        "critic_record_envelope_sha256",
-        "gate_proposal_sha256",
-        "gate_history_entry_sha256",
-    }
-)
-
-
-def _f2_hex(value: Any, path: str) -> str:
-    if not isinstance(value, str) or not _HEX64.fullmatch(value):
-        raise BridgeError("ledger_inconsistent", f"{path} must be 64 lowercase hex")
-    return value
-
-
-def _f2_str(value: Any, path: str) -> str:
-    if not isinstance(value, str) or not value:
-        raise BridgeError("ledger_inconsistent", f"{path} must be non-empty string")
-    return value
-
-
-def _validate_source_critic_record(source: Any, index: int) -> dict[str, Any]:
-    name = f"history[{index}].critic_record.source_critic_record"
-    if not isinstance(source, dict):
-        raise BridgeError("ledger_inconsistent", f"{name} must be an object")
-    missing = sorted(_CRITIC_REQUIRED_KEYS - set(source))
-    if missing:
-        raise BridgeError("ledger_inconsistent", f"{name} missing critic fields {missing}")
-    unknown_source = sorted(key for key in source if key.startswith("source_"))
-    if unknown_source:
-        raise BridgeError("ledger_inconsistent", f"{name} unknown source_* fields {unknown_source}")
-    if source.get("schema_version") != 1:
-        raise BridgeError("ledger_inconsistent", f"{name}.schema_version must be 1")
-    for field, expected in (
-        ("authority", "critic_advisory_not_verifier"),
-        ("mode", "production"),
-    ):
-        if source.get(field) != expected:
-            raise BridgeError("ledger_inconsistent", f"{name}.{field} must be {expected}")
-    if source.get("judge_called") is not True:
-        raise BridgeError("ledger_inconsistent", f"{name}.judge_called must be true")
-    if source.get("sealed_visible") is not False:
-        raise BridgeError("ledger_inconsistent", f"{name}.sealed_visible must be false")
-    if "hidden_truth_included" in source and source["hidden_truth_included"] is not False:
-        raise BridgeError("ledger_inconsistent", f"{name}.hidden_truth_included must be false")
-    for field in ("judge_id", "judge_version", "proposal_id"):
-        _f2_str(source.get(field), f"{name}.{field}")
-    for field in (
-        "proposal_sha256",
-        "record_id",
-        "prompt_sha256",
-        "fit_evidence_sha256",
-        "input_sha256",
-        "output_sha256",
-    ):
-        _f2_hex(source.get(field), f"{name}.{field}")
-    visible = source.get("visible_inputs")
-    if not isinstance(visible, list) or not all(isinstance(x, str) and x for x in visible):
-        raise BridgeError("ledger_inconsistent", f"{name}.visible_inputs invalid")
-    verdict = source.get("verdict")
-    if not isinstance(verdict, dict) or verdict.get("ok") is not True:
-        raise BridgeError("ledger_inconsistent", f"{name}.verdict must be approved")
-    if verdict.get("stage") != "judge":
-        raise BridgeError("ledger_inconsistent", f"{name}.verdict.stage must be judge")
-    _f2_str(verdict.get("reason"), f"{name}.verdict.reason")
-    if "output" in source and "raw_verdict" in source:
-        if _sha256_json(source["output"]) != _sha256_json(source["raw_verdict"]):
-            raise BridgeError("ledger_inconsistent", f"{name} conflicting output/raw_verdict")
-    raw = source["output"] if "output" in source else source.get("raw_verdict")
-    raw_key = None
-    if raw is not None:
-        if not isinstance(raw, dict):
-            raise BridgeError("ledger_inconsistent", f"{name} raw output/raw_verdict invalid")
-        if _sha256_json(raw) != source["output_sha256"]:
-            raise BridgeError(
-                "ledger_inconsistent", f"{name}.output_sha256 does not bind raw output"
-            )
-        raw_key = "output" if "output" in source else "raw_verdict"
-        output_sha = _sha256_json(raw)
-    else:
-        output_sha = source["output_sha256"]
-    body = {key: source[key] for key in _CRITIC_REQUIRED_KEYS if key != "record_id"}
-    body_hash = _sha256_json(body)
-    if body_hash != source["record_id"]:
-        raise BridgeError("ledger_inconsistent", f"{name}.record_id does not bind source body")
-    return {
-        "body_hash": body_hash,
-        "full_hash": _sha256_json(source),
-        "output_sha256": output_sha,
-        "raw_key": raw_key,
-    }
-
-
-def _validate_critic_source_binding(
-    critic: Mapping[str, Any],
-    entry: Mapping[str, Any],
-    decision: Mapping[str, Any],
-    index: int,
-    *,
-    critic_proposal_sha: str,
-    gate_bound: bool,
-) -> None:
-    name = f"history[{index}].critic_record"
-    if not gate_bound:
-        direct_keys = sorted(
-            key for key in critic if key.startswith("source_") or key == "critic_source_binding"
-        )
-        if direct_keys:
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"{name} direct 484 merged-loop shape must not carry source binding fields "
-                f"{direct_keys}",
-            )
-        if "critic_source_binding" in decision:
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}].decision direct shape must not carry critic_source_binding",
-            )
-        evidence = decision.get("evidence")
-        if isinstance(evidence, dict) and any(
-            key.startswith("source_") or key in ("source_binding", "hash_domains")
-            for key in evidence
-        ):
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}].decision.evidence direct shape must not carry "
-                "source binding fields",
-            )
-        return
-    missing = sorted((_SOURCE_FLAT_KEYS | _SOURCE_OBJECT_FIELDS) - set(critic))
-    if missing:
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"{name} gate-bound envelope missing source binding fields {missing}",
-        )
-    unknown_critic_source = sorted(
-        key
-        for key in critic
-        if key.startswith("source_") and key not in (_SOURCE_FLAT_KEYS | {"source_critic_record"})
-    )
-    if unknown_critic_source:
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"{name} unknown source_* provenance fields {unknown_critic_source}",
-        )
-    for key in _SOURCE_FLAT_KEYS:
-        value = critic[key]
-        if key in _SOURCE_HEX_KEYS:
-            _f2_hex(value, f"{name}.{key}")
-        else:
-            _f2_str(value, f"{name}.{key}")
-    source = critic["source_critic_record"]
-    source_info = _validate_source_critic_record(source, index)
-    binding = critic["critic_source_binding"]
-    if not isinstance(binding, dict) or set(binding) != _SOURCE_BINDING_KEYS:
-        missing_b = sorted(_SOURCE_BINDING_KEYS - set(binding)) if isinstance(binding, dict) else []
-        extra_b = sorted(set(binding) - _SOURCE_BINDING_KEYS) if isinstance(binding, dict) else []
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"{name}.critic_source_binding keys invalid (missing={missing_b}, extra={extra_b})",
-        )
-    if binding.get("kind") != "CriticSourceBindingV1":
-        raise BridgeError("ledger_inconsistent", f"{name}.critic_source_binding.kind invalid")
-    if binding.get("schema_version") != 1:
-        raise BridgeError(
-            "ledger_inconsistent", f"{name}.critic_source_binding.schema_version must be 1"
-        )
-    for key, value in binding.items():
-        if key in ("kind", "schema_version"):
-            continue
-        if key in _SOURCE_HEX_KEYS:
-            _f2_hex(value, f"{name}.critic_source_binding.{key}")
-        else:
-            _f2_str(value, f"{name}.critic_source_binding.{key}")
-    for key in _SOURCE_FLAT_KEYS:
-        if critic[key] != binding[key]:
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"{name}.{key} does not bind binding.{key}",
-            )
-    for flat_key, source_key in (
-        ("source_proposal_id", "proposal_id"),
-        ("source_proposal_sha256", "proposal_sha256"),
-        ("source_critic_record_id", "record_id"),
-    ):
-        if critic[flat_key] != source[source_key]:
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"{name}.{flat_key} does not bind source_critic_record.{source_key}",
-            )
-    if binding["source_critic_record_id"] != source_info["body_hash"]:
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"{name}.source_critic_record_id does not bind source body hash",
-        )
-    if binding["critic_record_body_sha256"] != source_info["body_hash"]:
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"{name}.critic_source_binding.critic_record_body_sha256 mismatch",
-        )
-    if critic["source_critic_record_sha256"] != source_info["full_hash"]:
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"{name}.source_critic_record_sha256 does not bind source record",
-        )
-    if binding["critic_record_envelope_sha256"] != source_info["full_hash"]:
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"{name}.critic_source_binding.critic_record_envelope_sha256 mismatch",
-        )
-    relations = (
-        ("source_fit_evidence_sha256", "fit_evidence_sha256", "fit_evidence_sha256"),
-        ("source_judge_id", "judge_id", "judge_id"),
-        ("source_judge_version", "judge_version", "judge_version"),
-        ("source_prompt_sha256", "prompt_sha256", "prompt_sha256"),
-    )
-    for flat_key, source_key, envelope_key in relations:
-        if critic[flat_key] != source[source_key] or critic[flat_key] != critic[envelope_key]:
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"{name}.{flat_key} does not bind source/envelope field",
-            )
-    if critic["source_output_sha256"] != source_info["output_sha256"] or (
-        critic["source_output_sha256"] != critic["output_sha256"]
-    ):
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"{name}.source_output_sha256 does not bind source/envelope output",
-        )
-    if source_info["raw_key"] is None:
-        if (
-            critic["output_sha256"] != source["output_sha256"]
-            or _sha256_json(critic["output"]) != source["output_sha256"]
-        ):
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"{name}.critic_record.output does not bind source output_sha256",
-            )
-    else:
-        if _sha256_json(source[source_info["raw_key"]]) != _sha256_json(critic["output"]):
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"{name}.critic_record.output does not bind source critic output",
-            )
-    gate_sha = _sha256_json(entry["payload"])
-    if gate_sha != entry["proposal_sha256"] or gate_sha != critic_proposal_sha:
-        raise BridgeError("ledger_inconsistent", f"{name} gate proposal hash domain mismatch")
-    if binding["gate_proposal_sha256"] != gate_sha:
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"{name}.critic_source_binding.gate_proposal_sha256 mismatch",
-        )
-    history_core = {
-        key: value for key, value in entry.items() if key not in ("decision", "critic_record")
-    }
-    history_sha = _sha256_json(history_core)
-    if binding["gate_history_entry_sha256"] != history_sha:
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"{name}.critic_source_binding.gate_history_entry_sha256 mismatch",
-        )
-    if decision.get("critic_source_binding") != binding:
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"history[{index}].decision.critic_source_binding does not bind critic binding",
-        )
-    decision_source_keys = sorted(
-        key for key in decision if key.startswith("source_") and key != "source_proposal_sha256"
-    )
-    if decision_source_keys:
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"history[{index}].decision unknown source_* provenance fields {decision_source_keys}",
-        )
-    evidence = decision.get("evidence")
-    if not isinstance(evidence, dict):
-        raise BridgeError(
-            "ledger_inconsistent", f"history[{index}].decision.evidence source binding is required"
-        )
-    if evidence.get("source_binding") != binding:
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"history[{index}].decision.evidence.source_binding does not bind binding",
-        )
-    expected_domains = {
-        "critic_record_body_sha256": source_info["body_hash"],
-        "critic_record_envelope_sha256": source_info["full_hash"],
-        "gate_proposal_sha256": gate_sha,
-        "gate_history_entry_sha256": history_sha,
-    }
-    if evidence.get("hash_domains") != expected_domains:
-        raise BridgeError(
-            "ledger_inconsistent", f"history[{index}].decision.evidence.hash_domains mismatch"
-        )
-    evidence_source_keys = {
-        key for key in evidence if key.startswith("source_") and key != "source_binding"
-    }
-    unknown_evidence = sorted(
-        evidence_source_keys - (_EVIDENCE_SOURCE_KEYS | {"source_proposal_id"})
-    )
-    if unknown_evidence:
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"history[{index}].decision.evidence unknown source_* fields {unknown_evidence}",
-        )
-    missing_evidence = sorted(_EVIDENCE_SOURCE_KEYS - evidence_source_keys)
-    if missing_evidence:
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"history[{index}].decision.evidence missing source fields {missing_evidence}",
-        )
-    for key in evidence_source_keys:
-        if evidence[key] != binding[key]:
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}].decision.evidence.{key} does not bind binding",
-            )
-
-
-def _validate_gate_entry_semantics(entry: Mapping[str, Any], index: int) -> None:
-    """MR-7: reject contradictory accepted-gate decision/payload/critic metadata.
-
-    The full entry remains hash-bound by gate_decision_sha256; this separately
-    fails closed when decision.accepted/gate, payload hashes, proposal hashes,
-    critic_record id/hash, critic_record output hash, source proposal hash or
-    accepted_changes contradict the entry or each other.
-    """
-    accepted = entry.get("accepted")
-    is_accepted_gate = accepted is True and "gate" in entry
-    if is_accepted_gate:
-        gate_obj = entry.get("gate")
-        if not isinstance(gate_obj, dict) or gate_obj.get("accepted") is not True:
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}] accepted gate entry requires accepted gate object",
-            )
-        if not isinstance(entry.get("payload"), dict):
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}] accepted gate entry requires payload object",
-            )
-        if not isinstance(entry.get("accepted_changes"), dict):
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}] accepted gate entry requires accepted_changes object",
-            )
-        if not isinstance(entry.get("critic_record"), dict):
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}] accepted gate entry requires production critic_record object",
-            )
-        decision_obj = entry.get("decision")
-        if not isinstance(decision_obj, dict):
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}] accepted gate entry requires decision object",
-            )
-        if decision_obj.get("stage") != "gate":
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}] accepted decision.stage must be gate",
-            )
-        if "accepted" in decision_obj and decision_obj["accepted"] is not True:
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}] accepted decision.accepted must be true",
-            )
-        if "revision" in decision_obj and decision_obj["revision"] != entry.get("revision"):
-            raise BridgeError("ledger_inconsistent", f"history[{index}] decision.revision mismatch")
-        if "gate" in decision_obj and decision_obj["gate"] != gate_obj:
-            raise BridgeError(
-                "ledger_inconsistent", f"history[{index}] decision.gate differs from entry gate"
-            )
-        if not isinstance(decision_obj.get("payload"), dict):
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}] accepted decision requires payload object",
-            )
-        if not isinstance(decision_obj.get("critic_record"), dict):
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}] accepted decision requires critic_record object",
-            )
-        critic_obj = entry.get("critic_record")
-        direct_shape = (
-            isinstance(critic_obj, dict)
-            and isinstance(critic_obj.get("proposal_sha256"), str)
-            and critic_obj.get("proposal_sha256") != entry.get("proposal_sha256")
-        )
-        required_decision_fields = ["source_proposal_sha256"]
-        if not direct_shape:
-            # Gate-bound/#497 envelopes keep strict critic_record id/hash bindings;
-            # authentic #484 11a9627f direct merged-loop decisions omit them.
-            required_decision_fields.extend(["critic_record_id", "critic_record_sha256"])
-        for required_field in required_decision_fields:
-            if required_field not in decision_obj:
-                raise BridgeError(
-                    "ledger_inconsistent",
-                    f"history[{index}] accepted decision requires {required_field}",
-                )
-    if "payload" in entry and "proposal_sha256" in entry:
-        if _sha256_json(entry["payload"]) != entry["proposal_sha256"]:
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}] entry proposal_sha256 does not bind payload",
-            )
-    critic = entry.get("critic_record")
-    if critic is not None and not isinstance(critic, dict):
-        raise BridgeError("invalid_ledger", f"history[{index}].critic_record must be an object")
-    decision = entry.get("decision")
-    if decision is None:
-        if isinstance(critic, dict):
-            _validate_critic_record_binding(critic, entry, index)
-        return
-    if not isinstance(decision, dict):
-        raise BridgeError("invalid_ledger", f"history[{index}].decision must be an object")
-    if "accepted" in decision and decision["accepted"] is not accepted:
-        raise BridgeError(
-            "ledger_inconsistent",
-            f"history[{index}] decision.accepted does not match entry/gate accepted",
-        )
-    if "gate" in decision:
-        dgate = decision["gate"]
-        if not isinstance(dgate, dict):
-            raise BridgeError("invalid_ledger", f"history[{index}].decision.gate must be object")
-        if "accepted" in dgate and dgate["accepted"] is not accepted:
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}] decision.gate.accepted does not match entry accepted",
-            )
-    if "revision" in decision and decision["revision"] != entry.get("revision"):
-        raise BridgeError("ledger_inconsistent", f"history[{index}] decision.revision mismatch")
-    if "stage" in decision:
-        if decision["stage"] not in {"gate", "critic", "merge"}:
-            raise BridgeError("ledger_inconsistent", f"history[{index}] decision.stage invalid")
-        if accepted and decision["stage"] != "gate":
-            raise BridgeError(
-                "ledger_inconsistent", f"history[{index}] accepted decision stage must be gate"
-            )
-    if "accepted_changes" in decision and decision["accepted_changes"] != entry.get(
-        "accepted_changes"
-    ):
-        raise BridgeError(
-            "ledger_inconsistent", f"history[{index}] decision.accepted_changes mismatch"
-        )
-    if "payload" in decision:
-        payload = decision["payload"]
-        if "payload_sha256" in decision and _sha256_json(payload) != decision["payload_sha256"]:
-            raise BridgeError(
-                "ledger_inconsistent", f"history[{index}] decision.payload_sha256 mismatch"
-            )
-        if "payload" not in entry or entry["payload"] != payload:
-            raise BridgeError(
-                "ledger_inconsistent", f"history[{index}] decision.payload differs from entry"
-            )
-    elif "payload_sha256" in decision:
-        raise BridgeError(
-            "ledger_inconsistent", f"history[{index}] decision.payload_sha256 without payload"
-        )
-    if "critic_record" in decision:
-        dcritic = decision["critic_record"]
-        if not isinstance(dcritic, dict):
-            raise BridgeError(
-                "invalid_ledger", f"history[{index}].decision.critic_record must be object"
-            )
-        if "critic_record" not in entry or entry["critic_record"] != dcritic:
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}] decision.critic_record differs from entry critic_record",
-            )
-    if critic is None and isinstance(decision.get("critic_record"), dict):
-        critic = decision["critic_record"]
-    if isinstance(critic, dict):
-        _validate_critic_record_binding(critic, entry, index)
-        if is_accepted_gate:
-            _validate_production_critic_record(critic, index)
-            _validate_critic_source_binding(
-                critic,
-                entry,
-                decision,
-                index,
-                critic_proposal_sha=critic.get("proposal_sha256", ""),
-                gate_bound=critic.get("proposal_sha256") == entry.get("proposal_sha256"),
-            )
-    if "critic_record_id" in decision:
-        cid = decision["critic_record_id"]
-        if not isinstance(cid, str) or not _HEX64.fullmatch(cid):
-            raise BridgeError(
-                "ledger_inconsistent", f"history[{index}] decision.critic_record_id invalid"
-            )
-        if not isinstance(critic, dict) or critic.get("record_id") != cid:
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}] decision.critic_record_id does not bind critic_record.record_id",
-            )
-    if "critic_record_sha256" in decision:
-        csha = decision["critic_record_sha256"]
-        if not isinstance(csha, str) or not _HEX64.fullmatch(csha):
-            raise BridgeError(
-                "ledger_inconsistent", f"history[{index}] decision.critic_record_sha256 invalid"
-            )
-        if not isinstance(critic, dict) or _sha256_json(critic) != csha:
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}] decision.critic_record_sha256 does not bind critic_record",
-            )
-    if "source_proposal_sha256" in decision:
-        source = decision["source_proposal_sha256"]
-        if not isinstance(source, str) or not _HEX64.fullmatch(source):
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}] decision.source_proposal_sha256 invalid",
-            )
-        if not isinstance(critic, dict) or critic.get("proposal_sha256") != source:
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}] decision.source_proposal_sha256 does not bind "
-                "critic_record.proposal_sha256",
-            )
-
-
-def _validate_critic_record_binding(
-    critic: Mapping[str, Any], entry: Mapping[str, Any], index: int
-) -> None:
-    if "record_id" in critic:
-        rid = critic["record_id"]
-        if not isinstance(rid, str) or not _HEX64.fullmatch(rid):
-            raise BridgeError("ledger_inconsistent", f"history[{index}] critic record_id invalid")
-    if "proposal_sha256" in critic:
-        _require_hex64(
-            critic["proposal_sha256"],
-            f"history[{index}].critic_record.proposal_sha256",
-            "ledger_inconsistent",
-        )
-    if "output" in critic:
-        out_sha = critic.get("output_sha256")
-        if not isinstance(out_sha, str) or _sha256_json(critic["output"]) != out_sha:
-            raise BridgeError(
-                "ledger_inconsistent",
-                f"history[{index}] critic_record.output_sha256 does not bind output",
-            )
-    if "output_sha256" in critic:
-        _require_hex64(
-            critic["output_sha256"],
-            f"history[{index}].critic_record.output_sha256",
-            "ledger_inconsistent",
-        )
+    """Canonical CriticRecordV1 body hash (delegates to approved #504 contract)."""
+    return _canonical_call(canonical_ledger.critic_record_body_sha256, critic)
 
 
 # ---------------------------------------------------------------------------
@@ -1097,191 +157,6 @@ def _history_entry_kind(entry: Mapping[str, Any]) -> str:
     if "stage" in entry or "payload" in entry:
         return "rejection"
     return "unknown"
-
-
-def _validate_ledger(ledger: Any) -> dict[str, Any]:
-    if not isinstance(ledger, dict):
-        raise BridgeError("invalid_ledger", "ledger must be an object")
-    _reject_ledger_hidden_truth(ledger)
-    required = {
-        "schema_version",
-        "ledger_id",
-        "revision",
-        "active_skills",
-        "retired_skills",
-        "history",
-    }
-    missing = required - set(ledger)
-    if missing:
-        raise BridgeError("invalid_ledger", f"missing ledger keys: {sorted(missing)}")
-    schema = ledger["schema_version"]
-    if isinstance(schema, bool) or not isinstance(schema, int) or schema < LEDGER_SCHEMA_VERSION:
-        raise BridgeError("invalid_ledger", "unsupported ledger schema_version")
-    _require_slug(ledger["ledger_id"], "ledger_id", "invalid_ledger")
-    revision = _require_int(ledger["revision"], "revision", "invalid_ledger")
-    for key in ("active_skills", "retired_skills", "history"):
-        if not isinstance(ledger[key], list):
-            raise BridgeError("invalid_ledger", f"{key} must be a list")
-    if "revoked_skills" in ledger and not isinstance(ledger["revoked_skills"], list):
-        raise BridgeError("invalid_ledger", "revoked_skills must be a list")
-    history_revisions: set[int] = set()
-    for index, entry in enumerate(ledger["history"]):
-        if not isinstance(entry, dict):
-            raise BridgeError("invalid_ledger", f"history[{index}] must be an object")
-        entry_rev = _require_int(
-            entry.get("revision"), f"history[{index}].revision", "invalid_ledger", minimum=1
-        )
-        if entry_rev in history_revisions:
-            raise BridgeError("duplicate_history_revision", f"revision {entry_rev}")
-        history_revisions.add(entry_rev)
-        if entry_rev > revision:
-            raise BridgeError(
-                "invalid_ledger", f"history revision {entry_rev} exceeds ledger revision {revision}"
-            )
-        accepted = entry.get("accepted")
-        if not isinstance(accepted, bool):
-            raise BridgeError("invalid_ledger", f"history[{index}].accepted must be boolean")
-        _require_hex64(
-            entry.get("proposal_sha256"), f"history[{index}].proposal_sha256", "invalid_ledger"
-        )
-        _require_str(entry.get("heldout_id"), f"history[{index}].heldout_id", "invalid_ledger")
-        reasons = entry.get("reasons")
-        if not isinstance(reasons, list) or not all(
-            isinstance(reason, str) and reason for reason in reasons
-        ):
-            raise BridgeError(
-                "invalid_ledger", f"history[{index}].reasons must be a list of strings"
-            )
-        kind = _history_entry_kind(entry)
-        if kind == "gate":
-            gate = entry.get("gate")
-            if not isinstance(gate, dict):
-                raise BridgeError("invalid_ledger", f"history[{index}].gate must be an object")
-            if "accepted" in gate and gate["accepted"] is not accepted:
-                raise BridgeError("ledger_inconsistent", f"history[{index}] accepted/gate mismatch")
-            for rate_key in ("baseline_rate", "candidate_rate"):
-                if rate_key not in entry:
-                    raise BridgeError("invalid_ledger", f"history[{index}].{rate_key} required")
-                rate = entry[rate_key]
-                if rate is not None and (
-                    isinstance(rate, bool) or not isinstance(rate, (int, float))
-                ):
-                    raise BridgeError("invalid_ledger", f"history[{index}].{rate_key} invalid")
-            for key, value_type in (
-                ("decision", dict),
-                ("critic_record", dict),
-                ("retired", list),
-                ("attribution", dict),
-                ("participation", dict),
-            ):
-                if key in entry and not isinstance(entry[key], value_type):
-                    raise BridgeError("invalid_ledger", f"history[{index}].{key} type invalid")
-            if accepted:
-                accepted_changes = entry.get("accepted_changes")
-                if not isinstance(accepted_changes, dict):
-                    raise BridgeError(
-                        "invalid_ledger", f"history[{index}].accepted_changes must be an object"
-                    )
-                hypotheses = accepted_changes.get("hypotheses")
-                if not isinstance(hypotheses, list) or not all(
-                    isinstance(skill_id, str) and skill_id for skill_id in hypotheses
-                ):
-                    raise BridgeError(
-                        "invalid_ledger", f"history[{index}].accepted_changes.hypotheses invalid"
-                    )
-                if len(set(hypotheses)) != len(hypotheses):
-                    raise BridgeError(
-                        "invalid_ledger", f"history[{index}].accepted_changes.hypotheses duplicate"
-                    )
-                if "routes" in accepted_changes and not isinstance(
-                    accepted_changes["routes"], list
-                ):
-                    raise BridgeError(
-                        "invalid_ledger", f"history[{index}].accepted_changes.routes invalid"
-                    )
-            else:
-                if "accepted_changes" in entry:
-                    raise BridgeError(
-                        "invalid_ledger",
-                        f"history[{index}].accepted_changes is invalid on a rejected gate entry",
-                    )
-            _validate_gate_entry_semantics(entry, index)
-        elif kind == "rejection":
-            # #484 record_rejection: critic/merge fail-closed record, no gate object.
-            if accepted is not False:
-                raise BridgeError(
-                    "invalid_ledger", f"history[{index}] rejection must be accepted=false"
-                )
-            allowed = {
-                "revision",
-                "heldout_id",
-                "accepted",
-                "stage",
-                "reasons",
-                "baseline_rate",
-                "candidate_rate",
-                "proposal_sha256",
-                "payload",
-                "critic_record",
-            }
-            extra = set(entry) - allowed
-            if extra:
-                raise BridgeError(
-                    "invalid_ledger",
-                    f"history[{index}] rejection has disallowed keys {sorted(extra)}",
-                )
-            if "stage" not in entry:
-                raise BridgeError("invalid_ledger", f"history[{index}].stage required")
-            _require_str(entry.get("stage"), f"history[{index}].stage", "invalid_ledger")
-            if "payload" not in entry:
-                raise BridgeError("invalid_ledger", f"history[{index}].payload required")
-            if entry.get("baseline_rate") is not None or entry.get("candidate_rate") is not None:
-                raise BridgeError(
-                    "invalid_ledger", f"history[{index}] rejection rates must be null"
-                )
-            if not reasons:
-                raise BridgeError(
-                    "invalid_ledger", f"history[{index}] rejection reasons must be non-empty"
-                )
-            if "critic_record" in entry and not isinstance(entry["critic_record"], dict):
-                raise BridgeError(
-                    "invalid_ledger", f"history[{index}].critic_record must be an object"
-                )
-            if _sha256_json(entry["payload"]) != entry["proposal_sha256"]:
-                raise BridgeError(
-                    "invalid_ledger",
-                    f"history[{index}] rejection proposal_sha256 does not bind payload",
-                )
-        else:
-            raise BridgeError(
-                "invalid_ledger",
-                f"history[{index}] must be gate-evaluated (gate) or "
-                "record_rejection (stage/payload)",
-            )
-    sorted_revisions = sorted(history_revisions)
-    if sorted_revisions != list(range(1, revision + 1)):
-        raise BridgeError(
-            "invalid_ledger",
-            f"history revisions must be contiguous 1..{revision}, got {sorted_revisions}",
-        )
-    for index, entry in enumerate(ledger["active_skills"]):
-        if not isinstance(entry, dict):
-            raise BridgeError("invalid_ledger", f"active_skills[{index}] must be an object")
-        _require_slug(entry.get("id"), f"active_skills[{index}].id", "invalid_ledger")
-    for index, entry in enumerate(ledger["retired_skills"]):
-        if not isinstance(entry, dict):
-            raise BridgeError("invalid_ledger", f"retired_skills[{index}] must be an object")
-        _require_slug(entry.get("id"), f"retired_skills[{index}].id", "invalid_ledger")
-    if "revoked_skills" in ledger:
-        for index, entry in enumerate(ledger["revoked_skills"]):
-            if not isinstance(entry, dict):
-                raise BridgeError("invalid_ledger", f"revoked_skills[{index}] must be an object")
-            _require_slug(entry.get("id"), f"revoked_skills[{index}].id", "invalid_ledger")
-    for entry in ledger["history"]:
-        for skill_id in entry.get("retired", []):
-            if not isinstance(skill_id, str) or not skill_id:
-                raise BridgeError("invalid_ledger", "history retired skill id invalid")
-    return ledger
 
 
 def _skill_provenance_entry(entry: Mapping[str, Any]) -> dict[str, Any]:
@@ -1350,7 +225,7 @@ def gate_decision_sha256(ledger: Mapping[str, Any], revision: int) -> str:
     support/variants/scope). Non-gate record_rejection entries are never
     accepted decisions and fail closed here.
     """
-    ledger_doc = _validate_ledger(dict(ledger))
+    ledger_doc = _canonical_call(canonical_ledger.validate_gate_ledger, dict(ledger))
     revision = _require_int(revision, "revision", "invalid_ledger", minimum=1)
     entry = next((item for item in ledger_doc["history"] if item.get("revision") == revision), None)
     if entry is None:
@@ -1572,8 +447,9 @@ def verify_bridge_lineage(
     expected_ledger_sha256: str | None = None,
     expected_ledger_revision: int | None = None,
     expected_skill_provenance_sha256: str | None = None,
+    expected_snapshot_sha256: str | None | object = _ANCHOR_UNSET,
 ) -> dict[str, Any]:
-    """Verify canonical bridge snapshot/library provenance and ledger/hash/skill provenance."""
+    """Verify canonical bridge snapshot/library provenance with external snapshot anchor."""
     if not isinstance(snapshot, Mapping):
         raise BridgeError("invalid_bridge_document", "snapshot must be an object")
     if snapshot.get("kind") == canonical.LEGACY_SNAPSHOT_KIND:
@@ -1581,6 +457,15 @@ def verify_bridge_lineage(
     if snapshot.get("kind") != canonical.SNAPSHOT_KIND:
         raise BridgeError(
             "invalid_bridge_document", "snapshot kind is not canonical ExperienceMemorySnapshotV1"
+        )
+    if (
+        expected_snapshot_sha256 is _ANCHOR_UNSET
+        or expected_snapshot_sha256 is None
+        or expected_snapshot_sha256 == ""
+    ):
+        raise BridgeError(
+            "snapshot_anchor_required",
+            "expected_snapshot_sha256 external anchor is required",
         )
     try:
         canonical.validate_experience_memory_snapshot(snapshot, evidence=evidence)
@@ -1592,6 +477,12 @@ def verify_bridge_lineage(
         expected_ledger_revision=expected_ledger_revision,
         expected_skill_provenance_sha256=expected_skill_provenance_sha256,
     )
+    actual_snapshot_sha = snapshot.get("snapshot_sha256")
+    if expected_snapshot_sha256 != actual_snapshot_sha:
+        raise BridgeError(
+            "snapshot_sha256_mismatch",
+            f"expected {expected_snapshot_sha256}, snapshot {actual_snapshot_sha}",
+        )
     if skill_library is not None:
         if (
             not isinstance(skill_library, Mapping)
@@ -1631,7 +522,7 @@ def _validate_source_snapshot(
     source_snapshot: Any,
     source_evidence: Any,
     *,
-    expected_source_snapshot_sha256: str | None,
+    expected_source_snapshot_sha256: str | None | object = _ANCHOR_UNSET,
 ) -> dict[str, Any]:
     if not isinstance(source_snapshot, Mapping):
         raise BridgeError("invalid_source_snapshot", "source_snapshot must be an object")
@@ -1644,18 +535,26 @@ def _validate_source_snapshot(
             "invalid_source_snapshot",
             "source_snapshot must be canonical ExperienceMemorySnapshotV1",
         )
+    if (
+        expected_source_snapshot_sha256 is _ANCHOR_UNSET
+        or expected_source_snapshot_sha256 is None
+        or expected_source_snapshot_sha256 == ""
+    ):
+        raise BridgeError(
+            "source_snapshot_anchor_required",
+            "expected_source_snapshot_sha256 external anchor is required",
+        )
     if not isinstance(source_evidence, Mapping):
         raise BridgeError("invalid_source_snapshot", "source_evidence must be supplied")
     try:
         canonical.validate_experience_memory_snapshot(source_snapshot, evidence=source_evidence)
     except canonical.ExperienceMemoryError as exc:
         raise BridgeError("invalid_source_snapshot", f"{exc.code}: {exc.detail}") from exc
-    if expected_source_snapshot_sha256 is not None:
-        wanted = _require_hex64(
-            expected_source_snapshot_sha256, "expected_source_snapshot_sha256", "invalid_field"
-        )
-        if wanted != source_snapshot["snapshot_sha256"]:
-            raise BridgeError("source_snapshot_mismatch", "source snapshot hash mismatch")
+    wanted = _require_hex64(
+        expected_source_snapshot_sha256, "expected_source_snapshot_sha256", "invalid_field"
+    )
+    if wanted != source_snapshot["snapshot_sha256"]:
+        raise BridgeError("source_snapshot_mismatch", "source snapshot hash mismatch")
     return dict(source_snapshot)
 
 
@@ -1863,7 +762,7 @@ def build_canonical_memory_from_ledger(
     expires_at: str | None = None,
     expected_ledger_revision: int | None = None,
     expected_ledger_sha256: str | None = None,
-    expected_source_snapshot_sha256: str | None = None,
+    expected_source_snapshot_sha256: str | None | object = _ANCHOR_UNSET,
     expected_gate_decision_sha256_by_skill: Mapping[str, str] | None = None,
     expected_skill_provenance_sha256: str | None = None,
     parent_snapshot_sha256: str | None = None,
@@ -1872,7 +771,7 @@ def build_canonical_memory_from_ledger(
     store: canonical.ExperienceMemoryStore | None = None,
 ) -> dict[str, Any]:
     """Build canonical snapshot + SkillLibraryV1 from a verified gate ledger revision."""
-    ledger_doc = _validate_ledger(dict(ledger))
+    ledger_doc = _canonical_call(canonical_ledger.validate_gate_ledger, dict(ledger))
     _require_slug(library_id, "library_id")
     _require_slug(snapshot_id, "snapshot_id")
     _require_str(engine_version, "engine_version")
@@ -2274,6 +1173,7 @@ def retrieve_repair_memory_hints(
     expected_ledger_sha256: str | None = None,
     expected_ledger_revision: int | None = None,
     expected_skill_provenance_sha256: str | None = None,
+    expected_snapshot_sha256: str | None | object = _ANCHOR_UNSET,
     max_episodes: int = 2,
     max_skills: int = 2,
     max_attention_points: int = 5,
@@ -2299,6 +1199,7 @@ def retrieve_repair_memory_hints(
         expected_ledger_sha256=expected_ledger_sha256,
         expected_ledger_revision=expected_ledger_revision,
         expected_skill_provenance_sha256=expected_skill_provenance_sha256,
+        expected_snapshot_sha256=expected_snapshot_sha256,
     )
     effective_now = _now_utc() if now is None else _require_utc(now, "now", "invalid_timestamp")
     _ensure_active(snapshot, lifecycle, effective_now)
@@ -2503,9 +1404,15 @@ def retrieve_repair_hints_from_store(
     max_hint_chars: int = 5000,
     retrieval_cutoff: int | None = None,
 ) -> dict[str, Any]:
-    """Retrieve repair hints from canonical store; stale/revoked/expired memory blocks."""
+    """Retrieve repair hints from canonical store with external snapshot hash anchor."""
     if not isinstance(store, canonical.ExperienceMemoryStore):
         raise BridgeError("invalid_store", "store must be canonical ExperienceMemoryStore")
+    if (
+        snapshot_sha256 is None
+        or not isinstance(snapshot_sha256, str)
+        or not _HEX64.fullmatch(snapshot_sha256)
+    ):
+        raise BridgeError("snapshot_anchor_required", "snapshot_sha256 external anchor is required")
     effective_now = _now_utc() if now is None else _require_utc(now, "now", "invalid_timestamp")
     snapshot_status = store.memory_lifecycle_status(
         snapshot_sha256=snapshot_sha256, now=effective_now
@@ -2522,6 +1429,17 @@ def retrieve_repair_hints_from_store(
             f"reasons={[item['reason_code'] for item in snapshot_status['reasons']]}",
         )
     snapshot_bundle = store.load_snapshot_bundle(snapshot_sha256)
+    loaded_snapshot = (
+        snapshot_bundle.get("snapshot") if isinstance(snapshot_bundle, Mapping) else None
+    )
+    loaded_sha = (
+        loaded_snapshot.get("snapshot_sha256") if isinstance(loaded_snapshot, Mapping) else None
+    )
+    if loaded_sha != snapshot_sha256:
+        raise BridgeError(
+            "snapshot_sha256_mismatch",
+            f"expected {snapshot_sha256}, store snapshot {loaded_sha}",
+        )
     library = None
     skill_evidence = None
     if skill_library_sha256 is not None:
@@ -2552,6 +1470,7 @@ def retrieve_repair_hints_from_store(
         expected_ledger_sha256=expected_ledger_sha256,
         expected_ledger_revision=expected_ledger_revision,
         expected_skill_provenance_sha256=expected_skill_provenance_sha256,
+        expected_snapshot_sha256=snapshot_sha256,
         max_episodes=max_episodes,
         max_skills=max_skills,
         max_attention_points=max_attention_points,
