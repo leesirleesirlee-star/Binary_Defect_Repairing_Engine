@@ -1637,7 +1637,17 @@ def test_workspaces_ui_page_and_assets(client: TestClient) -> None:
     assert '<base href="/ui/">' in html
     assert "workspaces/workspaces.css" in html
     assert "workspaces/workspaces.mjs" in html
-    for asset in ("workspaces/workspaces.css", "workspaces/workspaces.mjs"):
+    assert "修复详情" in html
+    chat_html = client.get("/ui/chat/").text
+    assert "chat/chat-boot.mjs" in chat_html
+    assert "chat/general.css" in chat_html
+    for asset in (
+        "workspaces/workspaces.css",
+        "workspaces/workspaces.mjs",
+        "chat/chat-boot.mjs",
+        "chat/chat-general.mjs",
+        "chat/general.css",
+    ):
         response = client.get("/ui/" + asset)
         assert response.status_code == 200, asset
     script = client.get("/ui/workspaces/workspaces.mjs").text
@@ -1662,6 +1672,8 @@ def test_workspaces_ui_page_and_assets(client: TestClient) -> None:
         "disabled",
     ):
         assert marker in script, marker
+    assert "export async function mountWorkspace" in script
+    assert "export async function resetWorkspace" in script
     assert "innerHTML" not in script
     # Rollback / release envelope concepts are separate; #286 unavailability is explicit.
     assert "tooling" in json.dumps(

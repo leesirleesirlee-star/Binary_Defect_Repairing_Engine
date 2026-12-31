@@ -241,7 +241,8 @@ def test_b6_registered_supported_elf_legacy_route_separation(client: TestClient)
     assert stored["intake_mode"] == "legacy_fixture_demo"
     assert stored["fixture_id"] == "stack-overflow-01"
     assert stored["repair_job"]["job_id"] == job_id
-    # GUI: the rendered generic list never shows the legacy job.
+    # GUI: the dedicated detail entry has no generic task list, so it never
+    # shows the legacy job; without a selected job it only shows guidance.
     dom = support.render_gui(
         None,
         tasks=listing["jobs"],
@@ -250,7 +251,7 @@ def test_b6_registered_supported_elf_legacy_route_separation(client: TestClient)
     )
     job_text = support.tab_text(dom, "job")
     assert job_id not in job_text
-    assert "仅列出 general_upload 统一路径" in job_text
+    assert "打开完整详情" in job_text
     assert "BINARY_REPAIR_VERIFIED" not in job_text
     # CLI: legacy Job is integrity-clean but refused by the public Jobs CLI.
     assert support.jobs_verify(job) == []
@@ -1192,8 +1193,9 @@ def test_b7_admission_contract_binding_mismatch_four_surfaces(client: TestClient
     assert stored["repair_job"]["admission"]["reason_codes"] == ["contract_binding_mismatch"]
     assert stored["approval"]["approved"] is False
     assert _job_artifact_hashes(job_id) == {}
-    # (3) GUI: exposed in the generic list as analysis_only/contract mismatch;
-    # the workspace view is refused (409) so no verified claim can be rendered.
+    # (3) GUI: the listing exposes analysis_only/contract mismatch above. The
+    # workspace view is refused (409), so the dedicated detail entry has no
+    # generic task list to render and only shows the empty-state guidance.
     listing = client.get("/api/workspaces/jobs").json()
     rows = [row for row in listing["jobs"] if row["job_id"] == job_id]
     assert len(rows) == 1
@@ -1201,9 +1203,7 @@ def test_b7_admission_contract_binding_mismatch_four_surfaces(client: TestClient
     assert rows[0]["reason_codes"] == ["contract_binding_mismatch"]
     dom = support.render_gui(None, tasks=rows, task_id=job_id, tabs=["job"])
     job_text = support.tab_text(dom, "job")
-    assert job_id in job_text
-    assert "analysis_only" in job_text
-    assert "not_run" in job_text
+    assert "打开完整详情" in job_text
     assert "BINARY_REPAIR_VERIFIED" not in job_text
     # (4) CLI: Jobs verify returns the same problems as the API; build-general
     # reproduces the admission; execute-s1 refuses the job.

@@ -33,8 +33,8 @@
       <strong>BinaryRepair</strong>
     </a>
     <nav class="top-actions" aria-label="Primary">
-      <a class="pill" href="/workspaces">
-        <span>统一工作台</span>
+      <a class="pill" href="/ui/chat/">
+        <span data-i18n="welcome.7" data-zh="通用修复" data-en="General repair">通用修复</span>
       </a>
       <a class="pill" href="/ui/">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -50,17 +50,17 @@
   <main id="main">
     <p class="announce">
       <span class="spark" aria-hidden="true">✦</span>
-      <span data-i18n="welcome.2" data-zh="本地运行 · 对话式自主修复 · 一套确定性裁决"
-        data-en="Local session · conversational autonomous repair · one deterministic verdict">本地运行 · 对话式自主修复 · 一套确定性裁决</span>
+      <span data-i18n="welcome.2" data-zh="通用 S1 工作流 · 从二进制到可核验证据"
+        data-en="General S1 workflow · from binary to independently checked evidence">通用 S1 工作流 · 从二进制到可核验证据</span>
     </p>
 
     <h1>
       <span data-i18n="welcome.3" data-zh="二进制漏洞的自动修复" data-en="Automatic repair of binary vulnerabilities">二进制漏洞的自动修复</span>
     </h1>
     <p class="lede" data-i18n="welcome.4"
-      data-zh="上传二进制与合法/失败两组用例，一次运行自动走完五阶段流水线；最终裁决与证据归档在档案库。"
-      data-en="Upload the binary plus its valid and failing cases; one run walks the five-stage pipeline and archives the verdict and evidence.">
-      上传二进制与合法/失败两组用例，一次运行自动走完五阶段流水线；最终裁决与证据归档在档案库。
+      data-zh="上传未注册 ELF 与正反用例，在同一 Chat 中完成准入、发现、策略生成、人工审批、执行与证据核验；旧版步骤退到兼容入口。"
+      data-en="Upload an unregistered ELF with positive and negative cases; admission, finding, strategy authoring, human approval, execution and evidence stay in one Chat. Legacy steps remain only at a compatibility entry.">
+      上传未注册 ELF 与正反用例，在同一 Chat 中完成准入、发现、策略生成、人工审批、执行与证据核验；旧版步骤退到兼容入口。
     </p>
 
     <form class="composer-card" action="/ui/chat/">
@@ -68,7 +68,7 @@
       <div class="composer-bottom">
         <p id="draft-error" role="alert" hidden></p>
         <button class="send" type="submit">
-          <span data-i18n="welcome.5" data-zh="进入对话" data-en="Continue to chat">Continue to chat</span>
+          <span data-i18n="welcome.5" data-zh="进入通用修复" data-en="Start general repair">进入通用修复</span>
           <span aria-hidden="true">→</span>
         </button>
       </div>
