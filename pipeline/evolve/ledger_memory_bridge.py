@@ -912,9 +912,28 @@ def _store_build_transaction_locked(
         loaded_library = store.load_skill_library_bundle(library["library_sha256"])["library"]
         if loaded_snapshot != snapshot or loaded_library != library:
             raise BridgeError("duplicate_bridge_output", "stored bridge output differs")
-        # Idempotent replay of an identical already-stored output creates no new
-        # active child; allowed when the source is still active even if source is
-        # no longer the store head (supersession applies to NEW child creation).
+        # Idempotent replay must not return a revoked/expired/stale/quarantined
+        # existing child output. Source active was already checked above; check the
+        # existing child snapshot and skill library lifecycle at created_at before
+        # replay returns, failing closed with no append/store mutation.
+        _store_item_lifecycle_active(
+            store,
+            now=created_at,
+            snapshot_sha256=snapshot["snapshot_sha256"],
+            code="child_snapshot_not_active",
+            label="existing child snapshot",
+        )
+        _store_item_lifecycle_active(
+            store,
+            now=created_at,
+            library_sha256=library["library_sha256"],
+            code="child_library_not_active",
+            label="existing child skill library",
+        )
+        # Idempotent replay of an identical already-stored, still-active output
+        # creates no new active child; allowed when the source is still active even
+        # if source is no longer the store head (supersession applies to NEW child
+        # creation).
         return True, {"snapshot": existing_snapshot, "skill_library": existing_library}
     head_snapshot = store.current_head_snapshot_sha256()
     if head_snapshot != source_sha:
@@ -1644,7 +1663,7 @@ def retrieve_repair_hints_from_store(
                 library_sha256=wanted_library_sha, now=effective_now
             )
         except canonical.ExperienceMemoryError as exc:
-            if exc.code in {"hash_mismatch", "store_corrupt"}:
+            if exc.code in {"hash_mismatch", "store_corrupt", "skill_library_not_found"}:
                 raise BridgeError(
                     "skill_library_sha256_mismatch",
                     f"store library lookup failed: {exc.code}: {exc.detail}",
@@ -1664,7 +1683,7 @@ def retrieve_repair_hints_from_store(
         try:
             library_bundle = store.load_skill_library_bundle(wanted_library_sha)
         except canonical.ExperienceMemoryError as exc:
-            if exc.code in {"hash_mismatch", "store_corrupt"}:
+            if exc.code in {"hash_mismatch", "store_corrupt", "skill_library_not_found"}:
                 raise BridgeError(
                     "skill_library_sha256_mismatch",
                     f"store library load failed: {exc.code}: {exc.detail}",

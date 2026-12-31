@@ -3158,3 +3158,117 @@ def test_store_parent_lifecycle_stale_and_quarantined_rejected(tmp_path: Path) -
             )
         assert exc.value.code == "parent_snapshot_not_active"
         assert len(store_snap.list_snapshots()) == before_snap
+
+
+def test_replay_rejects_non_active_existing_child_snapshot_and_library(
+    tmp_path: Path,
+) -> None:
+    ledger = _accepted_ledger()
+    source = _source_snapshot()
+    cases = (
+        ("snapshot", "revoked"),
+        ("snapshot", "expired"),
+        ("snapshot", "stale"),
+        ("snapshot", "quarantined"),
+        ("library", "revoked"),
+        ("library", "expired"),
+        ("library", "stale"),
+        ("library", "quarantined"),
+    )
+    for kind, status in cases:
+        store = canonical.ExperienceMemoryStore(tmp_path / f"replay-{kind}-{status}")
+        store.append_snapshot(source, evidence=SOURCE_EVIDENCE)
+        report = _build(ledger, source, store=store)
+        if kind == "snapshot":
+            _append_lifecycle(
+                store,
+                snapshot_sha256=report["snapshot_sha256"],
+                status=status,
+                reason_code=f"child_snapshot_{status}",
+            )
+        else:
+            _append_lifecycle(
+                store,
+                library_sha256=report["library_sha256"],
+                status=status,
+                reason_code=f"child_library_{status}",
+            )
+        before_snaps = len(store.list_snapshots())
+        before_libs = len(store.list_skill_libraries())
+        before_events = len(store.lifecycle_events())
+        with pytest.raises(bridge.BridgeError) as exc:
+            _build(ledger, source, store=store)
+        expected_code = (
+            "child_snapshot_not_active" if kind == "snapshot" else "child_library_not_active"
+        )
+        assert exc.value.code == expected_code
+        assert status in str(exc.value)
+        assert len(store.list_snapshots()) == before_snaps
+        assert len(store.list_skill_libraries()) == before_libs
+        assert len(store.lifecycle_events()) == before_events
+        # Source remains active; only the existing child output was made non-active.
+        assert (
+            store.memory_lifecycle_status(snapshot_sha256=source["snapshot_sha256"], now=CREATED)[
+                "status"
+            ]
+            == "active"
+        )
+
+
+def test_replay_active_existing_child_positive_and_source_revoked_rejected(
+    tmp_path: Path,
+) -> None:
+    ledger = _accepted_ledger()
+    source = _source_snapshot()
+    store = canonical.ExperienceMemoryStore(tmp_path / "replay-positive")
+    store.append_snapshot(source, evidence=SOURCE_EVIDENCE)
+    report = _build(ledger, source, store=store)
+    before_snaps = len(store.list_snapshots())
+    before_libs = len(store.list_skill_libraries())
+    before_events = len(store.lifecycle_events())
+    replay = _build(ledger, source, store=store)
+    assert replay["idempotent_replay"] is True
+    assert replay["snapshot_sha256"] == report["snapshot_sha256"]
+    assert replay["library_sha256"] == report["library_sha256"]
+    assert len(store.list_snapshots()) == before_snaps
+    assert len(store.list_skill_libraries()) == before_libs
+    assert len(store.lifecycle_events()) == before_events
+    # Source-active requirement is still enforced before idempotent replay: a
+    # revoked source rejects even though the existing child output is active.
+    _append_lifecycle(
+        store,
+        snapshot_sha256=source["snapshot_sha256"],
+        status="revoked",
+        reason_code="source_revoked_before_replay",
+    )
+    before_snaps = len(store.list_snapshots())
+    before_libs = len(store.list_skill_libraries())
+    with pytest.raises(bridge.BridgeError) as exc:
+        _build(ledger, source, store=store)
+    assert exc.value.code == "source_snapshot_not_active"
+    assert len(store.list_snapshots()) == before_snaps
+    assert len(store.list_skill_libraries()) == before_libs
+
+
+def test_store_retrieval_nonexistent_valid_library_anchor_fails_closed(
+    tmp_path: Path,
+) -> None:
+    ledger = _accepted_ledger()
+    source = _source_snapshot()
+    store = canonical.ExperienceMemoryStore(tmp_path / "store-missing-lib-anchor")
+    store.append_snapshot(source, evidence=SOURCE_EVIDENCE)
+    report = _build(ledger, source, store=store)
+    before_snaps = len(store.list_snapshots())
+    before_libs = len(store.list_skill_libraries())
+    with pytest.raises(bridge.BridgeError) as exc:
+        bridge.retrieve_repair_hints_from_store(
+            store,
+            report["snapshot_sha256"],
+            skill_library_sha256="1" * 64,
+            query=_query(),
+            now=NOW,
+        )
+    assert exc.value.code == "skill_library_sha256_mismatch"
+    assert "skill_library_not_found" in str(exc.value)
+    assert len(store.list_snapshots()) == before_snaps
+    assert len(store.list_skill_libraries()) == before_libs
