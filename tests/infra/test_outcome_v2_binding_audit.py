@@ -12,7 +12,7 @@ from typing import Any
 
 from schemas import outcome_semantics as osem
 from scripts.audit import outcome_v2_binding_audit as audit
-from tests.jobs.test_outcome_integrity import _world
+from tests.jobs.test_outcome_integrity import _with_current_capability, _world
 
 ROOT = Path(__file__).resolve().parents[2]
 JOB_EXAMPLE = ROOT / "schemas/examples/RepairJobV1-accepted.json"
@@ -31,7 +31,9 @@ def _tree_hashes(root: Path) -> dict[str, str]:
     return result
 
 
-def _write_world(root: Path) -> tuple[dict[str, Any], str, Path]:
+def _write_world(
+    root: Path, *, current_capability: bool = False
+) -> tuple[dict[str, Any], str, Path]:
     """Use the existing jobs outcome_integrity fixture world.
 
     The existing world leaves the S1 legacy source compliance binding at "2"*64
@@ -40,6 +42,8 @@ def _write_world(root: Path) -> tuple[dict[str, Any], str, Path]:
     complete actual-schema world; production validators still accept it.
     """
     world = _world(root)
+    if current_capability:
+        world = _with_current_capability(world, preserve_mapped_from=True)
     job_id = world["outcome"]["job"]["job_id"]
     source = world["source"]
     source["bindings"]["compliance_record_sha256"] = world["outcome"]["bindings"][
@@ -108,7 +112,7 @@ def _binding(result: dict[str, Any], name: str) -> dict[str, Any]:
 
 
 def test_complete_actual_schema_world_reports_gaps_never_pass(tmp_path: Path) -> None:
-    world, job_id, _directory = _write_world(tmp_path)
+    world, job_id, _directory = _write_world(tmp_path, current_capability=True)
     assert world["outcome"]["claim"]["status"] == "verified"
     before = _tree_hashes(tmp_path)
     result = audit.audit_outcome_v2_binding(tmp_path, job_id, job_path=JOB_EXAMPLE)
@@ -177,7 +181,7 @@ def test_complete_actual_schema_world_reports_gaps_never_pass(tmp_path: Path) ->
 def test_optional_snapshot_and_guest_refs_close_gaps_only_when_hashes_match(
     tmp_path: Path,
 ) -> None:
-    world, job_id, directory = _write_world(tmp_path)
+    world, job_id, directory = _write_world(tmp_path, current_capability=True)
     snapshot, guest = _add_optional_refs(tmp_path, world, directory)
     result = audit.audit_outcome_v2_binding(
         tmp_path,
@@ -326,7 +330,7 @@ def test_binding_mismatches_fail_closed(tmp_path: Path) -> None:
 
 
 def test_unknown_backend_is_reported_as_gap(tmp_path: Path) -> None:
-    world, job_id, _directory = _write_world(tmp_path)
+    world, job_id, _directory = _write_world(tmp_path, current_capability=True)
     unknown_job = _job_copy(tmp_path, repair_backend="mystery-engine")
     result = audit.audit_outcome_v2_binding(tmp_path, job_id, job_path=unknown_job)
     assert result["status"] == "UNKNOWN"
@@ -386,7 +390,7 @@ def test_unverified_invalid_and_missing_outcomes_never_pass(tmp_path: Path) -> N
 
 
 def test_cli_emits_structured_json_and_exit_codes(tmp_path: Path) -> None:
-    world, job_id, directory = _write_world(tmp_path)
+    world, job_id, directory = _write_world(tmp_path, current_capability=True)
     snapshot, guest = _add_optional_refs(tmp_path, world, directory)
     script = ROOT / "scripts/audit/outcome_v2_binding_audit.py"
     complete = subprocess.run(

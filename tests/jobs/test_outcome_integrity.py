@@ -109,11 +109,48 @@ def _world(tmp_path: Path) -> dict[str, Any]:
     }
 
 
+SGT = timezone(timedelta(hours=8))
+# G-4 legacy null-capability sunset is 2026-12-31T23:59:59+08:00. Tests that
+# intentionally exercise pre-sunset legacy acceptance/error classification must
+# pass an explicit pre-sunset clock instead of relying on wall-clock time.
+PRE_SUNSET_NOW = datetime(2026, 12, 31, 23, 59, 58, tzinfo=SGT)
+POST_SUNSET_NOW = datetime(2027, 1, 1, 0, 0, 0, tzinfo=SGT)
+
+
+def _with_current_capability(
+    world: dict[str, Any], *, preserve_mapped_from: bool = False
+) -> dict[str, Any]:
+    """Convert the legacy null-capability fixture into a current valid outcome.
+
+    CLI inspection has no clock-injection seam. Tests of post-sunset valid
+    paths therefore use a non-null capability profile/binding (the current
+    OutcomeV2 contract) instead of relying on legacy null-capability acceptance.
+    """
+    outcome = world["outcome"]
+    bundle = world["bundle"]
+    capability = {"capability_id": "cap-test", "version": "1", "sha256": "a" * 64}
+    outcome["claim"]["verified_scope"]["capability_profile"] = copy.deepcopy(capability)
+    outcome["bindings"]["capability_profile_sha256"] = capability["sha256"]
+    if not preserve_mapped_from:
+        outcome["mapped_from"] = None
+    bundle["verified_scope"] = copy.deepcopy(outcome["claim"]["verified_scope"])
+    for key, value in outcome["bindings"].items():
+        if key in bundle["bindings"]:
+            bundle["bindings"][key] = value
+    bundle["bindings"]["verifier_verdict_sha256"] = outcome["claim"]["verdict_record_sha256"]
+    bundle_sha = osem.verification_evidence_bundle_sha256(bundle)
+    outcome["bindings"]["verification_evidence_bundle_sha256"] = bundle_sha
+    return world
+
+
 def test_verified_outcome_with_matching_cas_is_preserved(tmp_path: Path) -> None:
     world = _world(tmp_path)
     before = copy.deepcopy(world["outcome"])
     result = inspect_verified_outcome_integrity(
-        world["outcome"], root=tmp_path, evidence_bundle=world["bundle"]
+        world["outcome"],
+        root=tmp_path,
+        evidence_bundle=world["bundle"],
+        now=PRE_SUNSET_NOW,
     )
     assert result["applicable"] is True
     assert result["ok"] is True
@@ -265,7 +302,7 @@ def test_invalid_request_shape_raises(tmp_path: Path) -> None:
 
 
 def test_cli_inspect_outcome_reads_result_and_rejects_bad_input(tmp_path: Path) -> None:
-    world = _world(tmp_path)
+    world = _with_current_capability(_world(tmp_path))
     payload = {
         "root": str(tmp_path),
         "outcome": world["outcome"],
@@ -335,14 +372,20 @@ def test_legacy_null_capability_requires_s1_mapped_marker(tmp_path: Path) -> Non
     outcome = copy.deepcopy(world["outcome"])
     outcome["mapped_from"] = None
     result = inspect_verified_outcome_integrity(
-        outcome, root=tmp_path, evidence_bundle=world["bundle"]
+        outcome,
+        root=tmp_path,
+        evidence_bundle=world["bundle"],
+        now=PRE_SUNSET_NOW,
     )
     assert result["ok"] is False
     assert "capability_binding_missing_nonlegacy" in result["issues"]
     assert result["legacy_policy"] is None
 
     result = inspect_verified_outcome_integrity(
-        world["outcome"], root=tmp_path, evidence_bundle=world["bundle"]
+        world["outcome"],
+        root=tmp_path,
+        evidence_bundle=world["bundle"],
+        now=PRE_SUNSET_NOW,
     )
     assert result["ok"] is True
     assert result["legacy_policy"] == "LEGACY_S1_MAPPED_NULL_CAPABILITY_V1"
@@ -352,7 +395,7 @@ def test_legacy_null_capability_requires_s1_mapped_marker(tmp_path: Path) -> Non
 def test_legacy_null_capability_stops_at_sunset_boundary(tmp_path: Path) -> None:
     world = _world(tmp_path)
     sgt = timezone(timedelta(hours=8))
-    last_allowed = datetime(2026, 12, 31, 23, 59, 58, tzinfo=sgt)
+    last_allowed = PRE_SUNSET_NOW
     result = inspect_verified_outcome_integrity(
         world["outcome"],
         root=tmp_path,
@@ -373,7 +416,7 @@ def test_legacy_null_capability_stops_at_sunset_boundary(tmp_path: Path) -> None
     assert result["ok"] is False
     assert "legacy_null_capability_stop_reached" in result["issues"]
 
-    after_stop = datetime(2027, 1, 1, 0, 0, 0, tzinfo=sgt)
+    after_stop = POST_SUNSET_NOW
     result = inspect_verified_outcome_integrity(
         world["outcome"],
         root=tmp_path,
@@ -525,7 +568,10 @@ def test_legacy_source_record_missing_or_tampered_downgrades(tmp_path: Path) -> 
 
     source_path.unlink()
     result = inspect_verified_outcome_integrity(
-        world["outcome"], root=tmp_path, evidence_bundle=world["bundle"]
+        world["outcome"],
+        root=tmp_path,
+        evidence_bundle=world["bundle"],
+        now=PRE_SUNSET_NOW,
     )
     assert "legacy_source_record_missing" in result["issues"]
 
@@ -534,7 +580,10 @@ def test_legacy_source_record_missing_or_tampered_downgrades(tmp_path: Path) -> 
     tampered["bindings"]["candidate_sha256"] = "b" * 64
     source_path.write_text(json.dumps(tampered), encoding="utf-8")
     result = inspect_verified_outcome_integrity(
-        world["outcome"], root=tmp_path, evidence_bundle=world["bundle"]
+        world["outcome"],
+        root=tmp_path,
+        evidence_bundle=world["bundle"],
+        now=PRE_SUNSET_NOW,
     )
     assert "legacy_source_hash_mismatch" in result["issues"]
 
@@ -546,7 +595,10 @@ def test_legacy_source_record_missing_or_tampered_downgrades(tmp_path: Path) -> 
     )
     source_path.write_text(json.dumps(tampered), encoding="utf-8")
     result = inspect_verified_outcome_integrity(
-        world["outcome"], root=tmp_path, evidence_bundle=world["bundle"]
+        world["outcome"],
+        root=tmp_path,
+        evidence_bundle=world["bundle"],
+        now=PRE_SUNSET_NOW,
     )
     assert "legacy_source_binding_mismatch" in result["issues"]
 
@@ -601,7 +653,7 @@ def test_job_binary_binding_matches_and_missing_bundle_keeps_policy(tmp_path: Pa
     world = _world(tmp_path)
     job = _job_for(world)
     missing_bundle = inspect_verified_outcome_integrity(
-        world["outcome"], root=tmp_path, job=job
+        world["outcome"], root=tmp_path, job=job, now=PRE_SUNSET_NOW
     )
     assert missing_bundle["job_binary"]["supplied"] is True
     assert missing_bundle["job_binary"]["ok"] is True
@@ -612,7 +664,11 @@ def test_job_binary_binding_matches_and_missing_bundle_keeps_policy(tmp_path: Pa
     assert missing_bundle["status"] == "integrity_error"
 
     matching = inspect_verified_outcome_integrity(
-        world["outcome"], root=tmp_path, evidence_bundle=world["bundle"], job=job
+        world["outcome"],
+        root=tmp_path,
+        evidence_bundle=world["bundle"],
+        job=job,
+        now=PRE_SUNSET_NOW,
     )
     assert matching["ok"] is True
     assert matching["status"] == "verified"
@@ -706,7 +762,10 @@ def test_job_identity_and_missing_job_binary_fail_closed(tmp_path: Path) -> None
 def test_job_omitted_keeps_compatibility_warning(tmp_path: Path) -> None:
     world = _world(tmp_path)
     result = inspect_verified_outcome_integrity(
-        world["outcome"], root=tmp_path, evidence_bundle=world["bundle"]
+        world["outcome"],
+        root=tmp_path,
+        evidence_bundle=world["bundle"],
+        now=PRE_SUNSET_NOW,
     )
     assert result["ok"] is True
     assert result["job_binary"]["supplied"] is False
@@ -714,7 +773,7 @@ def test_job_omitted_keeps_compatibility_warning(tmp_path: Path) -> None:
 
 
 def test_cli_inspect_outcome_with_job_and_bad_job(tmp_path: Path) -> None:
-    world = _world(tmp_path)
+    world = _with_current_capability(_world(tmp_path))
     job = _job_for(world)
     matching = _cli_inspect(tmp_path, world["outcome"], world["bundle"], job)
     assert matching["ok"] is True

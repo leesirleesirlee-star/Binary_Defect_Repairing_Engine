@@ -1329,7 +1329,9 @@ def test_b7_tampered_verdict_four_surfaces(client: TestClient) -> None:
 
     # Positive control: a genuine persisted verified OutcomeV2 renders the label
     # and declared scope (so the fail-closed fix does not hide valid labels).
-    verified = support.outcome("RepairJobOutcomeV2-verified-example.json", job_id)
+    verified = support.outcome(
+        "RepairJobOutcomeV2-verified-example.json", job_id, current_capability=True
+    )
     bundle = json.loads(
         (ROOT / "var" / "artifacts" / job_id / "verification-evidence-bundle.json").read_text(
             encoding="utf-8"
@@ -1348,21 +1350,20 @@ def test_b7_tampered_verdict_four_surfaces(client: TestClient) -> None:
     view = support.workspace(client, job_id)
     ev = view["evidence_release"]
     assert ev["claim"]["status"] == "verified"
-    assert ev["claim"]["verification_label"] == "legacy_s1_historical_verified_within_p0_scope"
-    assert (
-        ev["claim"]["verified_scope"]["scope_label"]
-        == "legacy_s1_historical_verified_within_p0_scope"
-    )
+    assert ev["claim"]["verification_label"] == "BINARY_REPAIR_VERIFIED"
+    assert ev["claim"]["verified_scope"]["scope_label"] == "VERIFIED within declared scope"
     assert ev["claim"]["persisted_verification_label"] == "BINARY_REPAIR_VERIFIED"
-    assert "not general production VERIFIED" in " ".join(
+    assert "Oracle profile OracleExitV1" in " ".join(
         ev["claim"]["verified_scope"]["limitations"]
     )
+    assert ev["capability"]["available"] is True
     assert ev["evidence_bundle"]["available"] is True
     assert ev["release_envelope"]["available"] is True
     _, _, dom = support.gui_for(client, job_id, view=view)
     evidence_text = support.tab_text(dom, "evidence")
-    assert "legacy_s1_historical_verified_within_p0_scope" in evidence_text
-    assert "not general production VERIFIED" in evidence_text
+    assert "BINARY_REPAIR_VERIFIED" in evidence_text
+    assert "VERIFIED within declared scope" in evidence_text
+    assert "legacy_s1_historical_verified_within_p0_scope" not in evidence_text
     assert "state: VERIFIED" in evidence_text
 
 
@@ -1441,7 +1442,11 @@ def test_b7_missing_evidence_bundle_and_release_envelope_four_surfaces(
 
     # Subcase C: outcome says release staged but the envelope is missing ->
     # explicit release_envelope_missing warning, never a complete release.
-    outcome = support.outcome("RepairJobOutcomeV2-release-staged-example.json", job_id)
+    outcome = support.outcome(
+        "RepairJobOutcomeV2-release-staged-example.json",
+        job_id,
+        current_capability=True,
+    )
     path = _write_outcome(job_id, outcome)
     before = _bytes(path)
     view = support.workspace(client, job_id)
@@ -1644,7 +1649,9 @@ def test_gui_renders_verified_label_only_for_verified_claim(
     support.assert_no_verified_label(dom)
 
     # Genuine verified OutcomeV2 still renders the label + scope.
-    verified = support.outcome("RepairJobOutcomeV2-verified-example.json", synthetic_id)
+    verified = support.outcome(
+        "RepairJobOutcomeV2-verified-example.json", synthetic_id, current_capability=True
+    )
     _write_outcome(synthetic_id, verified)
     _, _, dom = support.gui_for(client, synthetic_id)
     evidence_text = support.tab_text(dom, "evidence")

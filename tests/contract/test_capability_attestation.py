@@ -73,7 +73,9 @@ def _trust_key(
     roles: list[str],
     status: str = "active",
     not_before: str = "2026-01-01T00:00:00Z",
-    not_after: str = "2027-01-01T00:00:00Z",
+    # Long-lived test window so the omitted-now test remains clock-deterministic;
+    # explicit expiry/future tests below override these bounds.
+    not_after: str = "2099-01-01T00:00:00Z",
 ) -> dict:
     return {
         "key_id": key_id,

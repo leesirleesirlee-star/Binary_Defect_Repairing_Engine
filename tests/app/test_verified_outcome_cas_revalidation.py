@@ -35,10 +35,17 @@ def client() -> TestClient:
         yield test_client
 
 
-def _write_verified(client: TestClient, mutate=None) -> tuple[str, dict[str, Any], Path]:
+def _write_verified(
+    client: TestClient, mutate=None, *, current_capability: bool = False
+) -> tuple[str, dict[str, Any], Path]:
     body = support.upload(client, support.general_payload())
     job_id = body["job_id"]
-    outcome = support.outcome("RepairJobOutcomeV2-verified-example.json", job_id, mutate=mutate)
+    outcome = support.outcome(
+        "RepairJobOutcomeV2-verified-example.json",
+        job_id,
+        mutate=mutate,
+        current_capability=current_capability,
+    )
     path = support.write_task_artifact(job_id, "outcome-v2.json", outcome)
     return job_id, outcome, path
 
@@ -48,17 +55,14 @@ def _cas(sha: str) -> Path:
 
 
 def test_matching_candidate_cas_preserves_verified_claim(client: TestClient) -> None:
-    job_id, outcome, path = _write_verified(client)
+    job_id, outcome, path = _write_verified(client, current_capability=True)
     before = path.read_bytes()
     view = support.workspace(client, job_id)
     ev = view["evidence_release"]
     assert ev["claim"]["status"] == "verified"
-    assert ev["claim"]["verification_label"] == "legacy_s1_historical_verified_within_p0_scope"
+    assert ev["claim"]["verification_label"] == "BINARY_REPAIR_VERIFIED"
     assert ev["claim"]["persisted_verification_label"] == "BINARY_REPAIR_VERIFIED"
-    assert (
-        ev["claim"]["verified_scope"]["scope_label"]
-        == "legacy_s1_historical_verified_within_p0_scope"
-    )
+    assert ev["claim"]["verified_scope"]["scope_label"] == "VERIFIED within declared scope"
     integrity = ev["integrity"]
     assert integrity["applicable"] is True
     assert integrity["ok"] is True
@@ -73,8 +77,9 @@ def test_matching_candidate_cas_preserves_verified_claim(client: TestClient) -> 
     assert path.read_bytes() == before
     _, _, dom = support.gui_for(client, job_id, view=view)
     text = support.tab_text(dom, "evidence")
-    assert "legacy_s1_historical_verified_within_p0_scope" in text
-    assert "not general production VERIFIED" in text
+    assert "BINARY_REPAIR_VERIFIED" in text
+    assert "VERIFIED within declared scope" in text
+    assert "legacy_s1_historical_verified_within_p0_scope" not in text
     assert "Candidate CAS Integrity" in text
     assert "verified" in text
 
@@ -309,13 +314,17 @@ def test_nonlegacy_null_capability_downgrades(client: TestClient) -> None:
     def drop_legacy_marker(document: dict[str, Any]) -> None:
         document["mapped_from"] = None
 
+    # Post-sunset app/CLI path has no clock override: null capability is rejected
+    # by the G-4 sunset gate before legacy-source classification. The pre-sunset
+    # capability_binding_missing_nonlegacy classification is covered by direct
+    # API tests with an explicit pre-sunset now.
     job_id, _, path = _write_verified(client, mutate=drop_legacy_marker)
     before = path.read_bytes()
     view = support.workspace(client, job_id)
     ev = view["evidence_release"]
     assert ev["claim"]["status"] == "unverified"
     assert ev["claim"]["persisted_status"] == "verified"
-    assert "capability_binding_missing_nonlegacy" in ev["integrity"]["issues"]
+    assert "legacy_null_capability_stop_reached" in ev["integrity"]["issues"]
     assert ev["integrity"]["legacy_policy"] is None
     assert path.read_bytes() == before
     _, _, dom = support.gui_for(client, job_id, view=view)
