@@ -4,7 +4,7 @@ Status: current-main documentation of the merged approval/execution boundary. **
 
 ## 1. Public CLI and request fields
 
-The public CLI is `python -m pipeline.jobs <command>` and reads one JSON object on stdin. Supported commands: `build-general`, `build-legacy`, `verify`, `execute-s1`, `manual-reconcile`, `revoke-approval`, `inspect-outcome`, `outcome-inspect`, `outcome-validate`, `evidence-inspect`, `evidence-validate`. Unknown/missing subcommands, non-object JSON and malformed payloads fail closed with `{"error":"invalid_request"}` and exit 2. Validation commands exit 1 when the persisted object is not valid; the other commands exit 0 for a valid request/read.
+The public CLI is `python -m pipeline.jobs <command>` and reads one JSON object on stdin. Supported commands: `build-general`, `build-legacy`, `verify`, `execute-s1`, `manual-reconcile`, `revoke-approval`, `register-approval`, `migrate-approval`, `inspect-outcome`, `outcome-inspect`, `outcome-validate`, `evidence-inspect`, `evidence-validate`. Unknown/missing subcommands, non-object JSON and malformed payloads fail closed with `{"error":"invalid_request"}` and exit 2. Validation commands exit 1 when the persisted object is not valid; the other commands exit 0 for a valid request/read.
 
 ### execute-s1 (execution boundary)
 
@@ -27,6 +27,7 @@ The public CLI is `python -m pipeline.jobs <command>` and reads one JSON object 
 
 ### Operator-only commands
 
+- `register-approval` payload keys: exactly `root`, `job_id`, `actor`, `reason`, `evidence_digest`; `migrate-approval` adds required JSON boolean `dry_run` (dry-run strictly read-only). Both require owner-provisioned operator authorization/evidence/reason, reject unknown/extra/authority/now fields as `invalid_request` exit 2, and write extended `approval_registered` audit payloads (source/actor/authorization/evidence/reason/channel; schema v2 unchanged). See [T1_APPROVAL_REGISTRATION_MIGRATION_CONTRACT.md](T1_APPROVAL_REGISTRATION_MIGRATION_CONTRACT.md) and its implementation addendum.
 - `revoke-approval` payload keys: `root`, `job_id`, `actor`, `reason`, `evidence_digest`. It is the **formal revocation path**; it targets the SQLite active approval row (or a legacy unregistered target only when no `approvals` row exists) and records revocation history, epoch increment and audit in one transaction.
 - `manual-reconcile` payload keys: `root`, `job_id`, `actor`, `resolution`, `evidence_digest`, `expected_version`, `expected_token`. It is accepted only from `QUARANTINED`/`OUTCOME_UNKNOWN` and moves the claim to `TERMINAL` without calling the executor.
 - Both operator commands require the owner/M1-provisioned `root/var/jobs/operator-authorizations.json` (no-follow, size-bounded; absence denies all operator actions). `actor` alone is not authority; M2/worker code cannot create or self-unlock the authorization file. `resolution` is one of `applied_observed`, `no_apply_observed`, `unknown_accepted`; manual reconciliation records `actor`, `resolution`, `evidence_digest` and authorization reference, and never claims PASS or Verified.

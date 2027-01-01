@@ -14,6 +14,9 @@ import os
 import re
 import sqlite3
 import stat
+import subprocess
+import sys
+import tempfile
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -2399,3 +2402,821 @@ class SQLiteClaimStore:
                 now=now,
             )
             return new
+
+    # -- T1 explicit registration / legacy migration (authority rows) -------
+    def register_approval_t1(
+        self,
+        binding: dict[str, Any],
+        approval: dict[str, Any],
+        *,
+        audit: dict[str, Any],
+        now: int | None = None,
+        supersede_audit: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """T1 explicit registration: one atomic approval/audit transaction.
+
+        The service_guard public boundary resolves operator authorization and
+        canonical Task/strategy bindings; this store method independently
+        re-validates the binding/approval, current epoch, no-resurrection rules
+        and explicit supersede authorization, then writes approval rows/audit.
+        Legacy Option B callers keep using register_approval() unchanged.
+        """
+        now = _now_int() if now is None else now
+        if not isinstance(now, int) or isinstance(now, bool):
+            raise ServiceGuardStoreError("invalid_request", "invalid now")
+        audit = _validate_t1_audit(audit, expected_source="explicit_registration")
+        if supersede_audit is not None:
+            supersede_audit = _validate_t1_audit(
+                supersede_audit, expected_source="explicit_registration"
+            )
+        approval, approval_json, approval_version, expires_at = (
+            self._validate_approval_binding(binding, approval)
+        )
+        if expires_at is None:
+            raise ServiceGuardStoreError("approval_invalid", "approval expiry is required")
+        if now >= expires_at:
+            raise ServiceGuardStoreError("approval_expired", "approval is expired")
+        job_id = binding["job_id"]
+        with self._tx() as conn:
+            epoch = self._epoch_in_tx(conn, job_id)
+            if epoch != binding["revocation_epoch"]:
+                raise ServiceGuardStoreError(
+                    "approval_binding_mismatch", "revocation epoch changed before registration"
+                )
+            existing = conn.execute(
+                "SELECT * FROM approvals WHERE job_id = ? "
+                "AND approval_binding_sha256 = ? AND approval_record_sha256 = ?",
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                ),
+            ).fetchone()
+            if existing is not None:
+                row = _approval_record(existing)
+                if row["status"] == "APPROVED":
+                    if (
+                        row["binding_sha256"] != binding["binding_sha256"]
+                        or row["approval_version"] != approval_version
+                    ):
+                        raise ServiceGuardStoreError(
+                            "approval_invalid", "approval record already registered differently"
+                        )
+                    return {
+                        "status": "already_active",
+                        "row": row,
+                        "superseded_record_sha256": None,
+                    }
+                if row["status"] == "REVOKED":
+                    raise ServiceGuardStoreError("approval_revoked", "approval was revoked")
+                raise ServiceGuardStoreError(
+                    "approval_superseded", "approval record was superseded"
+                )
+            revoked = conn.execute(
+                "SELECT 1 FROM revoked_approvals WHERE job_id = ? "
+                "AND approval_binding_sha256 = ? AND approval_record_sha256 = ?",
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                ),
+            ).fetchone()
+            if revoked is not None:
+                raise ServiceGuardStoreError(
+                    "approval_revoked", "revoked approval record cannot be resurrected"
+                )
+            active_rows = conn.execute(
+                "SELECT * FROM approvals WHERE job_id = ? AND status = 'APPROVED'",
+                (job_id,),
+            ).fetchall()
+            if len(active_rows) > 1:
+                raise ServiceGuardStoreError("store_corrupt", "multiple active approvals")
+            superseded_record_sha256: str | None = None
+            if active_rows:
+                if supersede_audit is None:
+                    raise ServiceGuardStoreError(
+                        "approval_supersede_required",
+                        "replacing an active approval requires explicit supersede_approval "
+                        "authorization",
+                    )
+                old = _approval_record(active_rows[0])
+                cursor = conn.execute(
+                    "UPDATE approvals SET status = 'SUPERSEDED', updated_at = ? "
+                    "WHERE job_id = ? AND approval_binding_sha256 = ? "
+                    "AND approval_record_sha256 = ? AND status = 'APPROVED'",
+                    (
+                        now,
+                        job_id,
+                        old["approval_binding_sha256"],
+                        old["approval_record_sha256"],
+                    ),
+                )
+                if cursor.rowcount != 1:
+                    raise ServiceGuardStoreError(
+                        "approval_supersedes_conflict", "active approval supersede CAS failed"
+                    )
+                superseded_record_sha256 = old["approval_record_sha256"]
+                self._audit(
+                    conn,
+                    job_id=job_id,
+                    claim_id=None,
+                    event_type="approval_superseded",
+                    from_state=None,
+                    to_state=None,
+                    version=None,
+                    fencing_token=None,
+                    actor=supersede_audit["actor"],
+                    owner_id=None,
+                    operation_id=None,
+                    payload={
+                        "approval_record_sha256": old["approval_record_sha256"],
+                        "approval_binding_sha256": old["approval_binding_sha256"],
+                        "revision": old["revision"],
+                        "superseded_by_record_sha256": binding["approval_record_sha256"],
+                        "superseded_by_binding_sha256": binding["approval_binding_sha256"],
+                        "source": "explicit_registration",
+                        "actor": supersede_audit["actor"],
+                        "authorization_ref": supersede_audit["authorization_ref"],
+                        "authorization_id": supersede_audit["authorization_id"],
+                        "evidence_digest": supersede_audit["evidence_digest"],
+                        "reason": supersede_audit["reason"],
+                        "registration_channel": supersede_audit["registration_channel"],
+                    },
+                    now=now,
+                )
+            revision = int(
+                conn.execute(
+                    "SELECT COALESCE(MAX(revision), 0) AS r FROM approvals WHERE job_id = ?",
+                    (job_id,),
+                ).fetchone()["r"]
+            ) + 1
+            conn.execute(
+                """
+                INSERT INTO approvals(
+                    job_id, approval_binding_sha256, approval_record_sha256,
+                    binding_sha256, approval_json, approval_version, revision,
+                    status, issued_at, expires_at, updated_at, revoked_at,
+                    revocation_epoch
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 'APPROVED', ?, ?, ?, NULL, 0)
+                """,
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                    binding["binding_sha256"],
+                    approval_json,
+                    approval_version,
+                    revision,
+                    now,
+                    expires_at,
+                    now,
+                ),
+            )
+            row = conn.execute(
+                "SELECT * FROM approvals WHERE job_id = ? "
+                "AND approval_binding_sha256 = ? AND approval_record_sha256 = ?",
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                ),
+            ).fetchone()
+            if row is None:
+                raise ServiceGuardStoreError("store_unavailable", "approval registration failed")
+            registered = _approval_record(row)
+            self._audit(
+                conn,
+                job_id=job_id,
+                claim_id=None,
+                event_type="approval_registered",
+                from_state=None,
+                to_state=None,
+                version=None,
+                fencing_token=None,
+                actor=audit["actor"],
+                owner_id=None,
+                operation_id=None,
+                payload=_t1_approval_registered_payload(registered, audit),
+                now=now,
+            )
+            return {
+                "status": "registered",
+                "row": registered,
+                "superseded_record_sha256": superseded_record_sha256,
+            }
+
+    def migrate_approval_t1(
+        self,
+        binding: dict[str, Any],
+        approval: dict[str, Any],
+        *,
+        audit: dict[str, Any],
+        now: int | None = None,
+    ) -> dict[str, Any]:
+        """T1 per-job legacy migration: only no-history jobs or exact active."""
+        now = _now_int() if now is None else now
+        if not isinstance(now, int) or isinstance(now, bool):
+            raise ServiceGuardStoreError("invalid_request", "invalid now")
+        audit = _validate_t1_audit(audit, expected_source="legacy_migration")
+        approval, approval_json, approval_version, expires_at = (
+            self._validate_approval_binding(binding, approval)
+        )
+        if expires_at is None:
+            raise ServiceGuardStoreError("approval_invalid", "approval expiry is required")
+        if now >= expires_at:
+            raise ServiceGuardStoreError("approval_expired", "approval is expired")
+        job_id = binding["job_id"]
+        with self._tx() as conn:
+            epoch = self._epoch_in_tx(conn, job_id)
+            if epoch != binding["revocation_epoch"]:
+                raise ServiceGuardStoreError(
+                    "approval_binding_mismatch", "revocation epoch changed before migration"
+                )
+            existing = conn.execute(
+                "SELECT * FROM approvals WHERE job_id = ? "
+                "AND approval_binding_sha256 = ? AND approval_record_sha256 = ?",
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                ),
+            ).fetchone()
+            if existing is not None:
+                row = _approval_record(existing)
+                if (
+                    row["status"] == "APPROVED"
+                    and row["binding_sha256"] == binding["binding_sha256"]
+                    and row["approval_version"] == approval_version
+                ):
+                    return {"status": "already_active", "row": row, "would_write": False}
+                raise ServiceGuardStoreError(
+                    "migration_conflict",
+                    "existing approval row/history is not the exact active record",
+                )
+            any_row = conn.execute(
+                "SELECT 1 FROM approvals WHERE job_id = ? LIMIT 1", (job_id,)
+            ).fetchone()
+            if any_row is not None:
+                raise ServiceGuardStoreError(
+                    "migration_conflict", "job already has approval history"
+                )
+            tombstone = conn.execute(
+                "SELECT 1 FROM revoked_approvals WHERE job_id = ? LIMIT 1", (job_id,)
+            ).fetchone()
+            if tombstone is not None:
+                raise ServiceGuardStoreError(
+                    "migration_conflict", "job has a revocation tombstone"
+                )
+            epoch_row = conn.execute(
+                "SELECT 1 FROM approval_epochs WHERE job_id = ? LIMIT 1", (job_id,)
+            ).fetchone()
+            if epoch_row is not None:
+                raise ServiceGuardStoreError(
+                    "migration_conflict", "job has approval epoch history"
+                )
+            conn.execute(
+                """
+                INSERT INTO approvals(
+                    job_id, approval_binding_sha256, approval_record_sha256,
+                    binding_sha256, approval_json, approval_version, revision,
+                    status, issued_at, expires_at, updated_at, revoked_at,
+                    revocation_epoch
+                ) VALUES (?, ?, ?, ?, ?, ?, 1, 'APPROVED', ?, ?, ?, NULL, 0)
+                """,
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                    binding["binding_sha256"],
+                    approval_json,
+                    approval_version,
+                    now,
+                    expires_at,
+                    now,
+                ),
+            )
+            row = conn.execute(
+                "SELECT * FROM approvals WHERE job_id = ? "
+                "AND approval_binding_sha256 = ? AND approval_record_sha256 = ?",
+                (
+                    job_id,
+                    binding["approval_binding_sha256"],
+                    binding["approval_record_sha256"],
+                ),
+            ).fetchone()
+            if row is None:
+                raise ServiceGuardStoreError("store_unavailable", "approval migration failed")
+            registered = _approval_record(row)
+            self._audit(
+                conn,
+                job_id=job_id,
+                claim_id=None,
+                event_type="approval_registered",
+                from_state=None,
+                to_state=None,
+                version=None,
+                fencing_token=None,
+                actor=audit["actor"],
+                owner_id=None,
+                operation_id=None,
+                payload=_t1_approval_registered_payload(registered, audit),
+                now=now,
+            )
+            return {"status": "migrated", "row": registered, "would_write": True}
+T1_SOURCES = ("explicit_registration", "legacy_migration")
+T1_CHANNELS = {
+    "cli_register_approval",
+    "cli_migrate_approval",
+    "jobs_api_register_approval",
+    "jobs_api_migrate_approval",
+}
+
+
+def _validate_t1_audit(audit: Any, *, expected_source: str) -> dict[str, str]:
+    if not isinstance(audit, dict):
+        raise ServiceGuardStoreError("invalid_request", "audit metadata must be an object")
+    actor = audit.get("actor")
+    auth_ref = audit.get("authorization_ref")
+    auth_id = audit.get("authorization_id")
+    evidence = audit.get("evidence_digest")
+    reason = audit.get("reason")
+    channel = audit.get("registration_channel")
+    source = audit.get("source")
+    if source not in T1_SOURCES or source != expected_source:
+        raise ServiceGuardStoreError("invalid_request", "invalid audit source")
+    if not isinstance(actor, str) or not actor.strip():
+        raise ServiceGuardStoreError("invalid_request", "audit actor is required")
+    if not isinstance(auth_ref, str) or not auth_ref.startswith("op_"):
+        raise ServiceGuardStoreError("invalid_request", "audit authorization_ref is invalid")
+    if not isinstance(auth_id, str) or not auth_id.strip():
+        raise ServiceGuardStoreError("invalid_request", "audit authorization_id is invalid")
+    if not _is_sha(evidence):
+        raise ServiceGuardStoreError("invalid_request", "audit evidence_digest is invalid")
+    if not isinstance(reason, str) or not reason.strip():
+        raise ServiceGuardStoreError("invalid_request", "audit reason is required")
+    if channel not in T1_CHANNELS:
+        raise ServiceGuardStoreError("invalid_request", "audit registration_channel is invalid")
+    return {
+        "source": source,
+        "actor": actor.strip(),
+        "authorization_ref": auth_ref,
+        "authorization_id": auth_id.strip(),
+        "evidence_digest": evidence,
+        "reason": reason.strip(),
+        "registration_channel": channel,
+    }
+
+
+def _t1_approval_registered_payload(
+    registered: dict[str, Any], audit: dict[str, str]
+) -> dict[str, Any]:
+    return {
+        "approval_record_sha256": registered["approval_record_sha256"],
+        "approval_binding_sha256": registered["approval_binding_sha256"],
+        "binding_sha256": registered["binding_sha256"],
+        "approval_version": registered["approval_version"],
+        "revision": registered["revision"],
+        "expires_at": registered["expires_at"],
+        "source": audit["source"],
+        "actor": audit["actor"],
+        "authorization_ref": audit["authorization_ref"],
+        "authorization_id": audit["authorization_id"],
+        "evidence_digest": audit["evidence_digest"],
+        "reason": audit["reason"],
+        "registration_channel": audit["registration_channel"],
+    }
+
+
+_SNAPSHOT_VERSION = 2
+_SNAPSHOT_LOCK_TIMEOUT_SECONDS = 5.0
+_SQLITE_DB_PENDING_BYTE = 0x40000000
+_SQLITE_DB_LOCK_BYTES = 512
+# SQLite WAL-index shared-memory lock byte for the checkpoint slot (sqlite3
+# wal.c lock slots). A shared lock blocks exclusive (FULL/RESTART/TRUNCATE)
+# checkpoints and recovery from resetting/truncating the WAL, while WAL writers
+# may append commits and PASSIVE/partial checkpoints may still copy WAL pages
+# into the DB file. The DB file is copied first and the WAL later, so a WAL
+# prefix read under this lock yields a complete committed state (old or new),
+# never a mixed state. The helper process makes the POSIX lock visible to
+# SQLite connections in this process too (fcntl locks are per-process).
+_SQLITE_SHM_CKPT_LOCK_BYTE = 124
+
+_SNAPSHOT_COPY_HELPER = r"""
+import fcntl
+import os
+import stat
+import sys
+import time
+
+PENDING_BYTE = 0x40000000
+DB_LOCK_BYTES = 512
+CKPT_LOCK_BYTE = 124
+
+db_path = sys.argv[1]
+out_dir = sys.argv[2]
+timeout = float(sys.argv[3])
+shm_path = db_path + "-shm"
+wal_path = db_path + "-wal"
+
+
+def read_copy(src_fd, dst_path):
+    with open(dst_path, "wb") as out:
+        while True:
+            chunk = os.read(src_fd, 1 << 20)
+            if not chunk:
+                break
+            out.write(chunk)
+
+
+def copy_wal():
+    if not os.path.lexists(wal_path):
+        return
+    try:
+        info = os.lstat(wal_path)
+    except FileNotFoundError:
+        return
+    if not stat.S_ISREG(info.st_mode):
+        sys.exit(5)
+    try:
+        wal_fd = os.open(wal_path, os.O_RDONLY | os.O_NOFOLLOW)
+    except FileNotFoundError:
+        return
+    except OSError:
+        sys.exit(7)
+    try:
+        if not stat.S_ISREG(os.fstat(wal_fd).st_mode):
+            sys.exit(5)
+        read_copy(wal_fd, os.path.join(out_dir, "snapshot.sqlite3-wal"))
+    finally:
+        os.close(wal_fd)
+
+
+try:
+    db_fd = os.open(db_path, os.O_RDONLY | os.O_NOFOLLOW)
+except FileNotFoundError:
+    sys.exit(2)
+except OSError:
+    sys.exit(7)
+
+try:
+    if not stat.S_ISREG(os.fstat(db_fd).st_mode):
+        sys.exit(5)
+    deadline = time.monotonic() + timeout
+    mode = None
+    while time.monotonic() < deadline:
+        if os.path.lexists(shm_path):
+            try:
+                shm_info = os.lstat(shm_path)
+                if not stat.S_ISREG(shm_info.st_mode):
+                    sys.exit(5)
+                shm_fd = os.open(shm_path, os.O_RDWR | os.O_NOFOLLOW)
+            except FileNotFoundError:
+                time.sleep(0.005)
+                continue
+            except OSError:
+                sys.exit(7)
+            try:
+                # A shared lock on SQLite's checkpoint slot blocks exclusive
+                # reset/truncate checkpoints and recovery while allowing WAL
+                # writers to append. PASSIVE/partial DB writes are superseded by
+                # the later WAL copy; the copied prefix is a complete committed
+                # state (old or new), never a mix.
+                try:
+                    fcntl.lockf(shm_fd, fcntl.LOCK_SH | fcntl.LOCK_NB, 1, CKPT_LOCK_BYTE)
+                except OSError:
+                    time.sleep(0.005)
+                    continue
+                try:
+                    os.lseek(db_fd, 0, os.SEEK_SET)
+                    read_copy(db_fd, os.path.join(out_dir, "snapshot.sqlite3"))
+                    copy_wal()
+                    mode = "wal-shm"
+                    break
+                finally:
+                    fcntl.lockf(shm_fd, fcntl.LOCK_UN, 1, CKPT_LOCK_BYTE)
+            finally:
+                os.close(shm_fd)
+        else:
+            try:
+                lock_fd = os.open(db_path, os.O_RDWR | os.O_NOFOLLOW)
+            except FileNotFoundError:
+                sys.exit(2)
+            except OSError:
+                sys.exit(9)
+            try:
+                if not stat.S_ISREG(os.fstat(lock_fd).st_mode):
+                    sys.exit(5)
+                try:
+                    fcntl.lockf(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB, DB_LOCK_BYTES, PENDING_BYTE)
+                except OSError:
+                    time.sleep(0.005)
+                    continue
+                try:
+                    if os.path.lexists(shm_path):
+                        time.sleep(0.005)
+                        continue
+                    os.lseek(db_fd, 0, os.SEEK_SET)
+                    read_copy(db_fd, os.path.join(out_dir, "snapshot.sqlite3"))
+                    copy_wal()
+                    mode = "db"
+                    break
+                finally:
+                    fcntl.lockf(lock_fd, fcntl.LOCK_UN, DB_LOCK_BYTES, PENDING_BYTE)
+            finally:
+                os.close(lock_fd)
+    if mode is None:
+        sys.exit(4)
+    print(mode)
+finally:
+    os.close(db_fd)
+"""
+
+
+def _snapshot_identity_payload(snapshot: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "snapshot_version": snapshot.get("snapshot_version"),
+        "snapshot_consistency": snapshot.get("snapshot_consistency"),
+        "snapshot_lock_mode": snapshot.get("snapshot_lock_mode"),
+        "exists": snapshot.get("exists"),
+        "schema_version": snapshot.get("schema_version"),
+        "approvals": snapshot.get("approvals"),
+        "revocations": snapshot.get("revocations"),
+        "epoch": snapshot.get("epoch"),
+        "epoch_row": snapshot.get("epoch_row"),
+        "snapshot_db_sha256": snapshot.get("snapshot_db_sha256"),
+        "snapshot_wal_sha256": snapshot.get("snapshot_wal_sha256"),
+        "snapshot_wal_present": snapshot.get("snapshot_wal_present"),
+    }
+
+
+def _seal_snapshot(
+    base: dict[str, Any],
+    *,
+    consistency: str,
+    lock_mode: str | None,
+    db_sha256: str | None,
+    wal_sha256: str | None,
+    wal_present: bool,
+) -> dict[str, Any]:
+    snapshot = {
+        **base,
+        "snapshot_version": _SNAPSHOT_VERSION,
+        "snapshot_consistency": consistency,
+        "snapshot_lock_mode": lock_mode,
+        "snapshot_db_sha256": db_sha256,
+        "snapshot_wal_sha256": wal_sha256,
+        "snapshot_wal_present": wal_present,
+    }
+    snapshot["snapshot_sha256"] = sha256_hex(
+        canonical_json(_snapshot_identity_payload(snapshot))
+    )
+    return snapshot
+
+
+def _absent_snapshot() -> dict[str, Any]:
+    return _seal_snapshot(
+        {
+            "exists": False,
+            "schema_version": None,
+            "approvals": [],
+            "revocations": [],
+            "epoch": 0,
+            "epoch_row": None,
+        },
+        consistency="absent",
+        lock_mode=None,
+        db_sha256=None,
+        wal_sha256=None,
+        wal_present=False,
+    )
+
+
+def verify_store_snapshot_identity(snapshot: Any) -> bool:
+    """Return True iff a snapshot carries a self-consistent v2 identity."""
+    if not isinstance(snapshot, dict):
+        return False
+    if snapshot.get("snapshot_version") != _SNAPSHOT_VERSION:
+        return False
+    consistency = snapshot.get("snapshot_consistency")
+    lock_mode = snapshot.get("snapshot_lock_mode")
+    db_sha = snapshot.get("snapshot_db_sha256")
+    wal_sha = snapshot.get("snapshot_wal_sha256")
+    wal_present = snapshot.get("snapshot_wal_present")
+    if consistency == "absent":
+        if (
+            snapshot.get("exists") is not False
+            or lock_mode is not None
+            or db_sha is not None
+            or wal_sha is not None
+            or wal_present is not False
+        ):
+            return False
+    elif consistency == "consistent":
+        if (
+            snapshot.get("exists") is not True
+            or lock_mode not in {"wal-shm", "db"}
+            or not _is_sha(db_sha)
+            or not isinstance(wal_present, bool)
+            or (wal_present and not _is_sha(wal_sha))
+            or (not wal_present and wal_sha is not None)
+        ):
+            return False
+    else:
+        return False
+    try:
+        expected = sha256_hex(canonical_json(_snapshot_identity_payload(snapshot)))
+    except (TypeError, ValueError):
+        return False
+    return snapshot.get("snapshot_sha256") == expected
+
+
+def _copy_snapshot_locked(path: Path, temp_path: Path, timeout: float) -> str:
+    """Copy DB+WAL under SQLite checkpoint/reset coordination via a helper.
+
+    Returns the lock mode ("wal-shm" or "db"). Raises the explicit
+    ServiceGuardStoreError classes used by the read-only snapshot API.
+    """
+    try:
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                _SNAPSHOT_COPY_HELPER,
+                str(path),
+                str(temp_path),
+                str(timeout),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=timeout + 5.0,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ServiceGuardStoreError(
+            "store_unavailable", "consistent snapshot unavailable: lock helper failed"
+        ) from exc
+    if proc.returncode == 2:
+        raise FileNotFoundError(str(path))
+    if proc.returncode == 4:
+        raise ServiceGuardStoreError(
+            "store_unavailable",
+            "consistent snapshot unavailable: writer/checkpoint lock timeout; state withheld",
+        )
+    if proc.returncode == 5:
+        raise ServiceGuardStoreError(
+            "store_corrupt", "guard database/WAL/SHM is not a regular non-symlink file"
+        )
+    if proc.returncode != 0:
+        raise ServiceGuardStoreError(
+            "store_unavailable",
+            f"consistent snapshot unavailable: copy helper rc={proc.returncode}",
+        )
+    mode = proc.stdout.strip()
+    if mode not in {"wal-shm", "db"}:
+        raise ServiceGuardStoreError(
+            "store_unavailable", "consistent snapshot unavailable: unknown lock mode"
+        )
+    return mode
+
+
+def read_store_snapshot_readonly(root: str | Path, job_id: str) -> dict[str, Any]:
+    """Read a consistent SQLite snapshot of approval authority without writes.
+
+    A helper process holds a shared SQLite WAL checkpoint lock while DB and WAL
+    bytes are copied together into a private temp directory outside the guard
+    root. Exclusive (FULL/RESTART/TRUNCATE) checkpoints and recovery cannot
+    reset/truncate the WAL; WAL writers may append commits and PASSIVE/partial
+    checkpoints may still write DB pages. DB is copied first and WAL second, so
+    a later WAL prefix supersedes any such DB page and SQLite reads a complete
+    committed state (old or new), never a mixed state. With no live WAL-index
+    the helper takes SQLite's database pending/exclusive lock instead. The
+    frozen DB+WAL pair is then queried inside one read transaction on the
+    private copy.
+
+    No initialize/_open/_tx call is made on the guard store, so absent
+    DB/dirs stay absent and existing DB/WAL/SHM/dir bytes and metadata are
+    unchanged. A direct SQLite read-only connection to the source is not used:
+    opening a WAL database read-only creates/modifies -shm (or -wal), which
+    would violate the no-side-effects contract including absent SHM. Instead
+    the locked DB-first/WAL-second copy above is queried by SQLite in one read
+    transaction on the private copy. The returned snapshot carries a versioned
+    self-verifying identity (snapshot_sha256 over canonical content plus source
+    DB/WAL hashes); if a consistent lock cannot be acquired, the call fails
+    closed with store_unavailable rather than returning a mixed snapshot.
+    """
+    if not _JOB_ID.fullmatch(str(job_id or "")):
+        raise ServiceGuardStoreError("invalid_request", "invalid job_id")
+    root_path = Path(root).resolve()
+    var_dir = root_path / "var"
+    jobs_dir = var_dir / "jobs"
+    path = jobs_dir / "service_guard.sqlite3"
+    for directory in (var_dir, jobs_dir):
+        try:
+            info = directory.lstat()
+        except FileNotFoundError:
+            return _absent_snapshot()
+        except OSError as exc:
+            raise ServiceGuardStoreError("store_unavailable", str(exc)) from exc
+        if stat.S_ISLNK(info.st_mode) or not stat.S_ISDIR(info.st_mode):
+            raise ServiceGuardStoreError("store_corrupt", "guard directory is not a real directory")
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return _absent_snapshot()
+    except OSError as exc:
+        raise ServiceGuardStoreError("store_unavailable", str(exc)) from exc
+    if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+        raise ServiceGuardStoreError("store_corrupt", "guard database is not a regular file")
+    for suffix, label in (("-wal", "guard WAL"), ("-shm", "guard SHM")):
+        side_path = Path(str(path) + suffix)
+        try:
+            side_info = side_path.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            raise ServiceGuardStoreError("store_unavailable", str(exc)) from exc
+        if stat.S_ISLNK(side_info.st_mode) or not stat.S_ISREG(side_info.st_mode):
+            raise ServiceGuardStoreError(
+                "store_corrupt", f"{label} is not a regular file"
+            )
+    timeout = max(0.05, float(_SNAPSHOT_LOCK_TIMEOUT_SECONDS))
+    try:
+        with tempfile.TemporaryDirectory(prefix="jobs-t1-ro-") as temp_dir:
+            temp_path = Path(temp_dir)
+            temp_db = temp_path / "snapshot.sqlite3"
+            temp_wal = temp_path / "snapshot.sqlite3-wal"
+            try:
+                lock_mode = _copy_snapshot_locked(path, temp_path, timeout)
+            except FileNotFoundError:
+                return _absent_snapshot()
+            db_bytes = temp_db.read_bytes()
+            dwal_bytes = temp_wal.read_bytes() if temp_wal.is_file() else None
+            db_sha = sha256_hex(db_bytes)
+            wal_sha = sha256_hex(dwal_bytes) if dwal_bytes is not None else None
+            conn = sqlite3.connect(str(temp_db), timeout=5.0, isolation_level=None)
+            conn.row_factory = sqlite3.Row
+            try:
+                # Query the frozen private pair through one read transaction.
+                conn.execute("BEGIN")
+                versions = [
+                    int(row["version"])
+                    for row in conn.execute(
+                        "SELECT version FROM schema_migrations ORDER BY version"
+                    ).fetchall()
+                ]
+                if versions not in ([1], [2], [1, 2]):
+                    raise ServiceGuardStoreError(
+                        "store_corrupt", "unsupported guard schema versions"
+                    )
+                tables = {
+                    str(row["name"])
+                    for row in conn.execute(
+                        "SELECT name FROM sqlite_master WHERE type = 'table'"
+                    ).fetchall()
+                }
+                approvals: list[dict[str, Any]] = []
+                if "approvals" in tables:
+                    rows = conn.execute(
+                        "SELECT * FROM approvals WHERE job_id = ? ORDER BY revision",
+                        (job_id,),
+                    ).fetchall()
+                    approvals = [_approval_record(row) for row in rows]
+                revocations: list[dict[str, Any]] = []
+                if "revoked_approvals" in tables:
+                    rows = conn.execute(
+                        "SELECT * FROM revoked_approvals WHERE job_id = ? "
+                        "ORDER BY revocation_epoch, revoked_at",
+                        (job_id,),
+                    ).fetchall()
+                    revocations = [dict(row) for row in rows]
+                epoch_row: dict[str, Any] | None = None
+                if "approval_epochs" in tables:
+                    row = conn.execute(
+                        "SELECT * FROM approval_epochs WHERE job_id = ?", (job_id,)
+                    ).fetchone()
+                    epoch_row = dict(row) if row is not None else None
+                epoch = int(epoch_row["revocation_epoch"]) if epoch_row is not None else 0
+                conn.execute("COMMIT")
+                return _seal_snapshot(
+                    {
+                        "exists": True,
+                        "schema_version": max(versions),
+                        "approvals": approvals,
+                        "revocations": revocations,
+                        "epoch": epoch,
+                        "epoch_row": epoch_row,
+                    },
+                    consistency="consistent",
+                    lock_mode=lock_mode,
+                    db_sha256=db_sha,
+                    wal_sha256=wal_sha,
+                    wal_present=dwal_bytes is not None,
+                )
+            except sqlite3.Error as exc:
+                raise ServiceGuardStoreError("store_corrupt", str(exc)) from exc
+            finally:
+                conn.close()
+    except OSError as exc:
+        if isinstance(exc, FileNotFoundError):
+            return _absent_snapshot()
+        raise ServiceGuardStoreError("store_unavailable", str(exc)) from exc

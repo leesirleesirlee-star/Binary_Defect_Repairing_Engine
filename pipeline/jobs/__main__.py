@@ -174,6 +174,55 @@ def _execute_s1(payload: dict[str, Any], root: Path) -> dict[str, Any]:
     return s1_service.execute_s1_job(job, strategy, root=root)
 
 
+def _register_approval(payload: dict[str, Any], root: Path) -> dict[str, Any]:
+    allowed = {"root", "job_id", "actor", "reason", "evidence_digest"}
+    if set(payload) != allowed:
+        raise admission.AdmissionInputError("invalid_request")
+    values = {key: payload.get(key) for key in allowed}
+    if not all(
+        isinstance(values[key], str)
+        for key in ("job_id", "actor", "reason", "evidence_digest")
+    ):
+        raise admission.AdmissionInputError("invalid_request")
+    from pipeline.jobs import service_guard
+
+    return service_guard._register_approval_entry(
+        root,
+        actor=values["actor"],
+        job_id=values["job_id"],
+        reason=values["reason"],
+        evidence_digest=values["evidence_digest"],
+        now=None,
+        registration_channel="cli_register_approval",
+    )
+
+
+def _migrate_approval(payload: dict[str, Any], root: Path) -> dict[str, Any]:
+    allowed = {"root", "job_id", "actor", "reason", "evidence_digest", "dry_run"}
+    if set(payload) != allowed:
+        raise admission.AdmissionInputError("invalid_request")
+    values = {key: payload.get(key) for key in allowed}
+    if not all(
+        isinstance(values[key], str)
+        for key in ("job_id", "actor", "reason", "evidence_digest")
+    ):
+        raise admission.AdmissionInputError("invalid_request")
+    if not isinstance(values["dry_run"], bool):
+        raise admission.AdmissionInputError("invalid_request")
+    from pipeline.jobs import service_guard
+
+    return service_guard._migrate_approval_entry(
+        root,
+        actor=values["actor"],
+        job_id=values["job_id"],
+        reason=values["reason"],
+        evidence_digest=values["evidence_digest"],
+        dry_run=values["dry_run"],
+        now=None,
+        registration_channel="cli_migrate_approval",
+    )
+
+
 def _manual_reconcile(payload: dict[str, Any], root: Path) -> dict[str, Any]:
     allowed = {
         "root",
@@ -292,6 +341,8 @@ def main(argv: list[str] | None = None) -> int:
         "execute-s1",
         "manual-reconcile",
         "revoke-approval",
+        "register-approval",
+        "migrate-approval",
         "inspect-outcome",
         "outcome-inspect",
         "outcome-validate",
@@ -315,6 +366,10 @@ def main(argv: list[str] | None = None) -> int:
             result = _manual_reconcile(payload, root)
         elif args[0] == "revoke-approval":
             result = _revoke_approval(payload, root)
+        elif args[0] == "register-approval":
+            result = _register_approval(payload, root)
+        elif args[0] == "migrate-approval":
+            result = _migrate_approval(payload, root)
         elif args[0] == "inspect-outcome":
             result = _inspect_outcome(payload, root)
         elif args[0] in {
