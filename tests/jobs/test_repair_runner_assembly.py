@@ -316,16 +316,16 @@ def test_wrong_dependency_direction() -> None:
     assert "jobs" not in by_id["evolve"]["may_depend_on"]
     assert by_id["evolve"]["may_depend_on"] == []
     assert "jobs" not in by_id["infra"]["may_depend_on"]
-    # Production jobs package has ONLY pure assembly/registry + ports/contract;
-    # test-only local adapters/composition live in tests/jobs/fixtures.
+    # Production jobs package has ONLY pure assembly/registry + ports/recovery/contract;
+    # test-only local adapters/composition/recovery integration live in tests/jobs/fixtures.
     prod = root / "pipeline/jobs"
     for name in (
         "runner1_local_adapters.py",
         "runner1_local_composition.py",
+        "runner1_recovery_integration.py",
     ):
         assert not (prod / name).exists(), name
         assert (root / "tests/jobs/fixtures" / name).exists(), name
-    assert not (prod / "runner1_recovery_integration.py").exists()
     tree = ast.parse((prod / "repair_runner_assembly.py").read_text(encoding="utf-8"))
     mods: set[str] = set()
     for node in ast.walk(tree):
