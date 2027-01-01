@@ -1,9 +1,9 @@
 {
   "schema": "round48-w1-w3-published-package-index-v1",
   "title": "Round-48 W1-W3 Decision Packages Published Index",
-  "version": "1.0",
-  "date_sgt": "2027-01-01 19:30 SGT",
-  "date_utc": "2027-01-01 11:30 UTC",
+  "version": "1.1",
+  "date_sgt": "2027-01-01 21:54 SGT",
+  "date_utc": "2027-01-01 13:54 UTC",
   "baseline_main": "a902564e6c3d5536437787cb512ba89debed6eac",
   "publication_branch": "docs/round48-decision-packages",
   "publication_only": true,
@@ -58,19 +58,23 @@
     },
     {
       "group": "W1",
-      "name": "contract_model_selftest_v1_2.py",
+      "name": "contract_model_selftest_v1_2.py.txt",
       "sha256": "fafb269476abd6e91c1d750c6212675f9b0d60c86aa5ff17ba180e017d89082e",
       "bytes": 109595,
       "original_source_path": "root: contract_model_selftest_v1_2.py (identical copy at round-2027-01-01-c/)",
-      "role": "model-only selftest (67/67 scored; registry auxiliary; NOT production validation)"
+      "role": "model-only selftest (67/67 scored; registry auxiliary; NOT production validation)",
+      "original_name": "contract_model_selftest_v1_2.py",
+      "publication_note": "byte-identical text-evidence copy renamed .py.txt for docs lint; not the current execution entrypoint; original hash unchanged"
     },
     {
       "group": "W1",
-      "name": "contract_consistency_check_v1_2.py",
+      "name": "contract_consistency_check_v1_2.py.txt",
       "sha256": "469bbf720a9898fb3c31a4e1af43a77cce6fa7e43ab928475e25c7f15b8ef186",
       "bytes": 16453,
       "original_source_path": "root: contract_consistency_check_v1_2.py (identical copy at round-2027-01-01-c/)",
-      "role": "MD-vs-JSON consistency checker (PASS auxiliary; unscored; NOT production validation)"
+      "role": "MD-vs-JSON consistency checker (PASS auxiliary; unscored; NOT production validation)",
+      "original_name": "contract_consistency_check_v1_2.py",
+      "publication_note": "byte-identical text-evidence copy renamed .py.txt for docs lint; not the current execution entrypoint; original hash unchanged"
     },
     {
       "group": "W1",
@@ -156,7 +160,7 @@
   "package_files": [
     {
       "name": "README.md",
-      "sha256": "bbf54a4095c86a5bc6f727ed18d99f7555373192e74d6b327bd2b29330f34207",
+      "sha256": "81d27eaf8aa018eb13bbe646fca836ba9aae700f17df8fe2c570d6354c4b5784",
       "role": "index"
     },
     {
@@ -166,13 +170,19 @@
     {
       "name": "SHA256SUMS",
       "sha256": "reported in PR body/final report; checksum file does not include own hash"
+    },
+    {
+      "name": "REVISION_NOTES.md",
+      "sha256": "reported in SHA256SUMS",
+      "role": "publication revision history"
     }
   ],
-  "manifest_notes": "Artifacts hashed here; SHA256SUMS covers README.md, PACKAGE_INDEX.json and all 16 W1/W2/W3 artifacts, generated from copies; SHA256SUMS and PACKAGE_INDEX self-hashes are reported in PR body/final report.",
+  "manifest_notes": "v1.1: SHA256SUMS covers README.md, PACKAGE_INDEX.json, REVISION_NOTES.md and all 16 W1/W2/W3 artifacts, generated from copies; two script copies are published as .py.txt with the original .py SHA-256 unchanged; original W1/W2/W3 artifact bytes are untouched; SHA256SUMS and PACKAGE_INDEX self-hashes are reported in PR body/final report.",
   "nonclaims": [
     "publication only; docs-only PR; no merge/acceptance/approval/completion",
     "no code/interface/schema/test/governance change; no D-03 reliance",
     "W1 W2 W3 statuses as above; no M1 replies; no Owner/M4 written approval; D-03 EXPIRED archived",
     "no Phase-2/3/4/5 completion, V2 READY, Operational Runner, four-arm, clean Guest PASS, production Trust Root/Release/Verified/Operational/Goal-complete claim"
-  ]
+  ],
+  "publication_revision": "v1.1 lint-safe publication layout: two script copies renamed to .py.txt (bytes and hashes unchanged); original W1/W2/W3 artifacts unchanged; see REVISION_NOTES.md"
 }
