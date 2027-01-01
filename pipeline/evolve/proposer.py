@@ -66,6 +66,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from pipeline.evolve import ledger_contract as canonical_ledger
 from pipeline.evolve.gate import EvolveError
 
 SCHEMA_VERSION = 1
@@ -80,6 +81,33 @@ def _sha256_json(value: Any) -> str:
     return hashlib.sha256(
         json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
+
+def _scope_validation_error(
+    binary_sha: Any, contract_sha: Any, defect_class: Any, *, label: str
+) -> str | None:
+    """Validate one recorded scope through canonical GateScopeV1; message or None."""
+    try:
+        canonical_ledger.validate_gate_scope(
+            {
+                "binary_sha256": binary_sha,
+                "contract_sha256": contract_sha,
+                "defect_class": defect_class,
+            }
+        )
+    except canonical_ledger.CanonicalContractError:
+        if not _is_hex64(binary_sha):
+            return f"{label} has an invalid binary_sha256"
+        if not _is_hex64(contract_sha):
+            return f"{label} has an invalid contract_sha256"
+        return f"{label} has an invalid scope"
+    return None
+
+
+def _is_hex64(value: Any) -> bool:
+    return isinstance(value, str) and len(value) == 64 and all(
+        char in "0123456789abcdef" for char in value
+    )
+
 
 
 def is_sweep_failure(result: Any) -> bool:
@@ -96,6 +124,8 @@ class SweepFailure:
     reject_reason: str | None
     defect_class: str | None
     input_sha256: str
+    binary_sha256: str | None = None
+    contract_sha256: str | None = None
 
     @property
     def reason(self) -> str:
@@ -103,7 +133,7 @@ class SweepFailure:
         return self.reject_reason or self.result
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "case_id": self.case_id,
             "result": self.result,
             "reject_reason": self.reject_reason,
@@ -111,6 +141,11 @@ class SweepFailure:
             "input_sha256": self.input_sha256,
             "reason": self.reason,
         }
+        if self.binary_sha256 is not None:
+            out["binary_sha256"] = self.binary_sha256
+        if self.contract_sha256 is not None:
+            out["contract_sha256"] = self.contract_sha256
+        return out
 
 
 @dataclass
@@ -137,15 +172,22 @@ class Hypothesis:
     precondition: str
     behavior_change: str
     evidence: list[str] = field(default_factory=list)
+    binary_sha256: str | None = None
+    contract_sha256: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        out: dict[str, Any] = {
             "id": self.id,
             "defect_class": self.defect_class,
             "precondition": self.precondition,
             "behavior_change": self.behavior_change,
             "evidence": list(self.evidence),
         }
+        if self.binary_sha256 is not None:
+            out["binary_sha256"] = self.binary_sha256
+        if self.contract_sha256 is not None:
+            out["contract_sha256"] = self.contract_sha256
+        return out
 
 
 HypothesisWriter = Callable[[ProposeContext], list[dict[str, Any]]]
@@ -184,12 +226,29 @@ def extract_failures(sweep: dict[str, Any]) -> list[SweepFailure]:
         defect_class = case.get("defect_class")
         if defect_class is not None and not isinstance(defect_class, str):
             raise EvolveError(f"sweep failure {case_id!r} has a non-string defect_class")
+        binary_sha = case.get("binary_sha256")
+        contract_sha = case.get("contract_sha256")
+        if (binary_sha is None) != (contract_sha is None):
+            raise EvolveError(
+                f"sweep failure {case_id!r} must provide both binary_sha256 and contract_sha256"
+            )
+        if binary_sha is not None:
+            issue = _scope_validation_error(
+                binary_sha,
+                contract_sha,
+                defect_class,
+                label=f"sweep failure {case_id!r}",
+            )
+            if issue is not None:
+                raise EvolveError(issue)
         failures[case_id] = SweepFailure(
             case_id=case_id,
             result=str(case["result"]),
             reject_reason=reject_reason,
             defect_class=defect_class,
             input_sha256=input_sha,
+            binary_sha256=binary_sha,
+            contract_sha256=contract_sha,
         )
     return [failures[case_id] for case_id in sorted(failures)]
 
@@ -228,12 +287,29 @@ def validate_hypothesis(
         raise EvolveError(
             f"hypothesis {hypothesis_id!r} cites unknown sweep cases: " + ", ".join(unknown)
         )
+    binary_sha = hypothesis.get("binary_sha256")
+    contract_sha = hypothesis.get("contract_sha256")
+    if (binary_sha is None) != (contract_sha is None):
+        raise EvolveError(
+            f"hypothesis {hypothesis_id!r} must declare both binary_sha256 and contract_sha256"
+        )
+    if binary_sha is not None:
+        issue = _scope_validation_error(
+            binary_sha,
+            contract_sha,
+            defect_class,
+            label=f"hypothesis {hypothesis_id!r}",
+        )
+        if issue is not None:
+            raise EvolveError(issue)
     return Hypothesis(
         id=hypothesis_id,
         defect_class=defect_class,
         precondition=precondition,
         behavior_change=behavior_change,
         evidence=sorted(set(evidence)),
+        binary_sha256=binary_sha,
+        contract_sha256=contract_sha,
     )
 
 

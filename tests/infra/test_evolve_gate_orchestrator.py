@@ -12,7 +12,9 @@ from typing import Any
 
 import pytest
 
-from pipeline.evolve.gate import EvolveError
+from pipeline.evolve import gate as gate_module
+from pipeline.evolve import ledger_contract as canonical_ledger
+from pipeline.evolve.gate import EvolveError, GateResult, apply_gate
 from scripts.evolve_gate_orchestrator import (
     derive_mandatory_cases,
     orchestrate_gate,
@@ -251,7 +253,42 @@ def _verdict_evidence(verdict: str) -> dict:
     return _evidence([_row(verdict=verdict)])
 
 
+def _production_critic(
+    proposal: dict,
+    *,
+    proposal_id: str | None = None,
+    raw_output: dict | None = None,
+) -> dict:
+    """Build a real canonical production CriticRecordV1 for a proposal."""
+    output = (
+        raw_output if raw_output is not None else {"label": "approved", "reason": "critic approved"}
+    )
+    body = {
+        "schema_version": 1,
+        "proposal_id": proposal_id if proposal_id is not None else proposal.get("proposal_id"),
+        "proposal_sha256": _canon_sha(proposal),
+        "judge_id": "evolve.strict-deterministic-judge",
+        "judge_version": "1",
+        "prompt_sha256": "3" * 64,
+        "fit_evidence_sha256": "4" * 64,
+        "input_sha256": "5" * 64,
+        "mode": "production",
+        "judge_called": True,
+        "verdict": {"ok": True, "reason": "critic approved", "stage": "judge"},
+        "visible_inputs": ["proposal", "fit_evidence"],
+        "sealed_visible": False,
+        "hidden_truth_included": False,
+        "authority": "critic_advisory_not_verifier",
+        "output_sha256": _canon_sha(output),
+    }
+    body["record_id"] = canonical_ledger.critic_record_body_sha256(body)
+    body["output"] = copy.deepcopy(output)
+    return body
+
+
 def _run(docs: dict[str, dict], evidence: dict | None = None, **kwargs):
+    if "critic_record" not in kwargs:
+        kwargs["critic_record"] = _production_critic(docs["proposal"])
     return orchestrate_gate(
         baseline=docs["baseline"],
         candidate=docs["candidate"],
@@ -265,7 +302,13 @@ def _run(docs: dict[str, dict], evidence: dict | None = None, **kwargs):
     )
 
 
-def _write_bundle(tmp_path: Path, docs: dict[str, dict], evidence: dict | None) -> dict[str, Path]:
+def _write_bundle(
+    tmp_path: Path,
+    docs: dict[str, dict],
+    evidence: dict | None,
+    *,
+    critic: dict | None = None,
+) -> dict[str, Path]:
     paths = {}
     for role in ("baseline", "candidate", "heldout", "sweep", "validation", "sealed", "proposal"):
         path = tmp_path / f"{role}.json"
@@ -275,6 +318,12 @@ def _write_bundle(tmp_path: Path, docs: dict[str, dict], evidence: dict | None) 
         path = tmp_path / "verifier.json"
         path.write_text(json.dumps(evidence, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         paths["verifier"] = path
+    if critic is None:
+        critic = _production_critic(docs["proposal"])
+    if critic is not False:
+        path = tmp_path / "critic.json"
+        path.write_text(json.dumps(critic, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        paths["critic"] = path
     return paths
 
 
@@ -299,6 +348,8 @@ def _cli_args(paths: dict[str, Path], out: Path, ledger: Path | None = None) -> 
     ]
     if "verifier" in paths:
         args += ["--verifier-evidence", str(paths["verifier"])]
+    if "critic" in paths:
+        args += ["--critic-record", str(paths["critic"])]
     if ledger is not None:
         args += ["--ledger", str(ledger)]
     return args
@@ -335,19 +386,21 @@ def test_accepted_gate_emits_canonical_history_provenance() -> None:
     assert critic["record_id"] == _canon_sha(body)
     assert critic["proposal_sha256"] == entry["proposal_sha256"]
     assert critic["proposal_id"] == payload["proposal_id"]
-    assert critic["mode"] == "gate_only"
-    assert critic["authority"] == "gate_decision_record_not_critic"
-    assert critic["judge_id"] == "gate:evolve-gate"
-    assert critic["judge_called"] is False
-    assert critic["verdict"] == {"ok": True, "reason": "gate accepted", "stage": "gate"}
+    assert critic["mode"] == "production"
+    assert critic["authority"] == "critic_advisory_not_verifier"
+    assert critic["judge_id"] == "evolve.strict-deterministic-judge"
+    assert critic["judge_called"] is True
+    assert critic["verdict"] == {"ok": True, "reason": "critic approved", "stage": "judge"}
     assert critic["source_proposal_sha256"] == entry["proposal_sha256"]
+    assert critic["source_critic_record_id"] == critic["source_critic_record"]["record_id"]
+    assert critic["source_critic_record_sha256"] == _canon_sha(critic["source_critic_record"])
+    assert critic["critic_source_binding"]["kind"] == "CriticSourceBindingV1"
+    assert critic["critic_source_binding"]["gate_proposal_sha256"] == entry["proposal_sha256"]
     assert critic["sealed_visible"] is False
     assert critic["hidden_truth_included"] is False
     output = critic["output"]
     assert _canon_sha(output) == critic["output_sha256"]
-    assert output["accepted"] is True
-    assert output["proposal_sha256"] == entry["proposal_sha256"]
-    assert "source_critic_record_id" not in critic
+    assert output == {"label": "approved", "reason": "critic approved"}
     decision = entry["decision"]
     assert decision["stage"] == "gate"
     assert decision["accepted"] is True
@@ -381,6 +434,13 @@ def test_accepted_gate_emits_canonical_history_provenance() -> None:
     assert manifest_proof["critic_record_id"] == critic["record_id"]
     assert manifest_proof["critic_record_sha256"] == _canon_sha(critic)
     assert manifest_proof["payload_sha256"] == entry["proposal_sha256"]
+    assert manifest_proof["critic_source_binding"] == critic["critic_source_binding"]
+    assert proof["source_binding"] == critic["critic_source_binding"]
+    assert decision["critic_source_binding"] == critic["critic_source_binding"]
+    assert (
+        proof["hash_domains"]["gate_history_entry_sha256"]
+        == critic["critic_source_binding"]["gate_history_entry_sha256"]
+    )
     # Determinism includes the canonical provenance fields.
     again = _run(docs, evidence)
     assert again["ledger"] == result["ledger"]
@@ -393,25 +453,11 @@ def test_accepted_gate_provenance_binds_supplied_critic_and_source_hashes() -> N
     source_proposal["proposal_id"] = "source-proposal-before-gate-merge"
     source_sha = _canon_sha(source_proposal)
     raw_output = {"ok": True, "reason": "critic approved", "stage": "judge"}
-    critic_record = {
-        "schema_version": 1,
-        "record_id": _canon_sha({"source": "critic-record-body"}),
-        "proposal_id": source_proposal["proposal_id"],
-        "proposal_sha256": source_sha,
-        "judge_id": "evolve.strict-deterministic-judge",
-        "judge_version": "1",
-        "prompt_sha256": "2" * 64,
-        "mode": "production",
-        "fit_evidence_sha256": "3" * 64,
-        "input_sha256": "4" * 64,
-        "output_sha256": _canon_sha(raw_output),
-        "judge_called": True,
-        "verdict": raw_output,
-        "visible_inputs": ["proposal", "fit_evidence"],
-        "sealed_visible": False,
-        "authority": "critic_advisory_not_verifier",
-        "output": raw_output,
-    }
+    critic_record = _production_critic(
+        source_proposal,
+        proposal_id=source_proposal["proposal_id"],
+        raw_output=raw_output,
+    )
     result = _run(docs, _verdict_evidence("verified"), critic_record=critic_record)
     entry = result["ledger"]["history"][-1]
     critic = entry["critic_record"]
@@ -447,44 +493,44 @@ def test_accepted_gate_provenance_binds_supplied_critic_and_source_hashes() -> N
     assert manifest_proof["source_critic_record_sha256"] == _canon_sha(critic_record)
 
 
-def test_accepted_gate_provenance_accepts_explicit_raw_output_without_record_output() -> None:
+def test_accepted_gate_provenance_requires_full_canonical_critic_output() -> None:
     docs = _base_docs()
-    raw_output = {"ok": True, "reason": "critic approved", "stage": "judge"}
-    record_without_output = {
-        "schema_version": 1,
-        "record_id": _canon_sha({"source": "critic-body"}),
-        "proposal_id": "source-proposal",
-        "proposal_sha256": "b" * 64,
-        "judge_id": "evolve.strict-deterministic-judge",
-        "judge_version": "1",
-        "mode": "production",
-        "authority": "critic_advisory_not_verifier",
-        "judge_called": True,
-        "verdict": raw_output,
-        "visible_inputs": ["proposal", "fit_evidence"],
-        "output_sha256": _canon_sha(raw_output),
-    }
+    raw_output = {"label": "approved", "reason": "critic approved"}
+    critic = _production_critic(docs["proposal"], raw_output=raw_output)
     result = _run(
         docs,
         _verdict_evidence("verified"),
-        critic_record=record_without_output,
+        critic_record=critic,
         critic_raw_output=raw_output,
     )
     entry = result["ledger"]["history"][-1]
-    critic = entry["critic_record"]
-    assert critic["output"] == raw_output
-    assert critic["output_sha256"] == _canon_sha(raw_output)
-    assert critic["source_critic_record_id"] == record_without_output["record_id"]
-    assert critic["source_critic_record_sha256"] == _canon_sha(record_without_output)
-    assert critic["proposal_sha256"] == entry["proposal_sha256"]
-    assert critic["source_proposal_sha256"] == "b" * 64
+    envelope = entry["critic_record"]
+    assert envelope["output"] == raw_output
+    assert envelope["output_sha256"] == _canon_sha(raw_output)
+    assert envelope["source_critic_record_id"] == critic["record_id"]
+    assert envelope["source_critic_record_sha256"] == _canon_sha(critic)
+    assert envelope["proposal_sha256"] == entry["proposal_sha256"]
     with pytest.raises(EvolveError, match="critic_raw_output_invalid"):
         _run(
             docs,
             _verdict_evidence("verified"),
-            critic_record=record_without_output,
+            critic_record=critic,
             critic_raw_output=["not", "an", "object"],
         )
+    with pytest.raises(EvolveError, match="critic_raw_output_mismatch"):
+        _run(
+            docs,
+            _verdict_evidence("verified"),
+            critic_record=critic,
+            critic_raw_output={"label": "different"},
+        )
+    # A real canonical critic record must carry raw output; a record without
+    # output cannot be treated as production provenance and fails closed.
+    no_output = copy.deepcopy(critic)
+    no_output.pop("output")
+    no_output["record_id"] = canonical_ledger.critic_record_body_sha256(no_output)
+    with pytest.raises(EvolveError):
+        _run(docs, _verdict_evidence("verified"), critic_record=no_output)
 
 
 def test_rejected_gate_entry_keeps_no_accepted_provenance() -> None:
@@ -501,48 +547,44 @@ def test_rejected_gate_entry_keeps_no_accepted_provenance() -> None:
 def test_accepted_gate_provenance_rejects_malformed_critic_envelope(tmp_path: Path) -> None:
     docs = _base_docs()
     evidence = _verdict_evidence("verified")
-    raw_output = {"ok": True}
-    good = {
-        "schema_version": 1,
-        "record_id": "a" * 64,
-        "proposal_id": "source",
-        "proposal_sha256": "b" * 64,
-        "judge_id": "critic",
-        "judge_version": "1",
-        "mode": "production",
-        "authority": "critic_advisory_not_verifier",
-        "judge_called": True,
-        "verdict": raw_output,
-        "visible_inputs": ["proposal"],
-        "output": raw_output,
-        "output_sha256": _canon_sha(raw_output),
-    }
+    good = _production_critic(docs["proposal"])
     cases = []
     missing_output = copy.deepcopy(good)
     missing_output.pop("output")
-    cases.append((missing_output, "critic_record_output_required"))
+    cases.append(missing_output)
     bad_output_sha = copy.deepcopy(good)
     bad_output_sha["output_sha256"] = "c" * 64
-    cases.append((bad_output_sha, "critic_record_output_sha256_mismatch"))
+    cases.append(bad_output_sha)
     sealed = copy.deepcopy(good)
     sealed["sealed_visible"] = True
-    cases.append((sealed, "critic_record_sealed_visible_forbidden"))
+    cases.append(sealed)
     bad_record_id = copy.deepcopy(good)
     bad_record_id["record_id"] = "not-hex"
-    cases.append((bad_record_id, "critic_record_record_id_invalid_sha256"))
+    cases.append(bad_record_id)
     bad_verdict = copy.deepcopy(good)
     bad_verdict["verdict"] = []
-    cases.append((bad_verdict, "critic_record_verdict_invalid"))
-    for bad_record, reason in cases:
+    cases.append(bad_verdict)
+    gate_only = copy.deepcopy(good)
+    gate_only["mode"] = "gate_only"
+    gate_only["authority"] = "gate_decision_record_not_critic"
+    gate_only["judge_called"] = False
+    gate_only["record_id"] = canonical_ledger.critic_record_body_sha256(gate_only)
+    cases.append(gate_only)
+    demo = copy.deepcopy(good)
+    demo["mode"] = "demo"
+    demo["judge_id"] = "offline-demo-judge"
+    demo["record_id"] = canonical_ledger.critic_record_body_sha256(demo)
+    cases.append(demo)
+    for bad_record in cases:
         out = tmp_path / "bad-critic-out"
-        with pytest.raises(EvolveError, match=reason):
+        with pytest.raises(EvolveError):
             _run(docs, evidence, out_dir=out, critic_record=bad_record)
         assert not out.exists()
-
-
-# ---------------------------------------------------------------------------
-# Live gate happy path, determinism, sole ledger writer, manifest binding
-# ---------------------------------------------------------------------------
+    # Missing critic: the default accepted path fails closed and writes nothing.
+    out = tmp_path / "missing-critic-out"
+    with pytest.raises(EvolveError, match="accepted_gate_requires_production_critic_record"):
+        _run(docs, evidence, out_dir=out, critic_record=None)
+    assert not out.exists()
 
 
 def test_valid_bundle_accepts_and_emits_deterministic_artifacts(tmp_path: Path) -> None:
@@ -630,6 +672,70 @@ def test_manifest_binds_raw_input_bytes_and_changes_with_input(tmp_path: Path) -
     other["proposal"]["proposal_id"] = "different-proposal"
     changed = _run(other, evidence)
     assert changed["manifest"]["inputs"]["proposal"] != manifest["inputs"]["proposal"]
+
+
+def test_default_accepted_without_critic_fails_closed_without_mutation_or_outputs(
+    tmp_path: Path,
+) -> None:
+    docs = _base_docs()
+    evidence = _verdict_evidence("verified")
+    out = tmp_path / "missing-critic-out"
+    with pytest.raises(EvolveError, match="accepted_gate_requires_production_critic_record"):
+        _run(docs, evidence, critic_record=None, out_dir=out)
+    assert not out.exists()
+    prior = copy.deepcopy(_run(docs, evidence)["ledger"])
+    before = copy.deepcopy(prior)
+    out2 = tmp_path / "missing-critic-existing-out"
+    with pytest.raises(EvolveError, match="accepted_gate_requires_production_critic_record"):
+        _run(docs, evidence, critic_record=None, ledger=prior, out_dir=out2)
+    assert prior == before
+    assert not out2.exists()
+
+
+def test_production_ledger_pending_provenance_bypass_is_removed() -> None:
+    docs = _base_docs()
+    evidence = _verdict_evidence("verified")
+    production = copy.deepcopy(_run(docs, evidence)["ledger"])
+    before = copy.deepcopy(production)
+    # The old _has_verifier_backed_production_provenance exemption would have
+    # allowed this accepted no-decision/no-critic entry to append a duplicate
+    # active skill and skip canonical validation. It must now fail closed.
+    with pytest.raises(EvolveError, match="legacy direct acceptance cannot be mixed"):
+        apply_gate(
+            production,
+            gate=GateResult(accepted=True, baseline_rate=0.5, candidate_rate=0.75),
+            proposal=docs["proposal"],
+            heldout_id="heldout-se01",
+        )
+    assert production == before
+    canonical_ledger.validate_gate_ledger(production)
+
+
+def test_cli_accepted_without_critic_fails_closed_without_outputs(tmp_path: Path) -> None:
+    docs = _base_docs()
+    evidence = _verdict_evidence("verified")
+    paths = _write_bundle(tmp_path, docs, evidence, critic=False)
+    out = tmp_path / "cli-missing-critic-out"
+    proc = _run_cli("self_improve.py", ["gate", *_cli_args(paths, out)])
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    payload = json.loads(proc.stdout)
+    assert "accepted_gate_requires_production_critic_record" in payload["reason"]
+    assert not (out / "ledger.json").exists()
+    assert not (out / "gate-manifest.json").exists()
+
+
+def test_canonical_source_binding_tamper_is_rejected() -> None:
+    docs = _base_docs()
+    evidence = _verdict_evidence("verified")
+    result = _run(docs, evidence)
+    canonical_ledger.validate_gate_ledger(result["ledger"])
+    tampered = copy.deepcopy(result["ledger"])
+    critic = tampered["history"][-1]["critic_record"]
+    critic["critic_source_binding"]["source_proposal_sha256"] = "0" * 64
+    with pytest.raises(canonical_ledger.CanonicalContractError):
+        canonical_ledger.validate_gate_ledger(tampered)
+    with pytest.raises(EvolveError):
+        gate_module._validate_produced_ledger_canonical(tampered)
 
 
 # ---------------------------------------------------------------------------
@@ -1387,12 +1493,17 @@ def test_live_cli_end_to_end_with_verifier_evidence_and_ledger_stack(tmp_path: P
     # The ledger is only written at --out/ledger.json, not at the input path.
     assert not ledger.exists()
     first_ledger = (out / "ledger.json").read_bytes()
-    # Stack the existing output ledger on a second run.
+    # Stack the existing output ledger on a second run with a distinct skill.
+    docs2 = copy.deepcopy(docs)
+    docs2["proposal"]["hypotheses"][0]["id"] = "skill-b"
+    second_dir = tmp_path / "second"
+    second_dir.mkdir()
+    paths2 = _write_bundle(second_dir, docs2, evidence)
     proc2 = subprocess.run(
         [
             sys.executable,
             str(ROOT / "scripts" / "evolve_gate_orchestrator.py"),
-            *_cli_args(paths, tmp_path / "out2", ledger=out / "ledger.json"),
+            *_cli_args(paths2, tmp_path / "out2", ledger=out / "ledger.json"),
         ],
         cwd=str(ROOT),
         capture_output=True,

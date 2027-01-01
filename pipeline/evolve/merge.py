@@ -42,6 +42,7 @@ import hashlib
 import re
 from typing import Any
 
+from pipeline.evolve import ledger_contract as canonical_ledger
 from pipeline.evolve.gate import EvolveError
 
 SCHEMA_VERSION = 1
@@ -79,6 +80,27 @@ def _signature_for(defect_class: str, precondition: str) -> str:
     return defect_class.strip().lower() + "::" + "+".join(_signature_tokens(precondition))
 
 
+def _scope_validation_error(
+    binary_sha: Any, contract_sha: Any, defect_class: Any, *, label: str
+) -> str | None:
+    """Validate one hypothesis scope through canonical GateScopeV1; message or None."""
+    try:
+        canonical_ledger.validate_gate_scope(
+            {
+                "binary_sha256": binary_sha,
+                "contract_sha256": contract_sha,
+                "defect_class": defect_class,
+            }
+        )
+    except canonical_ledger.CanonicalContractError:
+        if not (isinstance(binary_sha, str) and len(binary_sha) == 64):
+            return f"{label} has an invalid binary_sha256"
+        if not (isinstance(contract_sha, str) and len(contract_sha) == 64):
+            return f"{label} has an invalid contract_sha256"
+        return f"{label} has an invalid scope"
+    return None
+
+
 def _validate_hypothesis(row: Any) -> dict[str, Any]:
     """Validate one hypothesis row and normalize its evidence (fail closed)."""
     if not isinstance(row, dict):
@@ -100,13 +122,52 @@ def _validate_hypothesis(row: Any) -> dict[str, Any]:
         isinstance(item, str) and item for item in evidence
     ):
         raise EvolveError(f"hypothesis {hypothesis_id!r} has invalid evidence")
-    return {
+    binary_sha = row.get("binary_sha256")
+    contract_sha = row.get("contract_sha256")
+    if (binary_sha is None) != (contract_sha is None):
+        raise EvolveError(
+            f"hypothesis {hypothesis_id!r} must declare both binary_sha256 and contract_sha256"
+        )
+    if binary_sha is not None:
+        issue = _scope_validation_error(
+            binary_sha,
+            contract_sha,
+            defect_class,
+            label=f"hypothesis {hypothesis_id!r}",
+        )
+        if issue is not None:
+            raise EvolveError(issue)
+    normalized: dict[str, Any] = {
         "id": hypothesis_id,
         "defect_class": defect_class,
         "precondition": precondition,
         "behavior_change": behavior_change,
         "evidence": sorted(set(evidence)),
     }
+    if binary_sha is not None:
+        normalized["binary_sha256"] = binary_sha
+        normalized["contract_sha256"] = contract_sha
+    return normalized
+
+
+def _require_scope(row: dict[str, Any]) -> dict[str, str]:
+    """Require recorded binary/contract scope on a hypothesis before merge."""
+    hypothesis_id = row["id"]
+    binary_sha = row.get("binary_sha256")
+    contract_sha = row.get("contract_sha256")
+    if binary_sha is None or contract_sha is None:
+        raise EvolveError(
+            f"hypothesis {hypothesis_id!r} has no recorded binary_sha256/contract_sha256 scope"
+        )
+    issue = _scope_validation_error(
+        binary_sha,
+        contract_sha,
+        row.get("defect_class"),
+        label=f"hypothesis {hypothesis_id!r}",
+    )
+    if issue is not None:
+        raise EvolveError(issue)
+    return {"binary_sha256": binary_sha, "contract_sha256": contract_sha}
 
 
 def failure_signature(hypothesis: dict[str, Any]) -> str:
@@ -166,6 +227,7 @@ def merge_hypotheses(
     seen_ids: dict[str, str] = {}
     for raw in hypotheses:
         row = _validate_hypothesis(raw)
+        _require_scope(row)
         signature = _signature_for(row["defect_class"], row["precondition"])
         previous = seen_ids.get(row["id"])
         if previous is not None and previous != signature:
@@ -178,6 +240,15 @@ def merge_hypotheses(
     skills: list[dict[str, Any]] = []
     for signature in sorted(clusters):
         members = clusters[signature]
+        scopes = {
+            (member["binary_sha256"], member["contract_sha256"]) for member in members
+        }
+        if len(scopes) != 1:
+            raise EvolveError(
+                "conflicting binary_sha256/contract_sha256 scope for failure "
+                f"signature {signature!r}"
+            )
+        binary_sha, contract_sha = next(iter(scopes))
         canonical = min(
             members,
             key=lambda member: (
@@ -191,6 +262,7 @@ def merge_hypotheses(
             "id": _consolidated_id(canonical["defect_class"], signature),
             "defect_class": canonical["defect_class"],
             "failure_signature": signature,
+            "signature_sha256": hashlib.sha256(signature.encode("utf-8")).hexdigest(),
             "precondition": canonical["precondition"],
             "behavior_change": canonical["behavior_change"],
             "behavior_change_variants": sorted(
@@ -199,6 +271,8 @@ def merge_hypotheses(
             "support": len(members),
             "evidence": evidence,
             "source_ids": sorted({member["id"] for member in members}),
+            "binary_sha256": binary_sha,
+            "contract_sha256": contract_sha,
             "status": "active",
         }
         if evidence and all(case_id in repaired for case_id in evidence):

@@ -10,12 +10,14 @@ The regressions that must never break:
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 
 import pytest
 
 from pipeline.ai.prompt import build_prompt_from_sanitizer
+from pipeline.evolve import ledger_contract as canonical_ledger
 from pipeline.evolve.gate import (
     EvolveError,
     GateResult,
@@ -63,8 +65,7 @@ def _heldout() -> dict:
 def _results(ids: list[str], repaired: set[str]) -> dict:
     return {
         "cases": [
-            {"id": case_id, "defect_class": "x", "repaired": case_id in repaired}
-            for case_id in ids
+            {"id": case_id, "defect_class": "x", "repaired": case_id in repaired} for case_id in ids
         ]
     }
 
@@ -112,14 +113,117 @@ def _rejected_gate(*, regressions: list[str]) -> GateResult:
 
 def _proposal(skill_ids: list[str]) -> dict:
     return {
-        "hypotheses": [{"id": skill_id, "defect_class": "x"} for skill_id in skill_ids],
+        "hypotheses": [
+            {
+                "id": skill_id,
+                "defect_class": "x",
+                "precondition": "p",
+                "behavior_change": "b",
+                "binary_sha256": "1" * 64,
+                "contract_sha256": "2" * 64,
+            }
+            for skill_id in skill_ids
+        ],
         "routes": [],
     }
 
 
+def _production_critic(proposal_sha: str) -> dict:
+    raw_output = {"label": "approved", "reason": "critic approved"}
+    critic = {
+        "schema_version": 1,
+        "authority": "critic_advisory_not_verifier",
+        "mode": "production",
+        "judge_id": "evolve.strict-deterministic-judge",
+        "judge_version": "1",
+        "judge_called": True,
+        "proposal_id": "propose-p1",
+        "proposal_sha256": proposal_sha,
+        "prompt_sha256": "3" * 64,
+        "fit_evidence_sha256": "4" * 64,
+        "input_sha256": "5" * 64,
+        "output": raw_output,
+        "output_sha256": hashlib.sha256(
+            json.dumps(raw_output, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest(),
+        "verdict": {"ok": True, "reason": "critic approved", "stage": "judge"},
+        "visible_inputs": ["proposal", "fit_evidence"],
+        "sealed_visible": False,
+        "hidden_truth_included": False,
+    }
+    critic["record_id"] = canonical_ledger.critic_record_body_sha256(critic)
+    return critic
+
+
+def _accepted_decision(
+    proposal: dict, gate: GateResult, revision: int, accepted_changes: dict
+) -> dict:
+    proposal_sha = canonical_ledger.gate_proposal_sha256(proposal)
+    critic = _production_critic(proposal_sha)
+    return {
+        "stage": "gate",
+        "accepted": True,
+        "revision": revision,
+        "gate": gate.as_dict(),
+        "payload": copy.deepcopy(proposal),
+        "payload_sha256": proposal_sha,
+        "critic_record": copy.deepcopy(critic),
+        "critic_record_id": critic["record_id"],
+        "critic_record_sha256": canonical_ledger.critic_record_envelope_sha256(critic),
+        "source_proposal_sha256": critic["proposal_sha256"],
+        "accepted_changes": copy.deepcopy(accepted_changes),
+    }
+
+
 def _active_ledger(skill_ids: list[str]) -> dict:
+    """Canonical-valid historical unscoped active ledger (no backfill)."""
     ledger = new_ledger("p1-test")
     ledger["revision"] = 1
+    payload = {
+        "hypotheses": [
+            {
+                "id": skill_id,
+                "defect_class": "x",
+                "precondition": "p",
+                "behavior_change": "b",
+            }
+            for skill_id in skill_ids
+        ],
+        "routes": [],
+    }
+    proposal_sha = canonical_ledger.gate_proposal_sha256(payload)
+    critic = _production_critic(proposal_sha)
+    gate = GateResult(accepted=True, baseline_rate=0.5, candidate_rate=1.0).as_dict()
+    accepted_changes = {"hypotheses": list(skill_ids), "routes": []}
+    decision = {
+        "stage": "gate",
+        "accepted": True,
+        "revision": 1,
+        "gate": copy.deepcopy(gate),
+        "payload": copy.deepcopy(payload),
+        "payload_sha256": proposal_sha,
+        "critic_record": copy.deepcopy(critic),
+        "critic_record_id": critic["record_id"],
+        "critic_record_sha256": canonical_ledger.critic_record_envelope_sha256(critic),
+        "source_proposal_sha256": proposal_sha,
+        "accepted_changes": copy.deepcopy(accepted_changes),
+    }
+    ledger["history"] = [
+        {
+            "revision": 1,
+            "heldout_id": "p1-seed",
+            "accepted": True,
+            "baseline_rate": 0.5,
+            "candidate_rate": 1.0,
+            "gate": gate,
+            "proposal_sha256": proposal_sha,
+            "reasons": [],
+            "accepted_changes": accepted_changes,
+            "payload": copy.deepcopy(payload),
+            "critic_record": copy.deepcopy(critic),
+            "decision": decision,
+        }
+    ]
     ledger["active_skills"] = [
         {
             "id": skill_id,
@@ -151,8 +255,7 @@ def test_injected_skill_ids_are_active_routed_and_deterministic() -> None:
 def test_injected_skill_ids_respect_the_injection_budget() -> None:
     ledger = new_ledger("t")
     ledger["active_skills"] = [
-        {"id": f"skill-{n}", "defect_class": "double-free", "status": "active"}
-        for n in range(4)
+        {"id": f"skill-{n}", "defect_class": "double-free", "status": "active"} for n in range(4)
     ]
     assert injected_skill_ids_for(ledger, "double-free", max_points=2) == [
         "skill-0",
@@ -287,12 +390,17 @@ def test_rejection_without_participation_keeps_legacy_cohort_retirement() -> Non
 
 
 def test_accepted_gate_records_participation_health() -> None:
-    ledger = _active_ledger(["skill-a"])
+    # Fresh read-only direct acceptance (explicit legacy non-production
+    # boundary); production canonical ledgers cannot carry P1 participated_cases
+    # on active skills under the canonical #504 skill schema.
+    ledger = new_ledger("p1-test")
     participation = {"h-121": {"skills": ["skill-a", "skill-b"]}}
+    gate = _accepted_gate()
+    proposal = _proposal(["skill-a", "skill-b"])
     ledger = apply_gate(
         ledger,
-        gate=_accepted_gate(),
-        proposal=_proposal(["skill-b"]),
+        gate=gate,
+        proposal=proposal,
         heldout_id="heldout-seven",
         participation=participation,
     )
@@ -302,7 +410,7 @@ def test_accepted_gate_records_participation_health() -> None:
         (row["skill_id"], row["case_id"], row["recorded_revision"])
         for row in ledger["participation"]
     }
-    assert rows == {("skill-a", "h-121", 2), ("skill-b", "h-121", 2)}
+    assert rows == {("skill-a", "h-121", 1), ("skill-b", "h-121", 1)}
     by_id = {skill["id"]: skill for skill in ledger["active_skills"]}
     assert by_id["skill-a"]["participated_cases"] == ["h-121"]
     assert by_id["skill-b"]["participated_cases"] == ["h-121"]
@@ -510,6 +618,8 @@ def test_apply_gate_defaults_keep_the_pre_p1_ledger_byte_identical() -> None:
                 "defect_class": "x",
                 "precondition": "p",
                 "behavior_change": "b",
+                "binary_sha256": "1" * 64,
+                "contract_sha256": "2" * 64,
             }
         ],
         "routes": [{"defect_class": "x"}],
@@ -522,6 +632,7 @@ def test_apply_gate_defaults_keep_the_pre_p1_ledger_byte_identical() -> None:
     )
     expected = {
         "schema_version": 1,
+        "legacy_direct_test_only": True,
         "ledger_id": "byte-test",
         "revision": 1,
         "active_skills": [
@@ -530,6 +641,8 @@ def test_apply_gate_defaults_keep_the_pre_p1_ledger_byte_identical() -> None:
                 "defect_class": "x",
                 "precondition": "p",
                 "behavior_change": "b",
+                "binary_sha256": "1" * 64,
+                "contract_sha256": "2" * 64,
                 "status": "active",
                 "added_revision": 1,
             }
