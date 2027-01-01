@@ -443,3 +443,44 @@ def test_composition_completes_with_zero_real_external_calls(monkeypatch) -> Non
             rel,
             mods,
         )
+
+
+# --- M1 review 6574165244 regressions: explicit metadata in local helper -------
+
+
+class _MissingIdApply:
+    LOCAL_TEST_ONLY = True
+    ADAPTER_VERSION = 1
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def apply(self, intent: dict, idempotency_key: str) -> dict:
+        self.calls += 1
+        return {"applied": True}
+
+
+class _MissingVersionApply:
+    LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "local-test-apply"
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def apply(self, intent: dict, idempotency_key: str) -> dict:
+        self.calls += 1
+        return {"applied": True}
+
+
+def test_local_helper_rejects_missing_adapter_metadata_and_bad_binding_versions() -> None:
+    doc = build_local_composition_document(enabled=True)
+    with pytest.raises(RunnerPortError, match="port_adapter_invalid") as exc:
+        compose_local_runner1(doc, registry=_registry_with("apply", _MissingIdApply))
+    assert "ADAPTER_ID" in str(exc.value)
+    with pytest.raises(RunnerPortError, match="port_adapter_version_mismatch") as exc:
+        compose_local_runner1(doc, registry=_registry_with("apply", _MissingVersionApply))
+    assert "ADAPTER_VERSION" in str(exc.value)
+    for bad_version in (True, 1.0, "1", 2):
+        reg = _registry_with("apply", LocalApplyPort, adapter_version=bad_version)
+        with pytest.raises(RunnerPortError, match="port_adapter_version_mismatch"):
+            compose_local_runner1(doc, registry=reg)

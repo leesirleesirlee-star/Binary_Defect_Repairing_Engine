@@ -23,22 +23,16 @@ from typing import Any
 from pipeline.jobs.repair_runner_ports import (
     ADAPTER_OWNER_MATRIX,
     ALL_PORT_NAMES,
+    BASE_PORT_METHODS,
     RUNNER1_ADAPTER_PROTOCOL_VERSION,
     Runner1CompositionBundle,
     RunnerPortError,
+    _validate_adapter_instance,
     compose_runner1_ports,
     validate_runner1_composition,
 )
 
-BASE_METHODS: dict[str, tuple[str, ...]] = {
-    "prompt_builder": ("build_prompt",),
-    "gated_prompt_service": ("gated_prompt",),
-    "approval": ("verify_approval",),
-    "apply": ("apply",),
-    "guest_evidence": ("collect_guest_evidence",),
-    "verifier": ("verify",),
-    "participation": ("record_participation",),
-}
+BASE_METHODS: dict[str, tuple[str, ...]] = BASE_PORT_METHODS
 
 
 @dataclass(frozen=True)
@@ -69,28 +63,18 @@ def _validate_adapter(
     *,
     require_local_test_only: bool,
 ) -> None:
-    if adapter is None:
-        raise RunnerPortError("port_adapter_missing", f"factory returned None for {port}")
-    if require_local_test_only and getattr(adapter, "LOCAL_TEST_ONLY", False) is not True:
-        raise RunnerPortError(
-            "port_adapter_invalid",
-            f"{port} adapter is not marked LOCAL_TEST_ONLY",
-        )
-    version = getattr(adapter, "ADAPTER_VERSION", RUNNER1_ADAPTER_PROTOCOL_VERSION)
-    if type(version) is not int or version != expected_version:
-        raise RunnerPortError(
-            "port_adapter_version_mismatch",
-            f"{port} adapter instance version {version!r} != {expected_version}",
-        )
-    if port in BASE_METHODS:
-        for method in BASE_METHODS[port]:
-            if not callable(getattr(adapter, method, None)):
-                raise RunnerPortError(
-                    "port_adapter_invalid", f"{port} adapter missing method {method}"
-                )
-    expected_id = spec.get("adapter_id")
-    if expected_id != getattr(adapter, "ADAPTER_ID", expected_id):
-        raise RunnerPortError("port_adapter_invalid", f"{port} adapter id mismatch")
+    """Require explicit adapter ADAPTER_ID/ADAPTER_VERSION and strict port shape.
+
+    Missing metadata is never defaulted: ADAPTER_VERSION absence is a version
+    mismatch and ADAPTER_ID absence is an invalid adapter (stable typed errors).
+    """
+    _validate_adapter_instance(
+        port,
+        adapter,
+        spec,
+        expected_version=expected_version,
+        require_local_test_only=require_local_test_only,
+    )
 
 
 def assemble_runner1_ports(

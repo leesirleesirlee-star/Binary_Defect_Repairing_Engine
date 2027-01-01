@@ -417,3 +417,76 @@ def test_zero_real_external_calls(monkeypatch) -> None:
         assert not (
             {"socket", "subprocess", "urllib", "http", "requests", "os", "pathlib"} & mods
         ), (rel, mods)
+
+
+# --- M1 review 6574165244 regressions: strict adapter metadata -----------------
+
+
+class _MissingIdProvider:
+    LOCAL_TEST_ONLY = True
+    ADAPTER_VERSION = 1
+
+    def generate_plan(self, request: dict) -> dict:
+        return {}
+
+
+class _MissingVersionProvider:
+    LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "local-test-provider-plan"
+
+    def generate_plan(self, request: dict) -> dict:
+        return {}
+
+
+class _WrongIdProvider:
+    LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "wrong-provider-id"
+    ADAPTER_VERSION = 1
+
+    def generate_plan(self, request: dict) -> dict:
+        return {}
+
+
+class _MissingMethodPrompt:
+    LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "local-test-prompt-builder"
+    ADAPTER_VERSION = 1
+
+
+def _provider_with_version(version: object) -> LocalProviderPlanGenerator:
+    adapter = LocalProviderPlanGenerator()
+    adapter.ADAPTER_VERSION = version  # type: ignore[attr-defined]
+    return adapter
+
+
+def test_adapter_strict_metadata_and_methods_are_required() -> None:
+    doc = build_local_composition_document(enabled=True)
+    # Missing ADAPTER_ID is rejected (no silent default to expected id).
+    with pytest.raises(RunnerPortError, match="port_adapter_invalid") as exc:
+        assemble_runner1_ports(doc, _reg_with("provider_plan_generator", _MissingIdProvider))
+    assert "ADAPTER_ID" in str(exc.value)
+    # Missing ADAPTER_VERSION is rejected (no silent default to protocol version).
+    with pytest.raises(RunnerPortError, match="port_adapter_version_mismatch") as exc:
+        assemble_runner1_ports(doc, _reg_with("provider_plan_generator", _MissingVersionProvider))
+    assert "ADAPTER_VERSION" in str(exc.value)
+    # Explicit but wrong ADAPTER_ID is rejected.
+    with pytest.raises(RunnerPortError, match="port_adapter_invalid"):
+        assemble_runner1_ports(doc, _reg_with("provider_plan_generator", _WrongIdProvider))
+    # Missing required base method is rejected.
+    with pytest.raises(RunnerPortError, match="port_adapter_invalid") as exc:
+        assemble_runner1_ports(doc, _reg_with("prompt_builder", _MissingMethodPrompt))
+    assert "missing method build_prompt" in str(exc.value)
+    # Bool/float/wrong-type/null instance versions are rejected by type identity.
+    for bad_version in (True, 1.0, 2, "1", None):
+        with pytest.raises(RunnerPortError, match="port_adapter_version_mismatch"):
+            assemble_runner1_ports(
+                doc,
+                _reg_with(
+                    "provider_plan_generator",
+                    lambda _bad=bad_version: _provider_with_version(_bad),
+                ),
+            )
+    # Positive control: explicit matching ADAPTER_ID/ADAPTER_VERSION still assembles.
+    assembled = assemble_runner1_ports(doc, _prod_registry())
+    assert assembled.enabled is True
+    assert set(assembled.adapters) == set(ALL_PORT_NAMES)

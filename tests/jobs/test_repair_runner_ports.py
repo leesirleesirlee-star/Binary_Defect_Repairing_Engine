@@ -15,6 +15,8 @@ from pipeline.jobs.repair_runner_ports import (
     ALL_PORT_NAMES,
     BASE_PORT_NAMES,
     COMPOSITION_KIND,
+    MAX_HINT_CHARS,
+    MAX_HINTS,
     RUNNER1_ENABLED_DEFAULT,
     MemoryHintsPort,
     ParticipationReaderPort,
@@ -238,6 +240,9 @@ def _att_check(*, valid: bool = True) -> dict:
 
 
 class FakeProviderPlanGenerator:
+    ADAPTER_ID = "provider_plan_generator-adapter"
+    ADAPTER_VERSION = 1
+
     def __init__(self, *, real: bool = False, fail: str = "none") -> None:
         self.real = real
         self.fail = fail
@@ -271,6 +276,9 @@ class FakeProviderPlanGenerator:
 
 
 class FakeMemoryHints:
+    ADAPTER_ID = "memory_hints-adapter"
+    ADAPTER_VERSION = 1
+
     def __init__(self, *, fail: str = "none") -> None:
         self.fail = fail
         self.calls: list[dict] = []
@@ -293,6 +301,9 @@ class FakeMemoryHints:
 
 
 class FakeParticipationReader:
+    ADAPTER_ID = "participation_reader-adapter"
+    ADAPTER_VERSION = 1
+
     def __init__(self, *, found: bool = True, fail: str = "none") -> None:
         self.found = found
         self.fail = fail
@@ -334,6 +345,9 @@ class FakeRevocationLookup:
 
 
 class FakeVerifierAttestation:
+    ADAPTER_ID = "verifier_attestation-adapter"
+    ADAPTER_VERSION = 1
+
     def __init__(self, *, fail: str = "none") -> None:
         self.fail = fail
         self.calls: list[str] = []
@@ -369,6 +383,8 @@ class FakeVerifierAttestation:
 
 
 class BasePortStub:
+    ADAPTER_VERSION = 1
+
     def build_prompt(self, request: dict) -> dict:
         return {"prompt": "p"}
 
@@ -704,7 +720,9 @@ def test_composition_enabled_di_fake_adapters_and_matrix_validation() -> None:
         calls.append(spec["adapter_id"])
         if spec["adapter_id"] in built:
             return built[spec["adapter_id"]]
-        return BasePortStub()
+        stub = BasePortStub()
+        stub.ADAPTER_ID = spec["adapter_id"]
+        return stub
 
     bundle = compose_runner1_ports(doc, factories=factory)
     assert bundle.enabled is True
@@ -795,6 +813,7 @@ def test_runner1_module_import_boundary_is_stdlib_plus_jobs_contract_only() -> N
         "dataclasses",
         "hashlib",
         "json",
+        "math",
         "re",
         "typing",
         "pipeline.jobs.repair_runner_contract",
@@ -813,3 +832,126 @@ def test_runner1_module_import_boundary_is_stdlib_plus_jobs_contract_only() -> N
         "os",
     )
     assert not any(part in module for module in modules for part in forbidden)
+
+
+# --- M1 review 6574165244 regressions: direct composition/nonfinite/caps -----
+
+
+class _NoVersionPrompt:
+    def __init__(self, adapter_id: str) -> None:
+        self.ADAPTER_ID = adapter_id
+
+    def build_prompt(self, request: dict) -> dict:
+        return {}
+
+
+class _NoIdPrompt:
+    ADAPTER_VERSION = 1
+
+    def build_prompt(self, request: dict) -> dict:
+        return {}
+
+
+class _MethodlessPrompt:
+    ADAPTER_VERSION = 1
+
+    def __init__(self, adapter_id: str) -> None:
+        self.ADAPTER_ID = adapter_id
+
+
+def test_direct_composition_cannot_bypass_strict_adapter_checks() -> None:
+    doc = _composition(enabled=True)
+    prompt_id = doc["adapters"]["prompt_builder"]["adapter_id"]
+    # Missing ADAPTER_VERSION (no silent default).
+    with pytest.raises(RunnerPortError, match="port_adapter_version_mismatch") as exc:
+        compose_runner1_ports(
+            doc, factories={prompt_id: lambda spec: _NoVersionPrompt(spec["adapter_id"])}
+        )
+    assert "ADAPTER_VERSION" in str(exc.value)
+    # Missing ADAPTER_ID (no silent default).
+    with pytest.raises(RunnerPortError, match="port_adapter_invalid") as exc:
+        compose_runner1_ports(doc, factories={prompt_id: lambda spec: _NoIdPrompt()})
+    assert "ADAPTER_ID" in str(exc.value)
+    # Missing required base method.
+    with pytest.raises(RunnerPortError, match="port_adapter_invalid") as exc:
+        compose_runner1_ports(
+            doc, factories={prompt_id: lambda spec: _MethodlessPrompt(spec["adapter_id"])}
+        )
+    assert "missing method build_prompt" in str(exc.value)
+    # Wrong explicit ID.
+    wrong_id = BasePortStub()
+    wrong_id.ADAPTER_ID = "wrong-prompt-id"
+    with pytest.raises(RunnerPortError, match="port_adapter_invalid"):
+        compose_runner1_ports(doc, factories={prompt_id: lambda spec: wrong_id})
+    # Bool/float/wrong/null version values rejected by strict type identity.
+    for bad_version in (True, 1.0, 2, "1", None):
+        stub = BasePortStub()
+        stub.ADAPTER_ID = prompt_id
+        stub.ADAPTER_VERSION = bad_version  # type: ignore[attr-defined]
+
+        def factory(_spec: dict, _stub: BasePortStub = stub) -> BasePortStub:
+            return _stub
+
+        with pytest.raises(RunnerPortError, match="port_adapter_version_mismatch"):
+            compose_runner1_ports(doc, factories={prompt_id: factory})
+
+
+def test_nonfinite_numeric_values_fail_closed() -> None:
+    req = _provider_request()
+    for bad in (float("nan"), float("inf"), -float("inf")):
+        with pytest.raises(RunnerPortError, match="non-finite"):
+            validate_provider_plan_request({**req, "budget": {**req["budget"], "max_usd": bad}})
+        with pytest.raises(RunnerPortError, match="non-finite"):
+            validate_provider_plan_request(
+                {**req, "budget": {**req["budget"], "timeout_seconds": bad}}
+            )
+        with pytest.raises(RunnerPortError, match="non-finite"):
+            validate_memory_hints_request({**_memory_request(), "timeout_seconds": bad})
+        with pytest.raises(RunnerPortError, match="non-finite"):
+            validate_participation_read_request({**_part_request(), "timeout_seconds": bad})
+    # Nested non-finite floats are rejected recursively in result documents too.
+    good = _provider_result(req)
+    bad = copy.deepcopy(good)
+    bad["provider"]["usage"] = {"tokens": float("nan")}
+    with pytest.raises(RunnerPortError, match="non-finite"):
+        validate_provider_plan_result(bad, req)
+
+
+def test_memory_hints_request_caps_are_enforced_on_results() -> None:
+    base = _memory_request()
+    two = _memory_result(base)
+    block_len = len(two["prompt_block"])
+    # Request cap equal to result is accepted; smaller hint cap rejects 2 hints.
+    validate_memory_hints_result(two, {**base, "max_hints": 2, "max_hint_chars": block_len})
+    with pytest.raises(RunnerPortError, match="prompt hints exceed 1"):
+        validate_memory_hints_result(two, {**base, "max_hints": 1, "max_hint_chars": block_len})
+    # M1 probe shape: max_hints=1/max_hint_chars=5 rejects 2 hints and long block.
+    with pytest.raises(RunnerPortError, match="prompt hints exceed 1"):
+        validate_memory_hints_result(two, {**base, "max_hints": 1, "max_hint_chars": 5})
+    # Smaller char cap rejects the block even when hint count fits.
+    with pytest.raises(RunnerPortError, match="prompt_block exceeds"):
+        validate_memory_hints_result(two, {**base, "max_hints": 2, "max_hint_chars": block_len - 1})
+    # Exact boundary: one hint and a 4-char block accepted at caps 1/4.
+    one = _memory_result(base)
+    one["prompt_hint_ids"] = ["ep-a"]
+    one["retrieved_hint_ids"] = ["ep-a"]
+    one["unused_hint_ids"] = []
+    one["hint_kinds"] = {"ep-a": "episode"}
+    one["prompt_block"] = "ep-a"
+    one["prompt_block_sha256"] = sha256_text("ep-a")
+    one["memory_hints_provenance"] = {
+        "memory_hints_applied": True,
+        "hint_ids": ["ep-a"],
+        "block_sha256": sha256_text("ep-a"),
+    }
+    validate_memory_hints_result(one, {**base, "max_hints": 1, "max_hint_chars": 4})
+    with pytest.raises(RunnerPortError, match="prompt_block exceeds 3"):
+        validate_memory_hints_result(one, {**base, "max_hints": 1, "max_hint_chars": 3})
+    # Request caps above global caps remain invalid; cap == global is accepted.
+    with pytest.raises(RunnerPortError):
+        validate_memory_hints_request({**base, "max_hints": MAX_HINTS + 1})
+    with pytest.raises(RunnerPortError):
+        validate_memory_hints_request({**base, "max_hint_chars": MAX_HINT_CHARS + 1})
+    validate_memory_hints_result(
+        two, {**base, "max_hints": MAX_HINTS, "max_hint_chars": MAX_HINT_CHARS}
+    )

@@ -37,6 +37,7 @@ from pipeline.jobs.repair_runner_ports import (
     RUNNER1_PORTS_SCHEMA_VERSION,
     Runner1CompositionBundle,
     RunnerPortError,
+    _validate_adapter_instance,
     compose_runner1_ports,
     validate_participation_read,
     validate_provider_plan_result,
@@ -168,28 +169,14 @@ def _check_adapter(
     spec: Mapping[str, Any],
     expected_version: int = RUNNER1_ADAPTER_PROTOCOL_VERSION,
 ) -> None:
-    if adapter is None:
-        raise RunnerPortError("port_adapter_missing", f"factory returned None for {port}")
-    if getattr(adapter, "LOCAL_TEST_ONLY", False) is not True:
-        raise RunnerPortError(
-            "port_adapter_invalid",
-            f"{port} adapter lacks LOCAL_TEST_ONLY scratch marker; "
-            "production adapters belong to owner modules",
-        )
-    adapter_version = getattr(adapter, "ADAPTER_VERSION", RUNNER1_ADAPTER_PROTOCOL_VERSION)
-    if type(adapter_version) is not int or adapter_version != expected_version:
-        raise RunnerPortError(
-            "port_adapter_version_mismatch",
-            f"{port} adapter instance version {adapter_version!r} != {expected_version}",
-        )
-    if port in BASE_METHODS:
-        for method in BASE_METHODS[port]:
-            if not callable(getattr(adapter, method, None)):
-                raise RunnerPortError(
-                    "port_adapter_invalid", f"{port} adapter missing method {method}"
-                )
-    if spec.get("adapter_id") != getattr(adapter, "ADAPTER_ID", spec.get("adapter_id")):
-        raise RunnerPortError("port_adapter_invalid", f"{port} adapter id mismatch")
+    """Strict local helper: explicit metadata required; no silent defaults."""
+    _validate_adapter_instance(
+        port,
+        adapter,
+        spec,
+        expected_version=expected_version,
+        require_local_test_only=True,
+    )
 
 
 def compose_local_runner1(
@@ -246,14 +233,17 @@ def compose_local_runner1(
                 "port_owner_mismatch",
                 f"adapter {adapter_id} owner mismatch for {port}; expected {expected_owner}",
             )
-        if binding.adapter_version != RUNNER1_ADAPTER_PROTOCOL_VERSION:
+        if (
+            type(binding.adapter_version) is not int
+            or binding.adapter_version != RUNNER1_ADAPTER_PROTOCOL_VERSION
+        ):
             raise RunnerPortError(
                 "port_adapter_version_mismatch",
                 f"adapter {adapter_id} binding version {binding.adapter_version!r} != "
                 f"{RUNNER1_ADAPTER_PROTOCOL_VERSION}",
             )
         spec_version = spec.get("adapter_version", RUNNER1_ADAPTER_PROTOCOL_VERSION)
-        if spec_version != binding.adapter_version:
+        if type(spec_version) is not int or spec_version != binding.adapter_version:
             raise RunnerPortError(
                 "port_adapter_version_mismatch",
                 f"adapter {adapter_id} spec version {spec_version!r} != binding "
@@ -278,10 +268,6 @@ def compose_local_runner1(
                     "port_adapter_init_failed",
                     f"{_port} adapter {_aid} init failed: {type(exc).__name__}",
                 ) from exc
-            if adapter is not None and getattr(adapter, "ADAPTER_ID", _aid) != _aid:
-                raise RunnerPortError(
-                    "port_adapter_invalid", f"{_port} adapter id mismatch for {_aid}"
-                )
             _check_adapter(_port, adapter, _spec, _binding.adapter_version)
             captured[_port] = adapter
             return adapter

@@ -42,6 +42,7 @@ class LocalPromptBuilder:
     """In-memory prompt builder (no model call)."""
 
     LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "local-test-prompt-builder"
     ADAPTER_VERSION = 1
 
     def __init__(self) -> None:
@@ -59,6 +60,7 @@ class LocalGatedPromptService:
     """In-memory gated prompt/critic/gate fixture (no real critic or gate authority)."""
 
     LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "local-test-gated-prompt"
     ADAPTER_VERSION = 1
 
     def __init__(self) -> None:
@@ -90,6 +92,7 @@ class LocalApprovalPort:
     """In-memory structured approval record (not a production approval authority)."""
 
     LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "local-test-approval"
     ADAPTER_VERSION = 1
 
     def __init__(self) -> None:
@@ -113,6 +116,7 @@ class LocalApplyPort:
     """In-memory apply receipt only: no files, patches, processes or repair execution."""
 
     LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "local-test-apply"
     ADAPTER_VERSION = 1
 
     def __init__(self) -> None:
@@ -138,6 +142,7 @@ class LocalGuestEvidencePort:
     """In-memory guest/cloud evidence fixture (not behaviour proof or real guest evidence)."""
 
     LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "local-test-guest-evidence"
     ADAPTER_VERSION = 1
 
     def __init__(self) -> None:
@@ -155,6 +160,7 @@ class LocalVerifierPort:
     """In-memory independent-verifier-shaped fixture (not real independent verification)."""
 
     LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "local-test-verifier"
     ADAPTER_VERSION = 1
 
     def __init__(self) -> None:
@@ -175,6 +181,7 @@ class LocalParticipationPort:
     """In-memory participation fixture (not the #503 canonical store)."""
 
     LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "local-test-participation"
     ADAPTER_VERSION = 1
 
     def __init__(self) -> None:
@@ -195,6 +202,7 @@ class LocalProviderPlanGenerator:
     """Offline placeholder plan generator: no provider/model/network call, real_provider=False."""
 
     LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "local-test-provider-plan"
     ADAPTER_VERSION = 1
 
     def __init__(self) -> None:
@@ -234,6 +242,7 @@ class LocalMemoryHints:
     """Deterministic in-memory memory-hints fixture (not the #495/#502 canonical store)."""
 
     LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "local-test-memory-hints"
     ADAPTER_VERSION = 1
 
     def __init__(self) -> None:
@@ -279,6 +288,7 @@ class LocalParticipationReader:
     """Read-only in-memory participation reader fixture (canonical_store authority flag only)."""
 
     LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "local-test-participation-reader"
     ADAPTER_VERSION = 1
 
     def __init__(self) -> None:
@@ -339,6 +349,7 @@ class LocalRevocationLookup:
     """In-memory revocation lookup (never revoked by default; test-only)."""
 
     LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "local-test-revocation-lookup"
     ADAPTER_VERSION = 1
 
     def __init__(self, status: str = "not_revoked") -> None:
@@ -359,6 +370,7 @@ class LocalVerifierAttestation:
     """Test-only attestation verifier/signer fixture; never claims production trust root."""
 
     LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "local-test-verifier-attestation"
     ADAPTER_VERSION = 1
 
     def __init__(self) -> None:

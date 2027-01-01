@@ -93,6 +93,8 @@ class _ShamApply:
     """Wrong adapter returning fake success without a producer receipt."""
 
     LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "local-test-apply"
+    ADAPTER_VERSION = 1
 
     def __init__(self) -> None:
         self.calls = 0
@@ -116,6 +118,8 @@ class _TimeoutProvider(LocalProviderPlanGenerator):
 
 class _WrongProtocolProvider:
     LOCAL_TEST_ONLY = True
+    ADAPTER_ID = "local-test-provider-plan"
+    ADAPTER_VERSION = 1
 
     def load_memory_hints(self, request: dict) -> dict:  # not generate_plan
         return {}

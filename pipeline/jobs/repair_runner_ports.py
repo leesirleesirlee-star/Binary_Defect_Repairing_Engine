@@ -18,6 +18,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -66,6 +67,15 @@ BASE_PORT_NAMES: tuple[str, ...] = (
     "verifier",
     "participation",
 )
+BASE_PORT_METHODS: dict[str, tuple[str, ...]] = {
+    "prompt_builder": ("build_prompt",),
+    "gated_prompt_service": ("gated_prompt",),
+    "approval": ("verify_approval",),
+    "apply": ("apply",),
+    "guest_evidence": ("collect_guest_evidence",),
+    "verifier": ("verify",),
+    "participation": ("record_participation",),
+}
 # Additive Runner-1 extension ports (optional; selected explicitly in composition).
 EXTENSION_PORT_NAMES: tuple[str, ...] = (
     "provider_plan_generator",
@@ -397,7 +407,10 @@ def _assert_clean_json(
     elif isinstance(value, str):
         if _secret_value_hit(value):
             raise RunnerPortError("port_secret_or_sealed_forbidden", f"{path} secret-like value")
-    elif value is not None and not isinstance(value, (bool, int, float)):
+    elif isinstance(value, float):
+        if not math.isfinite(value):
+            raise RunnerPortError("port_invalid_json", f"{path} non-finite float")
+    elif value is not None and not isinstance(value, (bool, int)):
         raise RunnerPortError("port_invalid_json", f"{path} non-JSON type")
 
 
@@ -429,8 +442,8 @@ def _req_timeout(value: Any, name: str, *, code: str = "port_invalid_request") -
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise RunnerPortError(code, f"{name} must be a number")
     seconds = float(value)
-    if seconds <= 0 or seconds > MAX_TIMEOUT_SECONDS:
-        raise RunnerPortError(code, f"{name} must be in (0, {MAX_TIMEOUT_SECONDS}]")
+    if not math.isfinite(seconds) or seconds <= 0 or seconds > MAX_TIMEOUT_SECONDS:
+        raise RunnerPortError(code, f"{name} must be a finite number in (0, {MAX_TIMEOUT_SECONDS}]")
     return seconds
 
 
@@ -565,9 +578,12 @@ def validate_provider_plan_request(request: Any) -> dict[str, Any]:
     if (
         isinstance(budget["max_usd"], bool)
         or not isinstance(budget["max_usd"], (int, float))
+        or not math.isfinite(float(budget["max_usd"]))
         or budget["max_usd"] < 0
     ):
-        raise RunnerPortError("port_invalid_request", "budget.max_usd must be non-negative")
+        raise RunnerPortError(
+            "port_invalid_request", "budget.max_usd must be a finite non-negative number"
+        )
     _req_timeout(budget["timeout_seconds"], "budget.timeout_seconds")
     _req_int(doc["attempt"], "attempt", minimum=1)
     _req_utc(doc["now"], "now")
@@ -834,8 +850,13 @@ def validate_memory_hints_result(
     prompt_ids = doc["prompt_hint_ids"]
     retrieved = doc["retrieved_hint_ids"]
     unused = doc["unused_hint_ids"]
-    if len(prompt_ids) > MAX_HINTS:
-        raise RunnerPortError("port_evidence_forged", f"prompt hints exceed {MAX_HINTS}")
+    max_prompt_hints = MAX_HINTS
+    max_prompt_chars = MAX_HINT_CHARS
+    if req is not None:
+        max_prompt_hints = min(MAX_HINTS, req.get("max_hints", MAX_HINTS))
+        max_prompt_chars = min(MAX_HINT_CHARS, req.get("max_hint_chars", MAX_HINT_CHARS))
+    if len(prompt_ids) > max_prompt_hints:
+        raise RunnerPortError("port_evidence_forged", f"prompt hints exceed {max_prompt_hints}")
     if not set(prompt_ids) <= set(retrieved):
         raise RunnerPortError("port_evidence_forged", "prompt_hint_ids not subset of retrieved")
     if set(prompt_ids) & set(unused):
@@ -855,9 +876,9 @@ def validate_memory_hints_result(
     block = doc["prompt_block"]
     if not isinstance(block, str):
         raise RunnerPortError("port_invalid_result", "prompt_block must be a string")
-    if len(block) > MAX_HINT_CHARS:
+    if len(block) > max_prompt_chars:
         raise RunnerPortError(
-            "port_evidence_forged", f"prompt_block exceeds {MAX_HINT_CHARS} chars"
+            "port_evidence_forged", f"prompt_block exceeds {max_prompt_chars} chars"
         )
     if not _is_hex64(doc["prompt_block_sha256"]):
         raise RunnerPortError("port_evidence_forged", "prompt_block_sha256 must be 64-hex")
@@ -1438,6 +1459,74 @@ def validate_runner1_composition(document: Any) -> dict[str, Any]:
     return doc
 
 
+_ADAPTER_METADATA_MISSING: Any = object()
+_EXTENSION_PROTOCOLS: dict[str, type] = {}
+
+
+def _validate_adapter_instance(
+    port: str,
+    adapter: Any,
+    spec: Mapping[str, Any],
+    *,
+    expected_version: int = RUNNER1_ADAPTER_PROTOCOL_VERSION,
+    require_local_test_only: bool = False,
+) -> None:
+    """Strict enabled-path adapter validation shared by composer/assembly/fixture.
+
+    Adapter instances must expose explicit ADAPTER_ID and ADAPTER_VERSION metadata
+    (sentinel, never silent defaults) matching the composition spec/protocol;
+    base ports must implement their required methods and extension ports must
+    satisfy their runtime-checkable Protocol.
+    """
+    if adapter is None:
+        raise RunnerPortError("port_adapter_missing", f"factory returned None for {port}")
+    if require_local_test_only and getattr(adapter, "LOCAL_TEST_ONLY", False) is not True:
+        raise RunnerPortError(
+            "port_adapter_invalid",
+            f"{port} adapter lacks LOCAL_TEST_ONLY scratch marker; "
+            "production adapters belong to owner modules",
+        )
+    version = getattr(adapter, "ADAPTER_VERSION", _ADAPTER_METADATA_MISSING)
+    if version is _ADAPTER_METADATA_MISSING:
+        raise RunnerPortError(
+            "port_adapter_version_mismatch",
+            f"{port} adapter missing explicit ADAPTER_VERSION",
+        )
+    if type(version) is not int or version != expected_version:
+        raise RunnerPortError(
+            "port_adapter_version_mismatch",
+            f"{port} adapter instance version {version!r} != {expected_version}",
+        )
+    expected_id = spec.get("adapter_id") if isinstance(spec, Mapping) else None
+    adapter_id = getattr(adapter, "ADAPTER_ID", _ADAPTER_METADATA_MISSING)
+    if adapter_id is _ADAPTER_METADATA_MISSING:
+        raise RunnerPortError("port_adapter_invalid", f"{port} adapter missing explicit ADAPTER_ID")
+    if adapter_id != expected_id:
+        raise RunnerPortError("port_adapter_invalid", f"{port} adapter id mismatch")
+    if port in BASE_PORT_METHODS:
+        for method in BASE_PORT_METHODS[port]:
+            if not callable(getattr(adapter, method, None)):
+                raise RunnerPortError(
+                    "port_adapter_invalid", f"{port} adapter missing method {method}"
+                )
+        return
+    protocol = _EXTENSION_PROTOCOLS.get(port)
+    if protocol is None or not isinstance(adapter, protocol):
+        raise RunnerPortError(
+            "port_adapter_invalid", f"{port} adapter does not implement {port} protocol"
+        )
+
+
+_EXTENSION_PROTOCOLS.update(
+    {
+        "provider_plan_generator": ProviderPlanGeneratorPort,
+        "memory_hints": MemoryHintsPort,
+        "participation_reader": ParticipationReaderPort,
+        "verifier_attestation": VerifierAttestationPort,
+    }
+)
+
+
 def compose_runner1_ports(
     document: Any,
     factories: Mapping[str, Any] | None = None,
@@ -1483,24 +1572,9 @@ def compose_runner1_ports(
                 "port_factory_missing", f"no factory for adapter {adapter_id} ({port})"
             )
         adapter = factory(copy.deepcopy(spec))
-        if adapter is None:
-            raise RunnerPortError("port_adapter_missing", f"factory returned None for {adapter_id}")
-        if port == "provider_plan_generator" and not isinstance(adapter, ProviderPlanGeneratorPort):
-            raise RunnerPortError(
-                "port_adapter_invalid", "adapter does not implement ProviderPlanGeneratorPort"
-            )
-        if port == "memory_hints" and not isinstance(adapter, MemoryHintsPort):
-            raise RunnerPortError(
-                "port_adapter_invalid", "adapter does not implement MemoryHintsPort"
-            )
-        if port == "participation_reader" and not isinstance(adapter, ParticipationReaderPort):
-            raise RunnerPortError(
-                "port_adapter_invalid", "adapter does not implement ParticipationReaderPort"
-            )
-        if port == "verifier_attestation" and not isinstance(adapter, VerifierAttestationPort):
-            raise RunnerPortError(
-                "port_adapter_invalid", "adapter does not implement VerifierAttestationPort"
-            )
+        # Direct public composition validates adapter identity/version/methods/type
+        # just as strictly as the external-registry assembly path.
+        _validate_adapter_instance(port, adapter, spec)
         built[port] = adapter
     base = RunnerPorts(
         prompt_builder=built["prompt_builder"],
