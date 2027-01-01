@@ -1,0 +1,577 @@
+{
+  "title": "ROUND47 W2 Probe v3 Real Evidence Interface Design Specifications",
+  "version": "v1.1",
+  "version_date_sgt_utc": "2027-01-01 01:55 SGT / 2026-12-31 17:55 UTC",
+  "source_main_pr_heads": {
+    "main": "a902564e6c3d5536437787cb512ba89debed6eac",
+    "pr_503": {
+      "head": "e0906f538e448c3d606a807c734f196f089e4bb7",
+      "base": "current main",
+      "reviews": 0,
+      "ci": "run 52980101978 test 164036894252 / modules 164036894584 success; awaiting M1"
+    },
+    "pr_484": {
+      "remote_head": "bef0658a2fd223b93d1aa3c98e73472c37a299ec",
+      "local_head": "c87c60978c43d933aaebb7c9d65207906dd181d9",
+      "old_review": "6574610177",
+      "decision": "8256757738 pending",
+      "pushed": false
+    },
+    "pr_495": {
+      "merged_head": "02df92bc7d57aa9b7381dca0524c213ee2532986",
+      "m1_approve": "6574576946",
+      "r1_r6": "OPEN"
+    },
+    "pr_501": {
+      "head": "9cc9d5071271f2ddd946a6832c28860988fb6e16",
+      "status": "BLOCKED_ON_484/NOT PASS"
+    },
+    "pr_510": "566a05ea12d5ba4534da9cf7b13ed18824b19790 old REQUEST_CHANGES",
+    "pr_485": "25b98936123b6f0af0a9977accfa57409122a738 old REQUEST_CHANGES",
+    "pr_493": "1eb2d4594fb2646edb137cc40df3e95bad85ee65 old REQUEST_CHANGES",
+    "locked": [
+      "#511 67ba2d32",
+      "#488 a1252f97",
+      "#494 47ef6750"
+    ],
+    "authorization": "D-03 EXPIRED at 2026-12-31 23:59:59 SGT / 15:59:59 UTC (archived history); no Owner/M4 written approval; no D-03 reliance/extension"
+  },
+  "evidence_sha256": {
+    "ROUND46_PROBE_V3_REAL_EVIDENCE_AUDIT.md": "e3a531679b9bfaa0fbecf25b7ef87fc0b8649f82c5b4e6a53d256bc24042c05d",
+    "ROUND45_PROBE_V2_ADVERSARIAL_AUDIT.md": "d83518536bcfca38a37b30978add76c7a4239e999791bb88ea2539261bc8d08e",
+    "ROUND45_MEMORY_R1_R6_FIX_SPECS.md": "e719d78018ba08e31da2ab6ea8dba0242a3dac4a795bce00baab53fd7f0bae8e",
+    "main:scripts/evidence_release.py": "badfdee11e22b225e4a27eacfcab7ee07ff8e5b3e3651117d749cd3692a21128",
+    "main:pipeline/verify/two_proof_gate.py": "4d56d8530e806ceb89d6a53fe278af125cf89c21c7da4b1c0ee01861f2ee5135",
+    "main:pipeline/verify/attestation.py": "dedbcf171b606525b2cd947cb6adf99a37fad7003bc84ede5bdf2694e7b24bdc",
+    "main:guest/attestation.py": "92c6456b67c47ca986d85025fe3bf592f49589ac3ca8bc8e5b6e8ae4bcc4c33c",
+    "main:guest/lima_backend.py": "fe1540d17c1a10b1b3ce11af8860c47e64b084790f3af06a86fec4d1d57ccbaa",
+    "main:tests/verify/test_behaviour_attestation.py": "7c5d237de69c1543cb41aaaaabfe63c4fec76114574b71620679c11033a49bae",
+    "main:scripts/evolve_verifier_attestation.py": "703efe966e0b71aded3808829ca11238d2c3370fcd94589f6893db47ee6b6b3a",
+    "main:docs/adr/ADR-0021-verifier-attestation-v1-test-only-boundary.md": "0acaeeb8f37b5643337171cb06908354bd912f6d690763f2e16596e886cd3450",
+    "main:pipeline/ai/provider.py": "578c7a69ebfb77a94329af293f39163a7f238683510f8f8f4322f5f66508d8b0",
+    "main:scripts/audit/live_ai_evidence_check.py": "879f9c0b1e562f081dce5fcd0f03fc766a3001a51334e014cce71c4e63f6778e",
+    "main:pipeline/evolve/experience_memory.py": "87627fbc69160b5376f5a088e752e08f31f797acfd3351f995791fa7453821f2",
+    "main:requirements.txt": "116a838ea0672dca10e4aac181d4442d672bfe6c9f321f3be8552220fea125ee",
+    "main:docs/guest/evidence/2026-12-16-production-guest-backend.json": "a500b3059c0af122afd1fa3ee6c13dc465cc215be73cd2c9f8d7baaa2fcc7cc8",
+    "BDRE_执行基线_2026-12-20/round-2027-01-01-a/phase2_acceptance_probe_v3.py": "cebbef0b3bd1db1605768472c21b6531de71985a240b637be699f2d3981ad876",
+    "BDRE_执行基线_2026-12-20/round-2027-01-01-a/adversarial_phase2_probe_v3.py": "c85b844d1781e09a2082eae3a97f1553c022c848db45fe292df6cbb870c33d55"
+  },
+  "responsible_m2": "M2 design specification only; read-only; no production code/tests/schema/PR/GitHub/governance/M4/Owner writes; no implementation; no D-03 reliance",
+  "status": "DESIGN SPECS ONLY — PROPOSED FOR M1/Owner REVIEW; NO FIELD EXPANSION, NO PRODUCTION CODE CHANGE, NO FAKE PASS/COMPLETION/APPROVAL; Probe v3 remains structural + fail-closed BLOCKED (exit 2/NOT_COMPLETED/phase2_completion=false); 37/37 selftest separate synthetic",
+  "blocker": "No production external trust root/registry/Ed25519 verification wired; no signed M1/Owner authorization mechanism; no independent verifier/collector trust domain/keys; no real model-call instrumentation; no 8-domain state snapshot/digest producer; M1/Owner policy/custody decisions absent; D-03 expired; #484/#503 pending; #495 R1-R6 open; #501 BLOCKED_ON_484",
+  "next": "M1/Owner review/decisions on this interface design and gates; authorize future implementation PRs only after decisions; keep Probe v3 fields unchanged, selftest synthetic separate, normal v3 BLOCKED until all gates and real E2E evidence; no implementation in R47",
+  "no_field_expansion": {
+    "rule": "No new/renamed Probe v3 fields. Interfaces consume existing fields/artifacts or external gate records/config outside evidence dir; any future extra data must be external sidecar/gate record/config, not a probe field, and needs separate M1/Owner approval.",
+    "existing_fields_reused": {
+      "G-EXTROOT": [
+        "external_trust_root",
+        "external_manifest",
+        "trust_properties.authenticity",
+        "trust_properties.integrity"
+      ],
+      "G-AUTH": [
+        "authorization",
+        "decision_evidence",
+        "m1_acceptance"
+      ],
+      "G-ISOLATION": [
+        "control_domains",
+        "independence",
+        "trust_properties.independent_verification",
+        "verifier_derivation"
+      ],
+      "G-INSTRUMENT": [
+        "model_call_instrumentation",
+        "coverage_inventory",
+        "model_call_counts",
+        "stage outputs/reuse artifact"
+      ],
+      "G-STATE": [
+        "persistent_state",
+        "before_sha256/after_sha256",
+        "invariant/recomputed",
+        "state_domains 8"
+      ],
+      "G-E2E": [
+        "negative_matrix/negative_cases",
+        "stages",
+        "overall",
+        "selftest separation"
+      ]
+    }
+  },
+  "authenticity_non_lowering": {
+    "rule": "External pre-pinned read-only roots/registries/keys/approval/verifier/collector/control policy outside repo/worktree/evidence dir; evidence dir supplies only data/signed artifacts/results bytes, never both trust root and signatures/results; no fallback to self-asserted fields; missing external authority fails closed.",
+    "forbidden": [
+      "evidence-dir-supplied trust root/key allowlist",
+      "manifest external=true as authority without pinned key verification",
+      "m1_acceptance self-declaration without G-AUTH verification",
+      "env/config override of trust root by evidence producer",
+      "same key/custodian/trust root for root/approval/verifier/collector unless distinctness policy explicitly allows (not allowed here)"
+    ]
+  },
+  "gated_chain": [
+    "G-EXTROOT",
+    "G-AUTH",
+    "G-ISOLATION",
+    "G-INSTRUMENT",
+    "G-STATE",
+    "G-E2E"
+  ],
+  "gate_end": {
+    "id": "G-E2E",
+    "prerequisites": [
+      "G-EXTROOT PASS",
+      "G-AUTH PASS",
+      "G-ISOLATION PASS",
+      "G-INSTRUMENT PASS",
+      "G-STATE PASS",
+      "M1 exact-head ACCEPT"
+    ],
+    "required_real_evidence": [
+      "real Ed25519 root attestation verified with pre-pinned registry",
+      "approval-purpose Ed25519-signed M1/Owner decision (plain GitHub comment/review or collector record alone insufficient)",
+      "real independent verifier/collector isolation",
+      "real instrumentation logs across all 7 classes with all covered=true and no N/A waiver, plus zero-call reuse",
+      "real 8-domain before/after snapshots",
+      "real 14 negative cases with rejection semantics/side-effect checks",
+      "positive E2E loop",
+      "normal Probe v3 on real evidence dir exit 0"
+    ],
+    "separation": "Probe v3 37/37 selftest and contract selftest (v1.1 historical 63/63; v1.2 candidate 67/67 = 51 model tests + 16 invariants; registry/consistency auxiliary) are synthetic/model-only and NOT real evidence; normal mode rejects selftest fixtures; no fake PASS from preview/local/synthetic/partial runs",
+    "failure": "Any gate fail/unavailable/UNKNOWN/M1 not accepted/negative missing/real evidence missing -> remain BLOCKED (normal v3 exit 2/NOT_COMPLETED/phase2_completion=false)"
+  },
+  "l1_l2_l3_status_table": [
+    {
+      "layer": "L1 structural integrity",
+      "capability": "schema/hash chains/field bindings/selftest",
+      "probe_v3": "SHA-256 structure validation; 37/37 synthetic selftest; normal run BLOCKED/NOT_COMPLETED; 14/14 negative NOT_RUN",
+      "main_round_a": "v3 validator + selftest; no real evidence manifest",
+      "classification": "REAL/EXISTS structural validation only (synthetic fixtures); NOT real evidence",
+      "gate": "precondition"
+    },
+    {
+      "layer": "L2 authenticity",
+      "capability": "external trust-root signature",
+      "probe_v3": "MANIFEST_ONLY: signature string/algorithm/digest consistency only; no Ed25519/HMAC verify",
+      "main_round_a": "REAL Ed25519 code in scripts/evidence_release.py (key registry + verify_detached) and two_proof_gate hook; ephemeral Ed25519 in ws2d_acceptance.py; TEST_ONLY HMAC evolve_verifier_attestation.py; HMAC config_record guest/attestation.py; none wired to v3; no production trust root/keys/custody",
+      "classification": "Probe v3: MANIFEST_ONLY; Main: REAL/EXISTS other domains, TEST_ONLY HMAC/ephemeral, MISSING production trust root/keys/custody and pinned registry",
+      "gate": "G-EXTROOT"
+    },
+    {
+      "layer": "L2 authorization",
+      "capability": "signed M1/Owner decision",
+      "probe_v3": "MANIFEST_ONLY: self-declared authorization/m1_acceptance fields + evidence file",
+      "main_round_a": "no signed decision verifier; no approval key registry; D-03 expired; no Owner/M4 written approval; #484/#503 pending",
+      "classification": "MANIFEST_ONLY / MISSING",
+      "gate": "G-AUTH"
+    },
+    {
+      "layer": "L3 execution independence",
+      "capability": "verifier/collector/control domains",
+      "probe_v3": "MANIFEST_ONLY: manifest-declared control_domains/independence; no real isolation inspection",
+      "main_round_a": "REAL Lima/VZ GuestBackend substrate + prior guest evidence 2026-12-16; host-orchestrator HMAC config_record; in-process test-double; limactl present, no BDRE guest env/key at audit; not wired; no independent verifier/collector trust domain/keys/custodians; M1-23 open",
+      "classification": "Probe v3: MANIFEST_ONLY; Main: guest substrate REAL/EXISTS (not independent verifier), tests TEST_ONLY, MISSING independent verifier/collector trust domain",
+      "gate": "G-ISOLATION"
+    },
+    {
+      "layer": "L3 model-call observation",
+      "capability": "real provider transport instrumentation",
+      "probe_v3": "MANIFEST_ONLY: coverage_inventory fields/evidence only",
+      "main_round_a": "pipeline/ai/provider.py direct urllib call, no interceptor/request log/IDs; live_ai_evidence_check.py document audit constants; no real instrumentation; D10 absent",
+      "classification": "MANIFEST_ONLY / MISSING",
+      "gate": "G-INSTRUMENT"
+    },
+    {
+      "layer": "L3 persistent-state evidence",
+      "capability": "8-domain before/after snapshots",
+      "probe_v3": "MANIFEST_ONLY: manifest-declared artifacts/8 domain hashes",
+      "main_round_a": "ExperienceMemoryStore REAL filesystem append-only hash-chained store; no snapshot/restore or 8-domain digest/diff producer; no real E2E",
+      "classification": "Store REAL/EXISTS; snapshot mechanism MANIFEST_ONLY/MISSING",
+      "gate": "G-STATE"
+    },
+    {
+      "layer": "E2E acceptance",
+      "capability": "normal v3 exit 0 on real evidence + M1 ACCEPT",
+      "probe_v3": "exit 2 BLOCKED/NOT_COMPLETED/phase2 false; no real manifest",
+      "main_round_a": "no real E2E/14 negative real evidence/M1 ACCEPT",
+      "classification": "MISSING",
+      "gate": "G-E2E"
+    }
+  ],
+  "gates": [
+    {
+      "id": "G-EXTROOT",
+      "name": "External Trust Root / Registry Verification Interface",
+      "prerequisite_gates": [],
+      "trust_boundary": "External pre-pinned trust-root registry + signature verifier vs evidence producer/caller/evidence dir; root/trust domain/public keys/purposes/validity/revocation/custodian policy live in deployment/owner-controlled read-only config outside repo/worktree/evidence dir; evidence dir supplies only signed_payload/attestation/result bytes and existing fields, never its own trust root/key allowlist.",
+      "inputs": [
+        "pre-pinned external trust-root registry/config: root/trust-domain identity, public Ed25519 keys, key_ids, purposes, validity windows, revocation status, custodian IDs, allowed issuers/trust domains",
+        "existing v3 external_trust_root fields: identity, authority, external, no_cycles, distinct_from, trust_domain, signing_key_id, signing_key_custodian, signed_payload artifact, attestation artifact, evidence",
+        "existing external_manifest hash/anchors",
+        "existing trust_properties.authenticity (attestation, signed_digest)",
+        "manifest/head/target binding data"
+      ],
+      "outputs": [
+        "G-EXTROOT accept/reject decision with root/trust-domain identity, key_id/purpose/validity/revocation result, signed_payload SHA-256, attestation SHA-256, verified main/external_manifest/owner/collector/verifier bindings, verification timestamp/clock evidence",
+        "external gate record / signed collector attestation / verifier log outside evidence dir (or hash-bound/signed)",
+        "pass/fail token feeding G-AUTH; no new v3 fields"
+      ],
+      "authoritative_source": "pre-pinned external trust-root registry/config provisioned by Owner/M1 trust process; authoritative root public keys and revocation/rotation state; not self-reported external_trust_root fields, not attestation bytes, not evidence-dir files, not env/file paths controlled by evidence producer",
+      "signature_hash_binding": "real Ed25519 detached signature over canonical signed_payload; digest == attestation.signed_manifest_sha256 == signed_payload artifact SHA-256 == trust_properties.authenticity.signed_digest; public key selected by signing_key_id from external registry; verify purpose/trust domain/validity/revocation; signed_payload binds main_sha/external_manifest_sha256/manifest_owner/collector_identity/verifier_identity; root/signing_key_id/custodian distinct from all control domains, owner, collector, verifier; no self-signature; payload bytes recomputed",
+      "failure_rejection_behavior": "fail closed/chain stop for unpinned/missing/unreadable registry; unknown key_id; purpose/trust-domain mismatch; expired/revoked/not-yet-valid key; invalid signature/algorithm none/self/unknown; missing/mismatched signed_payload/attestation/digests; payload binding mismatch; root/key/custodian collision with owner/collector/verifier/control domains; evidence-dir root/key/registry override; replay/stale attestation; clock anomaly; registry unavailable/UNKNOWN; no fallback to manifest-declared fields",
+      "test_method": "unit/integration tests with real Ed25519 keypairs + read-only external registry outside evidence dir; positive signature/digest/bindings; negative mutations for every failure condition; rotation/revocation; registry unavailable/read-only permissions; verify no new v3 fields and normal v3 remains structural; Probe v3 37/37 selftest and contract 63/63 selftest remain separate synthetic/model tests; no production keys",
+      "independent_verifier": "separate G-EXTROOT verifier process/principal in a trust domain independent of evidence producer/proposer/critic/gate/collector; verifier identity/trust domain distinct from signing root; uses external public registry and own audit log; result attested/recorded by G-ISOLATION collector; no producer self-verification",
+      "current_missing_production_dependency": "pre-pinned production trust-root registry + key custody/rotation/revocation/IAM; real Ed25519 verification wired to Probe v3 (v3 uses only hashlib; main evidence_release is env/file caller-controlled, not wired, no production registry/keys); Owner/M1 trust-root provisioning; independent verifier profile; M1-23 prerequisites open",
+      "acceptance_gate": "G-EXTROOT PASS before G-AUTH: real Ed25519 attestation verified against pre-pinned external registry; all bindings/identity distinctness/validity checks pass; no evidence-dir authority fallback; collector/verifier attestation complete; else chain fails closed and normal v3 remains BLOCKED; result recorded externally",
+      "threats_attacks": [
+        "self-signed/fake root",
+        "evidence-dir trust-root replacement/env-config override by producer",
+        "key substitution/key-id confusion",
+        "signature algorithm confusion/none/self",
+        "trust-domain collision/root=verifier/owner/collector",
+        "expired/revoked key replay",
+        "manifest/signed_payload swap",
+        "digest mismatch",
+        "path traversal into registry",
+        "TOCTOU registry/key changes",
+        "verifier self-attestation"
+      ],
+      "non_goals": [
+        "not implementing key generation/HSM/KMS/custody/IAM/rotation infrastructure",
+        "not provisioning production trust root/keys",
+        "not changing Probe v3 fields/validator/selftest",
+        "not defining final signature algorithm/canonicalization beyond interface requirements",
+        "not production Release/Trust Root/acceptance claim"
+      ],
+      "existing_probe_fields_reused": [
+        "external_trust_root",
+        "external_manifest",
+        "trust_properties.authenticity",
+        "trust_properties.integrity"
+      ],
+      "current_status": "MANIFEST_ONLY in v3; MISSING production external trust root/registry/keys and v3 wire-up"
+    },
+    {
+      "id": "G-AUTH",
+      "name": "Authorization Decision Verification Interface",
+      "prerequisite_gates": [
+        "G-EXTROOT"
+      ],
+      "trust_boundary": "M1/Owner written authorization/decision authority vs evidence producer/caller; approval keys/registry and decision sources outside repo/worktree/evidence dir; evidence dir contains only signed decision artifact/data and existing authorization/m1_acceptance fields; producer cannot create/self-declare approval.",
+      "inputs": [
+        "pre-pinned approval public-key registry: approval-purpose Ed25519 keys, key IDs, scopes/roles, validity/revocation, distinct from root/verifier keys/custodians",
+        "MANDATORY approval-purpose Ed25519-signed M1/Owner decision document(s): authority M1/Owner, written=true, decision_id, PR/head/main, scope, contract/version, issued/valid-until, revocation, signer key_id",
+        "independent collector-attested M1 exact-head review/comment/record is supporting evidence only and MUST be wrapped in a signed approval-purpose decision (signature/key/evidence required); plain GitHub comment/review alone cannot satisfy G-AUTH",
+        "existing v3 authorization (authority, written, decision_id, head, scope, decision_evidence)",
+        "existing m1_acceptance (decision ACCEPT, comment_id, head)",
+        "external main/head/scope/PR identities"
+      ],
+      "outputs": [
+        "G-AUTH accept/reject decision: verified authority M1/Owner, decision_id/comment_id, head==main, scope/PR/contract, validity/revocation, approval-purpose signature verification, quorum/policy outcome",
+        "external gate record/attestation outside evidence dir",
+        "pass/fail token feeding G-ISOLATION; no new fields"
+      ],
+      "authoritative_source": "actual M1/Owner approval-purpose Ed25519-signed written decision verified against pre-pinned approval key registry; independent collector-attested M1 exact-head review/comment/record MAY be supporting evidence only and MUST be wrapped in an approval-purpose signed decision (signature/key/evidence); a plain GitHub comment/review alone cannot satisfy G-AUTH or serve as authority; not evidence-dir m1_acceptance/authorization booleans, not M2-authored comments/requests, not D-03 (expired), not self-asserted authority",
+      "signature_hash_binding": "approval-purpose Ed25519 detached signature is MANDATORY over canonical decision binding authority/written/decision_id/exact head-main hash/PR/scope/contract version/issued/expires/revocation/key_id; key verified against pre-pinned approval registry (purpose approval, trust domain, validity/revocation); plain GitHub comment/review or collector-attested M1 record without approval-purpose signed decision fails closed; any collector M1 record must be wrapped in signed approval-purpose decision; decision_evidence artifact hash bound to signed decision and, if present, verified M1 comment record (comment_id/head/author/time/body hash); bind m1_acceptance.comment_id/head and authorization.decision_id/head/scope to verified signed decision; approval key/custodian/trust domain distinct from root/verifier/collector/control roles; no root/verifier key reuse",
+      "failure_rejection_behavior": "fail closed/chain stop for missing/unsigned/forged decision; plain GitHub comment/review or collector-attested record WITHOUT approval-purpose Ed25519 signature/signed decision; missing approval signature/key/evidence; authority not M1/Owner; written!=true; wrong head/main/PR/scope/decision_id; comment_id mismatch verified M1 record; evidence-dir-only m1_acceptance/authorization; approval key unknown/expired/revoked/wrong purpose; approval key equals root/verifier/collector/control key; old decision replay to new head/scope; M1 decision ambiguous/missing; M2/M4 self-authorization; D-03 expired; authority unavailable/quorum unmet; no fake PASS",
+      "test_method": "real approval Ed25519 keypair/registry outside evidence dir; signed decision positive/negative tests; negative tests: plain GitHub comment/review alone or collector-attested M1 record without signed approval-purpose decision rejected; positive: collector M1 record wrapped in signed decision; mutate authority/written/head/scope/decision_id/comment_id/expiry/revocation; replay old decision; key reuse with root/verifier; evidence-dir fake m1_acceptance; quorum/revocation; no production secrets; 37/37 selftest separate; no new v3 fields",
+      "independent_verifier": "G-AUTH verifier separate authority/process from evidence producer/root signer/verifier; approval registry/purpose separate; independent collector records/attests M1 exact-head review/record and gate result outside evidence dir as supporting evidence only, wrapped in an approval-purpose signed decision; verifier cannot self-approve; M1/Owner remain authority",
+      "current_missing_production_dependency": "actual M1/Owner signed decisions for #484/#503/R1-R6/Phase-2; approval-purpose key registry/custody/revocation/IAM; independent M1 comment collector; no Owner/M4 written approval; D-03 EXPIRED cannot authorize; #484 decision 8256757738 pending; #503 0 reviews; #501 BLOCKED_ON_484",
+      "acceptance_gate": "G-AUTH PASS only after G-EXTROOT PASS and real approval-purpose Ed25519-signed M1/Owner decision verified at exact main/head/scope with distinct approval key/registry and independent collector; plain GitHub comment/review or collector-attested record alone rejected; no self-declared approval; else chain stops; result recorded externally, not new probe fields",
+      "threats_attacks": [
+        "evidence-dir fake m1_acceptance/comment_id",
+        "M2/M4 self-authorization",
+        "approval key substitution/reuse of root/verifier keys",
+        "old decision replay to new head/scope",
+        "scope/head rollback",
+        "forged M1 comment",
+        "key compromise/expired/revoked",
+        "quorum bypass",
+        "TOCTOU",
+        "expired D-03 invoked as authority",
+        "plain M1 GitHub comment/review or collector-attested record without signed approval-purpose decision"
+      ],
+      "non_goals": [
+        "not asking M1/Owner to pre-approve now",
+        "not accepting plain GitHub comments/reviews or collector records without signed approval-purpose decision",
+        "not generating/signing decisions for M1/Owner",
+        "not changing governance/CODEOWNERS/ruleset/approval pool",
+        "not approving #484/#503",
+        "no D-03 reliance",
+        "no new fields",
+        "no implementation"
+      ],
+      "existing_probe_fields_reused": [
+        "authorization",
+        "decision_evidence",
+        "m1_acceptance"
+      ],
+      "current_status": "MANIFEST_ONLY/MISSING; no signed M1/Owner decision/approval registry",
+      "approval_signature_mandatory": true,
+      "plain_comment_review_insufficient": true,
+      "collector_record_must_be_wrapped_in_signed_decision": true
+    },
+    {
+      "id": "G-ISOLATION",
+      "name": "Independent Verifier / Collector Isolation Interface",
+      "prerequisite_gates": [
+        "G-EXTROOT",
+        "G-AUTH"
+      ],
+      "trust_boundary": "Real separated verifier/collector trust domains vs proposer/critic/gate/apply/evidence producer/host orchestrator; separate OS principals/processes/containers/VMs, workspaces, configs, environments, pinned deps, signing keys/custodians; verifier/collector trust domain distinct from external root/approval authority; no shared host orchestrator key as independent verifier.",
+      "inputs": [
+        "pre-pinned deployment/control policy: role/domain/key/custodian registry, allowed isolation boundaries, image/guest template digests, dependency lockfiles, workspace/config/env policies, input-control rules",
+        "runtime/guest/container/OS attestation evidence: identity/principal/process/container/VM IDs, image/template/config/env digests, dependency pinned versions, signing key IDs/custodians, workspace roots/config",
+        "existing v3 control_domains",
+        "existing independence",
+        "existing trust_properties.independent_verification",
+        "existing verifier_derivation artifacts (original binary/frozen contract/derivation evidence)",
+        "collector/verifier identities, external root/approval decisions, independent collector attestation"
+      ],
+      "outputs": [
+        "G-ISOLATION accept/reject decision: per-role verified domain/principal/keys/custodians/workspaces/config/env/deps/input controls; verifier/collector independent domains/identities; verifier derivation from original binary+frozen contract; key/custodian distinctness; attestation validity",
+        "independent collector-attested control-domain evidence outside evidence dir (or hash-bound/signed)",
+        "pass token to G-INSTRUMENT and G-STATE"
+      ],
+      "authoritative_source": "independent collector/verifier in own trust domain with own keys/custodian backed by pre-pinned deployment policy/registry/attestation root; actual runtime isolation/OS/VM/container evidence; not manifest-declared control_domains strings, not evidence-dir files, not host-orchestrator HMAC/guest config_record alone, not in-process test-double, not producer self-report",
+      "signature_hash_binding": "independent collector/verifier signs/attests control-domain/isolation evidence with registered key/trust domain; image/config/template/dependency/env digests recomputed from actual runtime/pinned lockfiles; role identities/key IDs/custodians bound to external registry; pairwise-distinct workspace_id/root/config/env/deps/key IDs/custodians; proposer cannot modify verifier inputs; verifier identity/domain distinct from proposer/critic/gate/apply/collector/root; verifier derivation exactly original_binary+frozen_contract digests; no shared host-orchestrator HMAC key as independent verifier proof; collector distinct from producer/verifier/root/owner and non-cyclic",
+      "failure_rejection_behavior": "fail closed/chain stop for shared workspace/config/env/dependency pins/keys/custodians; missing/unavailable real isolation evidence; declared-only control domains; producer/owner-controlled collector/verifier; collector/verifier=root/proposer/critic/gate/apply; host-orchestrator config_record presented as independent verifier; in-process test-double; proposer-modifiable verifier inputs; verifier derivation not original binary+frozen contract; unknown/expired/revoked attestation/key; no distinct trust domain/keys/custodians; missing/unknown collector attestation",
+      "test_method": "real separate process/container/VM/OS account with distinct keys/directories/config/env/pinned lockfiles; negative tests sharing each dimension (workspace/config/env/deps/key/custodian), proposer write to verifier inputs, same key/identity, verifier=collector/root, host HMAC masquerade, test-double, missing/forged collector attestation; positive with real independent collector/verifier; verify guest/Lima substrate (if used) does not supply verifier trust domain from host orchestrator; cross-process concurrency/TOCTOU; no production data/secrets; selftest synthetic separate",
+      "independent_verifier": "verifier and collector each in own trust domains with separate keys/custodians from proposer/critic/gate/apply/producer/host orchestrator/root/approval; collector independently attests control-domain/isolation and later instrumentation/state/snapshots; verifier derivation/execution separate from evidence producer; no self-attestation/cycles",
+      "current_missing_production_dependency": "separate independent verifier/collector trust domains/keys/custodians/IAM; production key/role registry; existing guest/Lima substrate real for guest execution but host-orchestrator HMAC config_record, not separate independent verifier trust domain; tests in-process test-double; no BDRE guest env/key at audit; not wired to Probe v3; M1-23 production trust-root/IAM/custody open",
+      "acceptance_gate": "G-ISOLATION PASS only after G-EXTROOT+G-AUTH PASS; real separate domains/keys/custodians/workspaces/config/env/deps attested by independent collector/verifier under pre-pinned policy; no shared keys/trust root/host-orchestrator masquerade; verifier derivation verified; else chain stops; no new probe fields",
+      "threats_attacks": [
+        "declared/simulated isolation",
+        "shared host/env/keys",
+        "root/verifier/collector key reuse or collusion",
+        "host-orchestrator HMAC impersonation",
+        "in-process fake",
+        "collector compromise",
+        "verifier input substitution",
+        "workspace/config/env leakage",
+        "dependency drift/unpinned installs",
+        "side channels",
+        "TOCTOU",
+        "self-attestation",
+        "guest template/image tampering"
+      ],
+      "non_goals": [
+        "not implementing new VM/container/IAM/key infrastructure",
+        "not changing guest/Lima code or production deployment",
+        "not provisioning keys/custody",
+        "no full security proof/P0/Linux/Operational Runner/Trust Root claim",
+        "no new fields",
+        "no implementation"
+      ],
+      "existing_probe_fields_reused": [
+        "control_domains",
+        "independence",
+        "trust_properties.independent_verification",
+        "verifier_derivation"
+      ],
+      "current_status": "MANIFEST_ONLY in v3; guest/Lima substrate EXISTS/REAL for guest runs (host-orchestrator HMAC), tests TEST_ONLY; MISSING independent verifier/collector trust domain/keys"
+    },
+    {
+      "id": "G-INSTRUMENT",
+      "name": "Model Invocation Instrumentation Interface",
+      "prerequisite_gates": [
+        "G-ISOLATION"
+      ],
+      "trust_boundary": "Actual provider/model-call transport boundary (SDK/HTTP/async/retries/subprocess/external proxy/provider fallback) vs manifest/report counts; instrumentation runs in real execution environment; independent collector owns/attests observed log/coverage; evidence dir cannot supply manifest-only coverage as real observation.",
+      "inputs": [
+        "real transport instrumentation hooks at provider boundary (pipeline/ai/provider.py direct urllib/HTTP and any SDK/async/retry/subprocess/proxy/fallback call sites)",
+        "invocation/provider request IDs, timestamps, stage/run/head/main, attempt/retry count, call-path class, request/response SHA-256, async task/child process IDs/argv/digests, proxy/fallback path, reuse stage marker/artifact hash",
+        "independent collector config/key/trust domain from G-ISOLATION",
+        "existing v3 model_call_instrumentation fields",
+        "existing coverage_inventory fields (7 classes, entries, evidence, observed_calls, unlogged=0, complete, uncovered, totals)",
+        "stage outputs/reuse strategy artifact, model_call_counts"
+      ],
+      "outputs": [
+        "collector-attested instrumentation evidence/log (request_log/interceptor_evidence + external collector log/attestation with append-only/Merkle/hash binding)",
+        "real coverage per 7 classes, all covered=true with real observed-call or observed-zero-call evidence (no approved N/A via current fields)",
+        "per-stage invocation IDs/counts, unlogged=0 result, zero model calls on gate/ledger/memory/reuse/verification, reuse without new model calls",
+        "reconciliation with existing v3 fields; pass token to G-STATE"
+      ],
+      "authoritative_source": "real transport instrumentation during actual execution + independent collector/verifier; authoritative log retained outside evidence dir (or hash-bound and signed by collector with registered key/trust domain); not manifest-declared counts/report field, not live_ai_evidence_check.py constant audit output, not evidence producer logs alone",
+      "signature_hash_binding": "collector signs/attests append-only log with registered key/trust domain; invocation IDs/provider request IDs bound to run/stage/head/main; request/response hashes; log hash chain/Merkle root; per-class inventory derived and counts reconciled; total == sum(stage) == model_call_counts; reuse stage invocation count 0 and reused artifact hash == proposer output; existing request_log/interceptor_evidence artifact SHA-256 == collector-attested log; no manifest-uploaded log without collector attestation; no producer-supplied zero",
+      "failure_rejection_behavior": "fail closed/chain stop for instrumentation missing/disabled/unavailable; collector not independent/unregistered; unlogged_calls!=0; uncovered class or missing per-class evidence; observed counts mismatch totals/probe counts; async/retry/subprocess/proxy/fallback untracked; reuse stage provider call >0 or artifact mismatch; manifest-only report counts; collector=producer/proposer/verifier/root or shared key; evidence-dir self-attestation; log tamper/reorder/replay",
+      "test_method": "instrument real calls to local mock provider/transport covering all 7 classes (no N/A waiver; all 7 must have real coverage or observed-zero-call evidence); positive coverage/count/reuse tests; negative tests disabling each hook/class, unlogged async/retry/subprocess/proxy/fallback, forged manifest counts, collector non-independent, reuse model call, log tamper; real E2E uses real provider only if M1/D10 authorizes; no production credentials in tests; 37/37 Probe v3 selftest separate",
+      "independent_verifier": "independent collector/verifier in separate trust domain (G-ISOLATION) verifies log signatures/hash chain, coverage derivation, counts, collector identity, reuse zero-call; collector distinct from producer/proposer/verifier/root; external registry binds collector key/trust domain; verifier does not self-report instrumentation",
+      "current_missing_production_dependency": "real transport instrumentation code/hooks in provider call paths; independent collector service/keys/trust domain; real E2E/provider execution authorization (D10 absent); pipeline/ai/provider.py direct urllib no interceptor/log/IDs; live_ai_evidence_check.py constants not measurement; v3 coverage manifest-only; M1/Owner decisions",
+      "acceptance_gate": "G-INSTRUMENT PASS only after G-ISOLATION PASS; real collector-attested instrumentation during E2E/replay covers all 7 classes with real observed-call/observed-zero-call evidence (current v3 coverage_inventory requires all 7 covered=true; no approved N/A; any truly N/A class is a v3 schema/M1 decision, not accepted via current fields and not a field expansion), unlogged=0, counts reconcile, zero model calls on reuse/gate/ledger/memory/verification; else chain stops; no new probe fields",
+      "threats_attacks": [
+        "manifest-only fake zero",
+        "disabled/misconfigured interceptor",
+        "unlogged async/retry/subprocess/proxy/fallback",
+        "hidden direct SDK/HTTP calls",
+        "collector impersonation/compromise",
+        "log tamper/reorder/replay",
+        "fabricated invocation/request IDs",
+        "count mismatch",
+        "model call during reuse",
+        "producer-supplied log without collector",
+        "evidence-dir zero",
+        "N/A waiver for uncovered instrumentation class"
+      ],
+      "non_goals": [
+        "not implementing provider instrumentation/collector now",
+        "no production provider credentials/D10 authorization",
+        "no real provider calls in tests",
+        "no change to provider semantics/business logic",
+        "no new fields",
+        "no fake zero-call claim",
+        "no approved N/A waiver; all 7 classes require real coverage/observed-zero evidence"
+      ],
+      "existing_probe_fields_reused": [
+        "model_call_instrumentation",
+        "coverage_inventory",
+        "model_call_counts",
+        "stage outputs/reuse artifact"
+      ],
+      "current_status": "MANIFEST_ONLY in v3; MISSING real instrumentation and independent collector",
+      "na_waiver_forbidden": true,
+      "all_7_classes_required": true,
+      "na_rule": "current v3 coverage_inventory requires all 7 classes covered=true; no approved N/A accepted via current fields; if a class is truly N/A, that is a v3 schema/M1 decision, not accepted here and not a field expansion"
+    },
+    {
+      "id": "G-STATE",
+      "name": "Eight-Domain Persistent State Snapshot Interface",
+      "prerequisite_gates": [
+        "G-INSTRUMENT"
+      ],
+      "trust_boundary": "Real persisted state in 8 domains vs manifest-declared snapshot artifacts/booleans; independent collector reads/captures/attests state from real storage in G-ISOLATION-authenticated execution; snapshots are verifiable digest/diff evidence, NOT production restore/backup/rollback authority.",
+      "inputs": [
+        "real state domains: ledger_events, canonical_db_store_index, filesystem_artifact_store, active_skills, retrieval_memory, reusable_strategy_artifact, child_objects, apply_state",
+        "real canonical store (ExperienceMemoryStore index.jsonl, immutable snapshot/library/evidence/proof/participation files), strategy artifacts, retrieval state, child/lineage objects, apply state",
+        "explicit linearization start/end points",
+        "independent collector config/key/trust domain",
+        "existing v3 persistent_state before/after artifacts, before_sha256/after_sha256, invariant/recomputed flags, 8 domain hashes, negative-case forbidden side effects, real E2E run"
+      ],
+      "outputs": [
+        "independently collector-captured/attested before/after snapshots and canonical per-domain SHA-256 digests + structured diff/invariant result for all 8 domains",
+        "before/after artifact hashes bound to existing manifest fields",
+        "verified no unauthorized changes/aligned expected transitions for positive/negative runs",
+        "pass token to G-E2E; evidence only, no restore/backup artifact usable to roll back production or reinstate revoked/expired objects"
+      ],
+      "authoritative_source": "actual runtime state read by independent collector from real storage (not producer-supplied hashes/booleans); G-ISOLATION collector/verifier trust domain and keys; pre-pinned deployment policy; not manifest-declared state domains, not evidence-dir self-snapshots alone, not report fields",
+      "signature_hash_binding": "canonical serialization/order/domain separation per state domain; SHA-256 recomputed per domain; before/after artifact SHA-256 == before_sha256/after_sha256; all 8 domains present; collector signs/attests snapshot set and digest/diff with registered key/trust domain; linearization point/version binds snapshot epoch; invariant recomputed from actual snapshot content not manifest booleans; negative cases require no unauthorized state change; positive expected changes match allowed lifecycle/append operations; domain-separated digests; no mutable aliasing",
+      "failure_rejection_behavior": "fail closed/chain stop for missing/empty/unreadable domain; snapshot from wrong store/path/run; producer-supplied hashes/booleans; before/after digest mismatch; missing/extra domain; invariant false; unauthorized state change; negative side effect; replayed/stale snapshot; aliased/symlinked state; collector not independent/unregistered; log/snapshot tamper; noncanonical serialization; attempt to use G-STATE as restore/rollback authority",
+      "test_method": "real temp filesystem store + real 8-domain state; deterministic digest stability/recompute tests; positive E2E expected-change diff; negative cases before/after invariant; mutation of one file/index/active skill/retrieval/strategy/child/apply domain must change digest and fail invariant; missing domain, wrong root, forged/aligned producer hashes, replayed/aliased snapshots, collector non-independent, capture after mutation; verify G-STATE read-only/evidence-only (no restore API used); no production data; selftest synthetic separate",
+      "independent_verifier": "independent collector/verifier in G-ISOLATION trust domain captures/signs snapshots and recomputes/validates digests/diffs/invariant; distinct from evidence producer/root/approval/proposer/critic/gate/apply; store/transaction authority remains canonical ExperienceMemoryStore and lifecycle rules; collector is read-only observer; no restore authority",
+      "current_missing_production_dependency": "no snapshot/restore or deterministic 8-domain digest/diff producer in main; ExperienceMemoryStore real filesystem store but no state snapshot API; no independent collector/keys/trust domain; no real E2E/negative execution; v3 persistent_state manifest-only; apply/strategy/retrieval real E2E absent",
+      "acceptance_gate": "G-STATE PASS only after G-INSTRUMENT PASS; all 8 domains captured by independent collector before/after real E2E/negative cases; digests/artifacts/invariant verified; negative side effects absent; positive transitions allowed; collector-attested; evidence-only/not restore; else chain stops; no new probe fields",
+      "threats_attacks": [
+        "producer-supplied/self-reported snapshots",
+        "stale/replayed snapshots",
+        "aliasing/symlink/path tricks",
+        "ignored domains (child objects/apply state)",
+        "hash collision (mitigated SHA-256/domain separation)",
+        "TOCTOU during capture",
+        "collector compromise/self-attestation",
+        "capture after mutation",
+        "booleans forging invariant",
+        "noncanonical serialization",
+        "restore/rollback misuse to reinstate revoked memory",
+        "snapshot leak of secrets"
+      ],
+      "non_goals": [
+        "NOT a production restore/backup/rollback/remediation/reinstate mechanism",
+        "no state mutation/repair",
+        "no hidden snapshot writes",
+        "no new fields",
+        "no changes to canonical store semantics/locks/lifecycle authority",
+        "no real E2E implementation",
+        "no production data/secrets",
+        "no G-STATE-based bypass of R1-R6 or revocation"
+      ],
+      "existing_probe_fields_reused": [
+        "persistent_state",
+        "before_sha256/after_sha256",
+        "invariant/recomputed",
+        "state_domains 8"
+      ],
+      "current_status": "Store REAL/EXISTS filesystem; snapshot mechanism MANIFEST_ONLY/MISSING"
+    }
+  ],
+  "synthetic_selftest_separation": {
+    "probe_v3_selftest": "37/37 synthetic expected behaviors, exit 0, SELFTEST_ONLY_NOT_E2E; normal-mode fixture rejected exit 3; NOT real evidence",
+    "contract_model_selftest_v1_1_historical": "63/63 (v1.1 historical only; hashes: ROUND46_MEMORY_LIFECYCLE_CONTRACT.md 69604b8a…; memory_lifecycle_contract_v1.json a2f38211…; contract_model_selftest.py aa5b36df…); NOT production validation/fix/M1 acceptance",
+    "contract_model_selftest_v1_2_candidate": "67/67 scored = 51 model tests (17 POS + 26 NEG + 8 CONC) + 16 invariants; registry validation and consistency check are auxiliary gates not scored; v1.2 candidate pending M1 (hashes: contract a16cb275…; JSON 3c9a8bcf…; selftest fafb2694…; consistency 469bbf72…); NOT production validation/fix/M1 acceptance",
+    "rule": "Gate acceptance never derives from selftest/synthetic fixtures; normal mode must reject fixture_purpose; real evidence only"
+  },
+  "g_state_not_restore": "G-STATE is consistent verifiable before/after state digest/diff evidence only; NOT production restore/backup/rollback/remediation/reinstate authority; must not override lifecycle/revocation/contract rules",
+  "cross_gate_threats": [
+    "self-attestation/cyclic trust",
+    "evidence-dir replacing root/keys/approval/collector/verifier",
+    "manifest-only results",
+    "shared keys/custodians/host orchestrator",
+    "key substitution/expired/revoked",
+    "insufficient isolation",
+    "fake instrumentation",
+    "forged/missing snapshots",
+    "replay/stale evidence",
+    "TOCTOU",
+    "omission of existing context/legacy/drift dimensions",
+    "synthetic selftest/preview as acceptance",
+    "restore/rollback to resurrect revoked memory",
+    "gate skipping/partial pass"
+  ],
+  "non_goals": [
+    "no implementation",
+    "no code/schema/probe field changes",
+    "no production trust-root/key/custody/IAM provisioning",
+    "no approval/merge/self-approval",
+    "no D-03 reliance",
+    "no #484/#503/#495/#501/#510/#485/#493 closure",
+    "no Phase-2/Stage-2/A9/P0/Linux/V2/Trust Root/Operational/Release/Verified/Gate-complete claim",
+    "no fake PASS",
+    "no G-STATE restore authority",
+    "no synthetic selftest as real evidence",
+    "no approved N/A waiver for G-INSTRUMENT; no plain-comment/review-only G-AUTH acceptance"
+  ],
+  "current_pr_statuses": {
+    "main": "a902564e6c3d5536437787cb512ba89debed6eac",
+    "pr_503": "e0906f53 base current, 0 reviews, CI green awaiting M1",
+    "pr_484": "remote bef0658a old review 6574610177; local c87c6097 not pushed; decision 8256757738 pending",
+    "pr_495": "merged 02df92bc; R1-R6 open",
+    "pr_501": "BLOCKED_ON_484/NOT PASS",
+    "pr_510_485_493": "old REQUEST_CHANGES",
+    "locked": "#511/#488/#494",
+    "d_03": "EXPIRED; no Owner/M4 written approval; no reliance"
+  },
+  "nonclaims": "PROPOSED design only; no M1/Owner acceptance; no implementation/fix; no approval/merge/push; no fake PASS; no production trust root/keys/custody; no D-03 reliance; no Phase-2/Stage-2/A9/P0/Linux/V2/Trust Root/Operational/Release/Gate-complete claim; no repo/PR/GitHub writes; no field expansion",
+  "references": [
+    "ROUND47_PROBE_V3_EVIDENCE_INTERFACE_SPECS.md",
+    "ROUND46_PROBE_V3_REAL_EVIDENCE_AUDIT.md",
+    "BDRE_执行基线_2026-12-20/round-2027-01-01-a/phase2_acceptance_probe_v3.py",
+    "BDRE_执行基线_2026-12-20/round-2027-01-01-a/adversarial_phase2_probe_v3.py",
+    "ROUND45_MEMORY_R1_R6_FIX_SPECS.md",
+    "ROUND47_CONTRACT_ADVERSARIAL_REVIEW.md (7d0ba337…)",
+    "ROUND47_MEMORY_LIFECYCLE_CONTRACT.md (a16cb275…; v1.2 candidate 67/67, v1.1 historical 63/63)",
+    "memory_lifecycle_contract_v1_2.json (3c9a8bcf…)",
+    "contract_model_selftest_v1_2.py (fafb2694…)",
+    "contract_consistency_check_v1_2.py (469bbf72…)"
+  ],
+  "contract_evidence_sha256": {
+    "ROUND47_CONTRACT_ADVERSARIAL_REVIEW.md": "7d0ba33700b27c2db6d9e3756baee1a410503d1e260c49edb52ba56fd6a83f57",
+    "ROUND47_MEMORY_LIFECYCLE_CONTRACT.md": "a16cb275ee0fd3eb7af4efafa2f24b654c94f8ae6217e9cb73d5f11fad61ce55",
+    "memory_lifecycle_contract_v1_2.json": "3c9a8bcf68bea20f9c8ad4807ddc6e612f5f1ce67c030272fe12d67b4635aa90",
+    "contract_model_selftest_v1_2.py": "fafb269476abd6e91c1d750c6212675f9b0d60c86aa5ff17ba180e017d89082e",
+    "contract_consistency_check_v1_2.py": "469bbf720a9898fb3c31a4e1af43a77cce6fa7e43ab928475e25c7f15b8ef186",
+    "v1.1 historical:ROUND46_MEMORY_LIFECYCLE_CONTRACT.md": "69604b8ade11967e6e4fc7a181411f4bfe16aeee72bcc3448600004e26651cc8",
+    "v1.1 historical:memory_lifecycle_contract_v1.json": "a2f38211037be51eca63fc8d79d8de66ebaf0e7b26b82121a61a8b523b7a7744",
+    "v1.1 historical:contract_model_selftest.py": "aa5b36dfc896a8e6b2904e5c0c5744a6c12b7b110ad9cee80631c8d9e44f8a64"
+  },
+  "guard_fix_v1_1": {
+    "provider_hash_corrected": "578c7a69ebfb77a94329af293f39163a7f238683510f8f8f4322f5f66508d8b0",
+    "selftest_counts": {
+      "v1.1_historical": "63/63 (historical only)",
+      "v1.2_candidate": "67/67 scored = 51 model tests (17 POS + 26 NEG + 8 CONC) + 16 invariants; registry validation and consistency check are auxiliary gates not scored; v1.2 candidate pending M1"
+    },
+    "g_auth": "approval-purpose Ed25519-signed M1/Owner decision MANDATORY via external approval registry; plain GitHub comment/review alone cannot satisfy G-AUTH; collector-attested M1 record must be wrapped in signed approval-purpose decision",
+    "g_instrument": "no approved N/A waiver; current v3 coverage_inventory requires all 7 classes covered=true; all 7 need real transport instrumentation coverage/observed-zero-call evidence; truly N/A class is v3 schema/M1 decision, not accepted via current fields and not field expansion"
+  },
+  "g_auth_rule": "approval-purpose Ed25519-signed M1/Owner decision MANDATORY via external approval registry; plain GitHub comment/review alone cannot satisfy G-AUTH; collector-attested M1 exact-head record must be wrapped in signed approval-purpose decision with signature/key/evidence",
+  "g_instrument_no_na_rule": "approved N/A forbidden for acceptance: current v3 coverage_inventory requires all 7 classes covered=true; all 7 need real transport instrumentation coverage/observed-zero-call evidence or chain stops BLOCKED; truly N/A class is v3 schema/M1 decision, not accepted via current fields and not a field expansion"
+}

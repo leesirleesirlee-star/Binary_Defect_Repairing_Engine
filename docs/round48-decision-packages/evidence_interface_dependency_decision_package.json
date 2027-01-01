@@ -1,0 +1,1016 @@
+{
+  "title": "ROUND48 W2 Evidence Interface Dependency & Resource Decision Package (No Development)",
+  "version": "v1.0",
+  "version_date_sgt_utc": "2027-01-01 02:10 SGT / 2026-12-31 18:10 UTC",
+  "source_main_pr_heads": {
+    "main": "a902564e6c3d5536437787cb512ba89debed6eac",
+    "pr_503": {
+      "head": "e0906f538e448c3d606a807c734f196f089e4bb7",
+      "base": "current main",
+      "reviews": 0,
+      "status": "awaiting M1"
+    },
+    "pr_484": {
+      "remote_head": "bef0658a2fd223b93d1aa3c98e73472c37a299ec",
+      "old_review": "6574610177 CHANGES_REQUESTED",
+      "local_head": "c87c60978c43d933aaebb7c9d65207906dd181d9",
+      "pushed": false,
+      "decision": "8256757738 pending"
+    },
+    "pr_495": {
+      "merged_head": "02df92bc7d57aa9b7381dca0524c213ee2532986",
+      "m1_approve": "6574576946",
+      "r1_r6": "OPEN"
+    },
+    "pr_501": {
+      "head": "9cc9d5071271f2ddd946a6832c28860988fb6e16",
+      "status": "BLOCKED_ON_484"
+    },
+    "pr_510": "566a05ea12d5ba4534da9cf7b13ed18824b19790 old REQUEST_CHANGES",
+    "pr_485": "25b98936123b6f0af0a9977accfa57409122a738 old REQUEST_CHANGES",
+    "pr_493": "1eb2d4594fb2646edb137cc40df3e95bad85ee65 old REQUEST_CHANGES",
+    "locked": [
+      "#511 67ba2d32",
+      "#488 a1252f97",
+      "#494 47ef6750"
+    ],
+    "authorization": "D-03 EXPIRED at 2026-12-31 23:59:59 SGT / 15:59:59 UTC (archived history only); no Owner/M4 written approval; no M1 replies; no D-03 reliance/extension; four-person pool/ruleset unchanged (not re-fetched); M4-owned analysis/ai/audit blocked"
+  },
+  "evidence_sha256": {
+    "ROUND47_PROBE_V3_EVIDENCE_INTERFACE_SPECS.md": "015b8e80b7bcdd40afe786dcae6a19a1d199382e946ca98fb900092f7fcb5953",
+    "BDRE_执行基线_2026-12-20/round-2027-01-01-c/probe_v3_evidence_interface_specs.json": "b6402fc003f91f611f70b0fdcbdef83ed33e3c53e7691b773f202b5cac8dee6a",
+    "ROUND46_PROBE_V3_REAL_EVIDENCE_AUDIT.md": "e3a531679b9bfaa0fbecf25b7ef87fc0b8649f82c5b4e6a53d256bc24042c05d",
+    "BDRE_执行基线_2026-12-20/round-2027-01-01-a/phase2_acceptance_probe_v3.py": "cebbef0b3bd1db1605768472c21b6531de71985a240b637be699f2d3981ad876",
+    "ROUND47_MEMORY_LIFECYCLE_CONTRACT.md": "a16cb275ee0fd3eb7af4efafa2f24b654c94f8ae6217e9cb73d5f11fad61ce55",
+    "ROUND45_MEMORY_R1_R6_FIX_SPECS.md": "e719d78018ba08e31da2ab6ea8dba0242a3dac4a795bce00baab53fd7f0bae8e",
+    "main:scripts/evidence_release.py": "badfdee11e22b225e4a27eacfcab7ee07ff8e5b3e3651117d749cd3692a21128",
+    "main:pipeline/verify/two_proof_gate.py": "4d56d8530e806ceb89d6a53fe278af125cf89c21c7da4b1c0ee01861f2ee5135",
+    "main:pipeline/verify/attestation.py": "dedbcf171b606525b2cd947cb6adf99a37fad7003bc84ede5bdf2694e7b24bdc",
+    "main:guest/attestation.py": "92c6456b67c47ca986d85025fe3bf592f49589ac3ca8bc8e5b6e8ae4bcc4c33c",
+    "main:guest/lima_backend.py": "fe1540d17c1a10b1b3ce11af8860c47e64b084790f3af06a86fec4d1d57ccbaa",
+    "main:tests/verify/test_behaviour_attestation.py": "7c5d237de69c1543cb41aaaaabfe63c4fec76114574b71620679c11033a49bae",
+    "main:scripts/evolve_verifier_attestation.py": "703efe966e0b71aded3808829ca11238d2c3370fcd94589f6893db47ee6b6b3a",
+    "main:docs/adr/ADR-0021-verifier-attestation-v1-test-only-boundary.md": "0acaeeb8f37b5643337171cb06908354bd912f6d690763f2e16596e886cd3450",
+    "main:pipeline/ai/provider.py": "578c7a69ebfb77a94329af293f39163a7f238683510f8f8f4322f5f66508d8b0",
+    "main:scripts/audit/live_ai_evidence_check.py": "879f9c0b1e562f081dce5fcd0f03fc766a3001a51334e014cce71c4e63f6778e",
+    "main:pipeline/evolve/experience_memory.py": "87627fbc69160b5376f5a088e752e08f31f797acfd3351f995791fa7453821f2",
+    "main:requirements.txt": "116a838ea0672dca10e4aac181d4442d672bfe6c9f321f3be8552220fea125ee",
+    "main:docs/guest/evidence/2026-12-16-production-guest-backend.json": "a500b3059c0af122afd1fa3ee6c13dc465cc215be73cd2c9f8d7baaa2fcc7cc8",
+    "BDRE_执行基线_2026-12-20/round-2027-01-01-c/memory_lifecycle_contract_v1_2.json": "3c9a8bcf68bea20f9c8ad4807ddc6e612f5f1ce67c030272fe12d67b4635aa90",
+    "BDRE_执行基线_2026-12-20/round-2027-01-01-c/contract_model_selftest_v1_2.py": "fafb269476abd6e91c1d750c6212675f9b0d60c86aa5ff17ba180e017d89082e"
+  },
+  "evidence_hash_note": "main:pipeline/ai/provider.py hash is the verified actual a902564e blob (f391). The Round-46 audit header retains an older f381 typo and is not relied on for this hash.",
+  "responsible_m2": "dependency/resource decision package only; no development, code/interface/schema/test/PR/branch/GitHub/M4/Owner writes, provisioning, approval/completion claim, or D-03 reliance; M2 owns only these decision documents; M2 does NOT own production trust root/keys/custody, approval keys/decisions, independent verifier/collector domains, provider credentials/instrumentation service, or snapshot deployment authority",
+  "status": "DECISION PACKAGE ONLY — NO DEVELOPMENT; OVERALL BLOCKED_EXTERNAL_DEPENDENCY + BLOCKED_AUTHORIZATION; all five gates lack required external resources and/or written authority; no implementation until resources exist; no gate acceptance; no field expansion",
+  "blocker": "Owner/M4/M1/security have not authorized or provisioned trust root/registry/root keys/custody/IAM + independent trust-root verifier; approval registry/custody + signed M1/Owner decisions + M1 record collector; independent verifier and collector trust domains/environments/keys/custodians; real transport instrumentation + independent collector log attestation + D10 real-provider authorization; 8-domain snapshot/digest/diff producer + collector snapshot authority + retention/data governance + real E2E/14 negatives. D-03 EXPIRED; no Owner/M4 written approval; no M1 replies; #484 decision pending; #503 0 reviews; #495 R1–R6 open; #501 BLOCKED_ON_484",
+  "next": "M1/Owner/M4/security answer Q1–Q17 in writing and assign named accountable owners/resources; provision external resources and independent attestation; complete independent security review; only then may a separate future authorization permit minimal implementation PRs; until then STOP/HOLD (no development, no gate acceptance, no fake PASS); current Probe v3 normal remains exit 2 BLOCKED/NOT_COMPLETED/phase2_completion=false; 37/37 selftest synthetic-only",
+  "scope": {
+    "no_development": true,
+    "no_implementation": true,
+    "no_field_expansion": true,
+    "no_code_interface_schema_test_changes": true,
+    "no_repo_pr_github_writes": true,
+    "no_owner_m4_governance_writes": true,
+    "no_provisioning": true,
+    "no_approval_completion_claim": true,
+    "no_d03_reliance": true,
+    "purpose": "resource/dependency decision package for G-EXTROOT/G-AUTH/G-ISOLATION/G-INSTRUMENT/G-STATE; convert Round-47 design into required external resources, authority, owners, decisions, stop conditions and forbidden substitutions; no development"
+  },
+  "strict_chain": [
+    "G-EXTROOT",
+    "G-AUTH",
+    "G-ISOLATION",
+    "G-INSTRUMENT",
+    "G-STATE",
+    "G-E2E"
+  ],
+  "current_state_classification": {
+    "Probe v3 structural validator + 37/37 synthetic selftest": "REAL/EXISTS structural validation only; NOT real evidence; normal exit 2 BLOCKED/NOT_COMPLETED/phase2_completion=false; 14/14 negative NOT_RUN",
+    "SHA-256 integrity/hash chains": "REAL/EXISTS structural only",
+    "Ed25519 primitives in scripts/evidence_release.py + two_proof_gate hook": "REAL/EXISTS other domains; env/file caller-controlled; not wired to v3; MISSING production trust root/registry/keys/custody",
+    "Ephemeral Ed25519 acceptance keys / TEST_ONLY HMAC": "TEST_ONLY — forbidden as acceptance",
+    "Guest/Lima substrate + guest evidence 2026-12-16 + attestation config_record": "REAL substrate for guest execution; host-orchestrator HMAC config_record; tests in-process test-double; NOT independent verifier trust domain; no BDRE guest env/key at audit; not wired to v3",
+    "pipeline/ai/provider.py": "REAL provider path direct urllib/HTTP; no interceptor/request log/provider request IDs; instrumentation MISSING; live_ai_evidence_check.py constants not measurement",
+    "ExperienceMemoryStore": "REAL append-only filesystem store; no snapshot/digest/diff producer; no restore API; snapshot mechanism MISSING",
+    "D10 real provider execution authorization": "MISSING / BLOCKED_AUTHORIZATION",
+    "M1/Owner signed decisions; approval registry; Owner/M4 written approval": "MISSING / BLOCKED_AUTHORIZATION; no M1 replies; #484 pending; #503 0 reviews; D-03 expired; no approval registry",
+    "Independent verifier/collector trust domains + role/key/custodian registry": "MISSING / BLOCKED_EXTERNAL_DEPENDENCY; M1-23 open",
+    "8-domain real state snapshots, 14 real negative executions, real E2E": "MISSING",
+    "R1–R6 policy decisions": "OPEN; #495 merged 02df92bc; #501 BLOCKED_ON_484; #484/#503 pending"
+  },
+  "overall_current_dependency_status": {
+    "classifications": [
+      "BLOCKED_EXTERNAL_DEPENDENCY",
+      "BLOCKED_AUTHORIZATION"
+    ],
+    "not_ready": true,
+    "basis": [
+      "no production trust root/registry/keys/custody/IAM",
+      "no approval registry/signed M1/Owner decisions; no M1 replies",
+      "no independent verifier/collector trust domains",
+      "no real transport instrumentation/independent collector/D10",
+      "no 8-domain snapshot/digest/diff producer or real E2E",
+      "no Owner/M4 written approval; D-03 expired"
+    ]
+  },
+  "gates": [
+    {
+      "id": "G-EXTROOT",
+      "name": "External Trust Root / Registry Verification",
+      "prerequisite_gates": [],
+      "resource_ids": [
+        "R-01",
+        "R-02",
+        "R-03"
+      ],
+      "required_external_resource_authority_owner": "Pre-pinned external trust-root registry/trust store (read-only, outside repo/worktree/evidence dir); production root attestation Ed25519 key(s), key custody/IAM, rotation/revocation; independent trust-root verifier environment; Owner/M4 (resource/custody/IAM) + M1 (trust-root/acceptance policy) written authorization; Security review.",
+      "authority_source": "Owner/M4 written resource/custody/IAM authorization + M1 trust-root/acceptance policy + pre-pinned external registry outside repo/worktree/evidence dir; independent verifier attestation; not evidence-dir fields, not manifest external=true, not D-03 (expired), not M2/M4 self-authorization.",
+      "key_custodian_registry": "Production Ed25519 root attestation key(s), key IDs, purpose trust_root, registered custodian distinct from owner/approver/verifier/collector/proposer/critic/gate/apply, validity/revocation, external registry entry; root/approval/verifier/collector keys distinct; no local ephemeral/test key.",
+      "independence_requirement": "Root key/custodian/trust domain distinct from all control domains, owner, collector, verifier and approval; independent trust-root verifier in separate process/trust domain with own audit log; verifier identity distinct from root signer and producer; no self-verification.",
+      "acceptance_evidence": "Real Ed25519 detached signature on existing signed_payload verified with pre-pinned registry; payload/attestation/signed_digest hashes bind; main/external_manifest/owner/collector/verifier bindings; root identity/key/custodian/purpose/validity/revocation; independent collector/verifier signed gate record; no evidence-dir root fallback; existing fields external_trust_root/signed_payload/attestation/trust_properties.authenticity.",
+      "current_dependency_status": {
+        "primary": "BLOCKED_AUTHORIZATION",
+        "classifications": [
+          "BLOCKED_AUTHORIZATION",
+          "BLOCKED_EXTERNAL_DEPENDENCY"
+        ],
+        "basis": [
+          "no Owner/M4 written trust-root/custody/IAM authorization",
+          "no M1 replies; D-03 expired; no M1 trust-root policy decision",
+          "no production trust-root registry/keys/custody/rotation/revocation/IAM",
+          "no independent trust-root verifier",
+          "v3 MANIFEST_ONLY; evidence_release Ed25519 env/file caller-controlled and not wired; no production trust root; M1-23 open"
+        ]
+      },
+      "risk_if_simulated_locally": [
+        "local ephemeral/test/self-signed root fakes authenticity and bypasses custody/independence",
+        "evidence-dir root/registry makes verification circular and producer-controlled",
+        "root=verifier/owner/collector destroys distinctness",
+        "caller env/file root lets producer inject authority",
+        "local gate result falsely unlocks G-AUTH/downstream",
+        "fake L2/fake PASS",
+        "unmanaged key rotation/revocation/leakage"
+      ],
+      "decisions_needed": [
+        "Q1 (Owner/M4 + M1): trust root/registry/root keys/custody/IAM ownership",
+        "Q2 (Owner/M4 + M1 + Security): root signer + independent trust-root verifier/separation",
+        "Q4 (M1/Owner): written authorization/current decisions",
+        "Q10 (Security + M1/Owner/M4): independent security review",
+        "Q17 (Owner/M4 + M1 + Security): governance/quorum/final authority"
+      ],
+      "explicitly_forbidden": [
+        "local ephemeral keys",
+        "test roots",
+        "self-signed root",
+        "evidence-dir root/registry/key override",
+        "producer-controlled env/file root",
+        "manifest external=true as authority",
+        "root=verifier/owner/collector/producer",
+        "test-only HMAC",
+        "unverified signature strings",
+        "D-03 reliance"
+      ],
+      "stop_condition": "If no pre-pinned external trust root/registry/keys/custody/IAM and no approved independent trust-root verifier, stop; do not start G-AUTH"
+    },
+    {
+      "id": "G-AUTH",
+      "name": "Authorization Decision Verification",
+      "prerequisite_gates": [
+        "G-EXTROOT"
+      ],
+      "resource_ids": [
+        "R-04",
+        "R-05"
+      ],
+      "required_external_resource_authority_owner": "Approval-purpose Ed25519 key registry + keys/custody/IAM/revocation and approval authority/scopes owned by M1/Owner with Owner/M4 key-custody/IAM support; signed M1/Owner written decision(s) at exact head/main/scope/decision_id; independent collector-attested M1 exact-head record as supporting evidence only, wrapped in signed approval-purpose decision; Security review.",
+      "authority_source": "Actual M1/Owner approval-purpose Ed25519-signed written decision verified against pre-pinned external approval registry; independent collector M1 record is supporting only and must be wrapped in signed approval-purpose decision; plain GitHub comment/review alone cannot satisfy G-AUTH; not evidence-dir m1_acceptance/authorization; not M2/M4; not D-03 (expired); no M1 replies.",
+      "key_custodian_registry": "Approval-purpose Ed25519 key(s), key ID/purpose approval, custodian/IAM, validity/revocation, scopes/roles; external approval registry; distinct from root/verifier/collector/control keys; decision signature binds decision_id/authority/written/head/scope/PR/contract/validity; decision_evidence hash; M1 comment record hash supporting only.",
+      "independence_requirement": "Approval verifier separate authority/process from evidence producer/root signer/verifier; approval registry/purpose separate; collector independent and records/attests M1 record and gate result externally; collector record alone rejected; M1/Owner remain approval authority; no self-approval/plain comment.",
+      "acceptance_evidence": "Real approval-purpose Ed25519 signature verified; exact head==main; scope/PR/decision_id/written=true; approval key/custodian/purpose/validity/revocation; decision_evidence bound to signed decision/M1 record; m1_acceptance/authorization fields bound to verified signed decision; gate record externally signed; negative tests comment-only/collector-record-only rejected.",
+      "current_dependency_status": {
+        "primary": "BLOCKED_AUTHORIZATION",
+        "classifications": [
+          "BLOCKED_AUTHORIZATION",
+          "BLOCKED_EXTERNAL_DEPENDENCY"
+        ],
+        "basis": [
+          "no M1/Owner signed decisions; no M1 replies",
+          "#484 decision 8256757738 pending; #503 0 reviews awaiting M1; #501 BLOCKED_ON_484",
+          "no Owner/M4 written approval; D-03 expired",
+          "no approval-purpose key registry/custody/IAM/revocation",
+          "no independent M1 record collector; no signed decision records; v3 MANIFEST_ONLY"
+        ]
+      },
+      "risk_if_simulated_locally": [
+        "plain comment/review/collector record accepted as approval bypasses governance",
+        "local ephemeral/test/self-signed approval keys fake authority",
+        "M2/M4 self-approval",
+        "replay/scope rollback",
+        "fake m1_acceptance",
+        "D-03 invoked after expiry",
+        "forged M1 record",
+        "local gate result unlocking G-ISOLATION",
+        "loss of approval-key custody/revocation/accountability"
+      ],
+      "decisions_needed": [
+        "Q3 (M1/Owner + Owner/M4 + Security): approval registry/custody/authority/scopes",
+        "Q4 (M1/Owner): current decisions for #484/#503/R1–R6/Phase-2",
+        "Q5 (M1/Owner): who may sign/approve and plain-comment prevention",
+        "Q6 (Owner/M4 + M1 + Security): independent M1 record collector",
+        "Q10 (Security): independent security review",
+        "Q17 (Owner/M4 + M1 + Security): final authority/governance"
+      ],
+      "explicitly_forbidden": [
+        "plain GitHub comment/review alone",
+        "collector record without signed approval-purpose decision",
+        "local ephemeral approval keys/test roots",
+        "self-declared m1_acceptance/authorization",
+        "M2/M4 self-approval",
+        "evidence-dir approval registry",
+        "D-03 reliance",
+        "expired/scope/head-mismatched decisions",
+        "M2 signing for M1/Owner"
+      ],
+      "stop_condition": "If no approval-purpose registry and signed M1/Owner decision at exact head/scope/validity, stop; plain comment/review or collector record alone insufficient; do not start G-ISOLATION"
+    },
+    {
+      "id": "G-ISOLATION",
+      "name": "Independent Verifier / Collector Isolation",
+      "prerequisite_gates": [
+        "G-EXTROOT",
+        "G-AUTH"
+      ],
+      "resource_ids": [
+        "R-06",
+        "R-07",
+        "R-08"
+      ],
+      "required_external_resource_authority_owner": "Independent verifier trust domain (separate OS/principal/process/container/VM, workspace, config, env, pinned deps, input controls, keys/custodian); independent collector trust domain/service (own keys/custodian/IAM, append-only attestation/log storage, external evidence store, retention/access); role/key/custodian registry; isolated substrate/image/template policy; Owner/M4 resource/IAM/key-custody authorization; M1 acceptance policy; Security review.",
+      "authority_source": "Owner/M4 written resource/key-custody/IAM authorization + M1 acceptance policy + pre-pinned deployment/control policy + Security review; actual runtime/OS/VM/container evidence attested by independent collector; not manifest-declared control_domains; not host-orchestrator HMAC/guest config_record as verifier authority; not in-process test-double; not producer self-report.",
+      "key_custodian_registry": "Verifier and collector Ed25519 keys/key IDs/purposes, custodians, IAM, validity/revocation; external role/domain registry; image/template/config/env/dependency digests; workspace roots; input control; verifier derivation from original binary+frozen contract; keys/custodians/workspaces/config/env/deps pairwise distinct and distinct from root/approval; no shared host key.",
+      "independence_requirement": "Real separate verifier and collector trust domains with separate keys/custodians from producer/proposer/critic/gate/apply/host orchestrator/root/approval; verifier distinct from collector/root; collector distinct from producer/verifier/root/owner and non-cyclic; no shared host-orchestrator key; guest/Lima only if separate verifier trust domain and host HMAC not verifier authority; proposer cannot modify verifier inputs.",
+      "acceptance_evidence": "Independent collector-attested control-domain/isolation evidence with runtime/guest/container/VM identities, image/template/config/env/dependency digests, key IDs/custodians, workspace roots; pairwise distinctness; verifier derivation digest from original binary+frozen contract; registered verifier/collector identities/keys; gate record externally signed; Security review.",
+      "current_dependency_status": {
+        "primary": "BLOCKED_EXTERNAL_DEPENDENCY",
+        "classifications": [
+          "BLOCKED_EXTERNAL_DEPENDENCY",
+          "BLOCKED_AUTHORIZATION"
+        ],
+        "basis": [
+          "no independent verifier/collector trust domains, keys, custodians, IAM, or separate verifier environment",
+          "guest/Lima substrate real for guest execution but attestation host-orchestrator HMAC config_record",
+          "tests in-process test-double; no BDRE guest env/key at audit; not wired to v3",
+          "no role/key/custodian registry; M1-23 production trust-root/IAM/custody open",
+          "Owner/M4 resource/IAM/key-custody authorization and Security review absent"
+        ]
+      },
+      "risk_if_simulated_locally": [
+        "in-process/local test-double presented as independent verifier",
+        "host-orchestrator HMAC/guest config_record misrepresented as independent verifier",
+        "shared host/env/key/custodian",
+        "verifier=producer/collector/root",
+        "no real isolation/input control; proposer modifies verifier inputs",
+        "fake verifier derivation",
+        "false L3 independence; invalidates instrumentation/state claims",
+        "secret/workspace leakage",
+        "local gate result unlocking state/E2E"
+      ],
+      "decisions_needed": [
+        "Q7 (Owner/M4 + M1 + Security): independent verifier domain/resource owner",
+        "Q8 (Owner/M4 + M1 + Security): independent collector domain/service/keys/storage",
+        "Q9 (Owner/M4 + M1 + Security): guest/Lima reuse policy and host-HMAC removal",
+        "Q10 (Security): security review",
+        "Q16 (M1/Owner/M4 + Security): gate record/audit log authority",
+        "Q17 (Owner/M4 + M1 + Security): final authority/governance"
+      ],
+      "explicitly_forbidden": [
+        "in-process/local test-double as acceptance",
+        "simulated/declared control_domains",
+        "host-orchestrator HMAC/config_record as independent verifier",
+        "shared host/orchestrator key",
+        "shared keys/custodians/workspaces/config/env/deps",
+        "verifier=producer/collector/root",
+        "evidence-dir control policy",
+        "local ephemeral keys",
+        "self-attestation/cycles"
+      ],
+      "stop_condition": "If no real separate verifier/collector trust domains/keys/custodians/workspaces/config/env/deps/input control, stop; host-orchestrator HMAC/config_record and in-process test-doubles are not independent verifier trust domains; do not start instrumentation/state acceptance"
+    },
+    {
+      "id": "G-INSTRUMENT",
+      "name": "Model Invocation Instrumentation",
+      "prerequisite_gates": [
+        "G-ISOLATION"
+      ],
+      "resource_ids": [
+        "R-07",
+        "R-09",
+        "R-10"
+      ],
+      "required_external_resource_authority_owner": "Real transport-level instrumentation across all 7 call classes (sdk_direct, http_api_direct, async_tasks, retries, subprocess, external_proxy, provider_fallback) implemented by designated platform/implementation owner after authorization (M2 design only; no code in R48); independent collector service/keys/append-only log attestation; D10 real provider execution authorization; provider credentials/egress/secrets/redaction; log retention/access; M1/Owner/D10 + Owner/M4 + Security review.",
+      "authority_source": "M1/Owner/D10 written real-provider execution authorization + Owner/M4 resource/credential/IAM authorization + M1 acceptance policy + Security review + independent collector registry; actual transport instrumentation; not manifest-declared counts, not live_ai_evidence_check.py constants, not evidence-dir logs alone, not producer self-attestation.",
+      "key_custodian_registry": "Independent collector key/custodian/trust domain; instrumentation/collector attestation keys; provider credentials/secrets scoped and custodial (never in evidence dir); log hash chain/Merkle; append-only storage; external registry; all 7 classes covered=true; no test/ephemeral keys.",
+      "independence_requirement": "Instrumentation hooks at real provider transport boundary; collector independent of producer/proposer/verifier/root; no manifest-only counts; no producer-supplied zero; provider credentials controlled outside evidence dir; all 7 classes covered with no N/A waiver; collector signs/attests logs with registered key; counts reconcile to stage/probe totals; zero model calls on reuse/gate/ledger/memory/verification.",
+      "acceptance_evidence": "Collector-attested transport logs with invocation/provider request IDs, timestamps, run/stage/head/main, attempts/retries, call-path class, request/response hashes, async/subprocess/proxy/fallback evidence; coverage_inventory 7/7 covered=true; unlogged=0; counts reconcile; reuse stage invocation count 0; existing request_log/interceptor_evidence artifact hash matches collector attestation; real collector D10 record; gate record; no N/A waiver; synthetic selftest separate.",
+      "current_dependency_status": {
+        "primary": "BLOCKED_AUTHORIZATION",
+        "classifications": [
+          "BLOCKED_AUTHORIZATION",
+          "BLOCKED_EXTERNAL_DEPENDENCY"
+        ],
+        "basis": [
+          "no M1/Owner/D10 real-provider execution authorization (D10 absent)",
+          "no instrumentation policy/owner; no M1 replies; Security review absent",
+          "no real transport instrumentation in provider call paths (pipeline/ai/provider.py direct urllib/HTTP; no interceptor/request log/provider request IDs)",
+          "no independent collector service/keys/trust domain; no real E2E/provider credentials",
+          "live_ai_evidence_check.py constants not measurement; v3 coverage MANIFEST_ONLY"
+        ]
+      },
+      "risk_if_simulated_locally": [
+        "local mock provider/mock transport logs presented as real evidence",
+        "manifest-only counts/hard-coded zeros",
+        "fake 7-class coverage/fake zero-call reuse",
+        "disabled/misconfigured hook",
+        "hidden direct SDK/HTTP/subprocess/proxy/fallback call",
+        "collector not independent/fake collector key",
+        "test/ephemeral collector keys",
+        "fabricated request IDs/counts",
+        "model call during reuse",
+        "secrets/credentials leak",
+        "fake instrumentation unlocking G-STATE/E2E"
+      ],
+      "decisions_needed": [
+        "Q8 (Owner/M4 + M1 + Security): collector/log ownership, retention, redaction",
+        "Q10 (Security): security review",
+        "Q11 (M1/Owner/D10 + Owner/M4 + Security): D10 real provider authorization/credentials/egress",
+        "Q12 (M1/Owner + platform/implementation owner + Security): instrumentation owner/real transport/implementation plan after authorization",
+        "Q13 (M1/Owner): truly N/A class policy — only via v3 schema/M1 decision, not current fields/field expansion",
+        "Q16 (M1/Owner/M4 + Security): gate record",
+        "Q17 (Owner/M4 + M1 + Security): final authority/governance"
+      ],
+      "explicitly_forbidden": [
+        "local mock provider/local mock logs as acceptance",
+        "manifest-only counts",
+        "hard-coded constants",
+        "faked 7-class coverage/zero",
+        "evidence-dir logs without collector attestation",
+        "approved N/A waiver",
+        "field expansion",
+        "test/ephemeral collector keys",
+        "producer self-attestation",
+        "provider calls before D10",
+        "secrets in evidence dir",
+        "N/A waiver through current fields"
+      ],
+      "stop_condition": "If no real transport instrumentation across all 7 classes, no independent collector-attested logs/D10 real-provider authorization, or any approved N/A, stop; do not start G-STATE"
+    },
+    {
+      "id": "G-STATE",
+      "name": "Eight-Domain Persistent State Snapshot",
+      "prerequisite_gates": [
+        "G-INSTRUMENT"
+      ],
+      "resource_ids": [
+        "R-07",
+        "R-11",
+        "R-12",
+        "R-13"
+      ],
+      "required_external_resource_authority_owner": "Independent collector/verifier snapshot/digest/diff capability over real state of all 8 domains (ledger_events, canonical_db_store_index, filesystem_artifact_store, active_skills, retrieval_memory, reusable_strategy_artifact, child_objects, apply_state); canonical domain-separated serialization/digest spec; retention/access/redaction/data governance; real E2E/14-negative execution; M1/Owner acceptance; Owner/M4 data/resource governance; Security review; M2 only canonical store/lifecycle semantics, not deployment/production authority.",
+      "authority_source": "Owner/M4 written data/resource governance authorization + M1 acceptance scope + Security review + pre-pinned collector/verifier policy; actual runtime state read by independent collector from real storage; not manifest-declared state/booleans, not producer hashes, not evidence-dir self-snapshots; canonical ExperienceMemoryStore/lifecycle authority remains; read-only collector, no restore authority.",
+      "key_custodian_registry": "Independent collector Ed25519 keys/custodian/IAM; snapshot/attestation signing; read-only store access; canonicalization/epoch/linearization; before/after artifact hashes bind existing persistent_state fields; retention/encryption/redaction keys/custodian; external registry; no ephemeral test keys; no restore key/role.",
+      "independence_requirement": "Collector distinct from producer/proposer/verifier/root/approval; captures real state from real storage (not producer self-snapshots); before/after snapshots by collector; read-only observer; no hidden mutation; no restore/rollback authority; all 8 domains included; no missing child/apply state; store/lifecycle authority stays canonical; collector attestation and domain-separated digests.",
+      "acceptance_evidence": "Independent collector-attested before/after snapshots and per-domain canonical SHA-256 digests/diffs for all 8 domains; before_sha256/after_sha256 and persistent_state artifacts bind; invariant recomputed from actual snapshot content (not manifest booleans); negative cases no unauthorized state side effects; positive expected transitions allowed; linearization/epoch; collector signature/registry; gate record; explicit NOT-restore design; Security review.",
+      "current_dependency_status": {
+        "primary": "BLOCKED_EXTERNAL_DEPENDENCY",
+        "classifications": [
+          "BLOCKED_EXTERNAL_DEPENDENCY",
+          "BLOCKED_AUTHORIZATION"
+        ],
+        "basis": [
+          "no 8-domain snapshot/digest/diff producer or independent collector snapshot capability",
+          "ExperienceMemoryStore real filesystem store but no snapshot API",
+          "no real E2E/negative execution; v3 persistent_state MANIFEST_ONLY; apply/strategy/retrieval real E2E absent",
+          "Owner/M4/M1/security snapshot scope, retention/access/redaction/data governance, read-only collector and real E2E run authority absent",
+          "M2 has no production authority"
+        ]
+      },
+      "risk_if_simulated_locally": [
+        "producer-supplied hashes/booleans or self-snapshots",
+        "local test-store snapshots presented as real",
+        "missing domains (child_objects/apply_state)",
+        "stale/replayed/aliased snapshots",
+        "capture from wrong store/after mutation",
+        "fake collector",
+        "forged invariant/noncanonical serialization",
+        "secret/personal-data leakage",
+        "restore/rollback misuse to reinstate revoked memory",
+        "fake negative no-side-effect evidence",
+        "false state evidence unlocking E2E"
+      ],
+      "decisions_needed": [
+        "Q10 (Security): security review",
+        "Q14 (Owner/M4 + M1 + Security): 8-domain scope/canonical serialization/snapshot authority/collector ownership, retention, access, redaction, data governance",
+        "Q15 (M1/Owner/M4): real E2E/negative run authority and accepted main",
+        "Q16 (M1/Owner/M4 + Security): gate record",
+        "Q17 (Owner/M4 + M1 + Security): final authority/governance"
+      ],
+      "explicitly_forbidden": [
+        "production restore/backup/rollback",
+        "self-snapshots/producer hashes/booleans",
+        "manifest-only invariant",
+        "local test-store snapshots as evidence",
+        "missing domains",
+        "host HMAC/evidence-dir root",
+        "ephemeral/test keys",
+        "restore-based reinstatement of revoked/expired objects",
+        "hidden state mutation",
+        "fake collector/self-attestation",
+        "secret leakage"
+      ],
+      "stop_condition": "If no independent collector snapshots/digests/diffs over all 8 real domains and no real E2E/negative execution, stop; producer hashes/self-snapshots/restore do not count; do not start G-E2E"
+    }
+  ],
+  "resource_decision_matrix": [
+    {
+      "id": "R-01",
+      "gate": "G-EXTROOT",
+      "required_resource": "Pre-pinned external trust-root registry/trust store + production root attestation Ed25519 key(s), custody, rotation, revocation, IAM, audit; read-only external mount/config",
+      "accountable_owner": "Owner/M4 (resource/custody/IAM) + M1 (trust-root/acceptance policy); Security review",
+      "authority_source": "Owner/M4 written authorization + M1 policy + external pre-pinned registry outside repo/worktree/evidence dir; D-03 expired cannot authorize",
+      "key_custodian_registry": "Root Ed25519 key(s), key IDs, purpose trust_root, custodian, registry entry, validity/revocation, access IAM; distinct from approval/verifier/collector keys",
+      "independence_requirement": "Root key/custodian/trust domain distinct from owner/collector/verifier/approval/control roles; independent trust-root verifier",
+      "acceptance_evidence": "Real Ed25519 attestation verified against pre-pinned registry; root/key/custodian/purpose/validity/revocation checks; signed gate record; no evidence-dir root fallback",
+      "current_status": "BLOCKED_AUTHORIZATION + BLOCKED_EXTERNAL_DEPENDENCY",
+      "decisions": [
+        "Q1",
+        "Q2",
+        "Q4",
+        "Q10",
+        "Q17"
+      ],
+      "explicitly_forbidden": "local ephemeral keys; test roots; self-signed root; evidence-dir root/registry/key override; producer-controlled env/file root; manifest external=true as authority; root=verifier/owner/collector"
+    },
+    {
+      "id": "R-02",
+      "gate": "G-EXTROOT",
+      "required_resource": "Independent trust-root verifier profile/identity/environment + own audit log/trust domain",
+      "accountable_owner": "Owner/M4 + M1 + Security",
+      "authority_source": "Owner/M1 approval of verifier role/domain; pre-pinned registry",
+      "key_custodian_registry": "Verifier identity/key/profile separate from root signer/producer/collector; registered verifier trust domain",
+      "independence_requirement": "Verifier process/domain independent of evidence producer/proposer/critic/gate/collector and root signer",
+      "acceptance_evidence": "Verifier attestation/log signed with registered key; verification decision bound to root/payload/head; collector records gate result externally",
+      "current_status": "BLOCKED_EXTERNAL_DEPENDENCY + BLOCKED_AUTHORIZATION",
+      "decisions": [
+        "Q2",
+        "Q4",
+        "Q10",
+        "Q17"
+      ],
+      "explicitly_forbidden": "local self-verification; verifier=producer; local unregistered verifier; evidence-dir-defined verifier identity"
+    },
+    {
+      "id": "R-03",
+      "gate": "G-EXTROOT",
+      "required_resource": "External trust-store loader/mount path and access policy outside repo/worktree/evidence dir",
+      "accountable_owner": "Owner/M4 + M1",
+      "authority_source": "Owner/M4 written resource/IAM authorization; M1 acceptance policy",
+      "key_custodian_registry": "Read-only pre-pinned registry store; caller IAM; no producer write access",
+      "independence_requirement": "Trust store not writable/controllable by evidence producer; not in evidence dir or repo worktree",
+      "acceptance_evidence": "Read-only permissions/IAM evidence; loader path external; gate record references pinned store + registry",
+      "current_status": "BLOCKED_EXTERNAL_DEPENDENCY + BLOCKED_AUTHORIZATION",
+      "decisions": [
+        "Q1",
+        "Q2",
+        "Q16",
+        "Q17"
+      ],
+      "explicitly_forbidden": "evidence-dir root; env/file path controlled by producer; host-orchestrator-controlled root; test root fixture; ephemeral local registry"
+    },
+    {
+      "id": "R-04",
+      "gate": "G-AUTH",
+      "required_resource": "Approval-purpose Ed25519 key registry + keys/custody/rotation/revocation/IAM + approval authority/scopes",
+      "accountable_owner": "M1/Owner (approval authority) + Owner/M4 (key custody/IAM) + Security",
+      "authority_source": "M1/Owner written approval authority + pre-pinned approval registry outside repo/worktree/evidence dir; no plain comment/review alone",
+      "key_custodian_registry": "Approval-purpose Ed25519 key(s), key IDs, custodian, validity/revocation, scopes/roles; distinct from root/verifier/collector keys",
+      "independence_requirement": "Approval verifier separate from root signer/verifier/producer; approval key/custodian distinct; approval registry/purpose separate",
+      "acceptance_evidence": "Approval signature verified against pre-pinned registry; approval key/custodian/scopes/validity/revocation; gate record externally attested",
+      "current_status": "BLOCKED_AUTHORIZATION + BLOCKED_EXTERNAL_DEPENDENCY",
+      "decisions": [
+        "Q3",
+        "Q4",
+        "Q5",
+        "Q10",
+        "Q17"
+      ],
+      "explicitly_forbidden": "local ephemeral approval keys; test roots; self-declared approval; M2/M4 self-approval; evidence-dir approval registry; plain GitHub comment/review only"
+    },
+    {
+      "id": "R-05",
+      "gate": "G-AUTH",
+      "required_resource": "Signed M1/Owner written decision(s) for exact head/main/scope/decision_id/validity + independent collector-attested M1 exact-head record (supporting only, wrapped in signed decision)",
+      "accountable_owner": "M1/Owner",
+      "authority_source": "M1/Owner signed written decision + exact-head GitHub/M1 record as supporting evidence; no D-03; no M1 replies; #484 decision 8256757738 pending; #503 0 reviews",
+      "key_custodian_registry": "Approval key id; decision_evidence SHA-256 bound to signed decision/M1 comment record; m1_acceptance bound; no nonce/scope replay",
+      "independence_requirement": "Collector independent of producer/verifier/root; plain comment/review must be wrapped in signed approval-purpose decision",
+      "acceptance_evidence": "Real approval-purpose Ed25519 signature on decision; exact head==main; scope/PR/decision_id; written=true; validity/revocation; m1_acceptance/decision_evidence bound; gate record",
+      "current_status": "BLOCKED_AUTHORIZATION",
+      "decisions": [
+        "Q4",
+        "Q5",
+        "Q6",
+        "Q10",
+        "Q17"
+      ],
+      "explicitly_forbidden": "plain GitHub comment/review alone; collector record without signed approval decision; local self-generated M1 approval; D-03 reliance; scope/head mismatch; replay of old approval"
+    },
+    {
+      "id": "R-06",
+      "gate": "G-ISOLATION",
+      "required_resource": "Independent verifier trust domain: separate OS/principal/process/container/VM, workspace, config, env, pinned dependencies, input controls, keys/custodian",
+      "accountable_owner": "Owner/M4 (resource/IAM/custody) + M1 (acceptance policy) + Security",
+      "authority_source": "Owner/M4 written resource/key-custody authorization + M1 acceptance policy + pre-pinned deployment policy; not manifest-declared control_domains",
+      "key_custodian_registry": "Verifier Ed25519 key(s), key ID/purpose, custodian, IAM, workspace/config/env/dependency digests, image/template digests; distinct from root/approval/collector/producer roles",
+      "independence_requirement": "Verifier domain independent of proposer/critic/gate/apply/evidence producer/host orchestrator/root/approval; separate keys/custodians/workspaces/config/env/deps; verifier derives from original binary+frozen contract",
+      "acceptance_evidence": "Independent collector-attested control-domain/isolation evidence; key/custodian/workspace/config/env/deps distinctness; verifier derivation digest; runtime/VM/container evidence; gate record",
+      "current_status": "BLOCKED_EXTERNAL_DEPENDENCY + BLOCKED_AUTHORIZATION",
+      "decisions": [
+        "Q7",
+        "Q9",
+        "Q10",
+        "Q17"
+      ],
+      "explicitly_forbidden": "in-process test-double; local host process only; declared/simulated control_domains; shared host/env/key/custodian; verifier=producer/collector/root; host-orchestrator HMAC as independent verifier; local ephemeral keys"
+    },
+    {
+      "id": "R-07",
+      "gate": "G-ISOLATION",
+      "required_resource": "Independent collector trust domain/service: own keys/custodian/IAM, append-only attestation log, external evidence store, retention/access",
+      "accountable_owner": "Owner/M4 (resource/IAM/custody) + M1 + Security",
+      "authority_source": "Owner/M4 written authorization + M1 acceptance policy + pre-pinned collector registry; collector distinct from producer/verifier/root/owner",
+      "key_custodian_registry": "Collector Ed25519 key(s), key ID/purpose, custodian, IAM, log storage/retention, attestation/signing; non-cyclic",
+      "independence_requirement": "Collector domain independent of evidence producer/proposer/verifier/root/owner; no shared key/custodian; collector signs/attests isolation, instrumentation, snapshots",
+      "acceptance_evidence": "Collector-attested evidence/gate records outside evidence dir; registered collector key/identity; append-only/hash-chain log; gate record",
+      "current_status": "BLOCKED_EXTERNAL_DEPENDENCY + BLOCKED_AUTHORIZATION",
+      "decisions": [
+        "Q6",
+        "Q8",
+        "Q10",
+        "Q16",
+        "Q17"
+      ],
+      "explicitly_forbidden": "host-orchestrator HMAC; producer/verifier-run collector; shared key/custodian; evidence-dir collector log without external attestation; local test collector; ephemeral keys"
+    },
+    {
+      "id": "R-08",
+      "gate": "G-ISOLATION",
+      "required_resource": "Isolated execution substrate + image/template/dependency policy; reuse of existing guest/Lima only if separate verifier domain and host HMAC is not verifier authority",
+      "accountable_owner": "Owner/M4 + M1 + Security",
+      "authority_source": "Owner/M4 resource/credential authorization + M1 policy + pre-pinned substrate/image policy; existing guest/Lima real substrate but host-orchestrator HMAC config_record is not independent verifier",
+      "key_custodian_registry": "Guest/VM/image template digests, pinned lockfiles, host/guest keys, custodian; separate verifier/collector keys",
+      "independence_requirement": "No shared host orchestrator key as verifier proof; guest config_record not independent verifier; verifier/collector separate trust domains; substrate policy pinned",
+      "acceptance_evidence": "Runtime/guest/container evidence; image/template/config/env/dependency digests; collector attestation; independent verifier derivation; security review",
+      "current_status": "BLOCKED_EXTERNAL_DEPENDENCY + BLOCKED_AUTHORIZATION",
+      "decisions": [
+        "Q7",
+        "Q9",
+        "Q10",
+        "Q17"
+      ],
+      "explicitly_forbidden": "treating guest config_record/host-orchestrator HMAC as independent verifier; local VM/process test-double; unpinned image/deps; shared host keys; evidence-dir control policy"
+    },
+    {
+      "id": "R-09",
+      "gate": "G-INSTRUMENT",
+      "required_resource": "Real transport instrumentation across all 7 call classes (sdk_direct, http_api_direct, async_tasks, retries, subprocess, external_proxy, provider_fallback) + hook/service ownership",
+      "accountable_owner": "M2 design only; platform/implementation owner + M1 (post-authorization; no code in R48); Security review",
+      "authority_source": "M1/Owner authorization of implementation/resource + M1 acceptance policy; future separate implementation authorization; no manifest-only counts; D10 for real provider execution",
+      "key_custodian_registry": "Instrumentation keys/attestation via independent collector; provider credentials scoped; no test/ephemeral keys; log hash chain; all 7 classes covered=true, no N/A waiver",
+      "independence_requirement": "Instrumentation at real transport boundary; collector independent of producer/proposer/verifier/root; no producer-supplied counts/zero; all 7 classes",
+      "acceptance_evidence": "Collector-attested logs with invocation/provider request IDs, attempts, request/response hashes, stage/run/head/main; unlogged=0; counts reconcile; reuse zero-call; coverage_inventory all covered=true; gate record",
+      "current_status": "BLOCKED_EXTERNAL_DEPENDENCY + BLOCKED_AUTHORIZATION",
+      "decisions": [
+        "Q8",
+        "Q10",
+        "Q12",
+        "Q13",
+        "Q16",
+        "Q17"
+      ],
+      "explicitly_forbidden": "mock provider/local mock logs as acceptance; manifest-only counts; hard-coded constants; fake 7-class coverage/zero; evidence-dir logs without collector; approved N/A; field expansion; producer self-attestation; test keys"
+    },
+    {
+      "id": "R-10",
+      "gate": "G-INSTRUMENT",
+      "required_resource": "Real provider execution authorization (D10), provider credentials/egress, secrets/redaction policy, log retention/access",
+      "accountable_owner": "M1/Owner/D10 + Security; Owner/M4 resource/IAM",
+      "authority_source": "M1/Owner/D10 written authorization + security review + credential/IAM policy; D10 absent now",
+      "key_custodian_registry": "Provider credentials/keys scoped and custodial; collector/audit keys; secret redaction; no credential in evidence dir",
+      "independence_requirement": "Credentials controlled outside evidence dir; collector independent; no producer-injected counts; redaction/least privilege; audit log",
+      "acceptance_evidence": "D10 authorization record; credential/egress/redaction policy evidence; real collector-attested invocation log; secret scan/redaction; gate record",
+      "current_status": "BLOCKED_AUTHORIZATION + BLOCKED_EXTERNAL_DEPENDENCY",
+      "decisions": [
+        "Q10",
+        "Q11",
+        "Q12",
+        "Q17"
+      ],
+      "explicitly_forbidden": "provider calls without D10; fake credentials/mock provider as real; secrets in evidence dir; local logs; hard-coded zero; test keys"
+    },
+    {
+      "id": "R-11",
+      "gate": "G-STATE",
+      "required_resource": "Eight-domain snapshot/digest/diff producer: real state read-only capture over ledger_events, canonical_db_store_index, filesystem_artifact_store, active_skills, retrieval_memory, reusable_strategy_artifact, child_objects, apply_state; canonical domain-separated serialization",
+      "accountable_owner": "Owner/M4 (data/resource governance) + M1 (acceptance) + Security; M2 owns canonical store/lifecycle semantics only; no production authority",
+      "authority_source": "Owner/M4 written authorization + M1 acceptance scope + security review + pre-pinned collector/verifier policy; not manifest-declared state hashes/booleans",
+      "key_custodian_registry": "Independent collector Ed25519 keys/custodian/IAM; snapshot signing; read-only store access; linearization/epoch; no producer hashes; no restore API",
+      "independence_requirement": "Collector distinct from producer/proposer/verifier/root/approval; captures real state from real storage; no evidence-dir self-snapshots; read-only observer; not restore authority",
+      "acceptance_evidence": "Collector-attested before/after snapshots and per-domain SHA-256 digests/diffs over all 8 domains; before/after artifacts bind existing persistent_state fields; invariant recomputed from actual state; negative side effects absent; positive expected changes allowed; gate record",
+      "current_status": "BLOCKED_EXTERNAL_DEPENDENCY + BLOCKED_AUTHORIZATION",
+      "decisions": [
+        "Q10",
+        "Q14",
+        "Q15",
+        "Q16",
+        "Q17"
+      ],
+      "explicitly_forbidden": "producer-supplied hashes/booleans; self-snapshots; local test-store snapshots as real evidence; missing domains; replay/alias; fake collector; host HMAC; restore/rollback; ephemeral keys"
+    },
+    {
+      "id": "R-12",
+      "gate": "G-STATE",
+      "required_resource": "Snapshot retention/access/redaction/data governance policy + read-only collector guarantee + explicit NOT-restore authority boundary",
+      "accountable_owner": "Owner/M4 (data governance) + M1 + Security",
+      "authority_source": "Owner/M4 written policy/authorization + M1 acceptance + security review; canonical store/lifecycle authority remains M2/ExperienceMemoryStore",
+      "key_custodian_registry": "Snapshot/log access IAM, retention, redaction, encryption/keys/custodian; collector signature keys; no restore role",
+      "independence_requirement": "Snapshot authority read-only; collector separate; no role can use G-STATE to reinstate revoked/expired objects; no hidden state mutation",
+      "acceptance_evidence": "Policy/authorization evidence; access/retention/redaction proof; collector read-only attestation; escalation/audit path; explicit no-restore design; security sign-off",
+      "current_status": "BLOCKED_AUTHORIZATION + BLOCKED_EXTERNAL_DEPENDENCY",
+      "decisions": [
+        "Q10",
+        "Q14",
+        "Q16",
+        "Q17"
+      ],
+      "explicitly_forbidden": "production restore/backup/rollback; hidden state writes; restore-based reinstatement; secret leakage; unredacted personal data; self-attested read-only; evidence-dir policy"
+    },
+    {
+      "id": "R-13",
+      "gate": "G-E2E",
+      "required_resource": "Real accepted-main E2E execution + all 14 real negative cases + real state/negative side-effect evidence + M1 exact-head acceptance",
+      "accountable_owner": "M1/Owner",
+      "authority_source": "M1 exact-head acceptance + Owner/M4 resource authorization + separate implementation authorization; no M1 replies now",
+      "key_custodian_registry": "Approval key/signature; M1 acceptance; gate records signed; head/main hashes",
+      "independence_requirement": "Independent verifier/collector; no self-acceptance; all gates verified; real evidence only",
+      "acceptance_evidence": "All five gate PASS records + real E2E + 14 real negative results + normal Probe v3 exit 0 on real evidence + M1 exact-head ACCEPT; selftest separate",
+      "current_status": "BLOCKED_AUTHORIZATION + BLOCKED_EXTERNAL_DEPENDENCY",
+      "decisions": [
+        "Q4",
+        "Q15",
+        "Q16",
+        "Q17"
+      ],
+      "explicitly_forbidden": "fake PASS from preview/local/synthetic/partial/selftest; M2 self-acceptance; stale head; missing negatives; D-03 reliance"
+    },
+    {
+      "id": "R-14",
+      "gate": "Cross-gate",
+      "required_resource": "Independent security review/sign-off: attack/threat model, trust root/custody, approval keys, isolation boundaries, instrumentation secrets/logs, snapshot data, residual risk",
+      "accountable_owner": "Named independent Security owner/reviewer (not M2; not implementer); M1/Owner/M4 accept residual risk in writing",
+      "authority_source": "Security charter/authorization + M1/Owner request; independent reviewer identity; no self-review",
+      "key_custodian_registry": "Reviewer credentials/scope; access to design/evidence; no production key custody conflict; separate from implementation",
+      "independence_requirement": "Independent of M2/implementer/proposer/verifier/collector/root signer where feasible; conflict-of-interest declaration",
+      "acceptance_evidence": "Security review report + findings disposition + residual-risk acceptance + M1/Owner/M4 sign-off; gate record",
+      "current_status": "BLOCKED_EXTERNAL_DEPENDENCY + BLOCKED_AUTHORIZATION",
+      "decisions": [
+        "Q4",
+        "Q10",
+        "Q17"
+      ],
+      "explicitly_forbidden": "M2 self-review; implementer self-sign-off; no security review; scope limited to docs only; acceptance of red risks without owner sign-off"
+    },
+    {
+      "id": "R-15",
+      "gate": "Cross-gate",
+      "required_resource": "External gate record/audit log authority: signed gate results, retention, access, exact main/evidence binding, verifier/collector attestations",
+      "accountable_owner": "M1/Owner/M4; collector/verifier operators; Security",
+      "authority_source": "Owner/M4 written resource/policy + M1 acceptance; pre-pinned external log/store; not evidence dir",
+      "key_custodian_registry": "Gate record/storage keys/custodian; collector signature; append-only/retention; access IAM",
+      "independence_requirement": "Gate records external and independently signed; collector/verifier domains separate; no producer/evidence-dir control of authority",
+      "acceptance_evidence": "Signed external gate records bound to exact main/head/evidence hashes; retrievable/retained; no evidence-dir root; audit trail",
+      "current_status": "BLOCKED_EXTERNAL_DEPENDENCY + BLOCKED_AUTHORIZATION",
+      "decisions": [
+        "Q6",
+        "Q8",
+        "Q16",
+        "Q17"
+      ],
+      "explicitly_forbidden": "evidence-dir root; self-reported gate result; unregistered verifier/collector; mutable/unsigned log; producer-controlled authority store"
+    }
+  ],
+  "ownership_matrix": [
+    {
+      "resource": "Pre-pinned trust root/registry + root keys/custody",
+      "accountable_decision_owner": "Owner/M4 (resource/custody/IAM); M1 trust-root/acceptance policy",
+      "custody_support": "Owner/M4 written authorization + external registry; custodian/IAM",
+      "independent_review": "Security",
+      "m2_role_limits": "none — cannot provision, hold keys, or self-approve; design/verification criteria only"
+    },
+    {
+      "resource": "Root attestation signer / independent trust-root verifier",
+      "accountable_decision_owner": "Owner/M4 + M1; named root key custodian; named verifier owner",
+      "custody_support": "Pre-pinned registry + independent verifier identity/log",
+      "independent_review": "Security",
+      "m2_role_limits": "none — not signer/verifier; cannot self-verify"
+    },
+    {
+      "resource": "Approval registry + approval keys/custody",
+      "accountable_decision_owner": "M1/Owner (approval authority); Owner/M4 (key custody/IAM)",
+      "custody_support": "M1/Owner written decision + pre-pinned approval registry; distinct custodian",
+      "independent_review": "Security",
+      "m2_role_limits": "none — cannot sign/approve for M1/Owner; M2 requests only"
+    },
+    {
+      "resource": "Approval decision for exact head/scope",
+      "accountable_decision_owner": "M1/Owner",
+      "custody_support": "Signed written approval-purpose decision + GitHub/M1 record supporting only",
+      "independent_review": "Security",
+      "m2_role_limits": "none — M2 cannot self-approve, create m1_acceptance, or rely on D-03"
+    },
+    {
+      "resource": "Independent verifier trust domain",
+      "accountable_decision_owner": "Owner/M4 (resource/IAM/custody) + M1 (acceptance)",
+      "custody_support": "Owner/M4 written authorization + pre-pinned deployment policy; separate keys/custodians",
+      "independent_review": "Security",
+      "m2_role_limits": "none — no deployment/resource ownership; specification only"
+    },
+    {
+      "resource": "Independent collector trust domain/service",
+      "accountable_decision_owner": "Owner/M4 + M1 + Security",
+      "custody_support": "Owner/M4 resource authorization + registered collector keys/registry",
+      "independent_review": "Security",
+      "m2_role_limits": "none — no collector keys/service; read-only design only"
+    },
+    {
+      "resource": "Substrate / guest-Lima reuse",
+      "accountable_decision_owner": "Owner/M4 + M1",
+      "custody_support": "Resource/template/IAM authorization + pre-pinned policy; host HMAC not verifier authority",
+      "independent_review": "Security",
+      "m2_role_limits": "none — no deployment/keys; cannot claim guest config_record is independent verifier"
+    },
+    {
+      "resource": "Model-call instrumentation",
+      "accountable_decision_owner": "M1/Owner/D10 (authorization); platform/implementation owner (future, after authorization); M1 acceptance",
+      "custody_support": "M1/Owner/D10 authorization + provider/collector IAM; independent collector attestation; Security",
+      "independent_review": "Security",
+      "m2_role_limits": "design only; NO code in R48; cannot authorize provider calls/credentials"
+    },
+    {
+      "resource": "Provider execution / D10 / credentials",
+      "accountable_decision_owner": "M1/Owner/D10 + Security; Owner/M4 resource/IAM",
+      "custody_support": "Written D10 authorization + credential/egress/redaction policy; secrets outside evidence dir",
+      "independent_review": "Security",
+      "m2_role_limits": "none — cannot call real provider or hold credentials in R48"
+    },
+    {
+      "resource": "8-domain state snapshot/digest/diff",
+      "accountable_decision_owner": "Owner/M4 (data/resource governance); M1 (acceptance); Security; M2 only canonical store semantics",
+      "custody_support": "Owner/M4 written policy + pre-pinned collector/verifier policy; independent collector read-only; no restore role",
+      "independent_review": "Security",
+      "m2_role_limits": "canonical store/lifecycle semantics only; no production snapshot/restore authority"
+    },
+    {
+      "resource": "Snapshot retention/access/redaction/data governance",
+      "accountable_decision_owner": "Owner/M4 + Security; M1 acceptance",
+      "custody_support": "Written policy + IAM + retention/redaction; collector read-only; NOT restore",
+      "independent_review": "Security",
+      "m2_role_limits": "none — no data governance/production data access; design constraints only"
+    },
+    {
+      "resource": "Real E2E/14-negative execution + M1 acceptance",
+      "accountable_decision_owner": "M1/Owner",
+      "custody_support": "M1 exact-head acceptance + written authorization; real evidence only; no self-acceptance",
+      "independent_review": "Security + independent verifier/collector",
+      "m2_role_limits": "none — cannot accept or fake PASS; model only"
+    },
+    {
+      "resource": "Independent security review/sign-off",
+      "accountable_decision_owner": "Named independent Security owner/reviewer",
+      "custody_support": "Security charter/scope; reviewer independent of M2/implementer/collector/root signer; M1/Owner/M4 accept residual risk",
+      "independent_review": "Security",
+      "m2_role_limits": "none — M2 must not self-review or approve"
+    },
+    {
+      "resource": "External gate record/audit authority",
+      "accountable_decision_owner": "M1/Owner/M4 + collector/verifier operators",
+      "custody_support": "Written policy + external signed storage; not evidence dir; retention/access IAM",
+      "independent_review": "Security",
+      "m2_role_limits": "none — cannot control authority store or self-report gates"
+    },
+    {
+      "resource": "Final M1/Owner/M4 authorization and sequencing",
+      "accountable_decision_owner": "M1/Owner/M4 (written)",
+      "custody_support": "Written decision records; D-03 expired cannot be used; no M1 replies now",
+      "independent_review": "Security",
+      "m2_role_limits": "none — M2 supplies decision package only; no implementation/merge/PR without authorization"
+    }
+  ],
+  "decisions_questions": [
+    {
+      "id": "Q1",
+      "owner": "Owner/M4 + M1",
+      "question": "Who owns the pre-pinned external trust root/registry, production root Ed25519 keys, custodians, rotation/revocation, IAM, and audit access? Where is the read-only trust store outside repo/worktree/evidence dir?",
+      "required_output": "Written resource/ownership authorization; named custodian; registry path/access policy",
+      "blocks": "G-EXTROOT; R-01/R-03"
+    },
+    {
+      "id": "Q2",
+      "owner": "Owner/M4 + M1 + Security",
+      "question": "Who may sign root attestations, and which independent verifier identity/trust domain verifies them? How are root-key/verifier/owner/collector/approval keys kept distinct?",
+      "required_output": "Named signer/custodian + verifier profile; separation-of-duties policy; key/registry entries",
+      "blocks": "G-EXTROOT; R-01/R-02"
+    },
+    {
+      "id": "Q3",
+      "owner": "M1/Owner + Owner/M4 + Security",
+      "question": "Who owns the approval-purpose key registry/custody/IAM? What is the approval authority (M1, Owner, both, delegation), signature format, scope, validity, revocation, and written-decision record?",
+      "required_output": "Written approval-authority/key-custody policy; pre-pinned approval registry; signed decision format",
+      "blocks": "G-AUTH; R-04"
+    },
+    {
+      "id": "Q4",
+      "owner": "M1/Owner",
+      "question": "What exact M1/Owner written decisions are needed for #484, #503, R1–R6, Phase-2 at exact heads/scopes, and when? Current: #484 decision 8256757738 pending; #503 0 reviews; no M1 replies; D-03 EXPIRED.",
+      "required_output": "Written signed decisions at exact main/head/scope; status of #484/#503; no D-03 reliance",
+      "blocks": "G-AUTH; G-E2E"
+    },
+    {
+      "id": "Q5",
+      "owner": "M1/Owner",
+      "question": "Who may sign/approve on behalf of M1/Owner, and how is plain GitHub comment/review prevented from satisfying G-AUTH?",
+      "required_output": "Approval policy explicitly requiring signed approval-purpose decision; collector record only supporting/wrapped",
+      "blocks": "G-AUTH; R-04/R-05"
+    },
+    {
+      "id": "Q6",
+      "owner": "Owner/M4 + M1 + Security",
+      "question": "Who owns the independent collector that records/attests M1 exact-head records and gate results (keys/custodian/storage/retention/access)?",
+      "required_output": "Named collector owner; key/custodian/registry; append-only storage/retention policy",
+      "blocks": "G-AUTH/G-ISOLATION; R-05/R-07"
+    },
+    {
+      "id": "Q7",
+      "owner": "Owner/M4 + M1 + Security",
+      "question": "Who owns and provisions the independent verifier trust domain (OS/VM/container/principal, workspace, config, env, pinned deps, keys/custodian/IAM)?",
+      "required_output": "Written resource/IAM authorization; named verifier owner; separate key/custodian; environment attestation",
+      "blocks": "G-ISOLATION; R-06"
+    },
+    {
+      "id": "Q8",
+      "owner": "Owner/M4 + M1 + Security",
+      "question": "Who owns the independent collector trust domain/service/keys/append-only log/external evidence store, distinct from verifier/root/approval/producer?",
+      "required_output": "Written resource/key/custodian authorization; registered collector identity; log retention/access policy",
+      "blocks": "G-ISOLATION/G-INSTRUMENT/G-STATE; R-07"
+    },
+    {
+      "id": "Q9",
+      "owner": "Owner/M4 + M1 + Security",
+      "question": "Can existing guest/Lima substrate be reused for G-ISOLATION if a separate verifier trust domain/keys/custodian is established and host-orchestrator HMAC is NOT used as verifier authority?",
+      "required_output": "Written reuse decision; security review of host-HMAC/trust boundary; separate verifier/collector domains/keys",
+      "blocks": "G-ISOLATION; R-08"
+    },
+    {
+      "id": "Q10",
+      "owner": "Security (named) + M1/Owner/M4",
+      "question": "Who is the named independent security reviewer/approver for trust root/custody, approval keys, isolation, instrumentation, snapshots, secrets, and residual risk? What are acceptance criteria and conflict-of-interest rules?",
+      "required_output": "Independent review report; findings/residual-risk acceptance; sign-off process",
+      "blocks": "All gates; R-14"
+    },
+    {
+      "id": "Q11",
+      "owner": "M1/Owner/D10 + Security + Owner/M4",
+      "question": "Who authorizes real provider execution (D10), credentials/egress, redaction/retention, and what is the instrumented transport scope for all 7 call classes?",
+      "required_output": "Written D10/provider authorization; credential/egress/redaction policy; 7-class coverage plan",
+      "blocks": "G-INSTRUMENT; R-09/R-10"
+    },
+    {
+      "id": "Q12",
+      "owner": "M1/Owner + platform/implementation owner + Security",
+      "question": "Who implements model-call instrumentation after authorization (platform/M2/security), who owns collector log attestation, and what is permitted as real transport (no mock logs as acceptance)?",
+      "required_output": "Named implementation owner; separate implementation PR authorization; real-transport definition; no mock acceptance",
+      "blocks": "G-INSTRUMENT; R-09"
+    },
+    {
+      "id": "Q13",
+      "owner": "M1/Owner (with M2 design note)",
+      "question": "Is any instrumentation class truly N/A? Current v3 coverage_inventory requires all 7 classes covered=true; any N/A requires v3 schema/M1 decision, not accepted via current fields.",
+      "required_output": "Explicit decision; if N/A, separate v3 schema/M1 change (not this package/not field expansion); else all 7 covered",
+      "blocks": "G-INSTRUMENT; R-09"
+    },
+    {
+      "id": "Q14",
+      "owner": "Owner/M4 + M1 + Security; M2 store semantics only",
+      "question": "Who owns the 8-domain snapshot/digest/diff producer, canonical domain-separated serialization, snapshot retention/access/redaction/data governance, read-only collector guarantee, and NOT-restore boundary?",
+      "required_output": "Written snapshot/data-governance policy; named producer/collector owner; canonicalization spec; no-restore authority boundary",
+      "blocks": "G-STATE; R-11/R-12"
+    },
+    {
+      "id": "Q15",
+      "owner": "M1/Owner/M4",
+      "question": "Who authorizes real E2E/14-negative execution, accepted main/head, and M1 exact-head acceptance for G-E2E, and what are the run/stop criteria?",
+      "required_output": "Written E2E/acceptance authorization; run/stop criteria; no self-acceptance",
+      "blocks": "G-E2E; R-13"
+    },
+    {
+      "id": "Q16",
+      "owner": "M1/Owner/M4 + Security",
+      "question": "Who owns gate-record/audit storage and who may read/verify/retain signed gate results bound to exact main/evidence hashes?",
+      "required_output": "External signed log/store policy; collector/verifier signatures; retention/access; no evidence-dir root",
+      "blocks": "Cross-gate; R-15"
+    },
+    {
+      "id": "Q17",
+      "owner": "Owner/M4 + M1 + Security",
+      "question": "Given D-03 EXPIRED, no Owner/M4 written approval, no M1 replies, M4-owned paths blocked and four-person pool unchanged, what is the written authorization/quorum process and sequencing for resources and future implementation?",
+      "required_output": "Written governance authorization/quorum decision; no D-03 reliance; named decision record; sequencing/target dates; stop rules",
+      "blocks": "All gates; no implementation"
+    }
+  ],
+  "stop_conditions": {
+    "global": "STOP/HOLD now and remain BLOCKED until release condition met. Current Probe v3 normal run stays exit 2 BLOCKED/NOT_COMPLETED/phase2_completion=false; no gate result, no fake PASS/completion/approval, no D-03 reliance. Any attempt to proceed by local ephemeral keys/test roots/mocks/host HMAC/evidence-dir root/field expansion/plain-comment approval/N/A waiver triggers immediate stop and rejection.",
+    "per_gate": {
+      "G-EXTROOT": "If no pre-pinned external trust root/registry/keys/custody/IAM and no approved independent trust-root verifier, stop; do not start G-AUTH.",
+      "G-AUTH": "If no approval-purpose registry/signed M1/Owner decision at exact head/scope/validity, stop; plain GitHub comment/review or collector record alone is not enough; do not start G-ISOLATION.",
+      "G-ISOLATION": "If no real separate verifier/collector trust domains/keys/custodians/workspaces/config/env/deps/input control, stop; host-orchestrator HMAC/config_record and in-process test-doubles are not independent verifier trust domains; do not start instrumentation/state acceptance.",
+      "G-INSTRUMENT": "If no real transport instrumentation across all 7 classes, no independent collector-attested logs/D10 real-provider authorization, or any approved N/A, stop; do not start G-STATE.",
+      "G-STATE": "If no independent collector snapshots/digests/diffs over all 8 real domains and no real E2E/negative execution, stop; producer hashes/self-snapshots/restore do not count; do not start G-E2E.",
+      "G-E2E": "If any of the five gates, real 14 negatives, normal Probe v3 exit 0 on real evidence, or M1 exact-head ACCEPT is missing, remain BLOCKED; no completion/approval."
+    },
+    "rejection_triggers": [
+      "local ephemeral keys/test roots/self-signed roots",
+      "evidence-dir root/registry/key override",
+      "plain GitHub comment/review alone for G-AUTH",
+      "collector M1 record without signed approval-purpose decision",
+      "host-orchestrator HMAC/config_record as independent verifier",
+      "in-process test-double or simulated control domains",
+      "mock provider/local mock logs as real instrumentation",
+      "approved N/A waiver or field expansion",
+      "producer-supplied state hashes/booleans or self-snapshots",
+      "restore/rollback/backup or restore-based reinstatement",
+      "D-03 reliance",
+      "synthetic 37/37 selftest/preview/partial as real evidence",
+      "fake PASS/completion/approval"
+    ]
+  },
+  "no_implementation_until_resources": {
+    "statement": "R48 ends at this package. No future implementation PR is authorized by these documents. Implementation may start only after all conditions below; none exists now.",
+    "prerequisites": [
+      "(a) Q1–Q17 answered in writing by accountable M1/Owner/M4/security owners",
+      "(b) required external resources R-01..R-15 provisioned and independently attested outside repo/worktree/evidence dir",
+      "(c) independent security review/sign-off complete with residual risk accepted in writing",
+      "(d) separate M1/Owner authorization explicitly permits defined implementation PRs and exact heads",
+      "(e) R1–R6/PR sequencing and exact-head CI/M1 review authorized",
+      "(f) no D-03 reliance"
+    ],
+    "development_performed": false,
+    "code_changes": false,
+    "interface_development": false,
+    "provisioning_performed": false,
+    "github_writes": false,
+    "approval_claimed": false,
+    "completion_claimed": false
+  },
+  "no_field_expansion": "No new Probe v3 fields; all gates consume existing v3 fields/artifacts or external gate records/config outside evidence dir; future extra data must be external sidecar/gate record/config with separate M1/Owner approval; not proposed here.",
+  "forbidden_simulations_global": [
+    "local ephemeral keys/test roots/self-signed roots for trust-root/approval/verifier/collector/gate records",
+    "test-only HMAC as production proof",
+    "evidence-dir-supplied trust root/registry/key allowlist",
+    "producer-controlled env/file root paths",
+    "manifest external=true as authority",
+    "plain GitHub comment/review alone for G-AUTH; collector record without signed approval-purpose decision; self-declared m1_acceptance; M2/M4 self-approval; D-03 reliance",
+    "in-process/local test-double, host-orchestrator HMAC/guest config_record, shared host keys/custodians/workspaces/config/env as independent isolation; verifier=producer/collector/root",
+    "mock provider/local mock logs as real instrumentation; manifest-only counts/hard-coded constants; approved N/A waiver; field expansion",
+    "producer hashes/booleans, self-snapshots, local test-store snapshots, missing domains, restore/rollback/backup",
+    "synthetic 37/37 selftest/model selftest/preview/local/partial as real evidence; fake PASS/completion/approval; field/version drift; GitHub/PR/branch/merge without written authorization"
+  ],
+  "nonclaims": "PROPOSED decision/resource package only; no development/implementation/interface/code/schema/test/PR/branch/merge/push/GitHub/M4/Owner writes or provisioning; no approval/acceptance/completion/Phase-2/Stage-2/A9/P0/Linux/V2/Trust Root/Operational/Release claim; no D-03 reliance; no field expansion; no fake PASS; no claim that resources exist or are authorized; major trust-root/independent-verifier/collector/instrumentation/snapshot/security decisions remain absent.",
+  "current_pr_statuses": {
+    "main": "a902564e6c3d5536437787cb512ba89debed6eac",
+    "pr_503": "e0906f53 base current, 0 reviews, awaiting M1",
+    "pr_484": "remote bef0658a old review 6574610177; local c87c6097 not pushed; decision 8256757738 pending",
+    "pr_495": "merged 02df92bc; R1-R6 open",
+    "pr_501": "BLOCKED_ON_484",
+    "pr_510_485_493": "old REQUEST_CHANGES",
+    "locked": "#511/#488/#494",
+    "d_03": "EXPIRED; no Owner/M4 written approval; no M1 replies; no reliance"
+  },
+  "references": [
+    "ROUND47_PROBE_V3_EVIDENCE_INTERFACE_SPECS.md (015b8e80…)",
+    "BDRE_执行基线_2026-12-20/round-2027-01-01-c/probe_v3_evidence_interface_specs.json (b6402fc0…)",
+    "ROUND46_PROBE_V3_REAL_EVIDENCE_AUDIT.md (e3a53167…)",
+    "ROUND47_MEMORY_LIFECYCLE_CONTRACT.md (a16cb275…)",
+    "memory_lifecycle_contract_v1_2.json (3c9a8bcf…)",
+    "ROUND45_MEMORY_R1_R6_FIX_SPECS.md (e719d780…)"
+  ]
+}

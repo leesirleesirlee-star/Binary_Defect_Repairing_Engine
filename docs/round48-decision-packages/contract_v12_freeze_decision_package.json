@@ -1,0 +1,603 @@
+{
+  "schema": "round48-contract-v12-freeze-decision-package-v1",
+  "title": "ROUND48_CONTRACT_V12_FREEZE_DECISION_PACKAGE",
+  "version": "1.0",
+  "date_sgt": "2027-01-01 02:08 SGT",
+  "date_utc": "2026-12-31 18:08 UTC",
+  "source_main": "a902564e6c3d5536437787cb512ba89debed6eac",
+  "source_pr_heads": {
+    "pr503": "e0906f538e448c3d606a807c734f196f089e4bb7",
+    "pr484_remote": "bef0658a2fd223b93d1aa3c98e73472c37a299ec",
+    "pr484_local_not_pushed": "c87c60978c43d933aaebb7c9d65207906dd181d9",
+    "pr495_merged": "02df92bc7d57aa9b7381dca0524c213ee2532986",
+    "pr501_merged": "9cc9d5071271f2ddd946a6832c28860988fb6e16",
+    "pr510": "566a05ea12d5ba4534da9cf7b13ed18824b19790",
+    "pr485": "25b98936123b6f0af0a9977accfa57409122a738",
+    "pr493": "1eb2d4594fb2646edb137cc40df3e95bad85ee65",
+    "pr511": "67ba2d3239286e872fb4ba79f69fe1ffa1a48b70",
+    "pr488": "a1252f97",
+    "pr494": "47ef6750"
+  },
+  "responsible": "M2 @huajinyao (read-only freeze decision package; no code/PR/GitHub/M4/Owner/admin writes; no approval/completion claims; no D-03 reliance)",
+  "status": "PROPOSED / PENDING M1 FORMAL DECISION — NOT M1 ACCEPTED, NOT IMPLEMENTED, NOT PRODUCTION VALIDATED; R1-R6 OPEN",
+  "blocker": "M1 exact-version formal decision Q1-Q7 (separate from discussion comments); R4 18 cells; R5 mechanism; R6 option/compatibility/drift; R1-R3 source ownership; 12 reserved codes; clause changes; #503 review pending; #484 decision pending; Owner/M4 no written authorization; D-03 EXPIRED/no reliance",
+  "next": "M1 formal exact-version decision using decision_record_template; no implementation/PR before written M1 acceptance + R1-R6 authorization; M2 no code/push/merge/self-approval; v1.1 historical untouched; after decision record in M1 decision register/manifest",
+  "contract": {
+    "version": "v1.2",
+    "status": "PROPOSED / FROZEN-FOR-REVIEW v1.2 CANDIDATE",
+    "authority": {
+      "m1_accepted": false,
+      "implemented": false,
+      "production_validation": false,
+      "production_authority_claimed": false,
+      "contract_model_selftest_only": true,
+      "candidate_only": true
+    },
+    "candidate_only": true,
+    "previous_contract": "v1.1 historical untouched"
+  },
+  "verification": {
+    "selftest": {
+      "scored_passed": "67/67",
+      "model_tests": "51/51",
+      "invariants": "16/16",
+      "breakdown": "positive 17/17; negative 26/26; concurrency 8/8",
+      "registry": "AUXILIARY PASS (105 codes; 79 static literals; 93 triggered; 12 reserved; 0 unclassified)",
+      "claim_limit": "model-only; NOT production validation/acceptance/implementation/R1-R6 closure"
+    },
+    "consistency": {
+      "result": "PASS",
+      "auxiliary": true,
+      "scored": false,
+      "claim_limit": "document/model consistency only"
+    },
+    "adversarial_review": {
+      "sha256": "7d0ba33700b27c2db6d9e3756baee1a410503d1e260c49edb52ba56fd6a83f57",
+      "status": "complete; M1 decision pending"
+    },
+    "m1_formal_decision": "NOT PRESENT / PENDING"
+  },
+  "bundle_artifacts": [
+    {
+      "path": "ROUND47_CONTRACT_ADVERSARIAL_REVIEW.md",
+      "sha256": "7d0ba33700b27c2db6d9e3756baee1a410503d1e260c49edb52ba56fd6a83f57",
+      "role": "adversarial review of v1.1 and v1.2 candidate; not M1 acceptance"
+    },
+    {
+      "path": "ROUND47_MEMORY_LIFECYCLE_CONTRACT.md",
+      "sha256": "a16cb275ee0fd3eb7af4efafa2f24b654c94f8ae6217e9cb73d5f11fad61ce55",
+      "role": "contract v1.2 candidate MD; PROPOSED/FROZEN-FOR-REVIEW"
+    },
+    {
+      "path": "memory_lifecycle_contract_v1_2.json",
+      "sha256": "3c9a8bcf68bea20f9c8ad4807ddc6e612f5f1ce67c030272fe12d67b4635aa90",
+      "role": "machine-readable v1.2 contract candidate"
+    },
+    {
+      "path": "contract_model_selftest_v1_2.py",
+      "sha256": "fafb269476abd6e91c1d750c6212675f9b0d60c86aa5ff17ba180e017d89082e",
+      "role": "model-only selftest; 67/67 scored + registry auxiliary"
+    },
+    {
+      "path": "contract_consistency_check_v1_2.py",
+      "sha256": "469bbf720a9898fb3c31a4e1af43a77cce6fa7e43ab928475e25c7f15b8ef186",
+      "role": "MD-vs-JSON consistency checker; PASS auxiliary"
+    },
+    {
+      "path": "ROUND46_MEMORY_LIFECYCLE_CONTRACT.md",
+      "sha256": "69604b8ade11967e6e4fc7a181411f4bfe16aeee72bcc3448600004e26651cc8",
+      "role": "v1.1 historical contract; untouched"
+    },
+    {
+      "path": "memory_lifecycle_contract_v1.json",
+      "sha256": "a2f38211037be51eca63fc8d79d8de66ebaf0e7b26b82121a61a8b523b7a7744",
+      "role": "v1.1 historical JSON"
+    },
+    {
+      "path": "contract_model_selftest.py",
+      "sha256": "aa5b36dfc896a8e6b2904e5c0c5744a6c12b7b110ad9cee80631c8d9e44f8a64",
+      "role": "v1.1 historical model-only selftest"
+    },
+    {
+      "path": "ROUND47_R1_R6_ADMISSION_CHECKLISTS.md",
+      "sha256": "ca7fd052d3e3d6c11ccc33d7e1d7ced8fe4dfde70d67a46e1168755b90b5774d",
+      "role": "R1-R6 admission checklists PREPARED/BLOCKED, none READY"
+    },
+    {
+      "path": "round-2027-01-01-c/r1_r6_admission_checklists.json",
+      "sha256": "2dbd5092cb76e742ce23d3e50ab8f087763c337ec28782d0205c842de47ed877",
+      "role": "machine R1-R6 admission checklists; any_ready=false"
+    },
+    {
+      "path": "ROUND47_PROJECT_STATE_MATRIX.md",
+      "sha256": "fbb9ba4aef9da9cb11504f9e15d1d555fdb558f760b0d8b802e6af397ce1c7bf",
+      "role": "W5 unified state matrix with Addendum v1.0a"
+    },
+    {
+      "path": "ROUND47_CLOSEOUT.md",
+      "sha256": "38e387df903b351239bc76f92893004626929eb3a76b0008172e5a0dcb2b6b48",
+      "role": "R47 closeout"
+    },
+    {
+      "path": "ROUND47_DECISION_STATUS.md",
+      "sha256": "3392220bb68838d80a57d727a923d77f8c6213d22e6e58254a7be6f535fed127",
+      "role": "R47 decision/status snapshot"
+    },
+    {
+      "path": "ROUND46_CLOSEOUT.md",
+      "sha256": "d3255035cd53e6e50dc080779c7226af85015072dc588a69ed10b31662891a23",
+      "role": "R46 closeout/v1.1 context"
+    },
+    {
+      "path": "ROUND46_DECISION_STATUS.md",
+      "sha256": "ac99ab25645411bc0c061ccd13aeb6c9a62ee2dbebb5d4ff2aa615033c2913ee",
+      "role": "R46 decision/status"
+    }
+  ],
+  "r1_r6_mapping": {
+    "R1": {
+      "name": "external trusted anchor source/signature/binding + Trust Root",
+      "priority": "P0",
+      "status": "OPEN",
+      "clauses": [
+        "ML-C03",
+        "ML-C01",
+        "ML-C10",
+        "ML-C14",
+        "ML-C09"
+      ],
+      "invariants": [
+        "I02",
+        "I03",
+        "I12",
+        "I16"
+      ],
+      "error_codes": [
+        "anchor_required",
+        "anchor_invalid",
+        "anchor_untrusted",
+        "anchor_signature_invalid",
+        "anchor_unknown_key",
+        "anchor_issuer_not_allowed",
+        "anchor_expired",
+        "anchor_replayed",
+        "anchor_subject_mismatch",
+        "anchor_kind_mismatch",
+        "anchor_domain_mismatch",
+        "anchor_revision_mismatch",
+        "self_anchor_forbidden",
+        "test_anchor_in_production",
+        "object_embedded_provenance_not_anchor",
+        "trust_root_required",
+        "trust_root_unavailable",
+        "trust_root_rejected"
+      ],
+      "test_ids": [
+        "POS-01",
+        "POS-02",
+        "POS-12",
+        "NEG-01",
+        "NEG-04",
+        "NEG-05",
+        "NEG-06",
+        "NEG-20"
+      ],
+      "policy_decisions": [
+        "anchor envelope/signature/canonicalization",
+        "trusted source/trust root/knowledge and trust-root failure UNKNOWN vs INVALID classification",
+        "key rotation/expiry/revocation, issuer/key allowlist",
+        "trust-root/key/custody provisioning (Owner/M4; not authorized now)",
+        "test-only boundary",
+        "audit",
+        "validation component authenticity/trust_root"
+      ],
+      "current_gap": "R1 observed: self-created object + self-derived anchors accepted across build/verify/retrieve; pinned literals reject only when supplied; no AnchorBindingV1/trust root implemented.",
+      "current_main_refs": "bridge verify_bridge_lineage:441-556; _apply_bridge_lineage:387-435; build:987-1041; retrieve:1367-1430/1597-1718; ROUND43_R1/ROUND44_R1"
+    },
+    "R2": {
+      "name": "required external ledger hash binding on verify/retrieve/store",
+      "priority": "P0",
+      "status": "OPEN",
+      "clauses": [
+        "ML-C04",
+        "ML-C09",
+        "ML-C14",
+        "ML-C03"
+      ],
+      "invariants": [
+        "I03",
+        "I10",
+        "I16"
+      ],
+      "error_codes": [
+        "ledger_anchor_required",
+        "ledger_hash_mismatch",
+        "ledger_revision_mismatch",
+        "ledger_anchor_untrusted",
+        "ledger_anchor_replayed",
+        "snapshot_anchor_required",
+        "library_anchor_required",
+        "source_anchor_required",
+        "invalid_field"
+      ],
+      "test_ids": [
+        "POS-01",
+        "POS-02",
+        "NEG-02",
+        "NEG-03"
+      ],
+      "policy_decisions": [
+        "unconditional required external ledger hash vs separate test mode",
+        "expected_ledger_revision requirement",
+        "production entrypoints/consumer scope",
+        "legacy caller/record migration",
+        "audit",
+        "ledger binding validation component"
+      ],
+      "current_gap": "R2 observed: verify_bridge_lineage/retrieve_repair_memory_hints/retrieve_repair_hints_from_store accepted omitted expected_ledger_sha256; build requires anchor.",
+      "current_main_refs": "verify_bridge_lineage:447/411-412; retrieve:1377; store:1604; build:1017-1028; ROUND43_R2/ROUND44_R2"
+    },
+    "R3": {
+      "name": "trusted clock / no caller override / historical timestamp cannot restore expired",
+      "priority": "P0",
+      "status": "OPEN",
+      "clauses": [
+        "ML-C05",
+        "ML-C02",
+        "ML-C09",
+        "ML-C14"
+      ],
+      "invariants": [
+        "I04",
+        "I05",
+        "I16"
+      ],
+      "error_codes": [
+        "trusted_clock_required",
+        "trusted_clock_unavailable",
+        "trusted_clock_anomaly",
+        "trusted_clock_rollback",
+        "caller_time_override_forbidden",
+        "invalid_timestamp",
+        "time_skew_exceeded",
+        "historical_time_cannot_restore_expired",
+        "validity_not_started",
+        "memory_expired",
+        "child_expiry_exceeds_source",
+        "child_expiry_invalid"
+      ],
+      "test_ids": [
+        "POS-03",
+        "POS-04",
+        "NEG-07",
+        "NEG-08",
+        "NEG-09",
+        "NEG-10"
+      ],
+      "policy_decisions": [
+        "trusted time source (monotonic+wall/server/signed/attested)",
+        "skew/rollback policy",
+        "created_at trusted-generated vs audit-only",
+        "drop caller now vs typed TimePoint",
+        "clock evidence/attestation/custody (Owner/M4)",
+        "test-clock isolation",
+        "clock validation component"
+      ],
+      "current_gap": "R3 observed: backdated/future created_at accepted; caller now bypasses expiry; no trusted clock.",
+      "current_main_refs": "build created_at:996/_require_utc:1033/_require_source_active(now=created_at):1057; store build now=created_at:865-959; retrieve now:1410/1622; evaluate_memory_lifecycle:2264-2380; ROUND43_R3/ROUND44_R3"
+    },
+    "R4": {
+      "name": "revocation parent/child semantics — cause-sensitive matrix all pending",
+      "priority": "P2",
+      "status": "OPEN",
+      "clauses": [
+        "ML-C02",
+        "ML-C06",
+        "ML-C15",
+        "ML-C10",
+        "ML-C11"
+      ],
+      "invariants": [
+        "I09",
+        "I12",
+        "I15",
+        "I16"
+      ],
+      "error_codes": [
+        "parent_child_policy_undecided",
+        "parent_revoked_new_child_forbidden",
+        "parent_revoked_existing_child_policy",
+        "auto_cascade_forbidden",
+        "propagation_without_policy_forbidden",
+        "parent_anchor_required",
+        "lifecycle_event_propagation_forbidden"
+      ],
+      "test_ids": [
+        "POS-09",
+        "POS-17",
+        "NEG-16",
+        "NEG-22",
+        "NEG-26"
+      ],
+      "policy_decisions": [
+        "Answer all six policy questions and all 18 cause-matrix cells in writing",
+        "Distinguish lifecycle-state propagation vs retrieval authorization propagation vs provenance-risk propagation",
+        "Accept/deny observed per-document baseline as E2E policy explicitly",
+        "Propagation event schema/authorization only if approved; no auto-cascade code",
+        "Independent revocation authorization/anchor; M4/Owner scope",
+        "Relationship to R5/R6"
+      ],
+      "current_gap": "R4 observed only: parent revoked -> child active/retrievable, no child event, new derivation rejected (OBSERVED_ONLY_NOT_POLICY); no cascade code. All v1.2 cells pending M1/Owner; v1.1 default selections removed as M2 defaults.",
+      "current_main_refs": "bridge parent/source checks 857-984/804-826; store events/status 3209-3376; ROUND43_R4/ROUND44_R4; ROUND46 entry review R4"
+    },
+    "R5": {
+      "name": "atomic linearizable retrieval/revocation — testable semantics",
+      "priority": "P1",
+      "status": "OPEN",
+      "clauses": [
+        "ML-C09",
+        "ML-C16",
+        "ML-C06",
+        "ML-C07",
+        "ML-C14"
+      ],
+      "invariants": [
+        "I10",
+        "I11",
+        "I16"
+      ],
+      "error_codes": [
+        "retrieval_not_authorized",
+        "retrieval_stale_state",
+        "retrieval_revoked_state",
+        "linearization_conflict_fail_closed",
+        "linearization_retry_exhausted",
+        "lock_timeout",
+        "deadlock_detected",
+        "stale_read_forbidden",
+        "check_then_use_forbidden",
+        "linearization_metadata_required",
+        "snapshot_binding_mismatch",
+        "revocation_epoch_mismatch"
+      ],
+      "test_ids": [
+        "POS-10",
+        "NEG-17",
+        "NEG-25",
+        "CONC-01",
+        "CONC-02",
+        "CONC-03",
+        "CONC-04",
+        "CONC-05",
+        "CONC-06",
+        "CONC-07",
+        "CONC-08"
+      ],
+      "policy_decisions": [
+        "linearization mechanism choice (lock/MVCC/CoW), cross-process semantics",
+        "unique linearization point/total order with revocation commits",
+        "same-snapshot binding of authorization/version/content",
+        "in-flight read/revocation ordering and pre-revocation return policy",
+        "retry vs fail-closed/latency/deadlock/fairness bounds",
+        "returned metadata and instrumentation"
+      ],
+      "current_gap": "R5 observed: retrieval check-then-use returned 2 hints after mid-check revocation, post-status revoked; no index lock; no unique linearization point/snapshot binding/metadata; implementation choice pending M1.",
+      "current_main_refs": "retrieve_repair_hints_from_store:1597-1718; store index_lock:2592; build lock:1154/:857-984; ROUND43_R5/ROUND44_R5"
+    },
+    "R6": {
+      "name": "strict lifecycle event/revision/context rules + missing-context compatibility",
+      "priority": "P1",
+      "status": "OPEN",
+      "clauses": [
+        "ML-C07",
+        "ML-C08",
+        "ML-C12",
+        "ML-C04",
+        "ML-C09",
+        "ML-C13",
+        "ML-C14"
+      ],
+      "invariants": [
+        "I07",
+        "I08",
+        "I14",
+        "I16"
+      ],
+      "error_codes": [
+        "lifecycle_event_invalid",
+        "lifecycle_event_duplicate",
+        "lifecycle_event_conflict",
+        "lifecycle_event_out_of_order",
+        "lifecycle_event_stale",
+        "lifecycle_event_head_mismatch",
+        "lifecycle_event_revision_mismatch",
+        "lifecycle_event_proof_invalid",
+        "lifecycle_event_unauthorized",
+        "lifecycle_context_missing",
+        "lifecycle_context_invalid",
+        "lifecycle_context_incomplete",
+        "lifecycle_context_mapping_conflict",
+        "lifecycle_context_bridge_not_forwarded",
+        "lifecycle_drift_detected",
+        "lifecycle_revision_mismatch",
+        "lifecycle_ledger_id_mismatch",
+        "lifecycle_ledger_revision_mismatch",
+        "lifecycle_event_head_mismatch",
+        "lifecycle_drift_not_checked",
+        "caller_drift_claim_forbidden",
+        "legacy_compatibility_unknown",
+        "legacy_read_only_no_production_authority",
+        "lifecycle_status_unknown",
+        "invalid_lifecycle",
+        "validation_not_completed"
+      ],
+      "test_ids": [
+        "POS-06",
+        "POS-07",
+        "POS-08",
+        "POS-11",
+        "POS-14",
+        "NEG-12",
+        "NEG-14",
+        "NEG-15",
+        "NEG-21",
+        "NEG-23",
+        "NEG-24",
+        "CONC-07"
+      ],
+      "policy_decisions": [
+        "R6 EXISTING 7-KEY CONTEXT: EXTEND_REUSE_EXISTING_7KEY vs REPLACE_WITH_MIGRATION",
+        "bridge accept/forward/require/bind all four paths",
+        "missing context compatibility_state LEGACY_READ_ONLY vs UNKNOWN exact rule",
+        "drift_checked computed completion/coverage and required comparison list",
+        "plural/singular conflict, no silent drop of original fields/gate/security",
+        "LEGACY_READ_ONLY historical read only, never new production ACTIVE",
+        "fail-closed mapping/unknown status; event schema migration; golden fixtures"
+      ],
+      "current_gap": "R6 corrected: experience_memory supports optional 7-key lifecycle_context + drift_checked; bridge does NOT forward/require/bind it (four paths; store status call :1623-1624 lacks context); no 7-key->v1 mapping; drift_checked=false or caller-declared, not computed coverage; missing context has no explicit LEGACY_READ_ONLY/UNKNOWN compatibility state; v1.1 allowed caller-supplied drift_checked and had no computed-completion rule; ledger revision/id drift without event accepted; unknown lifecycle shape-only invalid_lifecycle.",
+      "current_main_refs": "experience_memory 2388-2425, 2264-2380, 3311-3373; bridge no context in 987-1041/441-556/1367-1430/1597-1718 (status call 1623-1624); _ensure_active:1264-1286"
+    }
+  },
+  "unresolved_decisions": [
+    "Q1 accept v1.2 as implementation spec",
+    "Q2 clauses needing change",
+    "Q3 R4 18 cells/six questions/baseline/auto-cascade/revocation authorization",
+    "Q4 R5 mechanism/linearization/in-flight/retry/failure/metadata",
+    "Q5 R6 EXTEND vs REPLACE/missing-context/7-key/compatibility/drift/bridge/event migration/goldens",
+    "Q6 R1-R3 authoritative sources ownership/custody/verifier",
+    "Q7 12 reserved codes/taxonomy/legacy mapping/auxiliary gates",
+    "dimensions/Trust Root/QUARANTINE/observed baseline",
+    "implementation PR split/order/deadlines/authorization after M1 acceptance",
+    "#503/#484 decisions separate; D-03 EXPIRED/no reliance; Owner/M4 no written approval"
+  ],
+  "seven_questions": [
+    {
+      "id": "Q1",
+      "text": "Accept v1.2 as implementation specification? (ACCEPT / ACCEPT_WITH_CONDITIONS / REQUEST_CHANGES / REJECT for exact v1.2 version+SHAs)",
+      "required": "exact-version formal M1 decision; binds MD a16cb275..., JSON 3c9a8bcf..., selftest fafb2694..., consistency 469bbf72..., adversarial review 7d0ba337...; conditions/new version if changed",
+      "not_claimed": "acceptance/implementation/production validation/R1-R6 closure"
+    },
+    {
+      "id": "Q2",
+      "text": "Which clauses/invariants/registry sections need changes? (enumerate exact clause IDs and required edits, or NONE; state whether new version+SHA+re-review required)",
+      "required": "exact clause list + change rationale + new version requirement; no silent edits; unchanged clauses remain as reviewed",
+      "not_claimed": "implied acceptance of changed text"
+    },
+    {
+      "id": "Q3",
+      "text": "R4 18-cell policy matrix decisions (6 cause rows x 3 columns: child lifecycle-state propagation; child retrieval authorization; provenance-risk propagation) + all six R4 policy questions; accept/deny observed per-document baseline; confirm auto_cascade=false is not blanket allow and no M2 defaults",
+      "required": "all 18 cells explicit ALLOW/DENY/other policy + six answers + baseline accept/deny + revocation authorization/anchor + relation to R5/R6",
+      "not_claimed": "M2 defaults/auto-cascade/observed baseline policy"
+    },
+    {
+      "id": "Q4",
+      "text": "R5 linearization mechanism choice (store index lock across check+load+use vs MVCC/epoch validate-at-use vs versioned CoW or alternative); unique linearization point/total order; same-snapshot binding; in-flight pre-revocation return policy; retry/fail-closed/latency/deadlock/fairness; metadata/instrumentation",
+      "required": "explicit mechanism + semantics + cross-process/revocation commit + evidence requirements",
+      "not_claimed": "check-then-use/stale hints/retry without policy"
+    },
+    {
+      "id": "Q5",
+      "text": "R6 EXTEND_REUSE_EXISTING_7KEY vs REPLACE_WITH_MIGRATION (or alternative) + missing-context LEGACY_READ_ONLY vs UNKNOWN + 7-key required/optional fields + compatibility period + drift_checked coverage signoff + bridge forward/require/bind all four paths + event schema migration + golden fixtures",
+      "required": "explicit option + compatibility period + drift coverage signoff + no historical rewrite/backfill/promotion",
+      "not_claimed": "legacy compatibility accepted without decision"
+    },
+    {
+      "id": "Q6",
+      "text": "R1-R3 authoritative sources ownership: R1 trust root/anchor source/signature/issuer-key registry/rotation/revocation/custody; R2 ledger revision/scope authoritative source + required ledger hash/revision; R3 trusted clock/time source/attestation/custody/caller-now handling; M1 vs Owner/M4 vs M4/Owner; provisioning/verification ownership; test-only boundary; audit",
+      "required": "named authoritative source + owner/custodian/verifier per R1/R2/R3 + authorization/audit + whether Owner/M4 written decisions required before implementation",
+      "not_claimed": "M2 self-source/self-anchor or implicit Owner/M4 approval"
+    },
+    {
+      "id": "Q7",
+      "text": "12 reserved error codes retain/remove/trigger: lifecycle_event_duplicate, lifecycle_event_replay_idempotent, lifecycle_event_terminal_target, lifecycle_revision_mismatch, memory_not_active, memory_quarantined, parent_anchor_required, parent_revoked_existing_child_policy, parent_revoked_new_child_forbidden, retrieval_context_mismatch, retrieval_stale_state, validity_not_started; plus stage taxonomy/legacy mapping/stable semantics; registry+consistency remain auxiliary/unscored",
+      "required": "per-code retain/remove/trigger decision + registry/stage/legacy decisions + confirmation auxiliary/unscored",
+      "not_claimed": "reserved codes as outcome tokens without decision"
+    }
+  ],
+  "decision_record_template": {
+    "decision_id": "unique e.g. M1-V12-FREEZE-001",
+    "decision_type": "exact-version formal freeze decision (not discussion/acknowledgement/reaction)",
+    "formal_vs_discussion": "FORMAL; explicitly separate from ordinary discussion comments; comments are evidence only, not decision",
+    "contract_version": "v1.2",
+    "shas": {
+      "ROUND47_MEMORY_LIFECYCLE_CONTRACT.md": "a16cb275ee0fd3eb7af4efafa2f24b654c94f8ae6217e9cb73d5f11fad61ce55",
+      "memory_lifecycle_contract_v1_2.json": "3c9a8bcf68bea20f9c8ad4807ddc6e612f5f1ce67c030272fe12d67b4635aa90",
+      "contract_model_selftest_v1_2.py": "fafb269476abd6e91c1d750c6212675f9b0d60c86aa5ff17ba180e017d89082e",
+      "contract_consistency_check_v1_2.py": "469bbf720a9898fb3c31a4e1af43a77cce6fa7e43ab928475e25c7f15b8ef186",
+      "ROUND47_CONTRACT_ADVERSARIAL_REVIEW.md": "7d0ba33700b27c2db6d9e3756baee1a410503d1e260c49edb52ba56fd6a83f57"
+    },
+    "main_sha": "a902564e6c3d5536437787cb512ba89debed6eac or re-baselined exact SHA",
+    "pr_heads": "relevant exact PR heads at decision time; old reviews/CI not inherited",
+    "scope": "Q1-Q7; R4 18 cells; R5 mechanism; R6 option/drift; R1-R3 sources; 12 reserved codes; clauses changes; dimensions/Trust Root; explicitly excludes implementation, production validation, R1-R6 closure, Phase-2/3/4/5, Owner/M4 authorization",
+    "conditions": "ACCEPT_WITH_CONDITIONS: conditions/tests/new-version requirement/PR split/order; no implied approval",
+    "timestamp_utc": "exact UTC timestamp",
+    "timestamp_sgt": "exact SGT timestamp (same instant)",
+    "signature": "M1 written signature/record (@leesirleesirlee-star); no M2 self-approval; Owner/M4 only for own authority in separate record",
+    "authority": "M1 formal technical acceptance authority; Owner/M4 signatures separate and not substituted",
+    "decision_statement": "explicit ACCEPT/ACCEPT_WITH_CONDITIONS/REQUEST_CHANGES/REJECT per Q1-Q7; 18 R4 cells; R5 mechanism; R6 option; R1-R3 owners; 12 reserved-code dispositions",
+    "rationale_evidence_refs": "basis + exact artifact SHAs + unresolved UNKNOWNs",
+    "effective_expiry_revocation": "effective time for implementation; expiry/revocation if any; non-retroactive; no D-03 revival",
+    "supersedes_linkage": "links to this package/adversarial review/contract/checklists/state matrix; v1.1 historical; prior decisions superseded",
+    "followup_audit": "new version/SHA if changed; M1 decision register/manifest; R1-R6 PR authorization; no implementation before written decision"
+  },
+  "formal_vs_discussion": {
+    "formal_required": true,
+    "discussion_comments_not_enough": true,
+    "exact_version_and_sha_binding": true,
+    "any_change_requires_new_version_sha_and_rereview": true,
+    "old_reviews_ci_not_inherited": true,
+    "m2_no_self_approval": true
+  },
+  "r4_matrix": {
+    "shape": "6 cause rows x 3 columns = 18 cells",
+    "rows": [
+      "ordinary_expiry",
+      "active_revoke",
+      "authenticity_failure",
+      "trust_root_failure",
+      "ledger_binding_failure",
+      "quarantined_security_isolation"
+    ],
+    "columns": [
+      "child_lifecycle_state_propagation",
+      "child_retrieval_authorization",
+      "provenance_risk_propagation"
+    ],
+    "all_cells": "PENDING_M1_OWNER",
+    "m2_default": null,
+    "observed_baseline": "OBSERVED_ONLY_NOT_POLICY",
+    "auto_cascade": false,
+    "note": "auto_cascade=false is not blanket allow; no cascade code; observed baseline not accepted policy"
+  },
+  "package_files": [
+    {
+      "path": "/Users/huageorge/Desktop/二进制2/ROUND48_CONTRACT_V12_FREEZE_DECISION_PACKAGE.md",
+      "sha256": "d498e654d89d34372ccb0f8a28176d2cfd0f0494957ddf118a225d55c9013ec4",
+      "role": "root package md"
+    },
+    {
+      "path": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/round-2027-01-01-d/ROUND48_CONTRACT_V12_FREEZE_DECISION_PACKAGE.md",
+      "sha256": "d498e654d89d34372ccb0f8a28176d2cfd0f0494957ddf118a225d55c9013ec4",
+      "role": "exact copy of package md"
+    },
+    {
+      "path": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/round-2027-01-01-d/contract_v12_freeze_decision_package.json",
+      "sha256": "self-excluded: reported externally in final response/closeout (manifest cannot contain its own hash)",
+      "role": "this JSON manifest"
+    }
+  ],
+  "manifest_scope": "Indexes bundle_artifacts (all evidence artifacts) + package_files (root md, round-d copy, this JSON). This JSON manifest's own SHA-256 is self-excluded and reported externally; no other package files exist.",
+  "nonclaims": [
+    "read-only package; no code/PR/GitHub/M4/Owner/admin writes",
+    "no merges/approvals/closes/self-approval",
+    "no governance/config changes",
+    "no acceptance/implementation/production validation/R1-R6 closure/phase completion",
+    "no D-03 reliance; D-03 EXPIRED archived",
+    "contract v1.2 PROPOSED/PENDING M1 formal decision; v1.1 historical",
+    "67/67 model-only selftest + registry auxiliary + consistency PASS auxiliary + adversarial review are not M1 acceptance/production validation",
+    "M1 decisions Q1-Q7 and embedded decisions pending; no M1 reply/formal decision on record",
+    "#503 waiting M1; #484 decision pending/local not pushed; #495 merged R1-R6 open; #501 BLOCKED_ON_484; #510/#485/#493 old REQUEST_CHANGES; #511/#488/#494 locked",
+    "no Owner/M4 written authorization; Owner identity UNKNOWN/NOT VERIFIED; M4-owned blocked; four-person pool unchanged; ruleset not re-fetched -> UNKNOWN",
+    "no Phase-2/3/4/5 completion, Operational Runner, V2 READY, four-arm, clean Guest PASS, production Trust Root/Release/Verified/Operational/Goal-complete claim; no status upgrade from docs/selftest/CI"
+  ]
+}

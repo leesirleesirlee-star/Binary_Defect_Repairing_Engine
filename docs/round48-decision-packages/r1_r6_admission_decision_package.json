@@ -1,0 +1,363 @@
+{
+  "title": "ROUND48 W3 — R1–R6 individual admission decision package for M1",
+  "version": "v1.0",
+  "version_date_sgt_utc": "2027-01-01 02:06–02:25 SGT / 2026-12-31 18:06–18:25 UTC",
+  "source_main_pr_heads": {
+    "main": "a902564e6c3d5536437787cb512ba89debed6eac",
+    "pr503": "e0906f538e448c3d606a807c734f196f089e4bb7 base current, 0 reviews",
+    "pr484": "remote bef0658a2fd223b93d1aa3c98e73472c37a299ec old review 6574610177; local c87c60978c43d933aaebb7c9d65207906dd181d9 not pushed; decision 8256757738 pending",
+    "pr495": "merged 02df92bc7d57aa9b7381dca0524c213ee2532986; R1–R6 open",
+    "pr501": "merged 9cc9d5071271f2ddd946a6832c28860988fb6e16; BLOCKED_ON_484",
+    "pr510": "566a05ea old REQUEST_CHANGES 6574165244",
+    "pr485": "25b98936 old REQUEST_CHANGES 6574170841",
+    "pr493": "1eb2d459 old REQUEST_CHANGES 6574176511",
+    "locked": "pr511 67ba2d32, pr488 a1252f97, pr494 47ef6750 locked",
+    "d03": "EXPIRED at 2026-12-31 23:59:59 SGT archived history; no Owner/M4 written approval; no reliance"
+  },
+  "evidence_sha256": {
+    "round47_checklists_md": "ca7fd052d3e3d6c11ccc33d7e1d7ced8fe4dfde70d67a46e1168755b90b5774d",
+    "round47_checklists_json": "2dbd5092cb76e742ce23d3e50ab8f087763c337ec28782d0205c842de47ed877",
+    "contract_v1_2_md": "a16cb275ee0fd3eb7af4efafa2f24b654c94f8ae6217e9cb73d5f11fad61ce55",
+    "contract_v1_2_json": "3c9a8bcf68bea20f9c8ad4807ddc6e612f5f1ce67c030272fe12d67b4635aa90",
+    "contract_v1_1_md_historical": "69604b8ade11967e6e4fc7a181411f4bfe16aeee72bcc3448600004e26651cc8",
+    "contract_v1_1_json_historical": "a2f38211037be51eca63fc8d79d8de66ebaf0e7b26b82121a61a8b523b7a7744",
+    "round47_contract_adversarial_review": "7d0ba33700b27c2db6d9e3756baee1a410503d1e260c49edb52ba56fd6a83f57",
+    "round47_closeout": "38e387df903b351239bc76f92893004626929eb3a76b0008172e5a0dcb2b6b48",
+    "round46_entry_review": "7a1ce66328e208d53e5c85b7de669042fe9ba590e433a1032be48e8c77abeab0",
+    "round45_specs": "e719d78018ba08e31da2ab6ea8dba0242a3dac4a795bce00baab53fd7f0bae8e",
+    "round46_decision_status": "ac99ab25645411bc0c061ccd13aeb6c9a62ee2dbebb5d4ff2aa615033c2913ee",
+    "main_bridge": "7a1ee907c2fdb282914a7b43ef445e0c88daf86fdb968273ae12c5b8209da425",
+    "main_experience_memory": "87627fbc69160b5376f5a088e752e08f31f797acfd3351f995791fa7453821f2",
+    "modules_json": "d878814a57b5fa6bf47c6f4750e216891f10a1a1558d278f284b48e04f4520d4",
+    "codeowners": "3ce48c6ecf71caa9fe6339f4d17df14025dfa69bf1b816b82deb44ee12a54780",
+    "post_expiry_raw": "5687ed7d47f527c4915829406f3d4bdeffc97a7ebdcf44af5b87ef86aaf107e2"
+  },
+  "responsible_m2": "snapshot (read-only admission decision package; no repo code/test/skip/PR/GitHub writes; no code changes/push; no D-03 reliance; no approval/completion claim)",
+  "status": "AWAITING_M1_DECISION — all R1–R6; none AUTHORIZED; decision package only; no implementation; no code/PR/GitHub writes",
+  "blocker": "No M1 written admission decision for any residual; contract v1.2 candidate (PROPOSED / FROZEN-FOR-REVIEW) not M1 accepted; M1/Owner policy decisions missing (separated-dimension combine/quarantine/Trust Root classification; R4 18-cell matrix + six questions; R5 mechanism/in-flight; R6 EXTEND_REUSE vs REPLACE, missing-context, drift_checked, 7-key fields; R1 trust root/custody; R2 ledger binding; R3 trusted clock); Owner/M4 no written approval; D-03 EXPIRED archived; M4-owned blocked; #503 awaiting M1 (0 reviews); #484 not merged/decision pending; #501 BLOCKED_ON_484; #495 R1–R6 open; no M1 replies",
+  "next": "M1 issues one written decision per residual using exactly one of five outcomes; M2 recommendation is pre-assessment only; if AUTHORIZED_TO_IMPLEMENT, M1 must bind exact contract version+SHA, main base, scope/files/tests, independent reviewer, exact-head CI, conditions/expiry; only then implement in dependency order R1 -> R3 -> R2 -> R6 -> R5 -> R4 with exact-head CI + independent review + no self-approval; no code now; no D-03 reliance",
+  "contract": {
+    "current_candidate": "ROUND47_MEMORY_LIFECYCLE_CONTRACT v1.2 candidate (adversarial-review revision)",
+    "version": "v1.2",
+    "contract_version": "v1.2",
+    "status": "PROPOSED / FROZEN-FOR-REVIEW v1.2 CANDIDATE — NOT M1 ACCEPTED, NOT IMPLEMENTED, NOT PRODUCTION VALIDATION; R1–R6 OPEN; v1.1 historical only",
+    "md_sha256": "a16cb275ee0fd3eb7af4efafa2f24b654c94f8ae6217e9cb73d5f11fad61ce55",
+    "json_sha256": "3c9a8bcf68bea20f9c8ad4807ddc6e612f5f1ce67c030272fe12d67b4635aa90",
+    "v1_1_historical": "ROUND46 contract v1.1 MD 69604b8a... / JSON a2f38211... untouched; ROUND47 checklists cited v1.1 with v1.2 pending",
+    "authority": {
+      "m1_accepted": false,
+      "implemented": false,
+      "production_validation": false,
+      "production_authority_claimed": false,
+      "contract_model_selftest_only": true,
+      "candidate_only": true
+    },
+    "verification": "v1.2 independent guard/model verification PASS; 51 model tests + 16 invariants = 67/67 scored; registry and consistency checks auxiliary, not scored; model/document-only, NOT production validation/fix/M1 acceptance",
+    "clauses": "ML-C01..ML-C16; invariants I01..I16; model tests POS-01..17, NEG-01..26, CONC-01..08; v1.2 adds separated dimensions (ML-C14), R4 cause matrix (ML-C15), R5 testable linearization (ML-C16), R6 missing-context/computed drift rules; R4 all 18 cause cells PENDING_M1_OWNER, M2 defaults null",
+    "v1_2_pending_note": "v1.2 is candidate/FROZEN-FOR-REVIEW, not accepted; M1 decision record must state exact contract version+SHA (v1.2 candidate or other); if M1 binds v1.1 or a later version, re-map clauses/tests/errors and re-submit"
+  },
+  "warning": "M2 pre-assessment/recommended outcomes below are NON-BINDING input only; ONLY M1 may select the outcome for each residual from exactly five outcomes. No residual is AUTHORIZED; no implementation before a written M1 decision record. Entry found != authorized/executable. R1 approval does not imply R2–R6; each residual requires its own independent decision and authorization must bind exact scope.",
+  "decision_outcomes": {
+    "AUTHORIZED_TO_IMPLEMENT": "M1 written decision authorizes this residual only, binding contract version+SHA, main base, exact files/modules/tests/docs scope, independent reviewer, exact-head CI, conditions/exclusions/expiry. Implementation may start only after the written M1 decision record; no implied approval for other residuals.",
+    "RETURN_FOR_REVISION": "M1 finds the admission checklist/spec/contract/scope insufficient, inaccurate, or needing revision; M2 must revise and resubmit; no implementation.",
+    "BLOCKED_EXTERNAL_DEPENDENCY": "An external dependency (trust root/keys/custody, trusted clock/attestation, authorized external source, etc.) is unavailable and requires a new Owner/M4 written event or external delivery; no implementation regardless of M1 policy.",
+    "BLOCKED_AUTHORIZATION": "M1/Owner/M4 written authorization is absent or insufficient; no implementation; D-03 is EXPIRED archived and cannot be relied on or revived; a new written scoped authorization event is required.",
+    "POLICY_DECISION_PENDING": "Contract v1.2 policy/parameter decisions (or M1/Owner policy choices) remain unresolved; no implementation until written decisions are recorded."
+  },
+  "dependency_order": [
+    "R1",
+    "R3",
+    "R2",
+    "R6",
+    "R5",
+    "R4"
+  ],
+  "dependency_note": "Dependency/order proposal per ROUND47: R1 -> R3 -> R2 -> R6 -> R5 -> R4; M1 decisions per item may be issued independently; implementation only in this order/with gates. R2/R6/R5 depend on R1/R3 and each other; R4 policy decision can be made independently but implementation last and policy-first/no auto-cascade.",
+  "overall_status": "AWAITING_M1_DECISION",
+  "any_authorized": false,
+  "pre_decision_status": "AWAITING_M1_DECISION",
+  "decision_record_template": {
+    "title": "M1 ADMISSION DECISION RECORD",
+    "fields": [
+      "decision_id / record URL / M1 approver identity / date-time SGT+UTC",
+      "residual_id (R1|R2|R3|R4|R5|R6)",
+      "outcome (exactly one): AUTHORIZED_TO_IMPLEMENT | RETURN_FOR_REVISION | BLOCKED_EXTERNAL_DEPENDENCY | BLOCKED_AUTHORIZATION | POLICY_DECISION_PENDING",
+      "contract_version + SHA-256 (e.g., v1.2 candidate MD a16cb275... / JSON 3c9a8bcf...)",
+      "main_base_sha (a902564e... or newer authorized baseline)",
+      "authorized_scope (only if AUTHORIZED_TO_IMPLEMENT): exact files/modules/tests/docs; M2-owned evolve/contract only; M4-owned blocked; M1-owned fixture/guest/verify untouched; max diff/exclusions",
+      "conditions / policy decisions / external dependencies / prerequisite decisions",
+      "independent_reviewer (M1 + independent verifier/guard, not implementer; M2 not Code Owner; no self-approval)",
+      "exact_head_CI: PR/head SHA + CI run IDs (test + modules actual success); skipped/queued/cancelled/old/preview/local not PASS",
+      "authorization_evidence: M1 written decision record + date; Owner/M4 new written scoped event if required (D-03 EXPIRED, never revived); no implied/self approval",
+      "expiry/revocation/conditions; per-item only; no implied approval for other residuals; changes require new record",
+      "signature/approval record; implementation may start only after this record is posted/merged"
+    ],
+    "authorized_scope_binding": "If AUTHORIZED_TO_IMPLEMENT: decision binds residual ID, contract version+SHA, main base SHA, exact files/modules/tests/docs, max scope, exclusions, independent reviewer, exact-head CI, conditions/expiry; any scope expansion/file change requires a new M1 decision; M2 not Code Owner; no self-approval/merge.",
+    "no_outcome_default": "Silence, no reply, CI green, contract candidate/selftest, entry mapping, or M2 recommendation is NOT a decision/authorization. Default pre-decision status = AWAITING_M1_DECISION; no implementation."
+  },
+  "residuals": {
+    "R1": {
+      "name": "R1 — external trusted anchor source/signature/binding + Trust Root",
+      "priority": "P0",
+      "pre_decision_status": "AWAITING_M1_DECISION",
+      "ready": false,
+      "authorized": false,
+      "m2_recommended_outcome": "BLOCKED_EXTERNAL_DEPENDENCY",
+      "m2_recommended_outcome_is_binding": false,
+      "m2_recommendation_rationale": "Production Trust Root/keys/custody and trusted anchor source are external Owner/M4 dependencies (not authorized; M4-owned blocked; no trust root provided), and M1 policy must still classify Trust Root failure UNKNOWN vs INVALID and anchor parameters. Even if M1 selects policy, implementation cannot be production-authorized without the external trust-root/custody dependency; recommended BLOCKED_EXTERNAL_DEPENDENCY (secondary: BLOCKED_AUTHORIZATION/POLICY_DECISION_PENDING).",
+      "m1_only_outcome": "M1 must select exactly one of the five outcomes; M2 pre-assessment does not authorize/decide; M1 may select any outcome, including RETURN_FOR_REVISION/BLOCKED_AUTHORIZATION/BLOCKED_EXTERNAL_DEPENDENCY/POLICY_DECISION_PENDING",
+      "contract_version_sha": "v1.2 candidate: ROUND47_MEMORY_LIFECYCLE_CONTRACT.md a16cb275... / memory_lifecycle_contract_v1_2.json 3c9a8bcf... (PROPOSED/FROZEN-FOR-REVIEW; not M1 accepted; v1.1 historical 69604b8a.../a2f38211...)",
+      "contract_clause": "ML-C03, ML-C01, ML-C10, ML-C14, ML-C09",
+      "invariants": "I02, I03, I12, I16",
+      "model_tests": "POS-01, POS-02, POS-12, NEG-01, NEG-04, NEG-05, NEG-06, NEG-20",
+      "error_codes": "anchor_required, anchor_invalid, anchor_untrusted, anchor_signature_invalid, anchor_unknown_key, anchor_issuer_not_allowed, anchor_expired, anchor_replayed, anchor_subject_mismatch, anchor_kind_mismatch, anchor_domain_mismatch, anchor_revision_mismatch, self_anchor_forbidden, test_anchor_in_production, object_embedded_provenance_not_anchor, trust_root_required, trust_root_unavailable, trust_root_rejected",
+      "main_baseline": "a902564e6c3d5536437787cb512ba89debed6eac (bridge 7a1ee907...; experience_memory 87627fbc...; modules d878814a...; CODEOWNERS 3ce48c6e...)",
+      "current_main_entry": [
+        "verify_bridge_lineage :441-556 (anchors :447-451; skill :492-537; checks :539-556); _apply_bridge_lineage :387-435; build :987-1041 (:1017-1028; _validate_source_snapshot :559+); retrieve_repair_memory_hints :1367-1430; retrieve_repair_hints_from_store :1597-1718; tests/evolve/test_ledger_memory_bridge.py; no non-test bridge caller on main; #503 e0906f53 unmerged prospective consumer"
+      ],
+      "files_modules_allowed_if_authorized": "M2-owned evolve/contract only (pipeline/evolve/ledger_memory_bridge.py, tests/evolve/test_ledger_memory_bridge.py; AnchorBindingV1/TrustRoot contract schemas/docs/interfaces/tests/contract if listed in M1 record)",
+      "prohibited_if_authorized": "Do NOT touch: M4-owned analysis/ai/audit; M1-owned verify/fixture/guest; governance/CI/ruleset/CODEOWNERS/modules; #503/#484 branches; #495 history/golden fixtures (LEGACY_READ_ONLY unless M1 compatibility policy); production keys/trust-root/custody/secrets/IAM; unrelated semantics; no self-approval/merge.",
+      "minimal_scope": "AnchorBindingV1/trusted anchor envelope, Trust Root verification boundary, self/test/object-embedded anchor rejection, subject/kind/domain/revision/expiry/replay binding; no production trust-root/keys/custody creation; test-only signing isolated; exact files listed by M1 decision.",
+      "positive_tests": [
+        "POS-01 independently pinned trusted anchor accepted; POS-02 required external anchor for matching object; POS-12 TEST_ONLY anchor accepted only test mode; signed manifest/trusted source; rotation/expiry policy"
+      ],
+      "negative_tests": [
+        "NEG-01/04/05/06 self/object-embedded/test/unsigned/unknown-key/bad-signature/wrong-issuer anchor rejected; NEG-20 replay/expired/wrong subject/kind/domain/revision rejected; trust_root_required/unavailable/rejected fail closed; missing anchor fail closed; build output cannot self-sign"
+      ],
+      "concurrency_replay_tests": [
+        "Anchor replay/expiry/rotation; concurrent verify + trust-root rotation/outage fails closed; idempotent valid anchor verify; Trust Root missing/unavailable classification (UNKNOWN vs INVALID) per M1 decision; no R1-specific CONC in v1.2; add rotation/replay/outage concurrency under independent review"
+      ],
+      "independent_reviewer": "M1 formal exact-head review + independent verifier/guard (not implementer; M2 not Code Owner; no self-approval); checklist: trusted anchor source/Trust Root independent of object content; self/test anchors rejected; signature/issuer/subject/domain/revision/expiry/replay; no production keys; no M4/M1-owned edits; no M4 code without written delegation; exact-head CI",
+      "exact_head_ci": "Future approved PR/head: exact-head CI test + modules actual success (run IDs recorded); M1 review on exact head; skipped/queued/cancelled/old-head/preview/local runs not PASS; CI green does not override logic/review; #503 run 52980101978 not R1 acceptance",
+      "dependencies": [
+        "Depends M1/Owner decisions (Trust Root/trusted source/Trust Root failure UNKNOWN vs INVALID) + Owner/M4 written trust-root/custody/key authorization (external; none); first in order R1 -> R3 -> R2 -> R6 -> R5 -> R4; R2/R6 depend on R1 anchor interface"
+      ],
+      "m1_owner_decision_prerequisites": [
+        "M1: freeze v1.2; anchor envelope/signature/canonicalization; trusted source/Trust Root; issuer/key allowlist/rotation/expiry/revocation; Trust Root failure UNKNOWN vs INVALID; test-only boundary; audit",
+        "Owner/M4: written trust-root/key/custody authorization (new scoped event; not D-03; none; M4-owned blocked)",
+        "Independent decision: R1 only"
+      ],
+      "decision_required_independently": "Yes: M1 decision for this residual only; approval of R1 does not imply R2–R6; authorization must bind exact scope/contract/main/CI; no implementation before written record",
+      "v1_2_pending_note": "Contract v1.2 is candidate/FROZEN-FOR-REVIEW; v1.2 vs v1.1 changes reflected here; v1.2 still pending M1 acceptance and policy decisions; if M1 binds a different version, re-map and resubmit"
+    },
+    "R2": {
+      "name": "R2 — required external ledger hash binding on verify/retrieve/store",
+      "priority": "P0",
+      "pre_decision_status": "AWAITING_M1_DECISION",
+      "ready": false,
+      "authorized": false,
+      "m2_recommended_outcome": "POLICY_DECISION_PENDING",
+      "m2_recommended_outcome_is_binding": false,
+      "m2_recommendation_rationale": "Core choices are M1 policy: unconditional required external ledger hash (and revision?) across build/verify/direct/store, production entrypoints, test-mode separation, legacy/#503 migration, audit. Contract v1.2 fixes ML-C04 but leaves these parameters pending; implementation cannot be authorized and R1 anchor source also gates trusted ledger anchors. Recommended POLICY_DECISION_PENDING (secondary: BLOCKED_EXTERNAL_DEPENDENCY via R1).",
+      "m1_only_outcome": "M1 must select exactly one of the five outcomes; M2 pre-assessment does not authorize/decide; M1 may select any outcome, including RETURN_FOR_REVISION/BLOCKED_AUTHORIZATION/BLOCKED_EXTERNAL_DEPENDENCY/POLICY_DECISION_PENDING",
+      "contract_version_sha": "v1.2 candidate: ROUND47_MEMORY_LIFECYCLE_CONTRACT.md a16cb275... / memory_lifecycle_contract_v1_2.json 3c9a8bcf... (PROPOSED/FROZEN-FOR-REVIEW; not M1 accepted; v1.1 historical 69604b8a.../a2f38211...)",
+      "contract_clause": "ML-C04, ML-C09, ML-C14, ML-C03",
+      "invariants": "I03, I10, I16",
+      "model_tests": "POS-01, POS-02, NEG-02, NEG-03",
+      "error_codes": "ledger_anchor_required, ledger_hash_mismatch, ledger_revision_mismatch, ledger_anchor_untrusted, ledger_anchor_replayed, snapshot_anchor_required, library_anchor_required, source_anchor_required, invalid_field",
+      "main_baseline": "a902564e6c3d5536437787cb512ba89debed6eac (bridge 7a1ee907...; experience_memory 87627fbc...; modules d878814a...; CODEOWNERS 3ce48c6e...)",
+      "current_main_entry": [
+        "verify_bridge_lineage expected_ledger_sha256 default None :447, checked only if supplied :411-412; retrieve_repair_memory_hints :1377/:1404; retrieve_repair_hints_from_store :1604/:1707; build requires :1017-1028; no non-test caller on main; #503 prospective consumer"
+      ],
+      "files_modules_allowed_if_authorized": "M2-owned evolve/contract only (pipeline/evolve/ledger_memory_bridge.py, tests/evolve/..., ledger anchor contract docs); #503 consumer migration separate unmerged branch/out of scope for this authorization",
+      "prohibited_if_authorized": "Do NOT touch: M4-owned analysis/ai/audit; M1-owned verify/fixture/guest; governance/CI/ruleset/CODEOWNERS/modules; #503/#484 branches; #495 history/golden fixtures (LEGACY_READ_ONLY unless M1 compatibility policy); production keys/trust-root/custody/secrets/IAM; unrelated semantics; no self-approval/merge.",
+      "minimal_scope": "Require external trusted ledger hash (+ revision per M1) on production verify/direct/store; no omission/None/empty fallback; bind to R1 trusted anchor and snapshot's bound ledger_sha256; test-mode separated; build remains required; exact files only.",
+      "positive_tests": [
+        "POS-01/POS-02 required external ledger hash+revision matching canonical ledger accepted across build/verify/direct/store; trusted R1 anchor bound; build remains required; consumer external anchor/audit"
+      ],
+      "negative_tests": [
+        "NEG-02/NEG-03 missing/None/empty/malformed ledger anchor rejected (ledger_anchor_required/invalid_field); wrong/untrusted/replayed hash or revision mismatch rejected; omission fails closed at verify/direct/store; internal snapshot ledger_sha256 not fallback; test mode not accepted in production; source/snapshot/library anchors required where applicable"
+      ],
+      "concurrency_replay_tests": [
+        "Replay/idempotency: repeated verify/retrieve with same external anchor deterministic; changed ledger/hash replay fails closed; concurrent verify/retrieve with anchor unchanged; no omission fallback; #503 migration replay after merge; no R2-specific CONC in v1.2"
+      ],
+      "independent_reviewer": "M1 exact-head review + independent verifier/guard (not implementer; M2 not Code Owner; no self-approval); checklist: all three entrypoints reject omission; build parity; R1 anchor binding; no fallback; #503/legacy migration; typed errors; no M1/M4-owned edits; exact-head CI",
+      "exact_head_ci": "Exact-head CI test + modules actual success for each future PR/head (run IDs recorded); skipped/queued/cancelled/old-head/preview/local not PASS; M1 exact-head review; CI green does not override logic/review; #503 CI 52980101978 not R2 acceptance",
+      "dependencies": [
+        "Order R1 -> R3 -> R2 -> R6 -> R5 -> R4: after R1 anchor and R3 clock; R6/R5 use R2 ledger binding; depends M1 contract v1.2 freeze + R1 anchor interface + #503 consumer migration decision"
+      ],
+      "m1_owner_decision_prerequisites": [
+        "M1: unconditional required expected_ledger_sha256 (and expected_ledger_revision?); production entrypoints; test API separation; legacy/#503 migration; audit; contract v1.2 freeze",
+        "Owner/M4: only if M4-owned consumer/trust-root (none; no approval)",
+        "Independent decision: R2 only"
+      ],
+      "decision_required_independently": "Yes: M1 decision for this residual only; approval of R1 does not imply R2–R6; authorization must bind exact scope/contract/main/CI; no implementation before written record",
+      "v1_2_pending_note": "Contract v1.2 is candidate/FROZEN-FOR-REVIEW; v1.2 vs v1.1 changes reflected here; v1.2 still pending M1 acceptance and policy decisions; if M1 binds a different version, re-map and resubmit"
+    },
+    "R3": {
+      "name": "R3 — trusted clock; no caller override; historical timestamp cannot restore expired",
+      "priority": "P0",
+      "pre_decision_status": "AWAITING_M1_DECISION",
+      "ready": false,
+      "authorized": false,
+      "m2_recommended_outcome": "BLOCKED_EXTERNAL_DEPENDENCY",
+      "m2_recommended_outcome_is_binding": false,
+      "m2_recommendation_rationale": "Production trusted time source/attestation/custody is an external Owner/M4 dependency (no authorization; M4-owned blocked; no attested/server/signed clock provided), and M1 must choose time source/skew/rollback/created_at semantics/typed TimePoint policy. Recommended BLOCKED_EXTERNAL_DEPENDENCY (secondary: POLICY_DECISION_PENDING/BLOCKED_AUTHORIZATION).",
+      "m1_only_outcome": "M1 must select exactly one of the five outcomes; M2 pre-assessment does not authorize/decide; M1 may select any outcome, including RETURN_FOR_REVISION/BLOCKED_AUTHORIZATION/BLOCKED_EXTERNAL_DEPENDENCY/POLICY_DECISION_PENDING",
+      "contract_version_sha": "v1.2 candidate: ROUND47_MEMORY_LIFECYCLE_CONTRACT.md a16cb275... / memory_lifecycle_contract_v1_2.json 3c9a8bcf... (PROPOSED/FROZEN-FOR-REVIEW; not M1 accepted; v1.1 historical 69604b8a.../a2f38211...)",
+      "contract_clause": "ML-C05, ML-C02, ML-C09, ML-C14",
+      "invariants": "I04, I05, I16",
+      "model_tests": "POS-03, POS-04, NEG-07, NEG-08, NEG-09, NEG-10",
+      "error_codes": "trusted_clock_required, trusted_clock_unavailable, trusted_clock_anomaly, trusted_clock_rollback, caller_time_override_forbidden, invalid_timestamp, time_skew_exceeded, historical_time_cannot_restore_expired, validity_not_started, memory_expired, child_expiry_exceeds_source, child_expiry_invalid",
+      "main_baseline": "a902564e6c3d5536437787cb512ba89debed6eac (bridge 7a1ee907...; experience_memory 87627fbc...; modules d878814a...; CODEOWNERS 3ce48c6e...)",
+      "current_main_entry": [
+        "build created_at :996/_require_utc :1033/_require_source_active(now=created_at) :1057; _store_build_transaction_locked now=created_at :865-959; _ensure_active :1264-1286; direct retrieve now :1410; store retrieve now :1622 + status :1623/:1662; experience_memory _now_utc/now args (:3321 status, :3232 event); no trusted clock interface; no non-test caller on main"
+      ],
+      "files_modules_allowed_if_authorized": "M2-owned evolve/contract only (pipeline/evolve/ledger_memory_bridge.py, experience_memory.py, tests/evolve; TrustedClock/TimePoint contract schemas/docs/interfaces/tests/contract if listed)",
+      "prohibited_if_authorized": "Do NOT touch: M4-owned analysis/ai/audit; M1-owned verify/fixture/guest; governance/CI/ruleset/CODEOWNERS/modules; #503/#484 branches; #495 history/golden fixtures (LEGACY_READ_ONLY unless M1 compatibility policy); production keys/trust-root/custody/secrets/IAM; unrelated semantics; no self-approval/merge.",
+      "minimal_scope": "TrustedClock/TimePoint interface; no caller now/created_at override in production; historical timestamp cannot restore expired; trusted time across bridge+experience_memory+store; test-clock isolation; exact files only; no attestation/custody/keys creation.",
+      "positive_tests": [
+        "POS-03 trusted-clock validity/expiry boundaries; POS-04 child expiry equal/earlier than finite source; trusted clock audit/provenance; test-clock TEST_ONLY"
+      ],
+      "negative_tests": [
+        "NEG-07/08/09/10 caller override rejected; historical timestamp cannot restore expired; clock rollback/anomaly/unavailable fail closed; future/skew rejected; backdated created_at cannot bypass expiry; child expiry > source/<=created_at rejected"
+      ],
+      "concurrency_replay_tests": [
+        "Clock rollback/backward/anomaly/expiry boundary; concurrent expiry boundary; replay with historical timestamp must fail closed; R5 retrieval and R6 evaluated_at use trusted clock; test clock isolated; no R3-specific CONC in v1.2; add deterministic clock/replay tests"
+      ],
+      "independent_reviewer": "M1 exact-head review + independent verifier/guard; M2 not Code Owner; no self-approval; checklist: no caller override; expired cannot be restored; trusted clock across bridge+experience_memory+store; test-clock isolation; skew/rollback; expiry boundary; no M1/M4 edits; exact-head CI",
+      "exact_head_ci": "Exact-head CI test + modules actual success for each future PR/head (run IDs recorded); skipped/queued/cancelled/old-head/preview/local not PASS; M1 exact-head review; no CI-green override",
+      "dependencies": [
+        "Order R1 -> R3 -> R2 -> R6 -> R5 -> R4: R3 immediately after R1; R2/R6/R5 use trusted time; depends M1/Owner trusted clock policy + external time source/custody if required"
+      ],
+      "m1_owner_decision_prerequisites": [
+        "M1: trusted time source (monotonic+wall/server/signed/attested), skew/rollback, created_at trusted-generated vs audit-only, typed TimePoint/drop caller now, clock evidence, test-clock isolation; contract v1.2 freeze",
+        "Owner/M4: written clock/attestation/custody/trust-root authorization if required (new event; none; M4-owned blocked)",
+        "Independent decision: R3 only"
+      ],
+      "decision_required_independently": "Yes: M1 decision for this residual only; approval of R1 does not imply R2–R6; authorization must bind exact scope/contract/main/CI; no implementation before written record",
+      "v1_2_pending_note": "Contract v1.2 is candidate/FROZEN-FOR-REVIEW; v1.2 vs v1.1 changes reflected here; v1.2 still pending M1 acceptance and policy decisions; if M1 binds a different version, re-map and resubmit"
+    },
+    "R4": {
+      "name": "R4 — revocation parent/child semantics; cause-sensitive matrix all 18 cells pending (policy-first; no auto-cascade)",
+      "priority": "P2",
+      "pre_decision_status": "AWAITING_M1_DECISION",
+      "ready": false,
+      "authorized": false,
+      "m2_recommended_outcome": "POLICY_DECISION_PENDING",
+      "m2_recommended_outcome_is_binding": false,
+      "m2_recommendation_rationale": "v1.2 ML-C15 makes all 18 cause-matrix cells PENDING_M1_OWNER with M2 default null; six original policy questions remain pending; observed per-document baseline is OBSERVED_ONLY_NOT_POLICY; auto_cascade=false is not blanket allow. No implementation can be scoped before M1/Owner policy; recommended POLICY_DECISION_PENDING (secondary: Owner/M4 if M4 data/governance).",
+      "m1_only_outcome": "M1 must select exactly one of the five outcomes; M2 pre-assessment does not authorize/decide; M1 may select any outcome, including RETURN_FOR_REVISION/BLOCKED_AUTHORIZATION/BLOCKED_EXTERNAL_DEPENDENCY/POLICY_DECISION_PENDING",
+      "contract_version_sha": "v1.2 candidate: ROUND47_MEMORY_LIFECYCLE_CONTRACT.md a16cb275... / memory_lifecycle_contract_v1_2.json 3c9a8bcf... (PROPOSED/FROZEN-FOR-REVIEW; not M1 accepted; v1.1 historical 69604b8a.../a2f38211...)",
+      "contract_clause": "ML-C02, ML-C06, ML-C15, ML-C10, ML-C11",
+      "invariants": "I09, I12, I15, I16",
+      "model_tests": "POS-09, POS-17, NEG-16, NEG-22, NEG-26",
+      "error_codes": "parent_child_policy_undecided, parent_revoked_new_child_forbidden, parent_revoked_existing_child_policy, auto_cascade_forbidden, propagation_without_policy_forbidden, parent_anchor_required, lifecycle_event_propagation_forbidden",
+      "main_baseline": "a902564e6c3d5536437787cb512ba89debed6eac (bridge 7a1ee907...; experience_memory 87627fbc...; modules d878814a...; CODEOWNERS 3ce48c6e...)",
+      "current_main_entry": [
+        "_require_source_active :804-826; _store_build_transaction_locked :857-984; _ensure_active :1264-1286; store events/status experience_memory :3209-3376; retrieve :1367-1430/:1597-1718; no cascade/propagation code; no non-test caller on main; observed per-document: parent revoked, child active/retrievable, no child event, new derivation rejected"
+      ],
+      "files_modules_allowed_if_authorized": "M2-owned docs/contract + tests/evolve only after written policy (policy record, observed-baseline tests); no behavior/cascade/propagation code now; M4-owned and M1-owned untouched",
+      "prohibited_if_authorized": "Do NOT touch: M4-owned analysis/ai/audit; M1-owned verify/fixture/guest; governance/CI/ruleset/CODEOWNERS/modules; #503/#484 branches; #495 history/golden fixtures (LEGACY_READ_ONLY unless M1 compatibility policy); production keys/trust-root/custody/secrets/IAM; unrelated semantics; no self-approval/merge.",
+      "minimal_scope": "Policy decision record + docs/tests pinning observed per-document baseline only; answer six questions and all 18 cells in writing (lifecycle-state propagation vs retrieval-authorization propagation vs provenance-risk propagation); no auto-cascade or propagation event code; if cascade later approved, separate spec/PR.",
+      "positive_tests": [
+        "POS-09 observed parent revoked -> child active/retrievable baseline (OBSERVED_ONLY_NOT_POLICY, not production policy); POS-17 dimensions distinct; current baseline documented/pinned; policy-selected tests only after written decision"
+      ],
+      "negative_tests": [
+        "NEG-16 new child from revoked parent rejected; parent_revoked_existing_child_policy not silently resolved; NEG-22/NEG-26 auto-cascade/propagation without policy forbidden; no child event silently emitted; independent revocation authorization/anchor per policy; no M2 defaults for 18 cells"
+      ],
+      "concurrency_replay_tests": [
+        "Replay parent revoked -> child retrieval/replay preserves observed per-document state; no propagation; concurrent parent revoke/child derivation serialized by build lock; all 18 cells pending; if cascade later approved, separate propagation/linearization/revision design (R5/R6)"
+      ],
+      "independent_reviewer": "M1 exact-head review + independent verifier/guard; M1/Owner policy signoff before any code; M2 not Code Owner; no self-approval; checklist: six questions + 18 cells answered in writing; no auto-cascade code; observed baseline OBSERVED_ONLY_NOT_POLICY; no cascade claim; M4/Owner governance; exact-head CI if docs/tests PR",
+      "exact_head_ci": "Any future docs/tests/behavior PR requires exact-head CI test + modules actual success and M1 review (run IDs recorded); skipped/queued/cancelled/old-head/preview/local not PASS; policy decision itself is not CI acceptance",
+      "dependencies": [
+        "Order R1 -> R3 -> R2 -> R6 -> R5 -> R4: R4 last; policy decision may start in parallel but implementation after P0/P1 and written policy; depends M1/Owner six questions + 18 cells + contract v1.2 freeze"
+      ],
+      "m1_owner_decision_prerequisites": [
+        "M1/Owner: all six questions + all 18 cause-matrix cells; distinguish lifecycle-state propagation vs retrieval authorization propagation vs provenance-risk propagation; decide observed per-document baseline acceptance for E2E or cascade design; no auto-cascade now; M4/Owner for M4 data/governance",
+        "Independent decision: R4 only"
+      ],
+      "decision_required_independently": "Yes: M1 decision for this residual only; approval of R1 does not imply R2–R6; authorization must bind exact scope/contract/main/CI; no implementation before written record",
+      "v1_2_pending_note": "Contract v1.2 is candidate/FROZEN-FOR-REVIEW; v1.2 vs v1.1 changes reflected here; v1.2 still pending M1 acceptance and policy decisions; if M1 binds a different version, re-map and resubmit"
+    },
+    "R5": {
+      "name": "R5 — atomic linearizable retrieval/revocation; testable semantics",
+      "priority": "P1",
+      "pre_decision_status": "AWAITING_M1_DECISION",
+      "ready": false,
+      "authorized": false,
+      "m2_recommended_outcome": "POLICY_DECISION_PENDING",
+      "m2_recommended_outcome_is_binding": false,
+      "m2_recommendation_rationale": "v1.2 ML-C16 defines unique linearization point/same-snapshot binding/in-flight rules, but mechanism choice (lock/MVCC/CoW), cross-process semantics, retry vs fail-closed, deadline/latency/deadlock/fairness bounds and pre-revocation return policy remain PENDING_M1_OWNER. Implementation cannot be scoped before M1 mechanism/policy decision; recommended POLICY_DECISION_PENDING.",
+      "m1_only_outcome": "M1 must select exactly one of the five outcomes; M2 pre-assessment does not authorize/decide; M1 may select any outcome, including RETURN_FOR_REVISION/BLOCKED_AUTHORIZATION/BLOCKED_EXTERNAL_DEPENDENCY/POLICY_DECISION_PENDING",
+      "contract_version_sha": "v1.2 candidate: ROUND47_MEMORY_LIFECYCLE_CONTRACT.md a16cb275... / memory_lifecycle_contract_v1_2.json 3c9a8bcf... (PROPOSED/FROZEN-FOR-REVIEW; not M1 accepted; v1.1 historical 69604b8a.../a2f38211...)",
+      "contract_clause": "ML-C09, ML-C16, ML-C06, ML-C07, ML-C14",
+      "invariants": "I10, I11, I16",
+      "model_tests": "POS-10, NEG-17, NEG-25, CONC-01, CONC-02, CONC-03, CONC-04, CONC-05, CONC-06, CONC-07, CONC-08",
+      "error_codes": "retrieval_not_authorized, retrieval_stale_state, retrieval_revoked_state, linearization_conflict_fail_closed, linearization_retry_exhausted, lock_timeout, deadlock_detected, stale_read_forbidden, check_then_use_forbidden, linearization_metadata_required, snapshot_binding_mismatch, revocation_epoch_mismatch",
+      "main_baseline": "a902564e6c3d5536437787cb512ba89debed6eac (bridge 7a1ee907...; experience_memory 87627fbc...; modules d878814a...; CODEOWNERS 3ce48c6e...)",
+      "current_main_entry": [
+        "retrieve_repair_hints_from_store :1597-1718 (snapshot check :1623-1636; load :1637; library check :1662-1682; load :1684-1693; retrieval :1700-1717; no retrieval index lock); store memory_lifecycle_status shared index_lock :3322-3325 released before bridge load/use; build/append exclusive index_lock :1154, _store_build_transaction_locked :857-984, index_lock :2592; no non-test caller on main"
+      ],
+      "files_modules_allowed_if_authorized": "M2-owned evolve/contract only (pipeline/evolve/ledger_memory_bridge.py, experience_memory.py store/retrieval/locking, tests/evolve; linearization contract docs); no R4 cascade/policy; no M1/M4-owned edits",
+      "prohibited_if_authorized": "Do NOT touch: M4-owned analysis/ai/audit; M1-owned verify/fixture/guest; governance/CI/ruleset/CODEOWNERS/modules; #503/#484 branches; #495 history/golden fixtures (LEGACY_READ_ONLY unless M1 compatibility policy); production keys/trust-root/custody/secrets/IAM; unrelated semantics; no self-approval/merge.",
+      "minimal_scope": "One unique linearization point binding authorization/version/revocation epoch/content snapshot; implement chosen mechanism (lock/MVCC/CoW per M1), same-snapshot binding, in-flight read rules, returned metadata/instrumentation, retry/fail-closed; no check-then-use; build/append compatibility; exact files only.",
+      "positive_tests": [
+        "POS-10 production retrieval ALLOW only under full active/valid/compat/drift/linearized conditions; read-before-revoke allowed only with explicit linearization point/version/audit; hints with metadata; build/append unaffected"
+      ],
+      "negative_tests": [
+        "NEG-17/NEG-25 mid-window revocation check-then-use/stale hints forbidden (stale_read_forbidden/check_then_use_forbidden); revoke-before-point fails closed/no hints; post-linearization revocation cannot return hints; snapshot_binding_mismatch/revocation_epoch_mismatch rejected; linearization_conflict_fail_closed/retry_exhausted; lock_timeout/deadlock_detected; linearization_metadata_required; no stale fallback"
+      ],
+      "concurrency_replay_tests": [
+        "CONC-01..CONC-08: concurrent revoke/retrieve barriers; deterministic mid-check interleaving; unique linearization point/total order; same-snapshot binding; in-flight reads; linearization conflict/retry; lock timeout/deadlock; post-linearization revocation; build/append vs retrieval; metadata/instrumentation; replay/retry re-reads state and no stale replay"
+      ],
+      "independent_reviewer": "M1 exact-head review + independent verifier/guard; M2 not Code Owner; no self-approval; checklist: ML-C16 semantics/mechanism chosen; unique point/same-snapshot binding; no check-then-use; CONC-01..08 pass; instrumentation linearization/version/retry/metadata; build/append unaffected; deadlock/latency/fairness bounds; exact-head CI",
+      "exact_head_ci": "Exact-head CI test + modules actual success for each future PR/head (run IDs recorded); skipped/queued/cancelled/old-head/preview/local not PASS; deterministic CONC/stress + M1 exact-head review; CI green does not override logic/review",
+      "dependencies": [
+        "Order R1 -> R3 -> R2 -> R6 -> R5 -> R4: after R1/R3/R2/R6; R5 uses required ledger anchor/trusted clock/LifecycleContext/revision; depends M1 linearization mechanism + R2/R3/R6 API decisions"
+      ],
+      "m1_owner_decision_prerequisites": [
+        "M1: unique linearization point/total order semantics; mechanism choice (store index lock across check/load/use vs MVCC snapshot/epoch vs CoW; cross-process); in-flight read/revocation ordering/pre-revocation return/audit; retry vs fail-closed; deadline/latency/throughput/deadlock/fairness bounds; returned metadata/instrumentation; contract v1.2 freeze",
+        "Owner/M4: only if M4-owned/cross-process/custody (none)",
+        "Independent decision: R5 only"
+      ],
+      "decision_required_independently": "Yes: M1 decision for this residual only; approval of R1 does not imply R2–R6; authorization must bind exact scope/contract/main/CI; no implementation before written record",
+      "v1_2_pending_note": "Contract v1.2 is candidate/FROZEN-FOR-REVIEW; v1.2 vs v1.1 changes reflected here; v1.2 still pending M1 acceptance and policy decisions; if M1 binds a different version, re-map and resubmit"
+    },
+    "R6": {
+      "name": "R6 — strict lifecycle event/revision/context rules + missing-context compatibility",
+      "priority": "P1",
+      "pre_decision_status": "AWAITING_M1_DECISION",
+      "ready": false,
+      "authorized": false,
+      "m2_recommended_outcome": "POLICY_DECISION_PENDING",
+      "m2_recommended_outcome_is_binding": false,
+      "m2_recommendation_rationale": "v1.2 ML-C07/ML-C08/ML-C12/ML-C13/ML-C14 define strict event/revision/context semantics, but M1 must decide EXTEND_REUSE_EXISTING_7KEY (recommended) vs REPLACE_WITH_MIGRATION, missing-context compatibility (LEGACY_READ_ONLY/UNKNOWN), drift_checked computed completion/coverage and required comparison list, 7-key required/optional fields/compat, plural/singular conflict, legacy event migration/golden compatibility, and bridge forwarding/require/bind on all four paths. Recommended POLICY_DECISION_PENDING (secondary: BLOCKED_EXTERNAL_DEPENDENCY via R1 anchor/custody for provenance).",
+      "m1_only_outcome": "M1 must select exactly one of the five outcomes; M2 pre-assessment does not authorize/decide; M1 may select any outcome, including RETURN_FOR_REVISION/BLOCKED_AUTHORIZATION/BLOCKED_EXTERNAL_DEPENDENCY/POLICY_DECISION_PENDING",
+      "contract_version_sha": "v1.2 candidate: ROUND47_MEMORY_LIFECYCLE_CONTRACT.md a16cb275... / memory_lifecycle_contract_v1_2.json 3c9a8bcf... (PROPOSED/FROZEN-FOR-REVIEW; not M1 accepted; v1.1 historical 69604b8a.../a2f38211...)",
+      "contract_clause": "ML-C07, ML-C08, ML-C12, ML-C04, ML-C09, ML-C13, ML-C14",
+      "invariants": "I07, I08, I14, I16",
+      "model_tests": "POS-06, POS-07, POS-08, POS-11, POS-14, NEG-12, NEG-14, NEG-15, NEG-21, NEG-23, NEG-24, CONC-07",
+      "error_codes": "lifecycle_event_invalid, lifecycle_event_duplicate, lifecycle_event_conflict, lifecycle_event_out_of_order, lifecycle_event_stale, lifecycle_event_head_mismatch, lifecycle_event_revision_mismatch, lifecycle_event_proof_invalid, lifecycle_event_unauthorized, lifecycle_context_missing, lifecycle_context_invalid, lifecycle_context_incomplete, lifecycle_context_mapping_conflict, lifecycle_context_bridge_not_forwarded, lifecycle_drift_detected, lifecycle_revision_mismatch, lifecycle_ledger_id_mismatch, lifecycle_ledger_revision_mismatch, lifecycle_drift_not_checked, caller_drift_claim_forbidden, legacy_compatibility_unknown, legacy_read_only_no_production_authority, lifecycle_status_unknown, invalid_lifecycle, validation_not_completed",
+      "main_baseline": "a902564e6c3d5536437787cb512ba89debed6eac (bridge 7a1ee907...; experience_memory 87627fbc...; modules d878814a...; CODEOWNERS 3ce48c6e...)",
+      "current_main_entry": [
+        "bridge: _require_source_active :804-826 (evaluate_memory_lifecycle(source, now=now) :809, no lifecycle_context); _store_item_lifecycle_active :829-854 (status :839, no context); _ensure_active :1264-1286; retrieve :1374 lifecycle mapping; store retrieve :1597-1718 (status :1623/:1662, no context); experience_memory ALREADY supports optional 7-key lifecycle_context: _LIFECYCLE_CONTEXT_KEYS :2388-2396; _evaluate_document_lifecycle :2399-2425; memory_lifecycle_status :3311-3373 (drift_checked :3369); evaluate_memory_lifecycle :2264-2380; _lifecycle_check_map :2061-2082; append_lifecycle_event :3209-3260 lacks revision/sequence/id/lineage; bridge does NOT forward context; no non-test caller on main"
+      ],
+      "files_modules_allowed_if_authorized": "M2-owned evolve/contract only (pipeline/evolve/experience_memory.py, ledger_memory_bridge.py, tests/evolve; LifecycleContextV1/event schema contract docs/schemas/tests/contract); no legacy/golden rewrite; no R4 cascade; no M1/M4-owned edits",
+      "prohibited_if_authorized": "Do NOT touch: M4-owned analysis/ai/audit; M1-owned verify/fixture/guest; governance/CI/ruleset/CODEOWNERS/modules; #503/#484 branches; #495 history/golden fixtures (LEGACY_READ_ONLY unless M1 compatibility policy); production keys/trust-root/custody/secrets/IAM; unrelated semantics; no self-approval/merge.",
+      "minimal_scope": "LifecycleContextV1 + strict LifecycleEventV1/revision/head/sequence schema; bridge accept/forward/require/bind context on build/verify/direct/store; missing context compatibility per M1 (LEGACY_READ_ONLY/UNKNOWN); drift_checked computed only; preserve 7 keys/plural maps/gate_rejections/security_advisories; EXTEND_REUSE or REPLACE_WITH_MIGRATION per M1; no silent drop; exact files only.",
+      "positive_tests": [
+        "POS-06/POS-07/POS-08/POS-11/POS-14 strict LifecycleEventV1 sequence/revision/head accepted; append-only monotonic history/revisions; active events accepted; replay idempotent; UNKNOWN/INVALID truthful; existing 7-key context preserved under EXTEND/REUSE and REPLACE_WITH_MIGRATION; bridge forwards context all four entrypoints; plural maps/gate_rejections/security_advisories preserved; singular only single distinct plural value"
+      ],
+      "negative_tests": [
+        "NEG-12/NEG-14/NEG-15/NEG-21/NEG-23/NEG-24 duplicate/conflict/out-of-order/stale event rejected; missing/invalid/incomplete/mapping-conflict/bridge_not_forwarded context rejected; drift without event/context fails closed; field drop/multi-value collapse rejected; drift_checked=false not full coverage; legacy event not production authority; caller_drift_claim_forbidden"
+      ],
+      "concurrency_replay_tests": [
+        "Replay: duplicate event id/sequence rejected; idempotent replay; out-of-order/stale/conflicting revision/head rejected; concurrent event append/history/head race serialized/fail closed; replay never re-activates revoked/expired; concurrent context drift vs retrieval/append fails closed; verify/build/direct/store context forwarding consistency; CONC-07 propagation/replay; bridge/store lock ordering with R5"
+      ],
+      "independent_reviewer": "M1 exact-head review + independent verifier/guard; M2 not Code Owner; no self-approval; checklist: ML-C13 option chosen/documented; 7 keys/drift checks preserved; bridge forwards/binds all four entrypoints; missing context compatibility; drift_checked computed/truthful; strict event sequence/revision/head/idempotency; legacy/golden read-only; exact-head CI",
+      "exact_head_ci": "Exact-head CI test + modules actual success for each future PR/head (run IDs recorded); skipped/queued/cancelled/old-head/preview/local not PASS; model selftest 67/67 is NOT production validation; M1 exact-head review; CI green does not override logic/review",
+      "dependencies": [
+        "Order R1 -> R3 -> R2 -> R6 -> R5 -> R4: R6 after R1/R2/R3; R5 uses R6 context/event/revision; R4 lineage policy feeds R6; depends M1 LifecycleContext/event/revision scope + ML-C13 decision + R1 anchor/R2 ledger/R3 clock"
+      ],
+      "m1_owner_decision_prerequisites": [
+        "M1: lifecycle scope/drift source list; LifecycleContextV1/event schema; UNKNOWN/typed errors; coverage/drift_checked computed; sequence/revision/head/idempotency; golden compatibility; ML-C13 EXTEND_REUSE_EXISTING_7KEY vs REPLACE_WITH_MIGRATION; bridge forwarding/require/bind; 7-key required/optional/compat; plural/singular/conflict; legacy event migration; contract v1.2 freeze",
+        "Owner/M4: M4-owned data/drift authority/trust-root (none; blocked)",
+        "Independent decision: R6 only"
+      ],
+      "decision_required_independently": "Yes: M1 decision for this residual only; approval of R1 does not imply R2–R6; authorization must bind exact scope/contract/main/CI; no implementation before written record",
+      "v1_2_pending_note": "Contract v1.2 is candidate/FROZEN-FOR-REVIEW; v1.2 vs v1.1 changes reflected here; v1.2 still pending M1 acceptance and policy decisions; if M1 binds a different version, re-map and resubmit"
+    }
+  }
+}
