@@ -297,6 +297,9 @@ def prepare_e2e(client: TestClient, monkeypatch, *, approve: bool = False) -> di
         )
         assert approved.status_code == 200, approved.text
         prepared["approval"] = approved.json()["approval"]
+        from tests.app.t1_authority_fixture import register_explicit_t1_authority
+
+        register_explicit_t1_authority(ROOT / "var" / "tasks" / f"{job_id}.json")
     return prepared
 
 
