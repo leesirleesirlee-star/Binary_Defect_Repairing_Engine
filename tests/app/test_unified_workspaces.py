@@ -1239,7 +1239,7 @@ def _write_legacy_s1_source(document: dict, bindings: dict, job_id: str) -> None
     }
 
 
-def _ensure_verified_outcome_cas(document: dict) -> dict:
+def _ensure_verified_outcome_cas(document: dict, *, current_capability: bool = False) -> dict:
     """Attach real candidate/manifest CAS objects to a verified example outcome."""
     if (
         not isinstance(document, dict)
@@ -1292,6 +1292,15 @@ def _ensure_verified_outcome_cas(document: dict) -> dict:
             path.write_bytes(data)
     bindings["candidate_sha256"] = candidate_sha
     bindings["edit_manifest_sha256"] = manifest_sha
+    if current_capability:
+        scope = claim.get("verified_scope") if isinstance(claim.get("verified_scope"), dict) else {}
+        cap_sha = hashlib.sha256(("capability-fixture:" + job_id).encode()).hexdigest()
+        scope["capability_profile"] = {
+            "capability_id": "cap-test",
+            "version": "1",
+            "sha256": cap_sha,
+        }
+        bindings["capability_profile_sha256"] = cap_sha
     if document.get("mapped_from") is not None:
         _write_legacy_s1_source(document, bindings, job_id)
     _write_matching_bundle(document, bindings, job_id)
@@ -1312,7 +1321,9 @@ def _persisted_job_binary_sha256(job_id: str) -> str | None:
     return sha if isinstance(sha, str) and len(sha) == 64 else None
 
 
-def _outcome(name: str, job_id: str, *, mutate=None) -> dict:
+def _outcome(
+    name: str, job_id: str, *, mutate=None, current_capability: bool = False
+) -> dict:
     document = json.loads((EXAMPLES / name).read_text(encoding="utf-8"))
     document["job"]["job_id"] = job_id
     bindings = document.get("bindings") if isinstance(document.get("bindings"), dict) else {}
@@ -1321,7 +1332,7 @@ def _outcome(name: str, job_id: str, *, mutate=None) -> dict:
         bindings["binary_sha256"] = binary_sha
     if mutate is not None:
         mutate(document)
-    return _ensure_verified_outcome_cas(document)
+    return _ensure_verified_outcome_cas(document, current_capability=current_capability)
 
 
 def test_persisted_outcome_states_render_honestly(client: TestClient) -> None:
@@ -1332,15 +1343,17 @@ def test_persisted_outcome_states_render_honestly(client: TestClient) -> None:
         _write_task_artifact(job_id, name, document)
 
     # Verified OutcomeV2 with matching label/scope renders with scope + limitations.
-    outcome = _outcome("RepairJobOutcomeV2-verified-example.json", job_id)
+    outcome = _outcome(
+        "RepairJobOutcomeV2-verified-example.json", job_id, current_capability=True
+    )
     write("outcome-v2.json", outcome)
     view = _workspace(client, job_id)
     ev = view["evidence_release"]
     claim = ev["claim"]
     assert claim["status"] == "verified"
     assert claim["state"] == "VERIFIED"
-    assert claim["verification_label"] == "legacy_s1_historical_verified_within_p0_scope"
-    assert claim["verified_scope"]["scope_label"] == "legacy_s1_historical_verified_within_p0_scope"
+    assert claim["verification_label"] == "BINARY_REPAIR_VERIFIED"
+    assert claim["verified_scope"]["scope_label"] == "VERIFIED within declared scope"
     assert claim["persisted_verification_label"] == "BINARY_REPAIR_VERIFIED"
     assert claim["persisted_verified_scope"]["scope_label"] == "VERIFIED within declared scope"
     assert claim["verified_scope"]["artifact_kind"] == "binary_repair"
@@ -1349,8 +1362,9 @@ def test_persisted_outcome_states_render_honestly(client: TestClient) -> None:
         "stated_criteria.expected_invalid_stderr"
     ]
     assert claim["verified_scope"]["limitations"] == [
-        "legacy S1 mapped historical evidence only",
-        "current non-production P0 scope; not general production VERIFIED",
+        "Oracle profile OracleExitV1 checks exit_code, signal, timeout; not checked: "
+        "stdout_bytes, stderr_bytes, file_outputs, side_effects, differential.",
+        "Human-approved excluded criteria: stated_criteria.expected_invalid_stderr",
     ]
     assert ev["artifact_kind"] == "binary_repair"
     assert ev["oracle"]["state"] == "valid"
@@ -1785,7 +1799,9 @@ def test_verified_outcome_shows_bindings_capability_and_separate_release(
 ) -> None:
     body = _upload(client, _general_payload())
     job_id = body["job_id"]
-    outcome = _outcome("RepairJobOutcomeV2-verified-example.json", job_id)
+    outcome = _outcome(
+        "RepairJobOutcomeV2-verified-example.json", job_id, current_capability=True
+    )
     bundle = json.loads(
         (ROOT / "var" / "artifacts" / job_id / "verification-evidence-bundle.json").read_text(
             encoding="utf-8"
@@ -1804,18 +1820,21 @@ def test_verified_outcome_shows_bindings_capability_and_separate_release(
     ev = view["evidence_release"]
     assert ev["claim"]["status"] == "verified"
     assert ev["bindings"] == outcome["bindings"]
-    assert ev["capability"]["available"] is False
+    capability = outcome["claim"]["verified_scope"]["capability_profile"]
+    assert ev["capability"]["available"] is True
     assert ev["capability"]["errors"] == []
-    assert ev["capability"]["capability_id"] is None
-    assert ev["capability"]["version"] is None
-    assert "No CapabilityProfileV1 binding is persisted" in ev["capability"]["note"]
+    assert ev["capability"]["capability_id"] == "cap-test"
+    assert ev["capability"]["version"] == "1"
+    assert ev["capability"]["profile_sha256"] == capability["sha256"]
+    assert ev["capability"]["capability_profile_sha256"] == capability["sha256"]
+    assert ev["capability"]["note"] is None
     persisted_scope = outcome["claim"]["verified_scope"]
-    assert ev["verified_scope"]["scope_label"] == "legacy_s1_historical_verified_within_p0_scope"
+    assert ev["verified_scope"]["scope_label"] == "VERIFIED within declared scope"
     assert ev["verified_scope"]["artifact_kind"] == persisted_scope["artifact_kind"]
     assert ev["verified_scope"]["not_checked"] == persisted_scope["not_checked"]
     assert ev["verified_scope"]["excluded_criteria"] == persisted_scope["excluded_criteria"]
-    assert "legacy S1 mapped historical evidence only" in ev["verified_scope"]["limitations"]
-    assert "not general production VERIFIED" in " ".join(ev["verified_scope"]["limitations"])
+    assert ev["verified_scope"]["limitations"] == persisted_scope["limitations"]
+    assert "Oracle profile OracleExitV1" in " ".join(ev["verified_scope"]["limitations"])
     assert ev["claim"]["persisted_verified_scope"] == persisted_scope
     assert ev["limitations"]
     assert ev["not_checked"]

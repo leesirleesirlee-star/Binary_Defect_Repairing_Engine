@@ -16,7 +16,7 @@ from typing import Any
 
 from pipeline.jobs import canonical
 from pipeline.jobs.outcome_integrity import inspect_verified_outcome_integrity
-from tests.jobs.test_outcome_integrity import _job_for, _world
+from tests.jobs.test_outcome_integrity import _job_for, _with_current_capability, _world
 from tests.jobs.test_ws2a_admission import descriptor, minimal_elf
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -147,8 +147,12 @@ def _case_set_sha() -> str:
     )
 
 
-def _persist_world(tmp_path: Path) -> tuple[dict[str, Any], str, Path]:
+def _persist_world(
+    tmp_path: Path, *, current_capability: bool = False
+) -> tuple[dict[str, Any], str, Path]:
     world = _world(tmp_path)
+    if current_capability:
+        world = _with_current_capability(world)
     job_id = world["outcome"]["job"]["job_id"]
     directory = tmp_path / "var" / "artifacts" / job_id
     directory.mkdir(parents=True, exist_ok=True)
@@ -449,7 +453,7 @@ def test_build_general_and_cli_error_output_compatibility(tmp_path: Path) -> Non
 
 
 def test_persisted_outcome_evidence_cli_read_only_source(tmp_path: Path) -> None:
-    world, job_id, _directory = _persist_world(tmp_path)
+    world, job_id, _directory = _persist_world(tmp_path, current_capability=True)
     before = _files(tmp_path)
     hashes = {
         rel: hashlib.sha256((tmp_path / rel).read_bytes()).hexdigest()
@@ -588,7 +592,7 @@ def test_outcome_evidence_cli_missing_tampered_and_invalid_requests(tmp_path: Pa
 
 
 def test_inspect_outcome_missing_and_wrong_binding_fail_closed(tmp_path: Path) -> None:
-    world = _world(tmp_path)
+    world = _with_current_capability(_world(tmp_path))
     job = _job_for(world)
     outcome = world["outcome"]
     bundle = world["bundle"]
@@ -842,7 +846,7 @@ def test_shared_job_id_binding_and_persisted_state_across_boundaries(tmp_path: P
     ):
         assert token in workspaces, token
 
-    world = _world(tmp_path)
+    world = _with_current_capability(_world(tmp_path))
     world_job_id = world["outcome"]["job"]["job_id"]
     assert re.fullmatch(r"tsk_[a-f0-9]{16}", world_job_id)
     valid = _cli(

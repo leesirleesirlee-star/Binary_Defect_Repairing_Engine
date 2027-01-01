@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from schemas import outcome_semantics as osem
-from tests.jobs.test_outcome_integrity import _world
+from tests.jobs.test_outcome_integrity import _with_current_capability, _world
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -26,8 +26,12 @@ def _cli(command: str, payload: dict, *, timeout: int = 60) -> subprocess.Comple
     )
 
 
-def _write_artifacts(tmp_path: Path) -> tuple[str, dict, dict, Path, Path]:
+def _write_artifacts(
+    tmp_path: Path, *, current_capability: bool = False
+) -> tuple[str, dict, dict, Path, Path]:
     world = _world(tmp_path)
+    if current_capability:
+        world = _with_current_capability(world)
     job_id = world["outcome"]["job"]["job_id"]
     directory = tmp_path / "var" / "artifacts" / job_id
     directory.mkdir(parents=True, exist_ok=True)
@@ -41,7 +45,9 @@ def _write_artifacts(tmp_path: Path) -> tuple[str, dict, dict, Path, Path]:
 
 
 def test_outcome_and_evidence_inspect_validate_valid(tmp_path: Path) -> None:
-    job_id, outcome, bundle, outcome_path, bundle_path = _write_artifacts(tmp_path)
+    job_id, outcome, bundle, outcome_path, bundle_path = _write_artifacts(
+        tmp_path, current_capability=True
+    )
     before = (outcome_path.read_bytes(), bundle_path.read_bytes())
     payload = {"root": str(tmp_path), "job_id": job_id}
 
@@ -190,14 +196,17 @@ def test_verifier_record_and_capability_mismatch_are_invalid(tmp_path: Path) -> 
     assert doc["status"] == "invalid"
     assert "evidence_bundle_verifier_record_mismatch" in doc["errors"]
 
-    # Capability double-null without authentic S1 legacy source is invalid.
+    # Post-sunset CLI semantics: legacy null capability is rejected by the
+    # wall-clock G-4 gate because CLI inspection has no clock override. The
+    # pre-sunset capability_binding_missing_nonlegacy classification is covered
+    # explicitly with now=PRE_SUNSET_NOW in test_outcome_integrity.py.
     outcome = copy.deepcopy(world_outcome)
     outcome["mapped_from"] = None
     outcome_path.write_text(json.dumps(outcome, sort_keys=True), encoding="utf-8")
     bundle_path.write_text(json.dumps(world_bundle, sort_keys=True), encoding="utf-8")
     doc = json.loads(_cli("outcome-inspect", payload).stdout)
     assert doc["status"] == "invalid"
-    assert "capability_binding_missing_nonlegacy" in doc["errors"]
+    assert "legacy_null_capability_stop_reached" in doc["errors"]
 
 
 def test_cli_invalid_requests_exit_2_and_do_not_write(tmp_path: Path) -> None:
@@ -298,7 +307,7 @@ def test_io_errors_are_not_reported_as_missing(tmp_path: Path) -> None:
 
 
 def test_all_four_commands_leave_artifacts_byte_identical(tmp_path: Path) -> None:
-    job_id, _, _, _, _ = _write_artifacts(tmp_path)
+    job_id, _, _, _, _ = _write_artifacts(tmp_path, current_capability=True)
     payload = {"root": str(tmp_path), "job_id": job_id}
     files = sorted(
         path

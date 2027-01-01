@@ -419,7 +419,7 @@ def _write_legacy_s1_source(document: dict, bindings: dict, job_id: str) -> None
     }
 
 
-def ensure_verified_outcome_cas(document: dict) -> dict:
+def ensure_verified_outcome_cas(document: dict, *, current_capability: bool = False) -> dict:
     """Attach real candidate/manifest CAS objects to a verified example outcome.
 
     The archived schema example uses placeholder hashes (8888.../9999...). The
@@ -479,6 +479,15 @@ def ensure_verified_outcome_cas(document: dict) -> dict:
             path.write_bytes(data)
     bindings["candidate_sha256"] = candidate_sha
     bindings["edit_manifest_sha256"] = manifest_sha
+    if current_capability:
+        scope = claim.get("verified_scope") if isinstance(claim.get("verified_scope"), dict) else {}
+        cap_sha = hashlib.sha256(("capability-fixture:" + job_id).encode()).hexdigest()
+        scope["capability_profile"] = {
+            "capability_id": "cap-test",
+            "version": "1",
+            "sha256": cap_sha,
+        }
+        bindings["capability_profile_sha256"] = cap_sha
     if document.get("mapped_from") is not None:
         _write_legacy_s1_source(document, bindings, job_id)
     _write_matching_bundle(document, bindings, job_id)
@@ -499,7 +508,9 @@ def _persisted_job_binary_sha256(job_id: str) -> str | None:
     return sha if isinstance(sha, str) and len(sha) == 64 else None
 
 
-def outcome(name: str, job_id: str, *, mutate=None) -> dict:
+def outcome(
+    name: str, job_id: str, *, mutate=None, current_capability: bool = False
+) -> dict:
     document = json.loads((EXAMPLES / name).read_text(encoding="utf-8"))
     document["job"]["job_id"] = job_id
     bindings = document.get("bindings") if isinstance(document.get("bindings"), dict) else {}
@@ -508,7 +519,7 @@ def outcome(name: str, job_id: str, *, mutate=None) -> dict:
         bindings["binary_sha256"] = binary_sha
     if mutate is not None:
         mutate(document)
-    return ensure_verified_outcome_cas(document)
+    return ensure_verified_outcome_cas(document, current_capability=current_capability)
 
 
 # ---------------------------------------------------------------------------
