@@ -56,3 +56,9 @@ Coverage added/updated:
 - R1-R6 policy decisions and contract v1.2 freeze remain open/pending M1; no Owner/M4 written approval; D-03 EXPIRED and cannot authorize.
 - P1 production active health remains unsupported (requires future canonical contract change); historical demo replay remains non-production only; legacy direct path remains explicit test-only.
 - Known pre-existing date-boundary G-4 failures (13 tests/jobs) are unrelated to this change and are not fixed here per M1/Lead instruction.
+
+## 7. Follow-up verification notes (new local commit on top of 0692ad58)
+
+- **Raw-canonical rejection assertions are exact, not broadened:** legacy direct marker shape raw-canonical rejection is exactly `invalid_gate_ledger` (unexpected top-level `legacy_direct_test_only`; the entry also lacks decision/payload). A production ledger with accepted entry stripped of decision/critic is raw-canonical rejected as exactly `missing_decision_or_payload`. Tests in `test_scope_fields.py` assert `invalid_gate_ledger` + marker detail; `test_484_policy_a.py` asserts `missing_decision_or_payload` for the production-stripped shape. No broad `in (...)` assertion remains.
+- **Fresh self-improve-demo + participation regression:** dedicated test `test_fresh_historical_demo_with_participation_is_forbidden` covers the participation arm of the fresh historical-demo guard (accepted and rejected attempts), with no mutation and no legacy marker.
+- **Formatting:** ruff format applied only to the three patch-introduced files (gate.py, test_484_policy_a.py, test_evolve_gate_orchestrator.py); ruff check/format re-run.

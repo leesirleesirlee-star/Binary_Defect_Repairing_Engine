@@ -261,9 +261,7 @@ def _production_critic(
 ) -> dict:
     """Build a real canonical production CriticRecordV1 for a proposal."""
     output = (
-        raw_output
-        if raw_output is not None
-        else {"label": "approved", "reason": "critic approved"}
+        raw_output if raw_output is not None else {"label": "approved", "reason": "critic approved"}
     )
     body = {
         "schema_version": 1,
@@ -439,9 +437,10 @@ def test_accepted_gate_emits_canonical_history_provenance() -> None:
     assert manifest_proof["critic_source_binding"] == critic["critic_source_binding"]
     assert proof["source_binding"] == critic["critic_source_binding"]
     assert decision["critic_source_binding"] == critic["critic_source_binding"]
-    assert proof["hash_domains"]["gate_history_entry_sha256"] == critic["critic_source_binding"][
-        "gate_history_entry_sha256"
-    ]
+    assert (
+        proof["hash_domains"]["gate_history_entry_sha256"]
+        == critic["critic_source_binding"]["gate_history_entry_sha256"]
+    )
     # Determinism includes the canonical provenance fields.
     again = _run(docs, evidence)
     assert again["ledger"] == result["ledger"]

@@ -200,8 +200,9 @@ def test_production_ledger_without_decision_or_pending_bypass_fails_closed() -> 
     )
     with pytest.raises(EvolveError):
         gate_module._validate_produced_ledger_canonical(stripped)
-    with pytest.raises(canonical_ledger.CanonicalContractError):
+    with pytest.raises(canonical_ledger.CanonicalContractError) as stripped_exc:
         canonical_ledger.validate_gate_ledger(stripped)
+    assert stripped_exc.value.code == "missing_decision_or_payload"
     stripped_before = copy.deepcopy(stripped)
     with pytest.raises(EvolveError):
         apply_gate(
@@ -277,9 +278,9 @@ def test_p1_participated_cases_rejected_by_canonical_production_boundary() -> No
     with pytest.raises(EvolveError) as produced_exc:
         gate_module._validate_produced_ledger_canonical(active)
     assert "participated_cases" in str(produced_exc.value)
-    assert "participated_cases" in gate_module._canonical_ledger_projection(active)[
-        "active_skills"
-    ][0]  # no silent strip: projection keeps unknown skill keys
+    assert (
+        "participated_cases" in gate_module._canonical_ledger_projection(active)["active_skills"][0]
+    )  # no silent strip: projection keeps unknown skill keys
     assert active == before
 
     retired = _retired_production_ledger()
@@ -293,9 +294,10 @@ def test_p1_participated_cases_rejected_by_canonical_production_boundary() -> No
         with pytest.raises(EvolveError) as produced_exc:
             gate_module._validate_produced_ledger_canonical(variant)
         assert "participated_cases" in str(produced_exc.value)
-        assert "participated_cases" in gate_module._canonical_ledger_projection(variant)[
-            "retired_skills"
-        ][0]
+        assert (
+            "participated_cases"
+            in gate_module._canonical_ledger_projection(variant)["retired_skills"][0]
+        )
 
     # A revoked_skills row is a minimal canonical shape, so raw canonical #504
     # would accept extra fields; the production canonical boundary still fails
@@ -307,9 +309,10 @@ def test_p1_participated_cases_rejected_by_canonical_production_boundary() -> No
     with pytest.raises(EvolveError) as produced_exc:
         gate_module._validate_produced_ledger_canonical(revoked_row)
     assert "participated_cases" in str(produced_exc.value)
-    assert "participated_cases" in gate_module._canonical_ledger_projection(revoked_row)[
-        "revoked_skills"
-    ][0]
+    assert (
+        "participated_cases"
+        in gate_module._canonical_ledger_projection(revoked_row)["revoked_skills"][0]
+    )
 
     # P1 active health is supported only in the explicit non-production legacy
     # boundary; it is never a production/canonical claim.
@@ -427,3 +430,37 @@ def test_historical_demo_carveout_only_exact_closed_read_only_shape() -> None:
     )
     with pytest.raises(EvolveError):
         gate_module._validate_produced_ledger_canonical(mixed)
+
+
+def test_fresh_historical_demo_with_participation_is_forbidden() -> None:
+    """Fresh self-improve-demo + participation must reject before any write.
+
+    Covers the participation arm of the historical-demo guard: even an
+    otherwise accepted direct replay attempt on a fresh demo ledger cannot
+    smuggle participation/P1 health into the closed historical shape.
+    """
+    fresh = new_ledger("self-improve-demo")
+    before = copy.deepcopy(fresh)
+    participation = {"case-1": {"skills": ["skill-a"]}}
+    with pytest.raises(EvolveError, match="historical_demo_production_forbidden"):
+        apply_gate(
+            fresh,
+            gate=_accepting_gate(),
+            proposal=_proposal(),
+            heldout_id="heldout-demo",
+            participation=participation,
+        )
+    assert fresh == before
+    assert "legacy_direct_test_only" not in fresh
+    assert fresh["history"] == []
+    # The same participation arm is rejected for a rejected-replay attempt on a
+    # fresh self-improve-demo ledger (no historical construction is started).
+    with pytest.raises(EvolveError, match="historical_demo_production_forbidden"):
+        apply_gate(
+            fresh,
+            gate=_rejecting_gate(),
+            proposal=_proposal(),
+            heldout_id="heldout-demo",
+            participation=participation,
+        )
+    assert fresh == before

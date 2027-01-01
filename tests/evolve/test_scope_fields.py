@@ -725,7 +725,11 @@ def test_non_production_canonical_ledger_boundaries_are_explicit(
     assert gate_module._canonical_ledger_validation_applicable(direct) is False
     with pytest.raises(canonical_ledger.CanonicalContractError) as exc:
         canonical_ledger.validate_gate_ledger(direct)
-    assert exc.value.code in ("invalid_gate_ledger", "missing_decision_or_payload")
+    # Explicit legacy marker + closed direct shape: raw canonical rejects on the
+    # unknown top-level marker key (the accepted entry also lacks decision/
+    # payload). This is the legacy non-production boundary, not production.
+    assert exc.value.code == "invalid_gate_ledger"
+    assert "legacy_direct_test_only" in exc.value.detail
     gate_module._validate_produced_ledger_canonical(direct)
 
     # Canonical-valid historical unscoped active rows stay on the PRODUCTION
@@ -1285,7 +1289,8 @@ def test_legacy_direct_acceptance_is_read_only_and_unmixable() -> None:
     gate_module._validate_produced_ledger_canonical(direct)
     with pytest.raises(canonical_ledger.CanonicalContractError) as exc:
         canonical_ledger.validate_gate_ledger(direct)
-    assert exc.value.code in ("invalid_gate_ledger", "missing_decision_or_payload")
+    assert exc.value.code == "invalid_gate_ledger"
+    assert "legacy_direct_test_only" in exc.value.detail
 
     production = _production_loop_ledger("legacy-mix-prod")
     production_decision = copy.deepcopy(production["history"][0]["decision"])

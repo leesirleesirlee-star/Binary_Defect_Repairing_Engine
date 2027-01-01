@@ -1507,8 +1507,7 @@ def _validate_nonproduction_accepted_ledger(ledger: dict[str, Any], *, demo: boo
         if ledger.get(LEGACY_DIRECT_TEST_ONLY) is not True:
             raise EvolveError(
                 code,
-                "legacy direct read-only ledger requires explicit "
-                "legacy_direct_test_only marker",
+                "legacy direct read-only ledger requires explicit legacy_direct_test_only marker",
             )
         allowed_top = set(canonical_ledger._LEDGER_TOP_ALLOWED) | {LEGACY_DIRECT_TEST_ONLY}
     else:
@@ -2537,18 +2536,14 @@ def apply_gate(
         if "critic_record" in decision_copy:
             entry["critic_record"] = decision_copy["critic_record"]
     critic_record = entry.get("critic_record")
-    historical_demo_direct = (
-        demo_ledger_id and decision_copy is None and decision_builder is None
-    )
+    historical_demo_direct = demo_ledger_id and decision_copy is None and decision_builder is None
     if (
         gate.accepted
         and not isinstance(critic_record, dict)
         and not historical_demo_direct
         and not legacy_direct
     ):
-        raise EvolveError(
-            "invalid_decision", "accepted gate requires a canonical critic_record"
-        )
+        raise EvolveError("invalid_decision", "accepted gate requires a canonical critic_record")
     if isinstance(critic_record, dict):
         require_approved = bool(gate.accepted and critic_record.get("mode") != "demo")
         _validate_canonical_critic(critic_record, require_approved=require_approved)
