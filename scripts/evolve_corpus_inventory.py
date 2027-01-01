@@ -30,7 +30,26 @@ Safety / boundaries:
   identity (CVE cases), else a conservative binary-SHA/case-identity fallback
   that is flagged as non-explicit; conflicting metadata is reported as
   ambiguous_family instead of guessed;
-- no V2 readiness, SUPPORTED, admission, release or acceptance claim is made.
+- no V2 readiness, SUPPORTED, admission, release or acceptance claim is made;
+- every reported gap/error blocks readiness; no gap is silently non-blocking
+  (non_blocking_gaps is always empty with explicit policy); every inventory
+  case must receive exactly one declared/manifest split; unmanifested or
+  unregistered cases never count as prepared/supported; when a declared SE-00
+  manifest is supplied every inventory case must be covered by it;
+- declared SE-00 manifest per-case binary_sha256/contract_sha256/input_sha256
+  hashes are byte-bound to the actual rescan binary/contract/cases.json file
+  digests; mismatch or missing actual bytes fail closed;
+- declared-evidence/custody evaluation requires an explicit now (--now or
+  collect_inventory(now=...)); no wall-clock default is used and omitted now
+  fails closed (CLI exit 2);
+- CVE target_binary paths are restricted to safe relative paths contained in
+  the case directory; absolute, .. and symlink escapes and sealed-label paths
+  are rejected and never opened; sealed label/expected-output files are never
+  opened on any path;
+- metadata conflicts (oracle_version, defect_class, family) stay unresolved
+  (no values[0] guess) and block readiness; provenance counts only actual
+  source reference/hash or structured provenance, never todo_reason/poc/nvd
+  candidate metadata or build-script presence.
 """
 
 from __future__ import annotations
@@ -41,7 +60,7 @@ import json
 import re
 import sys
 from collections import Counter
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -53,6 +72,16 @@ KNOWN_SPLITS = ("fit", "validation", "sealed_final_test")
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
 _CWE = re.compile(r"^CWE-\d+$", re.IGNORECASE)
 _LICENSE_LINE = re.compile(r"^\s*[-*]?\s*license\s*:\s*(.+?)\s*$", re.IGNORECASE)
+_SEALED_PATH_MARKERS = (
+    "sealed_labels",
+    "sealed-labels",
+    "sealed_label",
+    "sealed-label",
+    "expected_output",
+    "expected-output",
+    "expected_label",
+    "expected-label",
+)
 
 _FAMILY_KEYS = ("binary_family_id", "binary_family", "program_family", "family")
 _LICENSE_KEYS = ("license", "licenses", "spdx", "spdx_id")
@@ -111,6 +140,8 @@ def _rel(path: Path, root: Path) -> str:
 
 
 def _read_json(path: Path, root: Path, errors: list[dict[str, str]]) -> Any | None:
+    if _is_sealed_path(path):
+        return None
     if not path.exists() or not path.is_file():
         return None
     try:
@@ -121,6 +152,8 @@ def _read_json(path: Path, root: Path, errors: list[dict[str, str]]) -> Any | No
 
 
 def _read_text(path: Path, root: Path, errors: list[dict[str, str]]) -> str | None:
+    if _is_sealed_path(path):
+        return None
     if not path.exists() or not path.is_file():
         return None
     try:
@@ -131,6 +164,8 @@ def _read_text(path: Path, root: Path, errors: list[dict[str, str]]) -> str | No
 
 
 def _sha256_file(path: Path, root: Path, errors: list[dict[str, str]]) -> str | None:
+    if _is_sealed_path(path):
+        return None
     if not path.exists() or not path.is_file():
         return None
     try:
@@ -157,14 +192,33 @@ def _as_hex(value: Any) -> str | None:
     return None
 
 
+def _is_sealed_path(path: Path) -> bool:
+    for part in path.parts:
+        low = part.lower()
+        if any(marker in low for marker in _SEALED_PATH_MARKERS):
+            return True
+    return False
+
+
 def _safe_child(base: Path, relative: Any) -> Path | None:
+    """Return base/relative only when it stays inside base and is not sealed."""
     text = _nonempty_str(relative)
     if not text:
         return None
     candidate = Path(text)
-    if candidate.is_absolute() or ".." in candidate.parts:
+    if candidate.is_absolute() or ".." in candidate.parts or _is_sealed_path(candidate):
         return None
-    return base / candidate
+    try:
+        base_resolved = base.resolve()
+        target = base / candidate
+        resolved = target.resolve(strict=False)
+    except OSError:
+        return None
+    if resolved != base_resolved and base_resolved not in resolved.parents:
+        return None
+    if _is_sealed_path(resolved):
+        return None
+    return target
 
 
 def _normalize_cwe(value: Any) -> list[str]:
@@ -234,8 +288,9 @@ def _parse_iso_dt(value: Any) -> datetime | None:
 
 
 def _resolve_now(now: Any) -> tuple[datetime | None, str | None]:
+    """Resolve an explicit evaluation time; never fall back to wall-clock now."""
     if now is None:
-        return datetime.now(UTC), None
+        return None, ("explicit now is required for deterministic declared-evidence evaluation")
     if isinstance(now, datetime):
         if now.tzinfo is None or now.utcoffset() is None:
             return None, "now must be timezone-aware"
@@ -329,6 +384,9 @@ def _validate_manifest_payload(
         "split_counts": {split: 0 for split in KNOWN_SPLITS},
         "mapped_case_ids": [],
         "unknown_case_ids": [],
+        "case_ids": [],
+        "unmanifested_inventory_case_ids": [],
+        "coverage_valid": False,
         "custody_source": None,
         "checked_at": checked_at,
         "reason": None,
@@ -396,6 +454,63 @@ def _validate_manifest_payload(
                     )
                 else:
                     manifest_cases[cid] = case
+    manifest_info["case_ids"] = sorted(manifest_cases)
+    coverage_errors: list[dict[str, str]] = []
+    if isinstance(raw_cases, list) and raw_cases:
+        missing_inventory = sorted(set(cases_by_id) - set(manifest_cases))
+    else:
+        missing_inventory = sorted(cases_by_id)
+    manifest_info["unmanifested_inventory_case_ids"] = missing_inventory
+    manifest_info["coverage_valid"] = bool(
+        isinstance(raw_cases, list) and raw_cases and not missing_inventory
+    )
+    if isinstance(raw_cases, list) and raw_cases and missing_inventory:
+        coverage_errors.append(
+            {
+                "code": "inventory_case_not_in_manifest",
+                "detail": "inventory cases absent from declared SE-00 manifest: "
+                + ", ".join(missing_inventory[:5]),
+            }
+        )
+    for cid, mcase in manifest_cases.items():
+        inv_case = cases_by_id.get(cid)
+        if inv_case is None:
+            continue
+        for field, actual_key, mismatch_code, missing_code in (
+            (
+                "binary_sha256",
+                "binary_sha256_actual",
+                "manifest_binary_sha256_mismatch",
+                "manifest_actual_binary_missing",
+            ),
+            (
+                "contract_sha256",
+                "contract_sha256",
+                "manifest_contract_sha256_mismatch",
+                "manifest_actual_contract_missing",
+            ),
+            (
+                "input_sha256",
+                "input_sha256",
+                "manifest_input_sha256_mismatch",
+                "manifest_actual_input_missing",
+            ),
+        ):
+            actual = inv_case.get(actual_key)
+            if actual is None:
+                structural_errors.append(
+                    {
+                        "code": missing_code,
+                        "detail": f"case {cid}: actual {actual_key} file digest missing",
+                    }
+                )
+            elif mcase.get(field) != actual:
+                structural_errors.append(
+                    {
+                        "code": mismatch_code,
+                        "detail": f"case {cid}: {field} does not match actual file digest",
+                    }
+                )
     raw_splits = raw.get("splits")
     declared_splits: dict[str, list[str]] = {split: [] for split in KNOWN_SPLITS}
     split_lists_ok = isinstance(raw_splits, dict) and set(raw_splits) == set(KNOWN_SPLITS)
@@ -589,24 +704,35 @@ def _validate_manifest_payload(
         ]
         custody_info["errors"] = custody_errors
         custody_info["reason"] = "declared SE-00 manifest invalid; sealed custody not verified"
-    all_errors = list(structural_errors) + [
-        err for err in custody_errors if err not in structural_errors
-    ]
+    all_errors = (
+        list(structural_errors)
+        + [err for err in coverage_errors if err not in structural_errors]
+        + [err for err in custody_errors if err not in structural_errors]
+    )
     manifest_info["custody_source"] = custody_info.get("source")
-    manifest_info["valid"] = structural_valid and not custody_errors
+    manifest_info["valid"] = structural_valid and not custody_errors and not coverage_errors
     manifest_info["errors"] = all_errors
     if not structural_valid:
         manifest_info["reason"] = "declared SE-00 manifest invalid: " + ", ".join(
             sorted({item["code"] for item in structural_errors})
         )
-    elif custody_errors:
+    elif coverage_errors or custody_errors:
+        parts: list[str] = []
+        if coverage_errors:
+            parts.append(
+                "inventory coverage incomplete: "
+                + ", ".join(sorted({item["code"] for item in coverage_errors}))
+            )
+        if custody_errors:
+            parts.append(
+                "custody invalid: " + ", ".join(sorted({item["code"] for item in custody_errors}))
+            )
         manifest_info["reason"] = (
-            "declared manifest split mapping valid but custody invalid: "
-            + ", ".join(sorted({item["code"] for item in custody_errors}))
+            "declared manifest structural split mapping valid but " + "; ".join(parts)
         )
     else:
         manifest_info["reason"] = (
-            "declared SE-00 manifest valid; split mapping and custody verified"
+            "declared SE-00 manifest valid; split mapping, inventory coverage and custody verified"
         )
     return manifest_info, custody_info, declared_splits
 
@@ -802,6 +928,17 @@ def _load_custody_file(
     if not path.is_absolute():
         path = root / path
     rel = _rel(path, root)
+    if _is_sealed_path(path):
+        return (
+            None,
+            rel,
+            [
+                {
+                    "code": "invalid_custody",
+                    "detail": f"sealed-label/expected-output path may not be opened: {rel}",
+                }
+            ],
+        )
     if not path.is_file():
         return None, rel, [{"code": "invalid_custody", "detail": f"custody file not found: {rel}"}]
     try:
@@ -852,6 +989,9 @@ def _scan_declared_evidence(
         "split_counts": {split: 0 for split in KNOWN_SPLITS},
         "mapped_case_ids": [],
         "unknown_case_ids": [],
+        "case_ids": [],
+        "unmanifested_inventory_case_ids": [],
+        "coverage_valid": False,
         "custody_source": None,
         "checked_at": None,
         "reason": "no declared SE-00 manifest supplied",
@@ -895,6 +1035,29 @@ def _scan_declared_evidence(
         if not mpath.is_absolute():
             mpath = root / mpath
         rel = _rel(mpath, root)
+        if _is_sealed_path(mpath):
+            err = [
+                {
+                    "code": "invalid_manifest",
+                    "detail": f"sealed-label/expected-output path may not be opened: {rel}",
+                }
+            ]
+            return {
+                "manifest": {
+                    **default_manifest,
+                    "supplied": True,
+                    "path": rel,
+                    "errors": err,
+                    "reason": "declared SE-00 manifest path forbidden",
+                },
+                "custody": {
+                    **default_custody,
+                    "source": None,
+                    "checked_at": checked_at,
+                    "errors": [{"code": "manifest_invalid", "detail": "manifest path forbidden"}],
+                    "reason": "declared SE-00 manifest path forbidden; sealed custody not verified",
+                },
+            }
         if not mpath.is_file():
             err = [{"code": "invalid_manifest", "detail": f"manifest file not found: {rel}"}]
             return {
@@ -1108,6 +1271,26 @@ def _global_gaps(
                 "detail": custody_info.get("reason") or "declared custody evidence invalid",
             }
         )
+    defect_count = len({_defect_key(case) for case in cases if _defect_key(case) != "UNRESOLVED"})
+    if defect_count < SE00_MIN_DEFECT_CLASSES:
+        gaps.append(
+            {
+                "code": "defect_classes_minimum_unmet",
+                "count": defect_count,
+                "minimum": SE00_MIN_DEFECT_CLASSES,
+                "detail": "resolved defect classes below the SE-00 minimum",
+            }
+        )
+    unmanifested_ids = list(manifest_info.get("unmanifested_inventory_case_ids") or [])
+    if unmanifested_ids:
+        gaps.append(
+            {
+                "code": "inventory_case_not_in_manifest",
+                "count": len(unmanifested_ids),
+                "case_ids": unmanifested_ids[:10],
+                "detail": "inventory cases absent from declared SE-00 manifest",
+            }
+        )
     if family_metrics["explicit_family_count"] < SE00_MIN_BINARY_FAMILIES:
         gaps.append(
             {
@@ -1156,6 +1339,8 @@ def _new_case(case_id: str, source: str, case_dir: Path, root: Path) -> dict[str
         "family_ambiguous": False,
         "family_candidates": [],
         "defect_class": None,
+        "defect_class_candidates": [],
+        "defect_class_ambiguous": False,
         "cwe": [],
         "source_provenance": [],
         "provenance_present": False,
@@ -1167,6 +1352,7 @@ def _new_case(case_id: str, source: str, case_dir: Path, root: Path) -> dict[str
         "input_path": None,
         "input_sha256": None,
         "oracle_version": None,
+        "oracle_version_candidates": [],
         "oracle_artifacts_present": False,
         "prepared": False,
         "supported": False,
@@ -1192,7 +1378,9 @@ def _inspect_binary(
 ) -> bool:
     existing: Path | None = None
     for candidate in candidates:
-        if candidate is not None and candidate.is_file():
+        if candidate is None or _is_sealed_path(candidate):
+            continue
+        if candidate.is_file():
             existing = candidate
             break
     declared: list[str] = []
@@ -1316,14 +1504,18 @@ def _collect_provenance(
         if isinstance(provenance, dict) and provenance:
             evidence.append(f"{label}:provenance")
         source = meta.get("source")
-        if isinstance(source, dict) and (_as_hex(source.get("sha256")) or source.get("path")):
+        if isinstance(source, dict) and (
+            _as_hex(source.get("sha256")) or _nonempty_str(source.get("path"))
+        ):
             evidence.append(f"{label}:source")
-        if meta.get("cve") and (meta.get("nvd") or meta.get("poc") or meta.get("product")):
-            evidence.append(f"{label}:cve/product/nvd-or-poc")
-        if meta.get("nvd") or meta.get("poc") or meta.get("todo_reason"):
-            evidence.append(f"{label}:candidate-metadata")
-    if case_dir.is_dir() and (case_dir / "build.sh").is_file():
-        evidence.append(f"build_script:{_rel(case_dir / 'build.sh', root)}")
+        source_ref = _nonempty_str(meta.get("source_ref"))
+        source_sha = _as_hex(meta.get("source_sha256"))
+        if source_ref and source_sha:
+            evidence.append(f"{label}:source_ref+sha256")
+        elif source_ref or source_sha:
+            evidence.append(f"{label}:source_reference")
+    # Exclude candidate/generic metadata: todo_reason, poc, nvd, cve, product,
+    # build-script presence etc. are NOT provenance evidence.
     case["source_provenance"] = _unique_evidence(evidence)
     case["provenance_present"] = bool(case["source_provenance"])
     if not case["provenance_present"]:
@@ -1337,11 +1529,15 @@ def _collect_oracle(case: dict[str, Any], metas: list[tuple[str, dict]]) -> None
             value = _nonempty_str(meta.get(key))
             if value and value not in values:
                 values.append(value)
+    case["oracle_version_candidates"] = list(values)
     if len(values) > 1:
+        # Conflicting metadata stays unresolved; never guess values[0].
+        case["oracle_version"] = None
         _add_gap(case, "oracle_version_conflict")
-    if values:
+    elif values:
         case["oracle_version"] = values[0]
     else:
+        case["oracle_version"] = None
         _add_gap(case, "missing_oracle_version")
 
 
@@ -1363,12 +1559,16 @@ def _collect_defect(case: dict[str, Any], metas: list[tuple[str, dict]]) -> None
                 defect_values.append(value)
         for key in ("cwe", "engine_cwe", "juliet_cwe", "cwe_id", "cwe_ids"):
             cwe_values.update(_normalize_cwe(meta.get(key)))
+    case["defect_class_candidates"] = list(defect_values)
     if len(defect_values) > 1:
+        # Conflicting defect_class metadata stays unresolved; never guess values[0].
+        case["defect_class"] = None
+        case["defect_class_ambiguous"] = True
         _add_gap(case, "defect_class_conflict")
-    if defect_values:
+    elif defect_values:
         case["defect_class"] = defect_values[0]
     case["cwe"] = sorted(cwe_values)
-    if not case["defect_class"] and not case["cwe"]:
+    if not case["defect_class"] and not case["cwe"] and not case["defect_class_ambiguous"]:
         _add_gap(case, "missing_defect_class")
 
 
@@ -1480,9 +1680,12 @@ def _scan_fixtures(root: Path, errors: list[dict[str, str]]) -> list[dict[str, A
         if isinstance(manifest, dict):
             binary = manifest.get("binary")
             if isinstance(binary, dict):
-                binary_paths.append(
-                    _safe_child(case_dir, binary.get("path")) or case_dir / "vuln.elf"
-                )
+                raw_binary_path = binary.get("path")
+                safe_binary = _safe_child(case_dir, raw_binary_path)
+                if safe_binary is not None:
+                    binary_paths.append(safe_binary)
+                elif _nonempty_str(raw_binary_path):
+                    _add_gap(case, "invalid_binary_path")
                 declared_shas.append(binary.get("sha256"))
         if isinstance(contract, dict):
             declared_shas.append(contract.get("binary_sha256"))
@@ -1511,8 +1714,14 @@ def _scan_fixtures(root: Path, errors: list[dict[str, str]]) -> list[dict[str, A
             explicit_unsupported = (
                 _nonempty_str(manifest.get("unsupported_reason")) or explicit_unsupported
             )
+        if registry_entry is None:
+            explicit_unsupported = (
+                "fixture is not registered in fixtures/registry.json; "
+                "unregistered cases do not count as prepared/supported"
+            )
         prepared = (
-            case["binary_sha256_actual"] is not None
+            registry_entry is not None
+            and case["binary_sha256_actual"] is not None
             and case["contract_sha256"] is not None
             and case["input_sha256"] is not None
             and isinstance(manifest, dict)
@@ -1595,15 +1804,21 @@ def _scan_bline(root: Path, errors: list[dict[str, str]]) -> list[dict[str, Any]
         if isinstance(fixture_manifest, dict):
             binary = fixture_manifest.get("binary")
             if isinstance(binary, dict):
-                safe = _safe_child(case_dir, binary.get("path"))
+                raw_binary_path = binary.get("path")
+                safe = _safe_child(case_dir, raw_binary_path)
                 if safe:
                     binary_paths.append(safe)
+                elif _nonempty_str(raw_binary_path):
+                    _add_gap(case, "invalid_binary_path")
                 declared_shas.append(binary.get("sha256"))
         if isinstance(manifest_entry.get("binary"), dict):
             binary = manifest_entry["binary"]
-            safe = _safe_child(base, binary.get("path"))
+            raw_binary_path = binary.get("path")
+            safe = _safe_child(base, raw_binary_path)
             if safe:
                 binary_paths.append(safe)
+            elif _nonempty_str(raw_binary_path):
+                _add_gap(case, "invalid_binary_path")
             declared_shas.append(binary.get("sha256"))
         if isinstance(contract, dict):
             declared_shas.append(contract.get("binary_sha256"))
@@ -1647,8 +1862,15 @@ def _scan_bline(root: Path, errors: list[dict[str, str]]) -> list[dict[str, Any]
         elif manifest_status == "unsupported":
             unsupported_status = "unsupported"
         is_unsupported = unsupported_status == "unsupported"
+        unmanifested = entry is None
+        if unmanifested and unsupported_reason is None:
+            unsupported_reason = (
+                "case is not listed in benchmark/b-line/manifest.json juliet_cases; "
+                "unmanifested cases do not count as prepared/supported"
+            )
         prepared = (
             not is_unsupported
+            and not unmanifested
             and case["binary_sha256_actual"] is not None
             and case["contract_sha256"] is not None
             and case["input_sha256"] is not None
@@ -1658,7 +1880,9 @@ def _scan_bline(root: Path, errors: list[dict[str, str]]) -> list[dict[str, Any]
         supported = prepared and not is_unsupported
         case["prepared"] = prepared
         case["supported"] = supported
-        case["unsupported_reason"] = unsupported_reason if is_unsupported else None
+        case["unsupported_reason"] = (
+            unsupported_reason if (is_unsupported or unmanifested) else None
+        )
         if not prepared:
             _add_gap(case, "not_prepared")
         if not supported:
@@ -1758,9 +1982,26 @@ def _scan_cve(
         declared_shas: list[Any] = []
         if isinstance(contract, dict):
             declared_shas.append(contract.get("binary_sha256"))
-            target_binary = contract.get("target_binary")
-            if _nonempty_str(target_binary):
-                binary_paths.append(case_dir / _nonempty_str(target_binary))
+            raw_target = contract.get("target_binary")
+            target_path: Any = None
+            if isinstance(raw_target, dict):
+                target_path = raw_target.get("path")
+                if target_path is None:
+                    _add_gap(case, "invalid_target_binary_path")
+            elif isinstance(raw_target, str):
+                target_path = raw_target
+            elif raw_target is not None:
+                _add_gap(case, "invalid_target_binary_path")
+            if target_path is not None:
+                safe_target = _safe_child(case_dir, target_path)
+                if safe_target is not None:
+                    binary_paths.append(safe_target)
+                elif (
+                    not isinstance(target_path, str)
+                    or target_path.strip()
+                    or isinstance(raw_target, dict)
+                ):
+                    _add_gap(case, "invalid_target_binary_path")
         binary_paths.append(case_dir / "vuln.elf")
         _inspect_binary(
             case,
@@ -1807,7 +2048,15 @@ def _scan_cve(
         is_unsupported = repair_status in ("unsupported", "rejected", "failed") or bool(
             unsupported_path.is_file()
         )
-        prepared = is_built and not unsupported_path.is_file()
+        cve_registered = bool(candidate or spec_entry or poc_entry or nvd_entry)
+        if not cve_registered:
+            _add_gap(case, "unregistered_cve")
+            if unsupported_reason is None:
+                unsupported_reason = (
+                    "CVE case is not registered in CVE candidate/spec/poc/nvd metadata; "
+                    "unregistered cases do not count as prepared/supported"
+                )
+        prepared = is_built and not unsupported_path.is_file() and cve_registered
         supported = prepared and not is_unsupported
         if not is_built and unsupported_reason is None:
             parts = ["candidate not built"]
@@ -1820,7 +2069,9 @@ def _scan_cve(
             prepared = False
         case["prepared"] = prepared
         case["supported"] = supported
-        case["unsupported_reason"] = unsupported_reason
+        case["unsupported_reason"] = (
+            unsupported_reason if (is_unsupported or not cve_registered or not is_built) else None
+        )
         if not prepared:
             _add_gap(case, "not_prepared")
         if not supported:
@@ -1837,6 +2088,8 @@ def _scan_cve(
 
 
 def _defect_key(case: dict[str, Any]) -> str:
+    if case.get("defect_class_ambiguous"):
+        return "UNRESOLVED"
     if case["defect_class"]:
         return str(case["defect_class"])
     if case["cwe"]:
@@ -1857,9 +2110,19 @@ def collect_inventory(
     (se00_manifest_path / se00_custody_path) or declared in per-case metadata
     fields; nothing is invented when it is absent. Per-case/global split counts,
     sealed custody presence and the explicit-family minimum are computed only
-    from validated declarations.
+    from validated declarations. When declared manifest/custody evidence is
+    supplied, an explicit now is required (ValueError otherwise; no wall-clock
+    fallback). Every reported gap/error blocks readiness; every inventory case
+    must have exactly one split; unmanifested/unregistered cases never count as
+    prepared/supported; supplied manifest per-case hashes must match actual
+    binary/contract/cases.json bytes and cover all inventory cases.
     """
     root = Path(repo_root).resolve()
+    declared_requested = se00_manifest_path is not None or se00_custody_path is not None
+    if now is not None or declared_requested:
+        _, now_error = _resolve_now(now)
+        if now_error is not None:
+            raise ValueError(now_error)
     errors: list[dict[str, str]] = []
     cases: list[dict[str, Any]] = []
     cases.extend(_scan_fixtures(root, errors))
@@ -1872,6 +2135,21 @@ def collect_inventory(
     declared = _scan_declared_evidence(root, cases, se00_manifest_path, se00_custody_path, now)
     manifest_info = declared["manifest"]
     custody_info = declared["custody"]
+    if manifest_info.get("supplied"):
+        manifest_case_ids = set(manifest_info.get("case_ids") or [])
+        for case in cases:
+            if case["case_id"] not in manifest_case_ids:
+                _add_gap(case, "not_in_se00_manifest")
+                case["prepared"] = False
+                case["supported"] = False
+                if not case.get("unsupported_reason"):
+                    case["unsupported_reason"] = (
+                        "case is not registered in the declared SE-00 manifest; "
+                        "unmanifested cases do not count as prepared/supported"
+                    )
+    for case in cases:
+        if case["split"] is None:
+            _add_gap(case, "missing_split")
     split_counts = {
         split: sum(1 for case in cases if case["split"] == split) for split in KNOWN_SPLITS
     }
@@ -1950,6 +2228,12 @@ def collect_inventory(
         ),
         "sealed_final_test_cases": split_counts["sealed_final_test"],
         "split_counts": split_counts,
+        "cases_with_split": sum(1 for case in cases if case["split"] in KNOWN_SPLITS),
+        "cases_missing_split": sum(1 for case in cases if case["split"] is None),
+        "manifest_case_count": len(manifest_info.get("case_ids") or []),
+        "unmanifested_inventory_case_ids": list(
+            manifest_info.get("unmanifested_inventory_case_ids") or []
+        ),
         "sealed_custody_present": sealed_custody_present,
         "se00_manifest_supplied": bool(manifest_info.get("supplied")),
         "se00_manifest_valid": bool(manifest_info.get("valid")),
@@ -1988,6 +2272,7 @@ def collect_inventory(
         "sealed_custody_present": sealed_custody_present,
         "metadata_complete_supported_cases": len(metadata_complete),
     }
+    global_gaps = _global_gaps(cases, split_counts, custody_info, manifest_info, family_metrics)
     blocking: list[str] = []
     if not checks["binary_families"]["met"]:
         blocking.append(
@@ -2028,6 +2313,14 @@ def collect_inventory(
         )
     if gap_counter.get("missing_oracle_version"):
         blocking.append(f"missing oracle_version on {gap_counter['missing_oracle_version']} cases")
+    if gap_counter.get("oracle_version_conflict"):
+        blocking.append(
+            f"oracle_version conflict/unresolved on {gap_counter['oracle_version_conflict']} cases"
+        )
+    if gap_counter.get("defect_class_conflict"):
+        blocking.append(
+            f"defect_class conflict/unresolved on {gap_counter['defect_class_conflict']} cases"
+        )
     if gap_counter.get("missing_license"):
         blocking.append(f"missing license on {gap_counter['missing_license']} cases")
     if gap_counter.get("family_not_explicit"):
@@ -2054,17 +2347,67 @@ def collect_inventory(
         blocking.append(f"unsupported cases: {gap_counter['unsupported']}")
     if errors:
         blocking.append(f"unreadable metadata errors: {len(errors)}")
-    v2_ready = not blocking
+    # Universal fail-closed policy: EVERY reported global gap and case gap code
+    # must appear in blocking_gaps; nothing is silently non-blocking. Additional
+    # human-readable entries are above; these code-bearing entries guarantee
+    # coverage of every gap/error without a non-blocking exemption.
+    for gap in global_gaps:
+        code = gap["code"]
+        if "error_codes" in gap:
+            gap_text = ", ".join(gap["error_codes"])
+        elif "detail" in gap:
+            gap_text = str(gap["detail"])
+        elif "case_ids" in gap:
+            gap_text = ", ".join(gap["case_ids"][:5])
+        elif "actual" in gap:
+            gap_text = f"actual={gap['actual']} minimum={gap.get('minimum')}"
+        elif "count" in gap:
+            gap_text = f"count={gap['count']}"
+        else:
+            gap_text = str(gap)
+        blocking.append(f"{code}: {gap_text}")
+    all_cases_one_split = all(case.get("split") in KNOWN_SPLITS for case in cases)
+    if not all_cases_one_split:
+        blocking.append("not every inventory case has exactly one split")
+    if not manifest_info.get("supplied"):
+        blocking.append("no declared SE-00 manifest supplied; corpus coverage cannot be ready")
+    elif not manifest_info.get("coverage_valid"):
+        blocking.append("declared SE-00 manifest does not cover every inventory case")
+    v2_ready = bool(
+        not blocking
+        and all_cases_one_split
+        and not global_gaps
+        and not errors
+        and manifest_info.get("supplied")
+        and manifest_info.get("valid")
+        and manifest_info.get("coverage_valid")
+    )
     readiness = {
         "status": "READY" if v2_ready else "NOT_READY",
         "v2_ready": v2_ready,
         "se_00_minima": checks,
         "split_metadata_present": any(split_counts.values()),
+        "all_cases_have_exactly_one_split": all_cases_one_split,
+        "cases_with_split": summary["cases_with_split"],
+        "cases_missing_split": summary["cases_missing_split"],
+        "manifest_coverage": {
+            "supplied": bool(manifest_info.get("supplied")),
+            "valid": bool(manifest_info.get("valid")),
+            "coverage_valid": bool(manifest_info.get("coverage_valid")),
+            "manifest_case_count": summary["manifest_case_count"],
+            "unmanifested_inventory_case_ids": summary["unmanifested_inventory_case_ids"],
+        },
         "sealed_custody_present": sealed_custody_present,
         "se00_manifest_supplied": bool(manifest_info.get("supplied")),
         "se00_manifest_valid": bool(manifest_info.get("valid")),
         "sealed_custody_reason": custody_info.get("reason"),
+        "global_gaps_blocking": True,
         "blocking_gaps": blocking,
+        "non_blocking_gaps": [],
+        "non_blocking_policy": (
+            "all reported gaps/errors block readiness; no gap has a non-blocking "
+            "justification; unmanifested/unregistered cases and missing splits never count"
+        ),
         "non_claims": [
             "inventory/readiness evidence only; no V2 acceptance or completion claim",
             "no SUPPORTED or admission claim",
@@ -2086,9 +2429,7 @@ def collect_inventory(
         "readiness": readiness,
         "se00_manifest": manifest_info,
         "sealed_custody": custody_info,
-        "global_gaps": _global_gaps(
-            cases, split_counts, custody_info, manifest_info, family_metrics
-        ),
+        "global_gaps": global_gaps,
         "cases": cases,
         "counts_by_family": dict(sorted(family_counts.items())),
         "counts_by_defect_class": dict(sorted(defect_counts.items())),
@@ -2121,6 +2462,21 @@ def collect_inventory(
             "the Juliet corpus license; never inferred",
             "declared manifest/custody input is metadata-only; no sealed expected labels "
             "were opened",
+            "every reported gap/error blocks readiness; non_blocking_gaps is empty; every "
+            "inventory case must receive exactly one split and supplied manifest coverage "
+            "must include every inventory case",
+            "declared SE-00 manifest per-case binary_sha256/contract_sha256/input_sha256 "
+            "hashes are compared with actual rescan binary/contract/cases.json digests; "
+            "mismatch or missing actual file fails closed",
+            "declared-evidence/custody evaluation requires explicit now; no wall-clock "
+            "default is used or recorded",
+            "provenance counts only structured provenance or actual source reference/hash; "
+            "todo_reason/poc/nvd/generic candidate metadata and build-script presence are excluded",
+            "CVE target_binary and other binary paths are restricted to safe relative paths "
+            "inside the case directory; absolute/../symlink escapes and sealed-label paths "
+            "are rejected and never opened",
+            "conflicting oracle_version/defect_class metadata stays unresolved and blocks "
+            "readiness; no values[0] guess is made",
         ],
     }
 
@@ -2342,8 +2698,9 @@ def _build_parser() -> argparse.ArgumentParser:
         "--now",
         default=None,
         help=(
-            "Optional timezone-aware ISO-8601 evaluation time for custody expiry "
-            "(default: current UTC)."
+            "Explicit timezone-aware ISO-8601 evaluation time for deterministic "
+            "declared manifest/custody evidence evaluation (required when "
+            "--se00-manifest or --se00-custody is supplied; no wall-clock default)."
         ),
     )
     return parser
@@ -2355,12 +2712,23 @@ def main(argv: list[str] | None = None) -> int:
     if not root.is_dir():
         print(f"error: repo root is not a directory: {root}", file=sys.stderr)
         return 2
-    inventory = collect_inventory(
-        root,
-        se00_manifest_path=args.se00_manifest,
-        se00_custody_path=args.se00_custody,
-        now=args.now,
-    )
+    declared_requested = args.se00_manifest is not None or args.se00_custody is not None
+    if declared_requested and args.now is None:
+        print(
+            "error: --now is required when --se00-manifest or --se00-custody is supplied",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        inventory = collect_inventory(
+            root,
+            se00_manifest_path=args.se00_manifest,
+            se00_custody_path=args.se00_custody,
+            now=args.now,
+        )
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     text = render_json(inventory) if args.format == "json" else render_markdown(inventory)
     if args.out:
         Path(args.out).write_text(text + "\n", encoding="utf-8")

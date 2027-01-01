@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 from pathlib import Path
+
+import pytest
 
 from scripts import evolve_corpus_inventory as inv
 
@@ -277,7 +280,7 @@ def test_inventory_extracts_fields_counts_and_minima(tmp_path: Path) -> None:
     assert summary["contract_sha_available_cases"] == 4
     assert summary["input_sha_available_cases"] == 4
     assert summary["license_present_cases"] == 4
-    assert summary["provenance_present_cases"] == 5
+    assert summary["provenance_present_cases"] == 4
     assert summary["oracle_version_present_cases"] == 2
     assert summary["sealed_final_test_cases"] == 0
     assert summary["sealed_custody_present"] is False
@@ -308,7 +311,7 @@ def test_inventory_extracts_fields_counts_and_minima(tmp_path: Path) -> None:
     assert fx1["oracle_version"] == "oracle-v1"
     assert fx1["prepared"] is True
     assert fx1["supported"] is True
-    assert fx1["gaps"] == []
+    assert fx1["gaps"] == ["missing_split"]
     contract = (root / "fixtures" / "fx-1" / "contract.json").read_bytes()
     cases = (root / "fixtures" / "fx-1" / "cases" / "cases.json").read_bytes()
     assert fx1["contract_sha256"] == _sha(contract)
@@ -331,6 +334,8 @@ def test_inventory_extracts_fields_counts_and_minima(tmp_path: Path) -> None:
     assert cve["supported"] is False
     assert "candidate not built" in cve["unsupported_reason"]
     assert cve["poc_license"] == "MIT"
+    assert cve["provenance_present"] is False
+    assert "missing_provenance" in cve["gaps"]
     assert cve["license_present"] is False
     assert "missing_license" in cve["gaps"]
     assert "missing_binary" in cve["gaps"]
@@ -553,8 +558,13 @@ def test_unsupported_status_conflict_and_extra_case_dir(tmp_path: Path) -> None:
     extra_case = _case(inventory, "extra-case")
     assert extra_case["source"] == "benchmark_bline"
     assert "not_in_manifest" in extra_case["gaps"]
-    assert extra_case["prepared"] is True
-    assert extra_case["supported"] is True
+    assert extra_case["prepared"] is False
+    assert extra_case["supported"] is False
+    assert extra_case["split"] is None
+    assert "missing_split" in extra_case["gaps"]
+    assert "not_prepared" in extra_case["gaps"]
+    assert "unsupported" in extra_case["gaps"]
+    assert "unmanifested" in extra_case["unsupported_reason"]
     assert "missing_license" in extra_case["gaps"]
     gap_map = {gap["code"]: gap for gap in inventory["global_gaps"]}
     assert gap_map["status_conflict"]["count"] == 1
@@ -689,16 +699,53 @@ def test_cli_out_writes_only_caller_path_and_supports_json_and_markdown(
 NOW = "2026-12-26T00:00:00+00:00"
 
 
+def _write_cve_built(
+    root: Path,
+    *,
+    cve: str = "CVE-2099-0001",
+    product: str = "prog-one",
+    defect: str = "stack-buffer-overflow",
+    cwe: str = "CWE-121",
+    binary_data: bytes = b"cve-bin",
+    target_binary: object = None,
+    provenance: bool = True,
+    oracle_version: str = "oracle-v1",
+) -> Path:
+    base = root / "benchmark" / "b-line" / "cases-cve" / cve
+    _write_bytes(base / "vuln.elf", binary_data)
+    contract: dict = {
+        "fixture_id": cve,
+        "cve": cve,
+        "product": product,
+        "defect_class": defect,
+        "cwe": cwe,
+        "binary_sha256": _sha(binary_data),
+        "license": "MIT",
+        "oracle_version": oracle_version,
+    }
+    if provenance:
+        contract["provenance"] = {"kind": "synthetic-cve"}
+    if target_binary is not None:
+        contract["target_binary"] = target_binary
+    _write_json(base / "contract.json", contract)
+    _write_json(base / "cases" / "cases.json", {"fixture_id": cve, "cases": []})
+    _write_json(base / "site-info.json", {"fixture_id": cve})
+    return base
+
+
 def _manifest_case(inventory: dict, case_id: str) -> dict:
     case = _case(inventory, case_id)
+    assert case["binary_sha256_actual"] is not None, case_id
+    assert case["contract_sha256"] is not None, case_id
+    assert case["input_sha256"] is not None, case_id
     return {
         "case_id": case_id,
         "binary_family_id": case["binary_family_id"] or ("family-" + case_id),
-        "binary_sha256": case["binary_sha256_actual"] or _sha(("binary-" + case_id).encode()),
+        "binary_sha256": case["binary_sha256_actual"],
         "defect_class": case["defect_class"] or (case["cwe"][0] if case["cwe"] else "CWE-787"),
         "license": "CC0-1.0",
-        "contract_sha256": case["contract_sha256"] or _sha(("contract-" + case_id).encode()),
-        "input_sha256": case["input_sha256"] or _sha(("input-" + case_id).encode()),
+        "contract_sha256": case["contract_sha256"],
+        "input_sha256": case["input_sha256"],
         "provenance": {
             "source_kind": "synthetic",
             "source_ref": case_id,
@@ -711,12 +758,7 @@ def _manifest_case(inventory: dict, case_id: str) -> dict:
     }
 
 
-def _build_se00_manifest(inventory: dict) -> dict:
-    split_ids = {
-        "fit": ["fx-1"],
-        "validation": ["fx-2"],
-        "sealed_final_test": ["juliet-case-1", "juliet-case-2", "CVE-2099-0001"],
-    }
+def _build_se00_manifest_for(inventory: dict, split_ids: dict[str, list[str]]) -> dict:
     cases = [
         _manifest_case(inventory, case_id)
         for split in ("fit", "validation", "sealed_final_test")
@@ -753,12 +795,37 @@ def _build_se00_manifest(inventory: dict) -> dict:
         "corpus_id": "synthetic-se00-corpus",
         "protocol_sha256": _sha(b"synthetic-protocol"),
         "cases": cases,
-        "splits": split_ids,
+        "splits": {split: list(split_ids[split]) for split in split_ids},
         "split_sha256": split_sha,
         "custody": custody,
     }
     manifest["manifest_sha256"] = inv.compute_se00_manifest_sha256(manifest)
     return manifest
+
+
+def _build_se00_manifest(inventory: dict) -> dict:
+    return _build_se00_manifest_for(
+        inventory,
+        {
+            "fit": ["fx-1"],
+            "validation": ["fx-2"],
+            "sealed_final_test": ["juliet-case-1", "juliet-case-2", "CVE-2099-0001"],
+        },
+    )
+
+
+def _reseal_manifest(manifest: dict) -> dict:
+    by_id = {case["case_id"]: case for case in manifest["cases"]}
+    manifest["split_sha256"] = {
+        split: inv.compute_se00_split_sha256(
+            split, [by_id[case_id] for case_id in manifest["splits"][split]]
+        )
+        for split in ("fit", "validation", "sealed_final_test")
+    }
+    for record in manifest["custody"]:
+        if record["split"] in manifest["split_sha256"]:
+            record["split_sha256"] = manifest["split_sha256"][record["split"]]
+    return _rehash(manifest)
 
 
 def _write_manifest(tmp_path: Path, manifest: dict) -> Path:
@@ -774,6 +841,7 @@ def _rehash(manifest: dict) -> dict:
 
 def test_declared_se00_manifest_populates_splits_and_sealed_custody(tmp_path: Path) -> None:
     root = build_repo(tmp_path)
+    _write_cve_built(root)
     manifest = _build_se00_manifest(inv.collect_inventory(root))
     manifest_path = _write_manifest(tmp_path, manifest)
     before = _snapshot(root)
@@ -825,6 +893,7 @@ def test_declared_se00_manifest_populates_splits_and_sealed_custody(tmp_path: Pa
 
 def test_declared_se00_manifest_tampered_is_not_trusted(tmp_path: Path) -> None:
     root = build_repo(tmp_path)
+    _write_cve_built(root)
     manifest = _build_se00_manifest(inv.collect_inventory(root))
     manifest["cases"][0]["license"] = "TAMPERED-WITHOUT-REHASH"
     manifest_path = _write_manifest(tmp_path, manifest)
@@ -851,6 +920,7 @@ def test_declared_se00_manifest_tampered_is_not_trusted(tmp_path: Path) -> None:
 
 def test_declared_se00_custody_expired_and_empty_access_log_not_counted(tmp_path: Path) -> None:
     root = build_repo(tmp_path)
+    _write_cve_built(root)
     manifest = _build_se00_manifest(inv.collect_inventory(root))
     sealed = next(rec for rec in manifest["custody"] if rec["split"] == "sealed_final_test")
     sealed["timestamp"] = "2026-11-01T00:00:00+00:00"
@@ -896,6 +966,7 @@ def test_declared_se00_custody_expired_and_empty_access_log_not_counted(tmp_path
 
 def test_declared_manifest_unknown_case_and_split_conflict_fail_closed(tmp_path: Path) -> None:
     root = build_repo(tmp_path)
+    _write_cve_built(root)
     inventory0 = inv.collect_inventory(root)
     manifest = _build_se00_manifest(inventory0)
     manifest["splits"]["fit"] = ["fx-1", "missing-case"]
@@ -1008,8 +1079,9 @@ def test_binary_family_minimum_counts_only_explicit_families(tmp_path: Path) -> 
     assert inventory["readiness"]["status"] == "NOT_READY"
 
 
-def test_cli_declared_manifest_and_now_are_read_only_and_optional(tmp_path: Path, capsys) -> None:
+def test_cli_declared_manifest_and_now_are_read_only_and_required(tmp_path: Path, capsys) -> None:
     root = build_repo(tmp_path)
+    _write_cve_built(root)
     manifest = _build_se00_manifest(inv.collect_inventory(root))
     manifest_path = _write_manifest(tmp_path, manifest)
     before = _snapshot(root)
@@ -1065,6 +1137,7 @@ def test_cli_declared_manifest_and_now_are_read_only_and_optional(tmp_path: Path
 
 def test_custody_only_and_manifest_plus_external_custody_inputs(tmp_path: Path) -> None:
     root = build_repo(tmp_path)
+    _write_cve_built(root)
     baseline = inv.collect_inventory(root)
     manifest = _build_se00_manifest(baseline)
     custody_records = manifest["custody"]
@@ -1120,3 +1193,452 @@ def _rel_custody(path: Path, base: Path) -> str:
     # externally supplied custody paths are recorded relative to the scanned repo root;
     # in this test the custody file is outside the repo, so it is recorded absolute.
     return path.as_posix()
+
+
+def _build_43_case_corpus(tmp_path: Path, *, extra_unmanifested: bool) -> tuple[Path, dict, str]:
+    """43 fully populated b-line cases; option to leave one unmanifested."""
+    root = tmp_path / "repo43"
+    root.mkdir()
+    (root / "fixtures").mkdir()
+    _write_json(root / "fixtures" / "registry.json", {"schema_version": 1, "fixtures": []})
+    base = root / "benchmark" / "b-line"
+    cases_dir = base / "cases"
+    case_ids = [f"juliet-clean-{index:02d}" for index in range(43)]
+    family_cycle = ("fam-a", "fam-b")
+    defect_cycle = ("stack-buffer-overflow", "heap-buffer-overflow")
+    cwe_cycle = ("CWE-121", "CWE-122")
+    manifest_entries: list[dict] = []
+    for index, case_id in enumerate(case_ids):
+        family = family_cycle[index % 2]
+        defect = defect_cycle[index % 2]
+        cwe = cwe_cycle[index % 2]
+        binary = f"clean-bin-{index}".encode()
+        digest = _sha(binary)
+        case_dir = cases_dir / case_id
+        _write_bytes(case_dir / "vuln.elf", binary)
+        _write_json(
+            case_dir / "fixture-manifest.json",
+            {
+                "fixture_id": case_id,
+                "binary": {"path": "vuln.elf", "sha256": digest},
+                "provenance": {"kind": "synthetic-bline"},
+                "defect_class": defect,
+                "cwe": cwe,
+                "binary_family_id": family,
+                "oracle_version": "oracle-v1",
+            },
+        )
+        _write_json(
+            case_dir / "contract.json",
+            {
+                "fixture_id": case_id,
+                "binary_sha256": digest,
+                "defect_class": defect,
+                "cwe": cwe,
+                "oracle_version": "oracle-v1",
+            },
+        )
+        _write_json(case_dir / "cases" / "cases.json", {"fixture_id": case_id, "cases": []})
+        if not (extra_unmanifested and index == 42):
+            manifest_entries.append(_bline_entry(case_id, binary, defect=defect, cwe=cwe))
+    _write_json(
+        base / "manifest.json",
+        {
+            "schema_version": 1,
+            "sources": {"juliet": {"license": "CC0 1.0 Universal (Public Domain Dedication)"}},
+            "juliet_cases": manifest_entries,
+            "cve_candidates": [],
+        },
+    )
+    inventory = inv.collect_inventory(root)
+    if extra_unmanifested:
+        split_ids = {
+            "fit": [case_ids[0]],
+            "validation": [case_ids[1]],
+            "sealed_final_test": case_ids[2:42],
+        }
+    else:
+        split_ids = {
+            "fit": [case_ids[0]],
+            "validation": [case_ids[1]],
+            "sealed_final_test": case_ids[2:43],
+        }
+    manifest = _build_se00_manifest_for(inventory, split_ids)
+    return root, manifest, case_ids[-1]
+
+
+def test_43_case_manifest_coverage_incomplete_is_not_ready_and_blocks(tmp_path: Path) -> None:
+    root, manifest, extra_id = _build_43_case_corpus(tmp_path, extra_unmanifested=True)
+    manifest_path = _write_manifest(tmp_path, manifest)
+    inventory = inv.collect_inventory(root, se00_manifest_path=manifest_path, now=NOW)
+    summary = inventory["summary"]
+    readiness = inventory["readiness"]
+    assert summary["total_cases"] == 43
+    assert summary["split_counts"] == {"fit": 1, "validation": 1, "sealed_final_test": 40}
+    assert summary["sealed_final_test_cases"] == 40
+    assert readiness["status"] == "NOT_READY"
+    assert readiness["v2_ready"] is False
+    assert readiness["all_cases_have_exactly_one_split"] is False
+    assert readiness["non_blocking_gaps"] == []
+    assert "all reported gaps/errors block readiness" in readiness["non_blocking_policy"]
+    extra = _case(inventory, extra_id)
+    assert extra["split"] is None
+    assert extra["prepared"] is False
+    assert extra["supported"] is False
+    assert "not_in_manifest" in extra["gaps"]
+    assert "not_in_se00_manifest" in extra["gaps"]
+    assert "missing_split" in extra["gaps"]
+    assert "not_prepared" in extra["gaps"]
+    assert "unsupported" in extra["gaps"]
+    # Manifest structural split mapping still works for the 42 covered cases, but
+    # manifest validity/coverage fails and readiness is blocked.
+    info = inventory["se00_manifest"]
+    assert info["structural_valid"] is True
+    assert info["split_mapping_applied"] is True
+    assert info["valid"] is False
+    assert info["coverage_valid"] is False
+    assert info["unmanifested_inventory_case_ids"] == [extra_id]
+    assert "inventory_case_not_in_manifest" in {err["code"] for err in info["errors"]}
+    gap_map = {gap["code"]: gap for gap in inventory["global_gaps"]}
+    assert gap_map["inventory_case_not_in_manifest"]["count"] == 1
+    assert gap_map["not_in_manifest"]["count"] == 1
+    assert gap_map["not_in_se00_manifest"]["count"] == 1
+    assert gap_map["missing_split"]["count"] == 1
+    assert gap_map["se00_manifest_invalid"]["error_codes"]  # includes coverage error
+    # Every global gap code and every case gap code must be blocking.
+    blocking = "\n".join(readiness["blocking_gaps"])
+    for code in gap_map:
+        assert code in blocking, code
+    for case in inventory["cases"]:
+        for gap in case["gaps"]:
+            assert gap in blocking, gap
+    assert any(
+        "inventory coverage" in item or "does not cover" in item
+        for item in readiness["blocking_gaps"]
+    )
+
+
+def test_all_43_manifested_clean_corpus_is_ready(tmp_path: Path) -> None:
+    root, manifest, _ = _build_43_case_corpus(tmp_path, extra_unmanifested=False)
+    manifest_path = _write_manifest(tmp_path, manifest)
+    inventory = inv.collect_inventory(root, se00_manifest_path=manifest_path, now=NOW)
+    readiness = inventory["readiness"]
+    assert inventory["summary"]["total_cases"] == 43
+    assert inventory["summary"]["split_counts"] == {
+        "fit": 1,
+        "validation": 1,
+        "sealed_final_test": 41,
+    }
+    assert inventory["se00_manifest"]["valid"] is True
+    assert inventory["se00_manifest"]["coverage_valid"] is True
+    assert inventory["sealed_custody"]["present"] is True
+    assert inventory["global_gaps"] == []
+    assert readiness["blocking_gaps"] == []
+    assert readiness["non_blocking_gaps"] == []
+    assert readiness["all_cases_have_exactly_one_split"] is True
+    assert readiness["status"] == "READY"
+    assert readiness["v2_ready"] is True
+    assert all(case["gaps"] == [] for case in inventory["cases"])
+    assert all(case["split"] in inv.KNOWN_SPLITS for case in inventory["cases"])
+
+
+def test_manifest_hashes_are_byte_bound_to_actual_files(tmp_path: Path) -> None:
+    root = build_repo(tmp_path)
+    _write_cve_built(root)
+    manifest = _build_se00_manifest(inv.collect_inventory(root))
+    manifest_path = _write_manifest(tmp_path, manifest)
+    baseline = inv.collect_inventory(root, se00_manifest_path=manifest_path, now=NOW)
+    assert baseline["se00_manifest"]["valid"] is True
+    assert baseline["se00_manifest"]["structural_valid"] is True
+    fx1_manifest = next(case for case in manifest["cases"] if case["case_id"] == "fx-1")
+    assert fx1_manifest["binary_sha256"] == _sha(
+        (root / "fixtures" / "fx-1" / "vuln.elf").read_bytes()
+    )
+    assert fx1_manifest["contract_sha256"] == _sha(
+        (root / "fixtures" / "fx-1" / "contract.json").read_bytes()
+    )
+    assert fx1_manifest["input_sha256"] == _sha(
+        (root / "fixtures" / "fx-1" / "cases" / "cases.json").read_bytes()
+    )
+    for field, code in (
+        ("binary_sha256", "manifest_binary_sha256_mismatch"),
+        ("contract_sha256", "manifest_contract_sha256_mismatch"),
+        ("input_sha256", "manifest_input_sha256_mismatch"),
+    ):
+        bad = copy.deepcopy(manifest)
+        target = next(case for case in bad["cases"] if case["case_id"] == "fx-1")
+        target[field] = "0" * 64
+        bad = _reseal_manifest(bad)
+        bad_path = _write_manifest(tmp_path, bad)
+        result = inv.collect_inventory(root, se00_manifest_path=bad_path, now=NOW)
+        info = result["se00_manifest"]
+        assert info["structural_valid"] is False
+        assert info["valid"] is False
+        assert info["split_mapping_applied"] is False
+        assert code in {err["code"] for err in info["errors"]}
+        assert all(case["split"] is None for case in result["cases"])
+        assert result["readiness"]["status"] == "NOT_READY"
+        assert any(code in item for item in result["readiness"]["blocking_gaps"])
+
+
+def test_manifest_missing_actual_binary_contract_or_input_fails_closed(
+    tmp_path: Path,
+) -> None:
+    for label, rel_path, expected_code in (
+        ("binary", "fixtures/fx-1/vuln.elf", "manifest_actual_binary_missing"),
+        ("contract", "fixtures/fx-1/contract.json", "manifest_actual_contract_missing"),
+        ("input", "fixtures/fx-1/cases/cases.json", "manifest_actual_input_missing"),
+    ):
+        base = tmp_path / ("missing-" + label)
+        base.mkdir()
+        root = build_repo(base)
+        _write_cve_built(root)
+        manifest = _build_se00_manifest(inv.collect_inventory(root))
+        manifest_path = _write_manifest(base, manifest)
+        (root / rel_path).unlink()
+        result = inv.collect_inventory(root, se00_manifest_path=manifest_path, now=NOW)
+        info = result["se00_manifest"]
+        assert info["structural_valid"] is False, label
+        assert info["valid"] is False
+        assert info["split_mapping_applied"] is False
+        assert expected_code in {err["code"] for err in info["errors"]}, label
+        assert all(case["split"] is None for case in result["cases"])
+        assert result["readiness"]["status"] == "NOT_READY"
+        assert any(expected_code in item for item in result["readiness"]["blocking_gaps"])
+        assert _case(result, "fx-1")["prepared"] is False
+
+
+def test_cve_target_binary_escapes_and_sealed_labels_rejected_not_opened(
+    tmp_path: Path,
+) -> None:
+    root = build_repo(tmp_path)
+    sentinel = "SEALED-SENTINEL-DO-NOT-READ"
+    fx1_sealed = root / "fixtures" / "fx-1" / "sealed_labels.json"
+    _write_text(fx1_sealed, json.dumps({"expected": sentinel}))
+    cve_dir = root / "benchmark" / "b-line" / "cases-cve" / "CVE-2099-0001"
+    cve_dir.mkdir(parents=True, exist_ok=True)
+    _write_text(cve_dir / "sealed_labels.json", json.dumps({"expected": sentinel}))
+    (cve_dir / "target-link").symlink_to("../../../../fixtures/fx-1/sealed_labels.json")
+    for target in (
+        str(fx1_sealed),
+        "../../../../fixtures/fx-1/sealed_labels.json",
+        "sealed_labels.json",
+        "target-link",
+        {"path": "../../../../fixtures/fx-1/sealed_labels.json"},
+        {"path": "sealed_labels.json"},
+        {"path": str(fx1_sealed)},
+    ):
+        _write_cve_built(root, target_binary=target)
+        inventory = inv.collect_inventory(root)
+        cve = _case(inventory, "CVE-2099-0001")
+        assert "invalid_target_binary_path" in cve["gaps"], target
+        assert cve["binary_path"] == "benchmark/b-line/cases-cve/CVE-2099-0001/vuln.elf"
+        assert cve["binary_sha256_actual"] == _sha(b"cve-bin")
+        assert cve["prepared"] is True
+        rendered = inv.render_json(inventory) + "\n" + inv.render_markdown(inventory)
+        assert sentinel not in rendered
+        assert inventory["safety"]["sealed_labels_opened"] is False
+        assert inventory["readiness"]["v2_ready"] is False
+        assert any(
+            "invalid_target_binary_path" in item for item in inventory["readiness"]["blocking_gaps"]
+        )
+    # A safe relative nested target binary inside the case dir is allowed.
+    target_path = cve_dir / "bin" / "target.elf"
+    _write_bytes(target_path, b"safe-target-bin")
+    _write_cve_built(root, target_binary="bin/target.elf")
+    inventory = inv.collect_inventory(root)
+    cve = _case(inventory, "CVE-2099-0001")
+    assert "invalid_target_binary_path" not in cve["gaps"]
+    assert cve["binary_path"] == "benchmark/b-line/cases-cve/CVE-2099-0001/bin/target.elf"
+    assert cve["binary_sha256_actual"] == _sha(b"safe-target-bin")
+    assert inventory["metadata_errors"] == []
+    assert inventory["safety"]["sealed_labels_opened"] is False
+    # Structured target_binary {"path": ...} is also safely contained.
+    _write_cve_built(root, target_binary={"path": "bin/target.elf", "sha256": "0" * 64})
+    inventory = inv.collect_inventory(root)
+    cve = _case(inventory, "CVE-2099-0001")
+    assert "invalid_target_binary_path" not in cve["gaps"]
+    assert cve["binary_path"] == "benchmark/b-line/cases-cve/CVE-2099-0001/bin/target.elf"
+    assert cve["binary_sha256_actual"] == _sha(b"safe-target-bin")
+
+
+def test_unregistered_fixture_and_cve_not_prepared_or_supported_and_blocks(
+    tmp_path: Path,
+) -> None:
+    root = build_repo(tmp_path)
+    _write_fixture(
+        root,
+        "fx-unregistered",
+        family="fam-x",
+        defect="use-after-free",
+        cwe="CWE-416",
+        binary_data=b"fixture-bin-unregistered",
+    )
+    _write_cve_built(root, cve="CVE-2099-9999")
+    inventory = inv.collect_inventory(root)
+    case = _case(inventory, "fx-unregistered")
+    assert case["prepared"] is False
+    assert case["supported"] is False
+    assert "missing_registry_entry" in case["gaps"]
+    assert "not_prepared" in case["gaps"]
+    assert "unsupported" in case["gaps"]
+    assert "unregistered" in case["unsupported_reason"]
+    cve = _case(inventory, "CVE-2099-9999")
+    assert cve["prepared"] is False
+    assert cve["supported"] is False
+    assert "unregistered_cve" in cve["gaps"]
+    assert "not_prepared" in cve["gaps"]
+    assert "unsupported" in cve["gaps"]
+    assert "unregistered" in cve["unsupported_reason"]
+    readiness = inventory["readiness"]
+    assert readiness["status"] == "NOT_READY"
+    gap_map = {gap["code"]: gap for gap in inventory["global_gaps"]}
+    for code in (
+        "missing_registry_entry",
+        "unregistered_cve",
+        "not_prepared",
+        "unsupported",
+        "missing_split",
+    ):
+        assert code in gap_map
+        assert any(code in item for item in readiness["blocking_gaps"])
+
+
+def test_oracle_version_conflict_stays_unresolved_and_blocks(tmp_path: Path) -> None:
+    root = build_repo(tmp_path)
+    contract_path = root / "fixtures" / "fx-1" / "contract.json"
+    contract = _read_json(contract_path)
+    contract["oracle_version"] = "oracle-v2"
+    _write_json(contract_path, contract)
+    inventory = inv.collect_inventory(root)
+    fx1 = _case(inventory, "fx-1")
+    assert fx1["oracle_version"] is None
+    assert set(fx1["oracle_version_candidates"]) == {"oracle-v1", "oracle-v2"}
+    assert "oracle_version_conflict" in fx1["gaps"]
+    assert "missing_oracle_version" not in fx1["gaps"]
+    assert inventory["summary"]["oracle_version_present_cases"] == 1
+    assert inventory["readiness"]["status"] == "NOT_READY"
+    assert any(
+        "oracle_version_conflict" in item for item in inventory["readiness"]["blocking_gaps"]
+    )
+    assert any(gap["code"] == "oracle_version_conflict" for gap in inventory["global_gaps"])
+    assert "oracle-v2" not in inventory["readiness"]["se_00_minima"]
+
+
+def test_defect_class_conflict_stays_unresolved_and_blocks(tmp_path: Path) -> None:
+    root = build_repo(tmp_path)
+    contract_path = root / "fixtures" / "fx-1" / "contract.json"
+    contract = _read_json(contract_path)
+    contract["defect_class"] = "use-after-free"
+    _write_json(contract_path, contract)
+    inventory = inv.collect_inventory(root)
+    fx1 = _case(inventory, "fx-1")
+    assert fx1["defect_class"] is None
+    assert fx1["defect_class_ambiguous"] is True
+    assert set(fx1["defect_class_candidates"]) == {
+        "stack-buffer-overflow",
+        "use-after-free",
+    }
+    assert "defect_class_conflict" in fx1["gaps"]
+    assert "missing_defect_class" not in fx1["gaps"]
+    assert inv._defect_key(fx1) == "UNRESOLVED"
+    assert "use-after-free" not in inventory["counts_by_defect_class"]
+    assert inventory["readiness"]["status"] == "NOT_READY"
+    assert any("defect_class_conflict" in item for item in inventory["readiness"]["blocking_gaps"])
+    assert any(gap["code"] == "defect_class_conflict" for gap in inventory["global_gaps"])
+
+
+def test_declared_evidence_requires_explicit_now_and_has_no_wall_clock(
+    tmp_path: Path, capsys
+) -> None:
+    root = build_repo(tmp_path)
+    _write_cve_built(root)
+    manifest = _build_se00_manifest(inv.collect_inventory(root))
+    manifest_path = _write_manifest(tmp_path, manifest)
+    custody_path = tmp_path / "custody.json"
+    _write_json(custody_path, manifest["custody"])
+    with pytest.raises(ValueError, match="explicit now"):
+        inv.collect_inventory(root, se00_manifest_path=manifest_path)
+    with pytest.raises(ValueError, match="explicit now"):
+        inv.collect_inventory(root, se00_custody_path=custody_path)
+    with pytest.raises(ValueError, match="timezone-aware"):
+        inv.collect_inventory(root, se00_manifest_path=manifest_path, now="not-a-date")
+    out = tmp_path / "out" / "missing-now.json"
+    out.parent.mkdir()
+    rc = inv.main(
+        [
+            "--repo-root",
+            str(root),
+            "--format",
+            "json",
+            "--out",
+            str(out),
+            "--se00-manifest",
+            str(manifest_path),
+        ]
+    )
+    assert rc == 2
+    assert not out.exists()
+    captured = capsys.readouterr()
+    assert "--now" in captured.err
+    rc = inv.main(
+        [
+            "--repo-root",
+            str(root),
+            "--format",
+            "json",
+            "--out",
+            str(out),
+            "--se00-manifest",
+            str(manifest_path),
+            "--now",
+            "not-a-date",
+        ]
+    )
+    assert rc == 2
+    assert not out.exists()
+    capsys.readouterr()
+    # Without declared evidence, no wall-clock is consulted or recorded.
+    plain1 = inv.collect_inventory(root)
+    plain2 = inv.collect_inventory(root)
+    assert plain1 == plain2
+    assert plain1["se00_manifest"]["checked_at"] is None
+    assert plain1["sealed_custody"]["checked_at"] is None
+    assert inv.render_json(plain1) == inv.render_json(plain2)
+    # Explicit now is recorded and evaluates custody deterministically.
+    ok = inv.collect_inventory(root, se00_manifest_path=manifest_path, now=NOW)
+    assert ok["se00_manifest"]["checked_at"] == NOW
+    assert ok["se00_manifest"]["valid"] is True
+
+
+def test_provenance_requires_actual_source_or_structured_provenance(tmp_path: Path) -> None:
+    root = build_repo(tmp_path)
+    cve_dir = root / "benchmark" / "b-line" / "cases-cve" / "CVE-2099-0001"
+    cve_dir.mkdir(parents=True, exist_ok=True)
+    _write_text(cve_dir / "build.sh", "#!/bin/sh")
+    inventory = inv.collect_inventory(root)
+    cve = _case(inventory, "CVE-2099-0001")
+    assert cve["source_provenance"] == []
+    assert cve["provenance_present"] is False
+    assert "missing_provenance" in cve["gaps"]
+    assert inventory["summary"]["provenance_present_cases"] == 4
+    # Actual source reference/hash counts as provenance.
+    _write_cve_built(root, provenance=False)
+    contract_path = cve_dir / "contract.json"
+    contract = _read_json(contract_path)
+    contract["source_ref"] = "https://example.invalid/cve-2099-0001"
+    contract["source_sha256"] = _sha(b"source")
+    _write_json(contract_path, contract)
+    with_source = inv.collect_inventory(root)
+    cve_source = _case(with_source, "CVE-2099-0001")
+    assert cve_source["provenance_present"] is True
+    assert any("source_ref+sha256" in item for item in cve_source["source_provenance"])
+    assert "missing_provenance" not in cve_source["gaps"]
+    assert with_source["summary"]["provenance_present_cases"] == 5
+    # Structured provenance counts as provenance.
+    _write_cve_built(root, provenance=True)
+    structured = inv.collect_inventory(root)
+    cve_structured = _case(structured, "CVE-2099-0001")
+    assert cve_structured["provenance_present"] is True
+    assert any(":provenance" in item for item in cve_structured["source_provenance"])
+    assert structured["summary"]["provenance_present_cases"] == 5
