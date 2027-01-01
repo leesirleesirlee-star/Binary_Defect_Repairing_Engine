@@ -1,0 +1,1001 @@
+{
+  "title": "ROUND50 — #513 G-4 EVIDENCE AND MODULE-LABEL OPTIONS (RULE-DECISION PACKAGE)",
+  "version": "1.0",
+  "date_sgt": "2027-01-01 21:09 SGT",
+  "date_utc": "2027-01-01 13:09 UTC",
+  "source_main_pr_heads": {
+    "main": "a902564e6c3d5536437787cb512ba89debed6eac",
+    "pr503": "da2838de47d32f56376e071a4fadae702f5faea0",
+    "pr484": "da6f5d736717c4cf237ef89b9fcb03b1ef89c97d",
+    "pr478": "45ffe9952d1c2d02308cae5ee601671cafa55ff6",
+    "pr510": "a58f4fc7221048f55be1e8f4072201603a8f310f",
+    "pr485": "7ad8649424738589da7e20da1aacd159edefec9c",
+    "pr493": "14eb35f86f19ee125fd31f20a5e624b385a6e85c",
+    "pr513": "7325b08dca756a674ba3df4a24859e4f968d4835",
+    "pr512": "a0301b91583d00c25e233bc18d59b6d77706ba6e",
+    "old_heads": "preserved as history; not current decision evidence (old #510 head d45482f2 used as failure-set baseline; other old heads preserved)"
+  },
+  "evidence_sha256": {
+    "diff_patch_a902564e_to_7325b08d": "197566029019df8f41146cf88ee4183b0e68594f8db43d647938ae48f8ec76f0",
+    "fresh_full_non_guest_log": "d1b86ac304f1b9c47547d4318f0e92ef4625090f43ac4a43f94c3689ee49958c",
+    "main_a902564e_25_failure_log": "a544c7dfb70814fae9fc4b5eeb326ea9f90d16e3baf7b0de9a5c9fb8a00574b7",
+    "old_head_d45482f2_25_failure_log": "46e715e8ca8bee441fcb03b1d99d8cc6b63f07dde444b0d630b39d55fc3a4d4c",
+    "other_new_head_a58f4fc7_25_failure_log": "c60b21051b87f2e64af231de905211a7ef470f07162be5bb875b7300975974af",
+    "per_test_main_failure_details": "6aaaddcd6ff708cfdb6eaa7af823cf65835625a0ad1381a409a8d21c342c03e6",
+    "candidate_label_checks": "9399096932efb029219e799c3c7a0da2e0662fb651120c15b846b2b427122389",
+    "pr513_api": "ff09bf732d0838f39f6cebe270f8197381c1be3a67a0052a3e1926ba623a25af",
+    "pr513_check_runs": "fd81d44b13e62f741f6a0ad36b07f3a902934eb6d9f01d1f920b1fc461313b41",
+    "pr513_files_api": "d192614c651e87ff6863f269d91cf0612212b5a04aca4e2ab3e271fedbaa686e",
+    "modules_json": "d878814a57b5fa6bf47c6f4750e216891f10a1a1558d278f284b48e04f4520d4",
+    "ci_workflow": "4eea8737ac90bc5492a66aed42b22be39d7d2db019c518f90dc4f66978b16699",
+    "check_modules_py": "bb6a9f72f32d02b92921dacf07625bcd34de5fcc72b25f6277cd655024c675ea",
+    "check_import_boundaries_py": "117e965481aed5381e2ac8b9f4ab2b34d8b63ac76fa1417ad9c519c1d924a7c3",
+    "adr_0002_module_test_paths": "15a0cdc6ca704c18c36a1d9c3a735f4b0c94d83d945413cd4b3b235351b29bcc"
+  },
+  "responsible_m2": "@huajinyao (read-only evidence package; no repo/PR/GitHub writes; no approval/merge; no D-03 reliance)",
+  "status": "EVIDENCE PACKAGE / RULE DECISION REQUIRED — #513 head 7325b08d test-only; CI test job success (164545223239), modules job failure (164545223473) due cross-module test files / no valid module label; no M1/Owner disposition; no merges/approvals; D-03 EXPIRED archived; no Owner/M4 written approval; ruleset current state UNKNOWN.",
+  "blocker": "No existing legal module label/mechanism makes 9 test files across contract/gui/infra/jobs pass check_modules + check_import_boundaries; current PR #513 labels only type:test; M1/Owner ruling required on A (split/stack) or C (narrow reviewed allowlist/rule revision); no CI/modules/governance change made in #513.",
+  "next": "M1/Owner ruling with required fields; if C: separate reviewed infra allowlist/rule PR then relabel #513 module:integration+type:test and rerun exact-head CI; if A: split/stack per matrix; no merges/approvals claimed; #510 ready for rebase; no D-03 reliance.",
+  "baseline": {
+    "main": "a902564e6c3d5536437787cb512ba89debed6eac",
+    "pr513": {
+      "number": 513,
+      "head": "7325b08dca756a674ba3df4a24859e4f968d4835",
+      "base": "a902564e6c3d5536437787cb512ba89debed6eac",
+      "state": "open",
+      "merged": false,
+      "labels": [
+        "type:test"
+      ],
+      "mergeable_state": "blocked",
+      "files": 9,
+      "diff_additions": 196,
+      "diff_deletions": 72
+    },
+    "old_head_failure_baseline": "d45482f2ff20356c1e944eea19034c68eeda8d74",
+    "other_new_head_failure_baseline": "a58f4fc7221048f55be1e8f4072201603a8f310f",
+    "pr513_checks": {
+      "test": {
+        "id": 164545223239,
+        "conclusion": "success",
+        "started_at": "2027-01-01T12:12:42Z",
+        "completed_at": "2027-01-01T12:16:55Z"
+      },
+      "modules": {
+        "id": 164545223473,
+        "conclusion": "failure",
+        "started_at": "2027-01-01T12:12:42Z",
+        "completed_at": "2027-01-01T12:12:49Z"
+      },
+      "cancelled": [
+        164545179504,
+        164545179162
+      ]
+    },
+    "reviews": [],
+    "comments": []
+  },
+  "full_non_guest_verification": {
+    "command": "python -m pytest -q -m 'not guest' -o addopts='' -p no:cacheprovider",
+    "cwd": "/tmp/plan18/r49-g4-tests",
+    "head": "7325b08dca756a674ba3df4a24859e4f968d4835",
+    "result_line": "3275 passed, 7 skipped, 23 deselected, 123 subtests passed in 238.47s (0:03:58)",
+    "exit": 0,
+    "log_sha256": "d1b86ac304f1b9c47547d4318f0e92ef4625090f43ac4a43f94c3689ee49958c",
+    "run_window_sgt": "2027-01-01 21:04–21:08 SGT"
+  },
+  "failure_set_proof": {
+    "identical_set": true,
+    "count": 25,
+    "main_a902564e": {
+      "failed": 25,
+      "log_sha256": "a544c7dfb70814fae9fc4b5eeb326ea9f90d16e3baf7b0de9a5c9fb8a00574b7"
+    },
+    "old_head_d45482f2": {
+      "failed": 25,
+      "log_sha256": "46e715e8ca8bee441fcb03b1d99d8cc6b63f07dde444b0d630b39d55fc3a4d4c"
+    },
+    "other_new_head_a58f4fc7": {
+      "failed": 25,
+      "log_sha256": "c60b21051b87f2e64af231de905211a7ef470f07162be5bb875b7300975974af"
+    },
+    "new_head_7325b08d": {
+      "passed": 25,
+      "full_non_guest_failed": 0
+    },
+    "patch_caused_failures": 0,
+    "non_g4_notes": [
+      "Row 21 contract trust-key default test fixture not_after expired; date-related not G-4; fixed test-fixture-only to 2099; production trust validation unchanged.",
+      "One unrelated flake observed in one earlier full non-guest run: tests/jobs/test_service_guard.py::test_multiprocess_acquire_single_owner_and_unique_row; not G-4/date; not modified; fresh full non-guest run green."
+    ]
+  },
+  "g4_failure_table": [
+    {
+      "n": 1,
+      "nodeid": "tests/jobs/test_jobs_successor_parity.py::test_persisted_outcome_evidence_cli_read_only_source",
+      "file": "tests/jobs/test_jobs_successor_parity.py",
+      "test": "test_persisted_outcome_evidence_cli_read_only_source",
+      "module": "jobs",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main a902564e L463: AssertionError: assert 'invalid' == 'valid' (outcome-inspect; issue legacy_null_capability_stop_reached).",
+      "historical_pre_sunset": "Pre-sunset: persisted legacy null-capability outcome passes outcome-inspect/validate as valid/verified (legacy warning).",
+      "correct_post_sunset": "G-4 gate rejects legacy null capability; valid-path CLI test must use a current non-null capability outcome.",
+      "fix": "L456 _persist_world(tmp_path, current_capability=True); test_outcome_integrity.py:120-145 helper adds cap-test profile+binding and re-binds bundle; _persist_world flag L150-155.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 2,
+      "nodeid": "tests/jobs/test_jobs_successor_parity.py::test_inspect_outcome_missing_and_wrong_binding_fail_closed",
+      "file": "tests/jobs/test_jobs_successor_parity.py",
+      "test": "test_inspect_outcome_missing_and_wrong_binding_fail_closed",
+      "module": "jobs",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L622: assert valid[\"ok\"] is True -> False (legacy_null_capability_stop_reached).",
+      "historical_pre_sunset": "Pre-sunset: valid legacy outcome returns ok=true/verified; job-binding failures still fail closed.",
+      "correct_post_sunset": "Null capability is rejected post-sunset; valid-path test uses current capability so binding negatives remain the only failures.",
+      "fix": "L595 world = _with_current_capability(_world(tmp_path)); helper L120-145.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 3,
+      "nodeid": "tests/jobs/test_jobs_successor_parity.py::test_shared_job_id_binding_and_persisted_state_across_boundaries",
+      "file": "tests/jobs/test_jobs_successor_parity.py",
+      "test": "test_shared_job_id_binding_and_persisted_state_across_boundaries",
+      "module": "jobs",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L859: assert result[\"ok\"] is True -> False (legacy_null_capability_stop_reached).",
+      "historical_pre_sunset": "Pre-sunset: valid legacy outcome returns ok=true across shared job-id/CLI boundary.",
+      "correct_post_sunset": "Use current capability fixture for valid path; job-id/binding assertions unchanged.",
+      "fix": "L849 world = _with_current_capability(_world(tmp_path)); helper L120-145.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 4,
+      "nodeid": "tests/jobs/test_outcome_evidence_cli.py::test_outcome_and_evidence_inspect_validate_valid",
+      "file": "tests/jobs/test_outcome_evidence_cli.py",
+      "test": "test_outcome_and_evidence_inspect_validate_valid",
+      "module": "jobs",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L51: AssertionError: assert 'invalid' == 'valid' (outcome-inspect status invalid via legacy stop).",
+      "historical_pre_sunset": "Pre-sunset: all four CLI inspect/validate commands report valid/verified for legacy outcome.",
+      "correct_post_sunset": "Legacy null is invalid post-sunset; valid path must use current capability outcome.",
+      "fix": "L48-50 _write_artifacts(tmp_path, current_capability=True); _write_artifacts flag L28-34.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 5,
+      "nodeid": "tests/jobs/test_outcome_evidence_cli.py::test_verifier_record_and_capability_mismatch_are_invalid",
+      "file": "tests/jobs/test_outcome_evidence_cli.py",
+      "test": "test_verifier_record_and_capability_mismatch_are_invalid",
+      "module": "jobs",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L200: AssertionError: assert 'capability_binding_missing_nonlegacy' in ['legacy_null_capability_stop_reached'].",
+      "historical_pre_sunset": "Pre-sunset: mapped_from=None + null capability classified as capability_binding_missing_nonlegacy; verifier-record mismatch also invalid.",
+      "correct_post_sunset": "Post-sunset CLI (no clock injection) rejects legacy null capability with legacy_null_capability_stop_reached first; pre-sunset classification still covered by direct explicit-now test.",
+      "fix": "L199-202 comment; L209 assert legacy_null_capability_stop_reached; pre-sunset nonlegacy classification in test_outcome_integrity.py L370-388.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 6,
+      "nodeid": "tests/jobs/test_outcome_evidence_cli.py::test_all_four_commands_leave_artifacts_byte_identical",
+      "file": "tests/jobs/test_outcome_evidence_cli.py",
+      "test": "test_all_four_commands_leave_artifacts_byte_identical",
+      "module": "jobs",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L316: AssertionError: ('outcome-validate', '') — returncode 1 != 0 (legacy stop).",
+      "historical_pre_sunset": "Pre-sunset: all four commands exit 0 and leave artifacts byte-identical.",
+      "correct_post_sunset": "Use current capability fixture so all four valid commands exit 0; byte-identity assertion unchanged.",
+      "fix": "L310 _write_artifacts(tmp_path, current_capability=True); helper L28-34.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 7,
+      "nodeid": "tests/jobs/test_outcome_integrity.py::test_verified_outcome_with_matching_cas_is_preserved",
+      "file": "tests/jobs/test_outcome_integrity.py",
+      "test": "test_verified_outcome_with_matching_cas_is_preserved",
+      "module": "jobs",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L119: assert result[\"ok\"] is True -> False (legacy_null_capability_stop_reached).",
+      "historical_pre_sunset": "Pre-sunset: legacy null-capability accepted (legacy_null_capability_allowed); legacy policy/scope and matching CAS preserved.",
+      "correct_post_sunset": "Test explicitly intends pre-sunset legacy acceptance; inject explicit pre-sunset clock.",
+      "fix": "L153 now=PRE_SUNSET_NOW (def L116 = 2026-12-31 23:59:58 +08:00); boundary tests use PRE/POST constants L398/L419.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 8,
+      "nodeid": "tests/jobs/test_outcome_integrity.py::test_cli_inspect_outcome_reads_result_and_rejects_bad_input",
+      "file": "tests/jobs/test_outcome_integrity.py",
+      "test": "test_cli_inspect_outcome_reads_result_and_rejects_bad_input",
+      "module": "jobs",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L285: assert parsed[\"ok\"] is True -> False (CLI legacy stop).",
+      "historical_pre_sunset": "Pre-sunset: inspect-outcome returns ok=true/verified and reads candidate CAS.",
+      "correct_post_sunset": "Valid CLI path uses current capability fixture; bad-input invalid_request unchanged.",
+      "fix": "L305 world = _with_current_capability(_world(tmp_path)); helper L120-145.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 9,
+      "nodeid": "tests/jobs/test_outcome_integrity.py::test_legacy_null_capability_requires_s1_mapped_marker",
+      "file": "tests/jobs/test_outcome_integrity.py",
+      "test": "test_legacy_null_capability_requires_s1_mapped_marker",
+      "module": "jobs",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L341: expected capability_binding_missing_nonlegacy, got ['legacy_null_capability_stop_reached'].",
+      "historical_pre_sunset": "Pre-sunset: mapped_from=None null capability gives capability_binding_missing_nonlegacy; valid mapped legacy gives allowed warning.",
+      "correct_post_sunset": "Test explicitly covers pre-sunset classification/legacy marker; inject explicit pre-sunset clock.",
+      "fix": "L378 and L388 now=PRE_SUNSET_NOW; helper L116.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 10,
+      "nodeid": "tests/jobs/test_outcome_integrity.py::test_legacy_source_record_missing_or_tampered_downgrades",
+      "file": "tests/jobs/test_outcome_integrity.py",
+      "test": "test_legacy_source_record_missing_or_tampered_downgrades",
+      "module": "jobs",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L530: expected legacy_source_record_missing, got ['legacy_null_capability_stop_reached'] (then hash/binding mismatch paths).",
+      "historical_pre_sunset": "Pre-sunset: missing/tampered S1 source reports legacy_source_record_missing, legacy_source_hash_mismatch, legacy_source_binding_mismatch.",
+      "correct_post_sunset": "Test explicitly covers legacy source integrity; inject explicit pre-sunset clock to reach those checks.",
+      "fix": "L574, L586, L601 now=PRE_SUNSET_NOW; helper L116.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 11,
+      "nodeid": "tests/jobs/test_outcome_integrity.py::test_job_binary_binding_matches_and_missing_bundle_keeps_policy",
+      "file": "tests/jobs/test_outcome_integrity.py",
+      "test": "test_job_binary_binding_matches_and_missing_bundle_keeps_policy",
+      "module": "jobs",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L617: assert matching[\"ok\"] is True -> False (missing-bundle call also carries legacy stop).",
+      "historical_pre_sunset": "Pre-sunset: matching job binary binding valid; missing bundle yields evidence_bundle_missing only.",
+      "correct_post_sunset": "Keep legacy pre-sunset policy test deterministic with explicit pre-sunset clock.",
+      "fix": "L656 and L671 now=PRE_SUNSET_NOW; helper L116.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 12,
+      "nodeid": "tests/jobs/test_outcome_integrity.py::test_job_omitted_keeps_compatibility_warning",
+      "file": "tests/jobs/test_outcome_integrity.py",
+      "test": "test_job_omitted_keeps_compatibility_warning",
+      "module": "jobs",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L711: assert result[\"ok\"] is True -> False (issues ['legacy_null_capability_stop_reached']).",
+      "historical_pre_sunset": "Pre-sunset: ok=true with warning job_binary_binding_not_checked.",
+      "correct_post_sunset": "Inject explicit pre-sunset clock for this legacy compatibility-warning test.",
+      "fix": "L768 now=PRE_SUNSET_NOW; helper L116.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 13,
+      "nodeid": "tests/jobs/test_outcome_integrity.py::test_cli_inspect_outcome_with_job_and_bad_job",
+      "file": "tests/jobs/test_outcome_integrity.py",
+      "test": "test_cli_inspect_outcome_with_job_and_bad_job",
+      "module": "jobs",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L720: assert matching[\"ok\"] is True -> False (CLI legacy stop).",
+      "historical_pre_sunset": "Pre-sunset: matching job binary ok=true; binary mismatch and bad job request fail as before.",
+      "correct_post_sunset": "Use current capability fixture for valid path so job-binding/mismatch/bad-request semantics remain covered.",
+      "fix": "L776 world = _with_current_capability(_world(tmp_path)); helper L120-145.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 14,
+      "nodeid": "tests/app/test_p0_four_surface_audit.py::test_b7_tampered_verdict_four_surfaces",
+      "file": "tests/app/test_p0_four_surface_audit.py",
+      "test": "test_b7_tampered_verdict_four_surfaces",
+      "module": "gui",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L1350: AssertionError: assert 'unverified' == 'verified' (positive control legacy outcome downgraded).",
+      "historical_pre_sunset": "Pre-sunset: positive control renders legacy verified label legacy_s1_historical_verified_within_p0_scope and legacy limitations.",
+      "correct_post_sunset": "Post-sunset valid verified fixture must carry current capability; expect BINARY_REPAIR_VERIFIED, VERIFIED within declared scope, capability available; legacy label absent.",
+      "fix": "L1332-1334 support.outcome(..., current_capability=True); L1353-1366 current label/scope/limitations/capability assertions; support helper p0_four_surface_support.py L482-490.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 15,
+      "nodeid": "tests/app/test_p0_four_surface_audit.py::test_b7_missing_evidence_bundle_and_release_envelope_four_surfaces",
+      "file": "tests/app/test_p0_four_surface_audit.py",
+      "test": "test_b7_missing_evidence_bundle_and_release_envelope_four_surfaces",
+      "module": "gui",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L1461: assert 'state: VERIFIED' in evidence_text fails (Subcase C release-staged legacy outcome rendered unverified).",
+      "historical_pre_sunset": "Pre-sunset: Subcase C legacy verified outcome still shows state: VERIFIED with release_envelope_missing warning.",
+      "correct_post_sunset": "Use current capability fixture for Subcase C so valid outcome renders VERIFIED while release warning remains.",
+      "fix": "L1445-1449 support.outcome(\"RepairJobOutcomeV2-release-staged-example.json\", job_id, current_capability=True); helper L482-490.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 16,
+      "nodeid": "tests/app/test_p0_four_surface_audit.py::test_gui_renders_verified_label_only_for_verified_claim",
+      "file": "tests/app/test_p0_four_surface_audit.py",
+      "test": "test_gui_renders_verified_label_only_for_verified_claim",
+      "module": "gui",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L1653: assert 'state: VERIFIED' in evidence_text fails (positive control rendered unverified).",
+      "historical_pre_sunset": "Pre-sunset: genuine verified legacy OutcomeV2 renders BINARY_REPAIR_VERIFIED, VERIFIED within declared scope, state VERIFIED.",
+      "correct_post_sunset": "Use current capability fixture for positive control; negative unverified cases unchanged.",
+      "fix": "L1652-1654 support.outcome(..., current_capability=True); helper L482-490.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 17,
+      "nodeid": "tests/app/test_unified_workspaces.py::test_persisted_outcome_states_render_honestly",
+      "file": "tests/app/test_unified_workspaces.py",
+      "test": "test_persisted_outcome_states_render_honestly",
+      "module": "gui",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L1340: AssertionError: assert 'unverified' == 'verified' (claim status).",
+      "historical_pre_sunset": "Pre-sunset: verified legacy fixture renders legacy label/limitations, persisted verification label BINARY_REPAIR_VERIFIED.",
+      "correct_post_sunset": "Use current capability fixture; expect current label BINARY_REPAIR_VERIFIED, scope VERIFIED within declared scope, example limitations.",
+      "fix": "L1346-1348 _outcome(..., current_capability=True); L1355-1367 current assertions; helper L1295-1303 _ensure_verified_outcome_cas.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 18,
+      "nodeid": "tests/app/test_unified_workspaces.py::test_verified_outcome_shows_bindings_capability_and_separate_release",
+      "file": "tests/app/test_unified_workspaces.py",
+      "test": "test_verified_outcome_shows_bindings_capability_and_separate_release",
+      "module": "gui",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L1805: assert 'unverified' == 'verified' (claim status).",
+      "historical_pre_sunset": "Pre-sunset: legacy verified outcome renders verified; capability unavailable (no profile); legacy scope label/limitations.",
+      "correct_post_sunset": "Use current capability fixture; capability available (cap-test/1/sha), current verified scope/labels/limitations; release assertions unchanged.",
+      "fix": "L1802-1804 _outcome(..., current_capability=True); L1823-1837 capability/label assertions; helper L1295-1303.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 19,
+      "nodeid": "tests/app/test_verified_outcome_cas_revalidation.py::test_matching_candidate_cas_preserves_verified_claim",
+      "file": "tests/app/test_verified_outcome_cas_revalidation.py",
+      "test": "test_matching_candidate_cas_preserves_verified_claim",
+      "module": "gui",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L55: AssertionError: assert 'unverified' == 'verified' (claim status).",
+      "historical_pre_sunset": "Pre-sunset: matching CAS preserves legacy verified claim with legacy label/limitations.",
+      "correct_post_sunset": "Use current capability fixture; matching CAS preserves current verified claim (BINARY_REPAIR_VERIFIED, VERIFIED within declared scope, capability available); legacy label absent.",
+      "fix": "L58 _write_verified(..., current_capability=True); L63-65/L80-82 current assertions; helper _write_verified L38-48 + support L482-490.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 20,
+      "nodeid": "tests/app/test_verified_outcome_cas_revalidation.py::test_nonlegacy_null_capability_downgrades",
+      "file": "tests/app/test_verified_outcome_cas_revalidation.py",
+      "test": "test_nonlegacy_null_capability_downgrades",
+      "module": "gui",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L318: expected capability_binding_missing_nonlegacy, got ['legacy_null_capability_stop_reached'].",
+      "historical_pre_sunset": "Pre-sunset: mapped_from=None + null capability classified as capability_binding_missing_nonlegacy via app/CLI.",
+      "correct_post_sunset": "Post-sunset app/CLI (no clock injection) rejects null capability with legacy stop before legacy-marker classification; test asserts downgrade via stop; pre-sunset classification preserved by direct explicit-now test.",
+      "fix": "L317-320 comment; L327 assert legacy_null_capability_stop_reached; direct pre-sunset coverage in test_outcome_integrity.py L370-388.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 21,
+      "nodeid": "tests/contract/test_capability_attestation.py::test_omitted_now_uses_actual_utc_and_invalid_now_fails",
+      "file": "tests/contract/test_capability_attestation.py",
+      "test": "test_omitted_now_uses_actual_utc_and_invalid_now_fails",
+      "module": "contract",
+      "scope": "date-related trust-key window (NOT G-4)",
+      "current_failure": "main L303: AssertionError: assert ['trust_key_expired:issuer-key-1', 'trust_key_unusable:issuer-key-1'] == [].",
+      "historical_pre_sunset": "Pre-2027: default test trust key not_after=2027-01-01T00:00:00Z valid; omitted now uses actual UTC and produces no errors.",
+      "correct_post_sunset": "Production trust validation correctly rejects expired key at current UTC; test must keep default fixture key valid while explicit expiry/future tests override bounds; omitted-now actual-UTC semantics unchanged.",
+      "fix": "L76-78 default test trust-key not_after extended to 2099-01-01T00:00:00Z (test fixture only); explicit expiry (not_after=2026-12-01) and future (not_before=2027-01-01) tests unchanged.",
+      "production_impact": "NONE (test fixture only; production trust-key validation/behavior unchanged)"
+    },
+    {
+      "n": 22,
+      "nodeid": "tests/infra/test_outcome_v2_binding_audit.py::test_complete_actual_schema_world_reports_gaps_never_pass",
+      "file": "tests/infra/test_outcome_v2_binding_audit.py",
+      "test": "test_complete_actual_schema_world_reports_gaps_never_pass",
+      "module": "infra",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L121: assert result[\"actual_schema_complete\"] is True -> False; audit status INVALID because production outcome-validate rejects legacy stop.",
+      "historical_pre_sunset": "Pre-sunset: complete S1-mapped outcome validators return valid; audit returns MISSING with expected gaps, actual_schema_complete true.",
+      "correct_post_sunset": "Use current capability fixture preserving mapped_from/S1 source so production validators accept; audit expectations (MISSING, never PASS) unchanged.",
+      "fix": "L115 _write_world(tmp_path, current_capability=True); L34-46 helper flag calls _with_current_capability(..., preserve_mapped_from=True); jobs helper L120-145; legacy-specific missing-S1 test keeps legacy fixture.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 23,
+      "nodeid": "tests/infra/test_outcome_v2_binding_audit.py::test_optional_snapshot_and_guest_refs_close_gaps_only_when_hashes_match",
+      "file": "tests/infra/test_outcome_v2_binding_audit.py",
+      "test": "test_optional_snapshot_and_guest_refs_close_gaps_only_when_hashes_match",
+      "module": "infra",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L189: AssertionError: assert 'INVALID' == 'PASS'.",
+      "historical_pre_sunset": "Pre-sunset: full actual-schema world plus matching optional refs audits PASS; tampered snapshot MISMATCH.",
+      "correct_post_sunset": "Use current capability fixture; audit PASS/tamper behavior unchanged.",
+      "fix": "L184 _write_world(tmp_path, current_capability=True); helper L34-46.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 24,
+      "nodeid": "tests/infra/test_outcome_v2_binding_audit.py::test_unknown_backend_is_reported_as_gap",
+      "file": "tests/infra/test_outcome_v2_binding_audit.py",
+      "test": "test_unknown_backend_is_reported_as_gap",
+      "module": "infra",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L332: AssertionError: assert 'INVALID' == 'UNKNOWN'.",
+      "historical_pre_sunset": "Pre-sunset: unknown backend reports UNKNOWN/gap while otherwise valid.",
+      "correct_post_sunset": "Use current capability fixture; unknown-backend UNKNOWN/gap expectation unchanged.",
+      "fix": "L333 _write_world(tmp_path, current_capability=True); helper L34-46.",
+      "production_impact": "NONE"
+    },
+    {
+      "n": 25,
+      "nodeid": "tests/infra/test_outcome_v2_binding_audit.py::test_cli_emits_structured_json_and_exit_codes",
+      "file": "tests/infra/test_outcome_v2_binding_audit.py",
+      "test": "test_cli_emits_structured_json_and_exit_codes",
+      "module": "infra",
+      "scope": "G-4 legacy sunset",
+      "current_failure": "main L412: assert complete.returncode == 0 fails (returncode 1; audit status INVALID via legacy stop).",
+      "historical_pre_sunset": "Pre-sunset: CLI exits 0 and emits structured PASS document with optional refs.",
+      "correct_post_sunset": "Use current capability fixture; CLI structured JSON/exit-code assertions unchanged.",
+      "fix": "L393 _write_world(tmp_path, current_capability=True); helper L34-46.",
+      "production_impact": "NONE"
+    }
+  ],
+  "semantic_audit": {
+    "A_historical_time": "Explicit PRE_SUNSET_NOW=2026-12-31 23:59:58+08:00 / POST_SUNSET_NOW=2027-01-01 00:00:00+08:00 in tests/jobs/test_outcome_integrity.py L112-117; now=PRE_SUNSET_NOW in rows 7,9,10,11,12; no global clock monkeypatch.",
+    "B_current_time": "Explicit boundary now values unchanged; CLI/app no clock injection; valid paths use current non-null capability fixtures; legacy-specific CLI/app tests assert post-sunset legacy_null_capability_stop_reached (rows 5,20); 2 intentional wall-clock post-sunset tests documented; contract default key fixture valid to 2099.",
+    "C_safe_boundary": "No production cutoff change; no legacy reopening; no mock substitute; no production files changed; post-sunset rejection covered; negative checks preserved; contract test-fixture-only not G-4.",
+    "changed_files_count": 9,
+    "production_files_changed": 0,
+    "no_global_clock_monkeypatch": true,
+    "legacy_reopening": false,
+    "post_sunset_rejection_covered": true
+  },
+  "changed_test_files": [
+    {
+      "file": "tests/app/p0_four_surface_support.py",
+      "module": "gui",
+      "additions": 14,
+      "deletions": 3,
+      "changed_lines": 17,
+      "changed_ranges": [
+        [
+          422,
+          422
+        ],
+        [
+          482,
+          490
+        ],
+        [
+          511,
+          513
+        ],
+        [
+          522,
+          522
+        ]
+      ],
+      "reason": "Test helper: optional current_capability adds cap-test profile+binding and rewrites matching bundle; default behavior unchanged."
+    },
+    {
+      "file": "tests/app/test_p0_four_surface_audit.py",
+      "module": "gui",
+      "additions": 18,
+      "deletions": 11,
+      "changed_lines": 29,
+      "changed_ranges": [
+        [
+          1332,
+          1334
+        ],
+        [
+          1353,
+          1354
+        ],
+        [
+          1356,
+          1356
+        ],
+        [
+          1359,
+          1359
+        ],
+        [
+          1364,
+          1366
+        ],
+        [
+          1445,
+          1449
+        ],
+        [
+          1652,
+          1654
+        ]
+      ],
+      "reason": "3 failing app audit tests: current-capability valid fixtures and current verified label/scope/limitations/capability assertions."
+    },
+    {
+      "file": "tests/app/test_unified_workspaces.py",
+      "module": "gui",
+      "additions": 35,
+      "deletions": 16,
+      "changed_lines": 51,
+      "changed_ranges": [
+        [
+          1242,
+          1242
+        ],
+        [
+          1295,
+          1303
+        ],
+        [
+          1324,
+          1326
+        ],
+        [
+          1335,
+          1335
+        ],
+        [
+          1346,
+          1348
+        ],
+        [
+          1355,
+          1356
+        ],
+        [
+          1365,
+          1367
+        ],
+        [
+          1802,
+          1804
+        ],
+        [
+          1823,
+          1824
+        ],
+        [
+          1826,
+          1830
+        ],
+        [
+          1832,
+          1832
+        ],
+        [
+          1836,
+          1837
+        ]
+      ],
+      "reason": "Test helpers optional current_capability; 2 failing app tests use current capability and current verified fields."
+    },
+    {
+      "file": "tests/app/test_verified_outcome_cas_revalidation.py",
+      "module": "gui",
+      "additions": 20,
+      "deletions": 11,
+      "changed_lines": 31,
+      "changed_ranges": [
+        [
+          38,
+          40
+        ],
+        [
+          43,
+          48
+        ],
+        [
+          58,
+          58
+        ],
+        [
+          63,
+          63
+        ],
+        [
+          65,
+          65
+        ],
+        [
+          80,
+          82
+        ],
+        [
+          317,
+          320
+        ],
+        [
+          327,
+          327
+        ]
+      ],
+      "reason": "Helper optional current_capability; matching-CAS test current verified labels; nonlegacy-null test asserts post-sunset legacy stop."
+    },
+    {
+      "file": "tests/contract/test_capability_attestation.py",
+      "module": "contract",
+      "additions": 3,
+      "deletions": 1,
+      "changed_lines": 4,
+      "changed_ranges": [
+        [
+          76,
+          78
+        ]
+      ],
+      "reason": "Default test trust-key not_after 2027-01-01 -> 2099-01-01; explicit expiry/future tests unchanged; test-only, not G-4."
+    },
+    {
+      "file": "tests/infra/test_outcome_v2_binding_audit.py",
+      "module": "infra",
+      "additions": 10,
+      "deletions": 6,
+      "changed_lines": 16,
+      "changed_ranges": [
+        [
+          15,
+          15
+        ],
+        [
+          34,
+          36
+        ],
+        [
+          45,
+          46
+        ],
+        [
+          115,
+          115
+        ],
+        [
+          184,
+          184
+        ],
+        [
+          333,
+          333
+        ],
+        [
+          393,
+          393
+        ]
+      ],
+      "reason": "Optional current_capability flag on _write_world preserving mapped_from/S1; 4 failing valid-path tests use it; other tests keep legacy fixture."
+    },
+    {
+      "file": "tests/jobs/test_jobs_successor_parity.py",
+      "module": "jobs",
+      "additions": 9,
+      "deletions": 5,
+      "changed_lines": 14,
+      "changed_ranges": [
+        [
+          19,
+          19
+        ],
+        [
+          150,
+          152
+        ],
+        [
+          154,
+          155
+        ],
+        [
+          456,
+          456
+        ],
+        [
+          595,
+          595
+        ],
+        [
+          849,
+          849
+        ]
+      ],
+      "reason": "Import helper; _persist_world current_capability flag; 3 failing valid CLI paths use current capability."
+    },
+    {
+      "file": "tests/jobs/test_outcome_evidence_cli.py",
+      "module": "jobs",
+      "additions": 15,
+      "deletions": 6,
+      "changed_lines": 21,
+      "changed_ranges": [
+        [
+          12,
+          12
+        ],
+        [
+          29,
+          31
+        ],
+        [
+          33,
+          34
+        ],
+        [
+          48,
+          50
+        ],
+        [
+          199,
+          202
+        ],
+        [
+          209,
+          209
+        ],
+        [
+          310,
+          310
+        ]
+      ],
+      "reason": "Current-capability valid fixtures; post-sunset CLI rejection expectation for legacy double-null; byte-identical test current-capability."
+    },
+    {
+      "file": "tests/jobs/test_outcome_integrity.py",
+      "module": "jobs",
+      "additions": 72,
+      "deletions": 13,
+      "changed_lines": 85,
+      "changed_ranges": [
+        [
+          112,
+          145
+        ],
+        [
+          150,
+          153
+        ],
+        [
+          305,
+          305
+        ],
+        [
+          375,
+          378
+        ],
+        [
+          385,
+          388
+        ],
+        [
+          398,
+          398
+        ],
+        [
+          419,
+          419
+        ],
+        [
+          571,
+          574
+        ],
+        [
+          583,
+          586
+        ],
+        [
+          598,
+          601
+        ],
+        [
+          656,
+          656
+        ],
+        [
+          667,
+          671
+        ],
+        [
+          765,
+          768
+        ],
+        [
+          776,
+          776
+        ]
+      ],
+      "reason": "Adds SGT/PRE_SUNSET_NOW/POST_SUNSET_NOW + _with_current_capability; explicit pre-sunset now for legacy tests; current capability for valid CLI paths; boundary constants."
+    }
+  ],
+  "module_attribution": {
+    "total_changed_lines": 268,
+    "additions": 196,
+    "deletions": 72,
+    "files": 9,
+    "touched_modules": [
+      "contract",
+      "gui",
+      "infra",
+      "jobs"
+    ],
+    "production_files_changed": 0,
+    "mapping_source": "modules.json longest-prefix + check_modules.py rows; gui=tests/app/, contract=tests/contract/, jobs=tests/jobs/, infra=tests/infra via catch-all tests/ (L54)."
+  },
+  "label_evidence": [
+    {
+      "labels": "type:test (current PR #513)",
+      "check_modules_rc": 1,
+      "check_modules_errors": [
+        "ERROR: exactly one module:<id> label is required; found none"
+      ],
+      "check_import_boundaries_rc": 1,
+      "check_import_boundaries_errors": [
+        "exactly one module:<id> label is required; found none"
+      ]
+    },
+    {
+      "labels": "type:test,module:jobs",
+      "check_modules_rc": 1,
+      "check_modules_errors_count": 6,
+      "check_modules_errors": [
+        "outside module jobs: tests/app/p0_four_surface_support.py -> gui",
+        "outside module jobs: tests/app/test_p0_four_surface_audit.py -> gui",
+        "outside module jobs: tests/app/test_unified_workspaces.py -> gui",
+        "outside module jobs: tests/app/test_verified_outcome_cas_revalidation.py -> gui",
+        "outside module jobs: tests/contract/test_capability_attestation.py -> contract",
+        "outside module jobs: tests/infra/test_outcome_v2_binding_audit.py -> infra"
+      ],
+      "check_import_boundaries_rc": 0,
+      "check_import_boundaries_errors": []
+    },
+    {
+      "labels": "type:test,module:gui",
+      "check_modules_rc": 1,
+      "check_modules_errors_count": 5,
+      "check_import_boundaries_rc": 0,
+      "check_import_boundaries_errors": []
+    },
+    {
+      "labels": "type:test,module:infra",
+      "check_modules_rc": 1,
+      "check_modules_errors_count": 8,
+      "check_import_boundaries_rc": 0,
+      "check_import_boundaries_errors": []
+    },
+    {
+      "labels": "type:test,module:contract",
+      "check_modules_rc": 1,
+      "check_modules_errors_count": 8,
+      "check_import_boundaries_rc": 0,
+      "check_import_boundaries_errors": []
+    },
+    {
+      "labels": "type:test,module:integration",
+      "check_modules_rc": 0,
+      "check_modules_errors": [],
+      "check_import_boundaries_rc": 1,
+      "check_import_boundaries_errors_count": 9,
+      "check_import_boundaries_errors": [
+        "all 9 changed test paths rejected: path is not allowlisted"
+      ]
+    },
+    {
+      "labels": "type:test,module:jobs,module:gui,module:infra,module:contract",
+      "check_modules_rc": 1,
+      "check_modules_errors": [
+        "exactly one module:<id> label is required; found 4"
+      ],
+      "check_import_boundaries_rc": 1,
+      "check_import_boundaries_errors": [
+        "exactly one module:<id> label is required; found 4"
+      ]
+    }
+  ],
+  "label_conclusion": "No valid label combination exists: type:test only fails missing module label; any single module label fails check_modules outside-module; module:integration+type:test passes check_modules but import_boundaries rejects all 9 paths as not allowlisted; multiple module labels rejected. Current PR #513 labels only [type:test]; modules check failed; no false relabel or CI/modules change.",
+  "existing_mechanisms_search": {
+    "title": "Option B — Existing legal narrow mechanism",
+    "feasibility": "NONE found in current modules.json/CI/scripts/ADR/labels.",
+    "existing_mechanisms_found": [],
+    "evidence": [
+      "modules.json L5 declares only integration_label=module:integration; no cross-module test-only module label/module; mappings: contract=tests/contract/ (L31), gui=tests/app/ (L264), jobs=tests/jobs/ (L294), infra claims tests/infra via catch-all tests/ (L54).",
+      "scripts/check_modules.py L51, L112-131: exactly one module:<id> label required; only declared==integration skips per-file module check.",
+      "scripts/check_import_boundaries.py L17-18, L46-63, L334-360: module:integration requires type:test and only WS2d allowlist (scripts/ws2d_acceptance.py, tests/ws2d/, docs/e2e/, docs/plan/39-ws2d-acceptance.md); all 9 changed test paths rejected; comment says not a general exemption.",
+      "ADR-0002 accepted 2026-11-20: tests belong to module tests/<id>/; explicitly rejects module:integration as single-module workaround; infra tests/ catch-all for cross-cutting tests only.",
+      "CI .github/workflows/ci.yml: test job full pytest -q -m \"not guest\" (L32-33); modules job check_modules + check_import_boundaries with PR labels (L35-55); other workflows have no module exception/waiver.",
+      "Repository labels contain no test-only module label; no existing waiver/override mechanism found; no invented rules."
+    ]
+  },
+  "options": {
+    "A": {
+      "title": "Split test-maintenance PRs by real module",
+      "feasibility": "Independent split PRs cannot get green exact-head test job; only a 4-PR stacked chain with top-down merges can, subject to ruleset/base-branch confirmation.",
+      "required_prs": [
+        "jobs (3 tests/jobs files; module:jobs)",
+        "gui (4 tests/app files; module:gui)",
+        "contract (1 tests/contract file; module:contract)",
+        "infra (1 tests/infra file; module:infra)"
+      ],
+      "blockers": [
+        "CI test job runs full non-guest suite on every PR head (ci.yml L32-33); each independent split PR fixes only its module and leaves other G-4 failures: jobs PR leaves 12 (7 app+1 contract+4 infra); gui PR leaves 18 (13 jobs+1 contract+4 infra); contract PR leaves 24 (13 jobs+7 app+4 infra); infra PR leaves 21 (13 jobs+7 app+1 contract). Hence every independent split PR has red exact-head test job.",
+        "Only a 4-PR stacked chain (cumulative branches; PR bases are previous branches, not main) can make top PR green and lower PRs green after top-down merges: PR4 infra -> PR3 contract -> PR2 gui -> PR1 jobs -> main, requiring 4 separate approvals/merges and non-main base branches; lower test jobs red until downstream merged.",
+        "Infra test file imports _with_current_capability from tests/jobs/test_outcome_integrity.py (L15); infra PR depends on jobs test helper (stack jobs before infra or duplicate locally test-only).",
+        "check_modules/import boundaries can pass per module PR (test files exempt; check_modules uses PR base SHA ci.yml L49); stacked non-main bases need ruleset/branch-protection confirmation (current ruleset UNKNOWN).",
+        "Does not preserve single PR #513; requires closing/replacing/retargeting #513 and 4 reviews/merges; no approval/merge claimed."
+      ],
+      "can_yield_green_test_and_modules": "No for independent PRs; conditionally yes only as a 4-PR stacked chain with top-down merges and ruleset confirmation (not verified; ruleset UNKNOWN)."
+    },
+    "B": {
+      "title": "Existing legal narrow mechanism",
+      "feasibility": "NONE found under current rules.",
+      "existing_mechanisms_found": []
+    },
+    "C": {
+      "title": "Narrow rule exception / CI / allowlist revision by Owner/admin with separate review",
+      "feasibility": "Only option that can make current single PR #513 exact-head modules job green without splitting into 4 stacked PRs; requires separate reviewed infra change and Owner/admin ruling; not implemented in #513.",
+      "most_concrete_mechanism": "Separate reviewed infra PR extending INTEGRATION_ALLOWED_PATHS in scripts/check_import_boundaries.py with exactly the 9 test paths (or new explicitly scoped cross-module test-only allowlist rule/label), updating docstring/ADR; then label #513 module:integration + type:test. check_modules passes (integration), import boundaries passes (exact allowlist), test job already green. No blanket tests/ exemption.",
+      "alternatives": [
+        "Dedicated new label/rule for cross-module test-only maintenance: requires check_modules.py + check_import_boundaries.py + docs/possible CI/label changes; broader governance review; no such label exists.",
+        "One-off written waiver: no existing waiver mechanism in CI/scripts; implementing it still requires rule/CI change; cannot be inferred or self-approved."
+      ],
+      "requirements": [
+        "Owner/admin ruling with actual signer/authority (Owner identity UNKNOWN/NOT VERIFIED; M1 technical review within pool is not automatically Owner/admin authority for rule/CI change).",
+        "Separate infra PR reviewed/approved; M2 cannot self-approve; approval pool M1/M3/M4/M5 any ONE APPROVED; M2 not Code Owner/self-merge forbidden.",
+        "Exact 9-file allowlist only; no production code/G-4 behavior/CI bypass beyond scope; no D-03 reliance; effective/expiry/revocation fields; exact-head CI rerun on #513 after rule change and M1 exact-head review; no merge until green."
+      ],
+      "can_yield_green_test_and_modules": "Yes, if separate reviewed allowlist/rule change and relabel module:integration+type:test are authorized; no production code/G-4 change."
+    }
+  },
+  "requested_ruling": {
+    "requested_from": "Owner/admin with M1 (@leesirleesirlee-star) technical review; M1 approval within four-person pool does not by itself establish Owner/admin authority for rule/CI changes (Owner identity UNKNOWN/NOT VERIFIED).",
+    "requested_text": "RULING REQUEST — #513 G-4 cross-module test-only modules blockage. Authority: repo Owner/admin (identity/role/signature required), with M1 technical review. PR #513 head 7325b08dca756a674ba3df4a24859e4f968d4835, base main a902564e6c3d5536437787cb512ba89debed6eac. Scope: exactly the 9 test-only files listed in the module attribution matrix; no production code, no G-4 sunset constant/behavior change, no legacy reopening, no CI/modules/governance change inside #513. Chosen disposition: [Option A split/stacked PRs | Option C narrow reviewed allowlist/rule revision]. If C: authorize a separate reviewed infra PR adding exactly those 9 test paths (not tests/ blanket) to INTEGRATION_ALLOWED_PATHS or an equivalent narrow test-only allowlist, and authorize relabeling #513 module:integration + type:test; require exact-head CI test+modules green on #513 after the rule change and M1 exact-head review; no merge/approval until then. Effective/expiry/revocation: [required]. No D-03 reliance; D-03 remains EXPIRED; no retroactive authority. Record/link/hash: [required].",
+    "required_fields": [
+      "Ruling ID and version",
+      "Decision timestamp SGT+UTC",
+      "Authority/signer actual identity, role and signature/record (Owner/admin; M1 technical review; Owner identity must be established; no inference from silence)",
+      "Exact PR #513 head SHA 7325b08dca756a674ba3df4a24859e4f968d4835 and base main a902564e6c3d5536437787cb512ba89debed6eac",
+      "Exact allowed file list (9 paths) and no broader tests/ exemption",
+      "Chosen option (A or C) and permitted actions (split/stack, relabel, allowlist PR)",
+      "Invariants: test-only, no production code/behavior, G-4 sunset unchanged, no legacy reopening, no D-03 reliance, no CI/modules/governance change in #513",
+      "Scope/conditions and required separate review/PR and reviewers",
+      "Effective date-time SGT+UTC, expiry/revocation",
+      "Required verification: exact-head CI test+modules green, local full non-guest 3275 passed/7 skipped/23 deselected/123 subtests passed, M1 exact-head review",
+      "Record location/hash and notification to M1/Lead"
+    ]
+  },
+  "nonclaims": [
+    "No approval/merge/PASS/completion claim",
+    "No repo/PR/GitHub writes",
+    "No D-03 reliance; D-03 EXPIRED archived",
+    "No Owner/M4 written approval; Owner identity UNKNOWN/NOT VERIFIED",
+    "No CI/modules/governance change",
+    "No invented rules",
+    "#513 not altered",
+    "No M1/Owner reply since 12:12Z"
+  ],
+  "evidence_manifest": {
+    "hashes": {
+      "diff_patch_a902564e_to_7325b08d": "197566029019df8f41146cf88ee4183b0e68594f8db43d647938ae48f8ec76f0",
+      "fresh_full_non_guest_log": "d1b86ac304f1b9c47547d4318f0e92ef4625090f43ac4a43f94c3689ee49958c",
+      "main_a902564e_25_failure_log": "a544c7dfb70814fae9fc4b5eeb326ea9f90d16e3baf7b0de9a5c9fb8a00574b7",
+      "old_head_d45482f2_25_failure_log": "46e715e8ca8bee441fcb03b1d99d8cc6b63f07dde444b0d630b39d55fc3a4d4c",
+      "other_new_head_a58f4fc7_25_failure_log": "c60b21051b87f2e64af231de905211a7ef470f07162be5bb875b7300975974af",
+      "per_test_main_failure_details": "6aaaddcd6ff708cfdb6eaa7af823cf65835625a0ad1381a409a8d21c342c03e6",
+      "candidate_label_checks": "9399096932efb029219e799c3c7a0da2e0662fb651120c15b846b2b427122389",
+      "pr513_api": "ff09bf732d0838f39f6cebe270f8197381c1be3a67a0052a3e1926ba623a25af",
+      "pr513_check_runs": "fd81d44b13e62f741f6a0ad36b07f3a902934eb6d9f01d1f920b1fc461313b41",
+      "pr513_files_api": "d192614c651e87ff6863f269d91cf0612212b5a04aca4e2ab3e271fedbaa686e",
+      "modules_json": "d878814a57b5fa6bf47c6f4750e216891f10a1a1558d278f284b48e04f4520d4",
+      "ci_workflow": "4eea8737ac90bc5492a66aed42b22be39d7d2db019c518f90dc4f66978b16699",
+      "check_modules_py": "bb6a9f72f32d02b92921dacf07625bcd34de5fcc72b25f6277cd655024c675ea",
+      "check_import_boundaries_py": "117e965481aed5381e2ac8b9f4ab2b34d8b63ac76fa1417ad9c519c1d924a7c3",
+      "adr_0002_module_test_paths": "15a0cdc6ca704c18c36a1d9c3a735f4b0c94d83d945413cd4b3b235351b29bcc"
+    },
+    "absolute_checks": "live read-only GitHub check 2027-01-01 21:00:09 SGT / 13:00:09 UTC; fresh full non-guest 21:04-21:08 SGT; PR #513 CI 12:12:42-12:16:55Z",
+    "raw_inputs": [
+      "/tmp/r50-nonguest-final.log",
+      "/tmp/r50-main-25.log",
+      "/tmp/r50-oldhead-25.log",
+      "/tmp/r50-old-25.log",
+      "/tmp/r50-failures.json",
+      "/tmp/r50-labels.json",
+      "/tmp/r50-api/pr513.json",
+      "/tmp/r50-api/pr513_checks.json",
+      "/tmp/r50-api/pr513_files.json"
+    ]
+  }
+}

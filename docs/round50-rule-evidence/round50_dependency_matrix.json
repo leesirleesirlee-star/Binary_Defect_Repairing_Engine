@@ -1,0 +1,660 @@
+{
+  "schema": "round50-decision-dependency-tracker-v1",
+  "title": "ROUND50_DECISION_AND_DEPENDENCY_TRACKER",
+  "version": "1.0",
+  "date_sgt": "2027-01-01 21:08 SGT",
+  "date_utc": "2027-01-01 13:08 UTC",
+  "source_main": "a902564e6c3d5536437787cb512ba89debed6eac",
+  "pr_heads": {
+    "pr512": "a0301b91583d00c25e233bc18d59b6d77706ba6e",
+    "pr513": "7325b08dca756a674ba3df4a24859e4f968d4835",
+    "pr503": "da2838de47d32f56376e071a4fadae702f5faea0",
+    "pr484": "da6f5d736717c4cf237ef89b9fcb03b1ef89c97d",
+    "pr478": "45ffe9952d1c2d02308cae5ee601671cafa55ff6",
+    "pr510": "a58f4fc7221048f55be1e8f4072201603a8f310f",
+    "pr485": "7ad8649424738589da7e20da1aacd159edefec9c",
+    "pr493": "14eb35f86f19ee125fd31f20a5e624b385a6e85c",
+    "pr501_merged": "9cc9d5071271f2ddd946a6832c28860988fb6e16",
+    "pr479": "cae0b6fea54716fb15e368534ad7d017b6c59c12",
+    "pr480": "73ef750df7c1016ed4e4fc66bf5142369b49264c",
+    "pr481": "bafb9fd1a34cb899342d72db6db72021fce7d6ed",
+    "pr511": "67ba2d3239286e872fb4ba79f69fe1ffa1a48b70",
+    "pr488": "a1252f975c9d57cf3554ab31d1f5aeddc12f4d0a",
+    "pr494": "47ef6750d40926ad70b5ec3c8a54212740c9e121"
+  },
+  "responsible": "M2 @huajinyao (read-only tracker; no code/PR/GitHub/M4/Owner writes; no merge/approval; no D-03 reliance)",
+  "status": "READ-ONLY TRACKER; decisions pending; R50-A/R50-B/R50-C all NOT MET; no M1/Owner replies since 12:12Z; D-03 EXPIRED archived; no merges/approvals; W1 Q1-Q7 NOT_DECIDED; W2 Q1-Q17 NOT_DECIDED; W3 R1-R6 provisional/none AUTHORIZED; Package Submitted YES / Decision Received NO / Authorization Effective NO",
+  "blocker": "M1 formal decisions W1 Q1-Q7/W2 Q1-Q17/W3 R1-R6 (artifacts accessible via PR #512); #513 cross-module test-only disposition; #484 module-scope split/exact-head review; six heads need #513 fix/rebase/fresh exact-head CI/M1 review; old reviews preserved; no merges; #501 BLOCKED_ON_484/NOT PASS; downstream locked; Owner/M4 no written authorization; no D-03 reliance",
+  "next": "M1 reads #512 exact bytes and records formal decisions; M1/Owner disposition on #513/#484 module scope; #513 merge -> rebase six -> fresh CI -> M1 review; #484 merge -> #501 clean-main; unlock #479-#481 after #478, #511 after #510, #488 after #485, #494 after #493; #512 decisions independent; no GitHub/code writes",
+  "pr512_publication": {
+    "state": "open docs-only; not merged; 0 reviews; 19 docs files",
+    "sha256sums": "e05f29e449a1123822fff0ea21846de5567b5956c282488ce273485e479afab8",
+    "artifacts": 16,
+    "test": "failure 164562245176 known G-4 date-boundary",
+    "modules": "latest success 164562245472; earlier failure 164530512910 label none; lead snapshot modules failure label none",
+    "note": "publication only/accessibility unlocked; no acceptance/approval; decisions pending"
+  },
+  "m1_replies": {
+    "latest_m1": "8275801823 07:21:53Z (W1 Q1-Q7 NOT_DECIDED/ARTIFACTS_NOT_ACCESSIBLE; W3 provisional; none AUTHORIZED)",
+    "other": [
+      "8275790526 07:21:09Z #484 policy decisions",
+      "#484 8275790194 07:21:08Z Option A/P1(b)/strict demo carve-out",
+      "8275968705 07:31:58Z #503 REQUEST_CHANGES 6581864351 on e0906f53"
+    ],
+    "m2_posts": [
+      "8279995252 11:29:37Z publication accessible via #512",
+      "8280677924 12:10:15Z #513/#484 module-rule blockers",
+      "8280718830 12:12:36Z #513 ready for disposition"
+    ],
+    "latest_287": "8280718830 12:12:36Z huajinyao; no M1/Owner reply after 12:12Z",
+    "owner_m4_written_approval": "NONE; Owner identity UNKNOWN/NOT VERIFIED"
+  },
+  "w1": {
+    "package": "Contract v1.2 freeze decision package",
+    "artifact_accessibility": "RESOLVED ACCESSIBLE via PR #512; previously NOT_ACCESSIBLE at M1 8275801823 07:21Z",
+    "decision_status": "all Q1-Q7 NOT_DECIDED",
+    "questions": [
+      {
+        "q": "Q1 accept v1.2 as implementation spec",
+        "status": "NOT_DECIDED",
+        "artifacts_accessible": true
+      },
+      {
+        "q": "Q2 clauses needing change",
+        "status": "NOT_DECIDED",
+        "artifacts_accessible": true
+      },
+      {
+        "q": "Q3 R4 18 cells/six questions/observed baseline",
+        "status": "NOT_DECIDED",
+        "artifacts_accessible": true
+      },
+      {
+        "q": "Q4 R5 mechanism/linearization/in-flight/retry/metadata",
+        "status": "NOT_DECIDED",
+        "artifacts_accessible": true
+      },
+      {
+        "q": "Q5 R6 EXTEND_REUSE_EXISTING_7KEY vs REPLACE_WITH_MIGRATION + compatibility/drift",
+        "status": "NOT_DECIDED",
+        "artifacts_accessible": true
+      },
+      {
+        "q": "Q6 R1-R3 authoritative sources ownership",
+        "status": "NOT_DECIDED",
+        "artifacts_accessible": true
+      },
+      {
+        "q": "Q7 12 reserved error codes retain/remove/trigger",
+        "status": "NOT_DECIDED",
+        "artifacts_accessible": true
+      }
+    ]
+  },
+  "w2": {
+    "package": "Evidence-interface dependency/resource decision package",
+    "status": "DECISION PACKAGE ONLY - NO DEVELOPMENT; OVERALL BLOCKED_EXTERNAL_DEPENDENCY + BLOCKED_AUTHORIZATION",
+    "decisions": "Q1-Q17 all NOT_DECIDED/UNANSWERED; owners UNASSIGNED; resources NOT_AVAILABLE (Q9 substrate RESOURCE_CONFIRMED only; verifier domain/keys/custodian/reuse policy NOT_AVAILABLE; host HMAC not accepted); authorization NOT_GRANTED; development_permitted=false",
+    "questions": [
+      {
+        "q": "Q1 trust root/registry/root keys/custody/IAM/trust-store owner",
+        "status": "NOT_DECIDED"
+      },
+      {
+        "q": "Q2 root attestation signer/independent verifier/keys separation",
+        "status": "NOT_DECIDED"
+      },
+      {
+        "q": "Q3 approval key registry/custody/authority/scopes/format",
+        "status": "NOT_DECIDED"
+      },
+      {
+        "q": "Q4 exact M1/Owner written decisions for #484/#503/R1-R6/Phase-2",
+        "status": "NOT_DECIDED"
+      },
+      {
+        "q": "Q5 who may sign/approve for M1/Owner; prevent plain comment/review as G-AUTH",
+        "status": "NOT_DECIDED"
+      },
+      {
+        "q": "Q6 independent M1 record collector",
+        "status": "NOT_DECIDED"
+      },
+      {
+        "q": "Q7 independent verifier trust domain owner/provisioning",
+        "status": "NOT_DECIDED"
+      },
+      {
+        "q": "Q8 independent collector domain/service/keys/log/store",
+        "status": "NOT_DECIDED"
+      },
+      {
+        "q": "Q9 guest/Lima substrate reuse with separate verifier domain; host HMAC not authority",
+        "status": "NOT_DECIDED"
+      },
+      {
+        "q": "Q10 named independent security reviewer/approval criteria/COI",
+        "status": "NOT_DECIDED"
+      },
+      {
+        "q": "Q11 D10 real provider auth/credentials/egress/redaction/7-class scope",
+        "status": "NOT_DECIDED"
+      },
+      {
+        "q": "Q12 instrumentation implementation/collector attestation/real transport",
+        "status": "NOT_DECIDED"
+      },
+      {
+        "q": "Q13 any instrumentation class truly N/A (v3 requires all 7 covered)",
+        "status": "NOT_DECIDED"
+      },
+      {
+        "q": "Q14 8-domain snapshot/digest/diff producer/serialization/retention/governance/NOT-restore",
+        "status": "NOT_DECIDED"
+      },
+      {
+        "q": "Q15 real E2E/14-negative run authorization/accepted main/head/run-stop",
+        "status": "NOT_DECIDED"
+      },
+      {
+        "q": "Q16 gate-record/audit storage owner/read/verify/retain",
+        "status": "NOT_DECIDED"
+      },
+      {
+        "q": "Q17 written authorization/quorum/sequencing given D-03 EXPIRED/no Owner/M4/no M1 replies",
+        "status": "NOT_DECIDED"
+      }
+    ]
+  },
+  "w3": {
+    "package": "R1-R6 individual admission decision package",
+    "status": "AWAITING_M1_DECISION - all R1-R6; none AUTHORIZED; provisional classification only; no formal admission decision",
+    "outcomes": [
+      "AUTHORIZED_TO_IMPLEMENT",
+      "RETURN_FOR_REVISION",
+      "BLOCKED_EXTERNAL_DEPENDENCY",
+      "POLICY_DECISION_PENDING",
+      "BLOCKED_AUTHORIZATION"
+    ],
+    "risks": [
+      {
+        "risk": "R1",
+        "provisional": "BLOCKED_EXTERNAL_DEPENDENCY (+BLOCKED_AUTHORIZATION)",
+        "formal": "NOT_DECIDED",
+        "authorized": false,
+        "note": "production issuer/keys/custody/Trust Root + Owner/security authorization absent"
+      },
+      {
+        "risk": "R2",
+        "provisional": "POLICY_DECISION_PENDING",
+        "formal": "NOT_DECIDED",
+        "authorized": false,
+        "note": "#495 API boundary accepted; broader implementation not authorized until exact package readable/decided"
+      },
+      {
+        "risk": "R3",
+        "provisional": "BLOCKED_EXTERNAL_DEPENDENCY",
+        "formal": "NOT_DECIDED",
+        "authorized": false,
+        "note": "trusted clock/attestation authority unavailable; #495 caller-clock residual not production authority"
+      },
+      {
+        "risk": "R4",
+        "provisional": "POLICY_DECISION_PENDING",
+        "formal": "NOT_DECIDED",
+        "authorized": false,
+        "note": "#495 per-document non-cascade bridge accepted; cascade/policy implementation needs exact package + separate review"
+      },
+      {
+        "risk": "R5",
+        "provisional": "POLICY_DECISION_PENDING",
+        "formal": "NOT_DECIDED",
+        "authorized": false,
+        "note": "check-then-use window residual; hardening not authorized until exact package/decision"
+      },
+      {
+        "risk": "R6",
+        "provisional": "POLICY_DECISION_PENDING",
+        "formal": "NOT_DECIDED",
+        "authorized": false,
+        "note": "#495 covers document/store-event expiry/revocation not full lifecycle_context/drift; broader coverage needs exact package/canonical contract review"
+      }
+    ]
+  },
+  "package_lifecycle": {
+    "W1": {
+      "package_submitted": true,
+      "decision_received": false,
+      "authorization_effective": false,
+      "state": "SUBMITTED_FOR_REVIEW/waiting M1 exact-version decision"
+    },
+    "W2": {
+      "package_submitted": true,
+      "decision_received": false,
+      "authorization_effective": false,
+      "state": "BLOCKED_EXTERNAL_DEPENDENCY+BLOCKED_AUTHORIZATION"
+    },
+    "W3": {
+      "package_submitted": true,
+      "decision_received": false,
+      "authorization_effective": false,
+      "state": "AWAITING_M1_DECISION"
+    }
+  },
+  "dependency_matrix": [
+    {
+      "pr": 513,
+      "head": "7325b08dca756a674ba3df4a24859e4f968d4835",
+      "base": "main",
+      "base_sha": "a902564e6c3d5536437787cb512ba89debed6eac",
+      "state": "open",
+      "merged": false,
+      "reviews": 0,
+      "current_head_reviews": 0,
+      "checks": {
+        "test": "success 164545223239",
+        "modules": "failure 164545223473"
+      },
+      "role": "G-4 test maintenance prerequisite",
+      "status": "WAITING_M1_OWNER_DISPOSITION",
+      "upstream": [],
+      "downstream": [
+        "rebase #503/#484/#478/#510/#485/#493"
+      ],
+      "merge_prerequisite": "M1/Owner disposition on cross-module test-only module rule; then M1 review/merge",
+      "unlock_action": "M1/Owner decides scoped cross-module test-only exception/mechanism; M1 review/merge; rebase six heads; fresh CI"
+    },
+    {
+      "pr": 503,
+      "head": "da2838de47d32f56376e071a4fadae702f5faea0",
+      "base": "main",
+      "base_sha": "a902564e6c3d5536437787cb512ba89debed6eac",
+      "state": "open",
+      "merged": false,
+      "old_review": "6581864351 CHANGES_REQUESTED on e0906f53 preserved",
+      "current_head_reviews": 0,
+      "checks": {
+        "test": "failure 164545280101",
+        "modules": "success 164545279887"
+      },
+      "upstream": [
+        "#495 merged",
+        "#513 CI"
+      ],
+      "downstream": [
+        "#495 R1-R6/Phase-2"
+      ],
+      "status": "WAITING_M1_EXACT_HEAD_REVIEW",
+      "merge_prerequisite": "#513 disposition/merge + rebase/fresh CI; M1 exact-head review of da2838de (B1-B4/N1-N6); no old-head inheritance",
+      "unlock_action": "After #513: rebase fixed main, fresh test+modules, M1 review; merge only if approved"
+    },
+    {
+      "pr": 484,
+      "head": "da6f5d736717c4cf237ef89b9fcb03b1ef89c97d",
+      "base": "main",
+      "base_sha": "a902564e6c3d5536437787cb512ba89debed6eac",
+      "state": "open",
+      "merged": false,
+      "old_review": "6574610177 CHANGES_REQUESTED on bef0658a preserved",
+      "current_head_reviews": 0,
+      "checks": {
+        "test": "failure 164545454177",
+        "modules": "failure 164545454543"
+      },
+      "m1_policy_decisions": "8275790194 (Option A; P1(b); strict demo carve-out)",
+      "upstream": [
+        "#513 CI"
+      ],
+      "downstream": [
+        "#501 clean-main rerun/M1 recheck"
+      ],
+      "status": "WAITING_M1_MODULE_SCOPE_AND_EXACT_HEAD_REVIEW",
+      "merge_prerequisite": "#513 disposition/merge + rebase/fresh CI; M1 module-scope disposition (evolve+infra split/companion; #501 test in companion) + M1 exact-head review",
+      "unlock_action": "M1 resolves module scope; rebase fixed main; fresh CI; M1 exact-head review/merge; then #501 clean-main rerun/M1 recheck"
+    },
+    {
+      "pr": 478,
+      "head": "45ffe9952d1c2d02308cae5ee601671cafa55ff6",
+      "base": "main",
+      "base_sha": "a902564e6c3d5536437787cb512ba89debed6eac",
+      "state": "open",
+      "merged": false,
+      "current_head_reviews": 0,
+      "checks": {
+        "test": "failure 164546495286",
+        "modules": "success 164546494937"
+      },
+      "upstream": [
+        "#513 CI"
+      ],
+      "downstream": [
+        "#480",
+        "#481",
+        "#479"
+      ],
+      "status": "WAITING_M1_REVIEW",
+      "merge_prerequisite": "#513 disposition/merge + rebase/fresh CI; M1 exact-head review; then stack refresh",
+      "unlock_action": "After #513: rebase, fresh CI, M1 review/merge; then #480/#481/#479 stack refresh"
+    },
+    {
+      "pr": 510,
+      "head": "a58f4fc7221048f55be1e8f4072201603a8f310f",
+      "base": "main",
+      "base_sha": "a902564e6c3d5536437787cb512ba89debed6eac",
+      "state": "open",
+      "merged": false,
+      "old_review": "6574165244 CHANGES_REQUESTED on 566a05ea preserved",
+      "current_head_reviews": 0,
+      "checks": {
+        "test": "failure 164547558474",
+        "modules": "success 164547558239"
+      },
+      "upstream": [
+        "#513 CI"
+      ],
+      "downstream": [
+        "#511"
+      ],
+      "status": "WAITING_M1_REVIEW",
+      "merge_prerequisite": "#513 disposition/merge + rebase/fresh CI; M1 exact-head review of 4-blocker fixes",
+      "unlock_action": "After #513: rebase, fresh CI, M1 review/merge; then #511 refresh/rebase/CI/M1 review"
+    },
+    {
+      "pr": 485,
+      "head": "7ad8649424738589da7e20da1aacd159edefec9c",
+      "base": "main",
+      "base_sha": "a902564e6c3d5536437787cb512ba89debed6eac",
+      "state": "open",
+      "merged": false,
+      "old_review": "6574170841 CHANGES_REQUESTED on 25b98936 preserved",
+      "current_head_reviews": 0,
+      "checks": {
+        "test": "failure 164555967448",
+        "modules": "success 164555967710"
+      },
+      "upstream": [
+        "#513 CI"
+      ],
+      "downstream": [
+        "#488"
+      ],
+      "status": "WAITING_M1_REVIEW",
+      "merge_prerequisite": "#513 disposition/merge + rebase/fresh CI; M1 exact-head review",
+      "unlock_action": "After #513: rebase, fresh CI, M1 review/merge; then #488 refresh/rebase/CI/M1 review"
+    },
+    {
+      "pr": 493,
+      "head": "14eb35f86f19ee125fd31f20a5e624b385a6e85c",
+      "base": "main",
+      "base_sha": "a902564e6c3d5536437787cb512ba89debed6eac",
+      "state": "open",
+      "merged": false,
+      "old_review": "6574176511 CHANGES_REQUESTED on 1eb2d459 preserved",
+      "current_head_reviews": 0,
+      "checks": {
+        "test": "failure 164557031570",
+        "modules": "success 164557031264"
+      },
+      "upstream": [
+        "#513 CI"
+      ],
+      "downstream": [
+        "#494"
+      ],
+      "status": "WAITING_M1_REVIEW",
+      "merge_prerequisite": "#513 disposition/merge + rebase/fresh CI; M1 exact-head review",
+      "unlock_action": "After #513: rebase, fresh CI, M1 review/merge; then #494 refresh/rebase/CI/M1 review"
+    },
+    {
+      "pr": 512,
+      "head": "a0301b91583d00c25e233bc18d59b6d77706ba6e",
+      "base": "main",
+      "base_sha": "a902564e6c3d5536437787cb512ba89debed6eac",
+      "state": "open",
+      "merged": false,
+      "docs_only": true,
+      "files": 19,
+      "sha256sums": "e05f29e449a1123822fff0ea21846de5567b5956c282488ce273485e479afab8",
+      "current_head_reviews": 0,
+      "checks": {
+        "latest_test": "failure 164562245176 (known G-4 date-boundary)",
+        "latest_modules": "success 164562245472",
+        "earlier_test": "failure 164530512609",
+        "earlier_modules": "failure 164530512910 (initial label none)"
+      },
+      "status": "DOCS_ONLY_OPEN_ACCESSIBLE_DECISIONS_PENDING_NOT_MERGED",
+      "role": "unlocks M1 access to W1/W2/W3 artifacts; independent of code dependency chain",
+      "merge_prerequisite": "none/not required for decisions; docs-only not acceptance",
+      "unlock_action": "M1 reads exact bytes and records formal W1 Q1-Q7/W2 Q1-Q17/W3 R1-R6 decisions"
+    },
+    {
+      "pr": 501,
+      "head": "9cc9d5071271f2ddd946a6832c28860988fb6e16",
+      "merge_commit": "8a903d0e97e31259c6241a18060eec8a448df721",
+      "base": "main",
+      "base_sha": "869d9807f9812824940688f3467e9471c9928bb6",
+      "state": "closed",
+      "merged": true,
+      "current_head_reviews": "APPROVED 6570817686",
+      "checks": "old historical success; main a902564e lacks #484",
+      "upstream": [
+        "#484"
+      ],
+      "downstream": [],
+      "status": "BLOCKED_ON_484_NOT_PASS",
+      "merge_prerequisite": "#484 approved+merged -> clean-main rerun/M1 recheck",
+      "unlock_action": "After #484 merge: clean-main target/helper/full-file + M1 exact-main recheck"
+    },
+    {
+      "pr": 480,
+      "head": "73ef750df7c1016ed4e4fc66bf5142369b49264c",
+      "base": "feat/jobs-t1-registration-api",
+      "base_sha": "45ffe9952d1c2d02308cae5ee601671cafa55ff6",
+      "state": "open",
+      "merged": false,
+      "current_head_reviews": 0,
+      "checks": "old green checks Dec 25 historical",
+      "upstream": [
+        "#478"
+      ],
+      "downstream": [
+        "#481"
+      ],
+      "status": "LOCKED_WAITING_478",
+      "merge_prerequisite": "#478 approved+merged; refresh/rebase; fresh CI/M1 review",
+      "unlock_action": "After #478 merge: refresh/rebase onto new #478 main, fresh CI, M1 review; then unlock #481"
+    },
+    {
+      "pr": 481,
+      "head": "bafb9fd1a34cb899342d72db6db72021fce7d6ed",
+      "base": "feat/jobs-t1-gui-fixtures",
+      "base_sha": "73ef750df7c1016ed4e4fc66bf5142369b49264c",
+      "state": "open",
+      "merged": false,
+      "current_head_reviews": 0,
+      "checks": "old green checks Dec 25 historical",
+      "upstream": [
+        "#480",
+        "#478"
+      ],
+      "downstream": [
+        "#479"
+      ],
+      "status": "LOCKED_WAITING_480_478",
+      "merge_prerequisite": "#480 approved+merged (after #478); refresh/rebase; fresh CI/M1 review",
+      "unlock_action": "After #480 merge: refresh/rebase, fresh CI, M1 review; then unlock #479"
+    },
+    {
+      "pr": 479,
+      "head": "cae0b6fea54716fb15e368534ad7d017b6c59c12",
+      "base": "feat/jobs-t1-infra-fixtures",
+      "base_sha": "bafb9fd1a34cb899342d72db6db72021fce7d6ed",
+      "state": "open",
+      "merged": false,
+      "current_head_reviews": 0,
+      "checks": "old green checks Dec 25 historical",
+      "upstream": [
+        "#481",
+        "#480",
+        "#478"
+      ],
+      "downstream": [],
+      "status": "LOCKED_WAITING_481_478",
+      "merge_prerequisite": "#481 approved+merged (after #480/#478); refresh/rebase; fresh CI/M1 review",
+      "unlock_action": "After #481 merge: refresh/rebase, fresh CI, M1 review; stack complete"
+    },
+    {
+      "pr": 511,
+      "head": "67ba2d3239286e872fb4ba79f69fe1ffa1a48b70",
+      "base": "feat/jobs-runner1-assembly-r32",
+      "base_sha": "a58f4fc7221048f55be1e8f4072201603a8f310f",
+      "state": "open",
+      "merged": false,
+      "current_head_reviews": 0,
+      "checks": "old green checks Dec 25 historical",
+      "upstream": [
+        "#510"
+      ],
+      "downstream": [],
+      "status": "LOCKED_WAITING_510",
+      "merge_prerequisite": "#510 approved+merged; refresh/rebase auto-updated base; fresh CI/M1 review; F-02",
+      "unlock_action": "After #510 merge: refresh/rebase, fresh CI, M1 review (F-02 paths); no Runner-2/Operational claim"
+    },
+    {
+      "pr": 488,
+      "head": "a1252f975c9d57cf3554ab31d1f5aeddc12f4d0a",
+      "base": "main",
+      "base_sha": "614ea2fc96c3bbe4949e06789d9deaf28abea1ff",
+      "state": "open",
+      "merged": false,
+      "current_head_reviews": 0,
+      "checks": "old green checks historical",
+      "upstream": [
+        "#485"
+      ],
+      "downstream": [],
+      "status": "LOCKED_WAITING_485_OLD_BASE",
+      "merge_prerequisite": "#485 approved+merged; refresh/rebase off old main 614ea2fc; fresh CI/M1 review",
+      "unlock_action": "After #485 merge: refresh/rebase onto new main, fresh CI, M1 review"
+    },
+    {
+      "pr": 494,
+      "head": "47ef6750d40926ad70b5ec3c8a54212740c9e121",
+      "base": "feat/infra-evolve-corpus-inventory",
+      "base_sha": "14eb35f86f19ee125fd31f20a5e624b385a6e85c",
+      "state": "open",
+      "merged": false,
+      "current_head_reviews": 0,
+      "checks": "old green checks historical; mergeable dirty",
+      "upstream": [
+        "#493"
+      ],
+      "downstream": [],
+      "status": "LOCKED_WAITING_493_DIRTY",
+      "merge_prerequisite": "#493 approved+merged; refresh/rebase auto-updated base; resolve dirty; fresh CI/M1 review",
+      "unlock_action": "After #493 merge: refresh/rebase, resolve dirty, fresh CI, M1 review"
+    }
+  ],
+  "dependency_edges": [
+    "#513 -> after M1/Owner disposition+merge -> rebase six new heads (#503/#484/#478/#510/#485/#493) -> fresh exact-head CI -> M1 review/merge",
+    "#484 -> #501 clean-main rerun/M1 recheck after #484 merge",
+    "#478 -> #480 -> #481 -> #479 (auto-updated bases 45ffe995 -> 73ef750d -> bafb9fd1; summary #479-#481 after #478)",
+    "#510 -> #511 (base a58f4fc7)",
+    "#485 -> #488 (base old 614ea2fc; refresh)",
+    "#493 -> #494 (base 14eb35f8; dirty)",
+    "#512 decisions independent; docs-only open; not a code merge prerequisite",
+    "#495 merged 02df92bc -> #503 da2838de; R1-R6 open"
+  ],
+  "milestones": [
+    {
+      "id": "R50-A",
+      "name": "Formal decisions accessible and recorded",
+      "status": "NOT_MET",
+      "conditions": [
+        "PR #512 exact artifacts accessible to M1 (16 artifacts + SHA256SUMS e05f29e4; docs-only open)",
+        "M1 records formal W1 Q1-Q7 exact-version decision",
+        "W2 Q1-Q17 written answers by M1/Owner/M4/security + named owners/resources",
+        "W3 R1-R6 individual decisions using one of five outcomes; AUTHORIZED_TO_IMPLEMENT only with exact scope/contract SHA/main/files/tests/reviewer/CI/conditions/expiry"
+      ],
+      "gap": "Accessibility resolved via #512; W1 Q1-Q7 NOT_DECIDED; W2 Q1-Q17 NOT_DECIDED; W3 provisional only/none AUTHORIZED; no M1/Owner reply since 12:12Z; Package Submitted YES/Decision Received NO/Authorization Effective NO"
+    },
+    {
+      "id": "R50-B",
+      "name": "CI unblock + six new heads green and review-ready",
+      "status": "NOT_MET",
+      "conditions": [
+        "#513 cross-module test-only disposition resolved and #513 approved/merged (or accepted alternate)",
+        "#484 evolve+infra module-scope disposition resolved",
+        "six heads (#503 da2838de/#484 da6f5d73/#478 45ffe995/#510 a58f4fc7/#485 7ad86494/#493 14eb35f8) rebased on fixed main",
+        "fresh exact-head CI test+modules success",
+        "M1 exact-head reviews requested/underway; old reviews/CI not inherited; #512 checks not approval"
+      ],
+      "gap": "#513 test success/modules failure (disposition pending); six heads test failure known G4; only old reviews preserved; #484 module split question pending; no rebase/fresh green run; no M1 approvals"
+    },
+    {
+      "id": "R50-C",
+      "name": "Merge, clean-main and downstream unlock",
+      "status": "NOT_MET",
+      "conditions": [
+        "#484 approved+merged -> #501 clean-main rerun/M1 exact-main recheck PASS",
+        "#503 approved+merged (old CHANGES_REQUESTED 6581864351 resolved on current head)",
+        "#478/#510/#485/#493 approved+merged",
+        "#479-#481 (after #478), #511 (after #510), #488 (after #485), #494 (after #493) refreshed/reviewed/approved",
+        "#495 R1-R6 decisions separate; no old-head/preview/selftest as acceptance"
+      ],
+      "gap": "No merges/approvals; #501 BLOCKED_ON_484/NOT PASS; #503/#484/#478/#510/#485/#493 0 current-head reviews; downstream locked; #513 not merged; old heads/reviews preserved"
+    }
+  ],
+  "unchanged_statuses": {
+    "phase2": "NOT COMPLETED",
+    "phase3": "BLOCKED",
+    "phase4_v2": "NOT READY / four-arm NO-GO",
+    "phase5_production": "NOT READY",
+    "r1_r6": "OPEN/AWAITING_M1_DECISION; none AUTHORIZED; R1/R3 BLOCKED_EXTERNAL_DEPENDENCY; R2/R4/R5/R6 POLICY_DECISION_PENDING",
+    "probe_v3": "NOT READY; 37/37 synthetic only; normal exit 2 BLOCKED/NOT_COMPLETED; 14/14 negatives NOT_RUN; L2/L3 not producible",
+    "d1_d12": "PENDING_M4_OWNER 0/12",
+    "d4": "unresolved",
+    "d10": "no live/provider/guest authorization",
+    "owner_m4": "no new written authorization; Owner UNKNOWN/NOT VERIFIED; M4 analysis/ai/audit blocked",
+    "d03": "EXPIRED archived; no reliance/extension/retroactive; TPE-01/D-03-R1/ADR-0019/G0 NOT EFFECTIVE",
+    "governance": "four-person pool unchanged; M2 not code owner; M1-only approval not implemented; ruleset not re-fetched UNKNOWN; no config change"
+  },
+  "m1_decision_instructions": [
+    "W1: formal exact-version decision record answering Q1-Q7 binding v1.2 MD a16cb275.../JSON 3c9a8bcf.../selftest fafb2694.../consistency 469bbf72.../adversarial 7d0ba337...",
+    "W2: written answers Q1-Q17 + named accountable owners/resources for five external gates; separate future implementation authorization",
+    "W3: one formal admission decision per R1-R6 using exactly one of five outcomes; AUTHORIZED_TO_IMPLEMENT binds exact contract SHA/main/files/modules/tests/docs/reviewer/CI/conditions/expiry; order R1->R3->R2->R6->R5->R4",
+    "Formal decisions separate from ordinary discussion comments/emoji/CI/selftest/docs/silence; no M2 self-approval; no D-03 revival"
+  ],
+  "package_files": [
+    {
+      "path": "/Users/huageorge/Desktop/二进制2/ROUND50_DECISION_AND_DEPENDENCY_TRACKER.md",
+      "sha256": "0536f9e9573d9cf9a90c89d83c72bce86c8d3b1a56b153a805b725e83d882558",
+      "role": "root tracker md"
+    },
+    {
+      "path": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/round-2027-01-01-g/ROUND50_DECISION_AND_DEPENDENCY_TRACKER.md",
+      "sha256": "0536f9e9573d9cf9a90c89d83c72bce86c8d3b1a56b153a805b725e83d882558",
+      "role": "exact copy of tracker md"
+    },
+    {
+      "path": "/Users/huageorge/Desktop/二进制2/BDRE_执行基线_2026-12-20/round-2027-01-01-g/round50_dependency_matrix.json",
+      "sha256": "self-excluded: reported in final response/closeout",
+      "role": "this JSON dependency matrix"
+    }
+  ],
+  "evidence_sha256": {
+    "ROUND49_EXECUTION_REPORT.md": "21ebb435ca7ce8aed6c843fcefb2e77d8ac26978724373c2785c9f6adf4c394d",
+    "ROUND50_513_INDEPENDENT_VERIFICATION.md": "a13181c9d433f43acb88d681b5b7cb69136f142353e9d224584d58a26346036e",
+    "ROUND48_CLOSEOUT.md": "7e6f35dd24a8440568f437c21fbfebe4253e67cc38590353ee90ca6933872f74",
+    "ROUND48_DECISION_STATUS.md": "90f2511f08b93e8ac743361612f2bcbe5ecdc64ca508fcd557dd6ca58b5197ac",
+    "pr512_SHA256SUMS": "e05f29e449a1123822fff0ea21846de5567b5956c282488ce273485e479afab8"
+  },
+  "nonclaims": [
+    "read-only tracker; no repo code/PR/GitHub/M4/Owner/admin writes; no merges/approvals/closes/self-approval; no governance/config/CI changes",
+    "no D-03 reliance; D-03 EXPIRED archived",
+    "W1 Q1-Q7 NOT_DECIDED; W2 Q1-Q17 NOT_DECIDED/BLOCKED; W3 provisional/none AUTHORIZED; Package Submitted YES/Decision Received NO/Authorization Effective NO",
+    "#512 docs-only open/not merged; test failure known G4; modules failure label none/earlier failure, live latest modules success; no acceptance",
+    "#513 test success/modules failure/not merged; six heads not approved/merged; old reviews preserved; #501 BLOCKED_ON_484/NOT PASS; #479-#481/#511/#488/#494 locked",
+    "R50-A/B/C NOT MET; Phase 2 NOT COMPLETED; Phase 3 BLOCKED; Phase 4 NOT READY/four-arm NO-GO; Phase 5 NOT READY; R1-R6 OPEN; Probe v3 NOT READY; D1-D12 PENDING_M4_OWNER 0/12; D4 unresolved; D10 no auth; Owner/M4 no written authorization; no completion/V2 READY/Operational/Trust Root/Release/Goal-complete claim; no status upgrade from docs/selftest/CI"
+  ]
+}
