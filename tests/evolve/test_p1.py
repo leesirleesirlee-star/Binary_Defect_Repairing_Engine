@@ -632,6 +632,7 @@ def test_apply_gate_defaults_keep_the_pre_p1_ledger_byte_identical() -> None:
     )
     expected = {
         "schema_version": 1,
+        "legacy_direct_test_only": True,
         "ledger_id": "byte-test",
         "revision": 1,
         "active_skills": [

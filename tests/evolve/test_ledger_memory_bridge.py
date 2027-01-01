@@ -207,6 +207,10 @@ def _accepted_ledger(skill_ids: tuple[str, ...] = ("skill-a", "skill-b")) -> dic
         "source_proposal_sha256": source_sha,
         "accepted_changes": copy.deepcopy(accepted_changes),
     }
+    # This helper manually attaches canonical production decision/critic; the
+    # explicit legacy test marker from the raw construction is removed so the
+    # fixture is a production-compatible canonical ledger.
+    result.pop("legacy_direct_test_only", None)
     return _with_scope(result)
 
 

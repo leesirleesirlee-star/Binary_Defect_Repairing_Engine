@@ -77,6 +77,7 @@ import copy
 import json
 import math
 import random
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -959,9 +960,13 @@ REJECTED_GATE_EXTENSION_KEYS = frozenset(
 # NOT canonical production authority and are never counted as canonically
 # validated whole-ledger production ledgers. They are isolated and explicit:
 #   - legacy_direct_accepted_without_decision_or_critic: a single fresh direct
-#     apply_gate() acceptance with no decision/critic record. It is an explicit
-#     read-only/non-production/test construction: any later write/mutation on it
-#     fails closed, and raw canonical validation rejects it.
+#     apply_gate() acceptance with no decision/critic record. It is retained
+#     ONLY as an explicit read-only/non-production/test construction marked by
+#     top-level legacy_direct_test_only=True; any later write/mutation on it
+#     fails closed, raw canonical validation and every production path reject it.
+#     A production-compatible ledger with an accepted entry lacking
+#     decision/critic (no explicit marker) fails closed and is never
+#     reclassified as this legacy test boundary.
 #   - demo_only_accepted: a fresh/all-demo ledger made only of accepted demo
 #     gate entries (explicit allow_offline_demo_judge path, critic mode "demo",
 #     no cost/P4/rejected rows). It is non-production and cannot receive
@@ -974,6 +979,7 @@ REJECTED_GATE_EXTENSION_KEYS = frozenset(
 # Partial/invalid scope (only one field, blank/invalid/mismatched scope, etc.)
 # stays on the production path so canonical validate_gate_ledger rejects it
 # (legacy_unscoped_skill / invalid_scope / invalid_skill); never retained.
+LEGACY_DIRECT_TEST_ONLY = "legacy_direct_test_only"
 CANONICAL_LEDGER_PRODUCTION = "production_compatible"
 CANONICAL_LEDGER_DEMO_ONLY = "demo_only_accepted"
 CANONICAL_LEDGER_LEGACY_DIRECT = "legacy_direct_accepted_without_decision_or_critic"
@@ -1049,7 +1055,14 @@ def _canonical_ledger_validation_boundary(ledger: dict[str, Any]) -> str:
     # entry (no decision/critic, no cost/P4). It is never canonical production
     # authority, cannot receive production/canonical/cost/P4 accepted writes,
     # and is read-only after the rejected replay entry.
-    if ledger.get("ledger_id") == "self-improve-demo":
+    legacy_marker = ledger.get(LEGACY_DIRECT_TEST_ONLY)
+    if legacy_marker is not None and legacy_marker is not True:
+        return CANONICAL_LEDGER_INVALID_SHAPE
+    if ledger.get("ledger_id") == "self-improve-demo" and legacy_marker is not True:
+        if len(history) == 0 and revision == 0:
+            # Fresh construction is only admitted through apply_gate's narrow
+            # historical-demo guard; any non-historical shape fails closed.
+            return CANONICAL_LEDGER_PRODUCTION
         if len(history) in (1, 2) and revision == len(history):
             valid_historical = True
             for index, entry in enumerate(history):
@@ -1078,12 +1091,16 @@ def _canonical_ledger_validation_boundary(ledger: dict[str, Any]) -> str:
                     valid_historical = False
             if valid_historical:
                 return CANONICAL_LEDGER_HISTORICAL_DEMO
+        # Production/other uses of the historical-demo ledger id are refused;
+        # only the exact closed direct+rejected read-only shape is carve-out.
+        return CANONICAL_LEDGER_MIXED
 
     demo_entries = 0
     demo_incomplete = 0
     production_accepted = 0
     legacy_direct = 0
     legacy_direct_partial = 0
+    missing_provenance = 0
     non_demo_entries = 0
     for entry in history:
         demo = _entry_demo_marker(entry)
@@ -1098,7 +1115,14 @@ def _canonical_ledger_validation_boundary(ledger: dict[str, Any]) -> str:
             if has_decision and has_critic:
                 production_accepted += 1
             elif not has_decision and not has_critic:
-                legacy_direct += 1
+                if legacy_marker is True:
+                    legacy_direct += 1
+                else:
+                    # No explicit legacy test marker: a production-compatible
+                    # accepted entry lacking decision/critic is malformed and
+                    # must fail canonical validation; it is never reclassified
+                    # as a legacy boundary.
+                    missing_provenance += 1
             else:
                 # Accepted entry with only one of decision/critic is malformed
                 # partial metadata, never an explicit legacy construction.
@@ -1113,19 +1137,35 @@ def _canonical_ledger_validation_boundary(ledger: dict[str, Any]) -> str:
             or legacy_direct_partial
             or production_accepted
             or non_demo_entries
+            or missing_provenance
+            or legacy_marker is True
         ):
             return CANONICAL_LEDGER_MIXED
         return CANONICAL_LEDGER_DEMO_ONLY
 
+    if legacy_marker is True:
+        if (
+            legacy_direct
+            and not (
+                production_accepted
+                or legacy_direct_partial
+                or non_demo_entries
+                or missing_provenance
+            )
+            and revision == 1
+            and len(history) == 1
+            and ledger.get("ledger_id") != "self-improve-demo"
+        ):
+            return CANONICAL_LEDGER_LEGACY_DIRECT
+        return CANONICAL_LEDGER_MIXED
     if legacy_direct_partial:
         return CANONICAL_LEDGER_MIXED
-    if legacy_direct:
-        if production_accepted or non_demo_entries:
+    if missing_provenance:
+        if production_accepted or non_demo_entries or legacy_direct or legacy_direct_partial:
             return CANONICAL_LEDGER_MIXED
-        if revision != 1 or len(history) != 1:
-            return CANONICAL_LEDGER_MIXED
-        return CANONICAL_LEDGER_LEGACY_DIRECT
-
+        # Production-compatible validation path: canonical validation will
+        # reject the accepted entry lacking decision/payload/critic.
+        return CANONICAL_LEDGER_PRODUCTION
     # No demo/legacy markers: production-compatible validation path. This
     # includes canonical-valid historical unscoped rows (both scope fields
     # absent) and partial/invalid scope so canonical validation rejects the latter.
@@ -1463,7 +1503,19 @@ def _validate_nonproduction_accepted_ledger(ledger: dict[str, Any], *, demo: boo
     code = "invalid_demo_ledger" if demo else "invalid_legacy_direct_ledger"
     if not isinstance(ledger, dict):
         raise EvolveError(code, "ledger must be an object")
-    unknown_top = sorted(set(ledger) - set(canonical_ledger._LEDGER_TOP_ALLOWED))
+    if not demo:
+        if ledger.get(LEGACY_DIRECT_TEST_ONLY) is not True:
+            raise EvolveError(
+                code,
+                "legacy direct read-only ledger requires explicit "
+                "legacy_direct_test_only marker",
+            )
+        allowed_top = set(canonical_ledger._LEDGER_TOP_ALLOWED) | {LEGACY_DIRECT_TEST_ONLY}
+    else:
+        if LEGACY_DIRECT_TEST_ONLY in ledger:
+            raise EvolveError(code, "demo ledger cannot carry legacy direct marker")
+        allowed_top = set(canonical_ledger._LEDGER_TOP_ALLOWED)
+    unknown_top = sorted(set(ledger) - allowed_top)
     if unknown_top:
         raise EvolveError(code, f"ledger has unexpected keys: {', '.join(unknown_top)}")
     history = ledger.get("history")
@@ -1773,46 +1825,6 @@ def _validate_legacy_direct_ledger(ledger: dict[str, Any]) -> None:
     _validate_nonproduction_accepted_ledger(ledger, demo=False)
 
 
-def _has_verifier_backed_production_provenance(ledger: dict[str, Any]) -> bool:
-    """True for canonical production ledgers whose accepted entries carry verifier provenance.
-
-    Existing scripts/evolve_gate_orchestrator.py calls apply_gate() before it
-    attaches accepted gate/critic/decision provenance to the new entry. This
-    compatibility predicate permits only that pending-provenance step for a
-    canonical production ledger whose accepted entries all carry complete
-    verifier_evidence provenance; the returned mixed pending ledger is never
-    canonical authority and is rejected by _validate_produced_ledger_canonical /
-    raw canonical validation unless the caller completes provenance.
-    """
-    history = ledger.get("history")
-    if not isinstance(history, list):
-        return False
-    accepted = [
-        entry
-        for entry in history
-        if isinstance(entry, dict) and entry.get("accepted") is True and "gate" in entry
-    ]
-    if not accepted:
-        return False
-    for entry in accepted:
-        decision = entry.get("decision")
-        if not isinstance(decision, dict):
-            return False
-        evidence = decision.get("evidence")
-        if not isinstance(evidence, dict) or evidence.get("gate_accepted") is not True:
-            return False
-        verifier = evidence.get("verifier_evidence")
-        if not isinstance(verifier, dict):
-            return False
-        if not isinstance(verifier.get("verifier_id"), str) or not verifier["verifier_id"]:
-            return False
-        if not isinstance(verifier.get("denominator"), dict):
-            return False
-        if not isinstance(evidence.get("critic_record_sha256"), str):
-            return False
-    return True
-
-
 def _validate_historical_demo_ledger(ledger: dict[str, Any]) -> None:
     """Closed non-production validation of the explicit historical-demo replay path."""
     code = "invalid_historical_demo_ledger"
@@ -2003,6 +2015,21 @@ def _validate_produced_ledger_canonical(ledger: dict[str, Any]) -> None:
     if boundary == CANONICAL_LEDGER_DEMO_ONLY:
         _validate_demo_ledger(ledger)
         return
+    # P1 participated_cases (Option b residual): canonical #504 rejects it on
+    # active/retired skill rows and accepts minimal revoked_skills rows; the
+    # production boundary additionally fails closed on any participated_cases
+    # in revoked_skills too, without stripping or projecting it away. It is
+    # never accepted as canonical production P1 active health.
+    for collection in ("active_skills", "retired_skills", "revoked_skills"):
+        rows = ledger.get(collection)
+        if isinstance(rows, list):
+            for index, row in enumerate(rows):
+                if isinstance(row, dict) and "participated_cases" in row:
+                    raise EvolveError(
+                        "invalid_skill",
+                        f"ledger.{collection}[{index}].participated_cases is not supported by "
+                        "canonical production validation (P1 production active health unsupported)",
+                    )
     _validate_rejected_gate_extensions(ledger)
     _validate_rejected_gate_decisions(ledger)
     projection = _canonical_ledger_projection(ledger)
@@ -2184,11 +2211,16 @@ def apply_gate(
     cost_budget: float | None = None,
     skill_costs: dict[str, float] | None = None,
     decision: dict[str, Any] | None = None,
+    decision_builder: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Apply an accepted proposal, or record the rejection/retirement.
 
-    Every P1 (#131) parameter is additive and opt-in; when all of them are
-    omitted the returned ledger is byte-identical to the pre-P1 ledger:
+    Every P1 (#131) parameter is additive and opt-in. Gate-only accepted
+    writes without decision/critic/decision_builder on a fresh ledger are
+    retained only as explicit non-production legacy read-only test
+    construction (top-level legacy_direct_test_only=True); production-compatible
+    ledgers and the live orchestrator require a real production CriticRecord
+    (Option A, #484 M1 decision 8275790194). P1 details:
 
     - ``participation`` (case id -> {"skills": [...]}) records the skills
       injected into each candidate run, merges per-skill health into the
@@ -2250,13 +2282,19 @@ def apply_gate(
             "legacy_direct_read_only",
             "legacy direct acceptance is read-only/non-production; no further writes",
         )
-    pending_provenance = False
+    if decision_builder is not None and not gate.accepted:
+        raise EvolveError(
+            "decision_builder_requires_accepted_gate",
+            "decision_builder is only valid for an accepted gate",
+        )
+    legacy_direct = False
     if boundary == CANONICAL_LEDGER_HISTORICAL_DEMO:
         history = ledger.get("history") or []
         if (
             len(history) != 1
             or gate.accepted
             or decision_copy is not None
+            or decision_builder is not None
             or cost_tracking
             or gate.measurement_rate is not None
             or gate.goodhart is not None
@@ -2274,6 +2312,32 @@ def apply_gate(
     )
     gate_has_p4 = gate.measurement_rate is not None or gate.goodhart is not None
     fresh = _ledger_is_fresh(ledger)
+    demo_ledger_id = ledger.get("ledger_id") == "self-improve-demo"
+    # Historical demo id: only the exact closed direct accepted + optional
+    # rejected read-only replay shape is allowed (fresh direct accepted first
+    # entry or existing historical boundary replay). Production, decision,
+    # critic, cost/P4, participation and decision_builder writes are forbidden.
+    if demo_ledger_id and boundary != CANONICAL_LEDGER_HISTORICAL_DEMO:
+        if not fresh:
+            raise EvolveError(
+                "historical_demo_production_forbidden",
+                "self-improve-demo ledger is a closed non-production read-only replay "
+                "shape; production path refused",
+            )
+        if (
+            not gate.accepted
+            or decision_copy is not None
+            or decision_builder is not None
+            or cost_tracking
+            or gate_has_p4
+            or participation_norm is not None
+        ):
+            raise EvolveError(
+                "historical_demo_production_forbidden",
+                "fresh self-improve-demo ledger only permits the closed direct accepted "
+                "historical replay shape; production/decision/critic/cost/P4/participation "
+                "forbidden",
+            )
     if boundary == CANONICAL_LEDGER_DEMO_ONLY:
         if not (demo_decision and has_decision_critic):
             raise EvolveError(
@@ -2300,25 +2364,25 @@ def apply_gate(
         if fresh:
             if decision_copy is not None and not has_decision_critic:
                 raise EvolveError("invalid_decision", "accepted decision requires critic_record")
+            if decision_copy is None and decision_builder is None:
+                # No pending exemption: only an explicit fresh non-production
+                # legacy read-only test construction is retained, marked below.
+                # The default live orchestrator never takes this path (it
+                # requires a real production CriticRecord and decision_builder).
+                legacy_direct = not demo_ledger_id
         elif not has_decision_critic:
-            if (
-                decision_copy is None
-                and not cost_tracking
-                and not gate_has_p4
-                and _has_verifier_backed_production_provenance(ledger)
-            ):
-                # Existing orchestrator two-phase accepted provenance: it
-                # attaches decision/critic immediately after apply_gate. The
-                # returned pending ledger is mixed/non-canonical and is rejected
-                # by validation unless the caller completes provenance.
-                pending_provenance = True
+            if decision_copy is None and decision_builder is not None:
+                pass
             else:
                 raise EvolveError(
                     "legacy_direct_production_mixing_forbidden",
-                    "legacy direct acceptance cannot be mixed into a production ledger",
+                    "legacy direct acceptance cannot be mixed into a production ledger; "
+                    "no pending provenance exemption exists",
                 )
     next_ledger = json.loads(json.dumps(ledger))
     next_ledger["revision"] = int(ledger["revision"]) + 1
+    if legacy_direct:
+        next_ledger[LEGACY_DIRECT_TEST_ONLY] = True
     entry: dict[str, Any] = {
         "revision": next_ledger["revision"],
         "heldout_id": heldout_id,
@@ -2452,6 +2516,20 @@ def apply_gate(
         ]
         if unmeasured:
             entry["costs_unmeasured"] = unmeasured
+    if decision_builder is not None:
+        if decision is not None:
+            raise EvolveError(
+                "invalid_decision", "decision and decision_builder are mutually exclusive"
+            )
+        entry_core = copy.deepcopy(entry)
+        entry_core["payload"] = copy.deepcopy(proposal)
+        built = decision_builder(entry_core)
+        if not isinstance(built, dict):
+            raise EvolveError("invalid_decision", "decision_builder must return an object")
+        try:
+            decision_copy = json.loads(json.dumps(built, ensure_ascii=False))
+        except (TypeError, ValueError) as error:
+            raise EvolveError("decision is not JSON-serializable") from error
     if decision_copy is not None:
         entry["decision"] = decision_copy
         if "payload" in decision_copy:
@@ -2459,12 +2537,23 @@ def apply_gate(
         if "critic_record" in decision_copy:
             entry["critic_record"] = decision_copy["critic_record"]
     critic_record = entry.get("critic_record")
+    historical_demo_direct = (
+        demo_ledger_id and decision_copy is None and decision_builder is None
+    )
+    if (
+        gate.accepted
+        and not isinstance(critic_record, dict)
+        and not historical_demo_direct
+        and not legacy_direct
+    ):
+        raise EvolveError(
+            "invalid_decision", "accepted gate requires a canonical critic_record"
+        )
     if isinstance(critic_record, dict):
         require_approved = bool(gate.accepted and critic_record.get("mode") != "demo")
         _validate_canonical_critic(critic_record, require_approved=require_approved)
     next_ledger["history"].append(entry)
-    if not pending_provenance:
-        _validate_produced_ledger_canonical(next_ledger)
+    _validate_produced_ledger_canonical(next_ledger)
     return next_ledger
 
 
