@@ -18,15 +18,16 @@ Field contract (schema_version = EvolutionCorpusManifestV2):
 - splits has exactly: fit, validation, sealed_final_test (all non-empty lists
   of case ids; every case is assigned exactly once; overlap and unknown ids are
   rejected);
-- the same binary_sha256 or binary_family_id may not cross between
-  sealed_final_test and fit/validation; fit and validation may share families;
+- no binary_sha256 or binary_family_id may appear in more than one split:
+  fit, validation and sealed_final_test are pairwise disjoint on both fields;
 - split_sha256 has exactly one SHA-256 per split over
   SHA-256("EvolutionCorpusSplitV1\n" + canonical_json({"split": split, "cases": sorted_cases}));
 - custody has exactly one record per split with split, split_sha256,
   custody_person, access_log, reason, timestamp, expiry; timestamps are
-  timezone-qualified ISO-8601 and expiry must be after timestamp; sealed
-  custody must carry a non-empty access_log, while fit/validation custody may
-  carry an empty access_log;
+  timezone-qualified ISO-8601 and expiry must be after timestamp; every
+  access_log entry timestamp must be inside [custody.timestamp, custody.expiry);
+  sealed custody must carry a non-empty access_log, while fit/validation
+  custody may carry an empty access_log;
 - manifest_sha256 = SHA-256("EvolutionCorpusManifestV2\n" + canonical_json(manifest
   without manifest_sha256));
 - unlock events (schema_version = EvolutionCorpusUnlockEventV2, validated by
@@ -37,12 +38,19 @@ Field contract (schema_version = EvolutionCorpusManifestV2):
   person, carries non-empty access_log, reason, timestamp and expiry, must
   occur within the custody window, and validation consumes a caller-owned
   UnlockConsumptionState so the same event/nonce cannot be validated twice
-  (one-time unlock). Legacy unbound unlock events are rejected. Live unlock
+  (one-time unlock). UnlockConsumptionState is caller-owned durable state,
+  NOT a trust root or admission authority; this library never writes or
+  authenticates it. Legacy unbound unlock events are rejected. Live unlock
   validation requires an explicit now timestamp and fails closed when it is
   missing or when the custody/unlock window has expired.
 - build_fit_only_view returns only fit-case facts (plus corpus/protocol/manifest
   commitments and fit count); it never exposes validation/sealed case ids,
   hashes, families, licenses, provenance, custody or unlock facts.
+- explicit time contract: seal_corpus_manifest, validate_corpus_manifest,
+  build_fit_only_view, corpus_scale_facts, validate_unlock_events (including
+  the empty list), and validate_protocol_against_corpus all require an explicit
+  now timestamp (str/datetime); omitted or None now fails closed with
+  explicit_now_required and no wall clock is consulted.
 
 Custody records are hash-bound audit records; this module does not implement
 cryptographic signatures, a production trust root, or key custody. Stable error
@@ -194,6 +202,14 @@ def _parse_now(value: Any) -> datetime:
     return _parse_timestamp(value, "invalid_now", "now")
 
 
+def _require_explicit_now(now: Any, *, operation: str) -> datetime:
+    if now is None:
+        raise CorpusManifestError(
+            "explicit_now_required", f"{operation} requires an explicit now timestamp"
+        )
+    return _parse_now(now)
+
+
 def _validate_provenance(value: Any) -> None:
     _exact_keys(value, PROVENANCE_KEYS, "invalid_provenance", "provenance")
     _nonempty_str(value["source_kind"], "invalid_provenance", "provenance.source_kind")
@@ -293,25 +309,26 @@ def _validate_splits(cases: list[dict[str, Any]], splits: Any) -> dict[str, list
     if missing:
         raise CorpusManifestError("unassigned_case", f"cases missing from splits: {missing}")
     by_split = {split: [case_by_id[case_id] for case_id in cleaned[split]] for split in SPLITS}
-    sealed = by_split[SEALED_SPLIT]
-    sealed_bins = {case["binary_sha256"] for case in sealed}
-    sealed_families = {case["binary_family_id"] for case in sealed}
-    for other in ("fit", "validation"):
-        other_cases = by_split[other]
-        bin_overlap = sorted(sealed_bins & {case["binary_sha256"] for case in other_cases})
-        if bin_overlap:
-            raise CorpusManifestError(
-                "binary_split_leakage",
-                f"same binary_sha256 crosses {other} and {SEALED_SPLIT}: {bin_overlap}",
+    for left_index, left in enumerate(SPLITS):
+        left_cases = by_split[left]
+        left_bins = {case["binary_sha256"] for case in left_cases}
+        left_families = {case["binary_family_id"] for case in left_cases}
+        for right in SPLITS[left_index + 1 :]:
+            right_cases = by_split[right]
+            bin_overlap = sorted(left_bins & {case["binary_sha256"] for case in right_cases})
+            if bin_overlap:
+                raise CorpusManifestError(
+                    "binary_split_leakage",
+                    f"same binary_sha256 crosses {left} and {right}: {bin_overlap}",
+                )
+            family_overlap = sorted(
+                left_families & {case["binary_family_id"] for case in right_cases}
             )
-        family_overlap = sorted(
-            sealed_families & {case["binary_family_id"] for case in other_cases}
-        )
-        if family_overlap:
-            raise CorpusManifestError(
-                "family_split_leakage",
-                f"same binary_family_id crosses {other} and {SEALED_SPLIT}: {family_overlap}",
-            )
+            if family_overlap:
+                raise CorpusManifestError(
+                    "family_split_leakage",
+                    f"same binary_family_id crosses {left} and {right}: {family_overlap}",
+                )
     return cleaned
 
 
@@ -334,7 +351,13 @@ def compute_manifest_sha256(manifest: dict[str, Any]) -> str:
     return _digest(MANIFEST_HASH_DOMAIN, body)
 
 
-def _validate_access_log(value: Any, *, allow_empty: bool, field: str) -> list[dict[str, Any]]:
+def _validate_access_log(
+    value: Any,
+    *,
+    allow_empty: bool,
+    field: str,
+    window: tuple[datetime, datetime] | None = None,
+) -> list[dict[str, Any]]:
     if not isinstance(value, list):
         raise CorpusManifestError("invalid_access_log", f"{field} must be a list")
     if not value and not allow_empty:
@@ -344,7 +367,14 @@ def _validate_access_log(value: Any, *, allow_empty: bool, field: str) -> list[d
         _exact_keys(entry, ACCESS_LOG_ENTRY_KEYS, "invalid_access_log", f"{field} entry")
         for key in ("actor", "action", "reason"):
             _nonempty_str(entry[key], "invalid_access_log", f"{field}.{key}")
-        _parse_timestamp(entry["timestamp"], "invalid_access_log", f"{field}.timestamp")
+        entry_ts = _parse_timestamp(entry["timestamp"], "invalid_access_log", f"{field}.timestamp")
+        if window is not None:
+            start, end = window
+            if not (start <= entry_ts < end):
+                raise CorpusManifestError(
+                    "access_log_timestamp_outside_window",
+                    f"{field} entry timestamp {entry['timestamp']} is outside the custody window",
+                )
         cleaned.append(copy.deepcopy(entry))
     return cleaned
 
@@ -378,15 +408,16 @@ def _validate_custody(
             )
         _nonempty_str(record["custody_person"], "invalid_custody", "custody_person")
         _nonempty_str(record["reason"], "invalid_custody", "reason")
-        _validate_access_log(
-            record["access_log"],
-            allow_empty=(split != SEALED_SPLIT),
-            field="custody.access_log",
-        )
         timestamp = _parse_timestamp(record["timestamp"], "invalid_timestamp", "custody.timestamp")
         expiry = _parse_timestamp(record["expiry"], "invalid_expiry", "custody.expiry")
         if expiry <= timestamp:
             raise CorpusManifestError("invalid_expiry", "custody expiry must be after timestamp")
+        _validate_access_log(
+            record["access_log"],
+            allow_empty=(split != SEALED_SPLIT),
+            field="custody.access_log",
+            window=(timestamp, expiry),
+        )
         if now_dt is not None:
             if now_dt < timestamp:
                 raise CorpusManifestError(
@@ -424,8 +455,11 @@ def seal_corpus_manifest(
     order before hashing. Existing split_sha256/manifest_sha256 values are
     verified if present; the input object is never mutated. Split overlap,
     binary/family leakage, bad custody/timestamps, empty sealed access logs,
-    expired custody when now is supplied and hash mismatches fail closed.
+    expired custody at the explicit now and hash mismatches fail closed. An
+    explicit now is required; omitted/None now fails closed with
+    explicit_now_required (no wall-clock fallback).
     """
+    now_dt = _require_explicit_now(now, operation="seal_corpus_manifest")
     if not isinstance(manifest, dict):
         raise CorpusManifestError("invalid_manifest", "manifest must be an object")
     allowed = _MANIFEST_KEYS
@@ -451,7 +485,6 @@ def seal_corpus_manifest(
     body["splits"] = sorted_splits
     body["split_sha256"] = split_hashes
     cases_by_id = {case["case_id"]: case for case in sorted_cases}
-    now_dt = _parse_now(now) if now is not None else None
     body["custody"] = _validate_custody(
         body["custody"], cases_by_id, sorted_splits, split_hashes, now_dt=now_dt
     )
@@ -462,7 +495,7 @@ def seal_corpus_manifest(
         if existing_manifest != manifest_digest:
             raise CorpusManifestError("manifest_hash_mismatch", "manifest SHA-256 mismatch")
     body["manifest_sha256"] = manifest_digest
-    return validate_corpus_manifest(body, now=now)
+    return validate_corpus_manifest(body, now=now_dt)
 
 
 def validate_corpus_manifest(
@@ -470,13 +503,15 @@ def validate_corpus_manifest(
 ) -> dict[str, Any]:
     """Validate a sealed corpus manifest: fields, splits, leakage, hashes, custody.
 
-    When now is supplied, every custody record must be inside its
-    [timestamp, expiry) window; expired or not-yet-valid custody fails closed.
+    An explicit now is required; omitted/None now fails closed with
+    explicit_now_required. Every custody record (and its access-log timestamps)
+    must be inside its [timestamp, expiry) window; expired or not-yet-valid
+    custody fails closed. No wall-clock fallback is used.
     """
+    now_dt = _require_explicit_now(now, operation="validate_corpus_manifest")
     if not isinstance(manifest, dict) or set(manifest) != _MANIFEST_KEYS:
         raise CorpusManifestError("invalid_manifest", "sealed manifest keys mismatch")
     _validate_meta(manifest)
-    now_dt = _parse_now(now) if now is not None else None
     _hex64(manifest["manifest_sha256"], "invalid_manifest_hash", "manifest_sha256")
     cases = _validate_cases(manifest["cases"])
     splits = _validate_splits(cases, manifest["splits"])
@@ -506,7 +541,8 @@ def build_fit_only_view(
 ) -> dict[str, Any]:
     """Return a fit-only proposer view that cannot expose validation/sealed facts.
 
-    The manifest is fully validated first. Only fit cases (with their fit-case
+    An explicit now is required (forwarded to validate_corpus_manifest); the
+    manifest is fully validated first. Only fit cases (with their fit-case
     fields) and corpus/protocol/manifest commitments plus the fit count are
     exposed. Validation/sealed case ids, binary hashes, families, classes,
     licenses, provenance, custody records and unlock events are absent.
@@ -525,9 +561,15 @@ def build_fit_only_view(
     }
 
 
-def corpus_scale_facts(manifest: dict[str, Any]) -> dict[str, Any]:
-    """Return machine-readable scale facts (counts/families/classes) per split."""
-    validated = validate_corpus_manifest(manifest)
+def corpus_scale_facts(
+    manifest: dict[str, Any], *, now: str | datetime | None = None
+) -> dict[str, Any]:
+    """Return machine-readable scale facts (counts/families/classes) per split.
+
+    Requires an explicit now (forwarded to validate_corpus_manifest); omitted
+    or None now fails closed with explicit_now_required.
+    """
+    validated = validate_corpus_manifest(manifest, now=now)
     case_by_id = {case["case_id"]: case for case in validated["cases"]}
     split_facts: dict[str, dict[str, Any]] = {}
     for split in SPLITS:
@@ -550,9 +592,12 @@ class UnlockConsumptionState:
     """Caller-owned one-time sealed unlock consumption state.
 
     validate_unlock_event/validate_unlock_events consume into this state.
-    Callers must persist to_dict()/from_dict() across processes; this library
-    never writes state files. The same event_id or nonce cannot be consumed
-    twice, including across changed manifests.
+    Callers must persist to_dict()/from_dict() (including JSON round-trip)
+    across processes; this library never writes, signs or authenticates state
+    files. This state is NOT a trust root or admission authority: a caller can
+    forge/reset its own local state, so admission requires independent
+    authority/authorization outside this library. The same event_id or nonce
+    cannot be consumed twice, including across changed manifests.
     """
 
     def __init__(
@@ -798,8 +843,11 @@ def validate_unlock_events(
 ) -> list[dict[str, Any]]:
     """Validate and consume at most one bound sealed unlock event.
 
-    An empty list is a no-op returning []. A non-empty list requires explicit
-    now and UnlockConsumptionState, and duplicate/replayed events/nonces fail.
+    An empty list still requires an explicit now and validates the manifest at
+    that now (expired custody fails closed); it returns [] without requiring a
+    consumption state because no event is consumed. A non-empty list requires
+    explicit now and UnlockConsumptionState; duplicate/replayed events/nonces
+    fail closed.
     """
     if not isinstance(unlock_events, list):
         raise CorpusManifestError("invalid_unlock_event", "unlock_events must be a list")
@@ -808,8 +856,7 @@ def validate_unlock_events(
             "duplicate_unlock", "sealed_final_test may be unlocked at most once"
         )
     if not unlock_events:
-        if now is not None:
-            validate_corpus_manifest(manifest, now=now)
+        validate_corpus_manifest(manifest, now=now)
         return []
     _require_unlock_context(now, state)
     validated: list[dict[str, Any]] = []

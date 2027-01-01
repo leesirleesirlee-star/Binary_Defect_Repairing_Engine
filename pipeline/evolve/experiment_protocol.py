@@ -12,6 +12,14 @@ protocol_version, supersedes = the previous protocol_sha256, and a non-empty
 changes list. Version 2 is the frozen baseline and cannot carry a supersedes
 link or changes; overwriting frozen V2 is never accepted by the chain check.
 
+The canonical V2 protocol root hash is pinned below as
+FROZEN_V2_PROTOCOL_SHA256. validate_protocol_chain rejects any chain whose V2
+root does not match that pin (default), or an explicitly supplied caller
+trusted_root_sha256 from an external manifest; a forged alternative V2 body
+with a different root fails closed. Callers that supply trusted_root_sha256
+own that external trust decision; the default pin is always the canonical V2
+root.
+
 Hash contract:
     protocol_sha256 = SHA-256("EvolutionExperimentProtocolV2\n" + canonical_json(body))
 where canonical_json uses sorted keys, compact separators, UTF-8, no NaN and
@@ -25,7 +33,13 @@ Required protocol contents:
 - primary, safety and secondary metrics for V2;
 - minimum data: at least 2 binary families x 2 defect classes and at least 40
   independent sealed_final_test cases (checked against the corpus manifest by
-  validate_protocol_against_corpus);
+  validate_protocol_against_corpus). Only eligible sealed_final_test cases
+  (supported=true AND prepared=true) count toward the minima and the
+  family/class sets; unsupported/unprepared sealed cases are excluded from
+  both the numerator and denominator. The minimum binary_families x
+  defect_classes requirement additionally requires cross-coverage: an eligible
+  complete family x class sub-grid of at least the declared 2x2 minimum must
+  exist (global distinct family/class counts alone are insufficient);
 - resource/provider budgets and fail-closed stop rules (no interim efficacy
   stopping);
 - separate evidence kinds with cross-kind aggregation forbidden;
@@ -42,6 +56,7 @@ import hashlib
 import json
 import math
 import re
+from itertools import combinations
 from typing import Any
 
 from pipeline.evolve.gate import EvolveError
@@ -49,6 +64,9 @@ from pipeline.evolve.gate import EvolveError
 SCHEMA_VERSION = "EvolutionExperimentProtocolV2"
 HASH_DOMAIN = "EvolutionExperimentProtocolV2\n"
 FROZEN_V2_DOCUMENT_SHA256 = "9fb456e1ae4e7b271c8048152f9019552fbc2c34609809a4f66c8cb45670451f"
+# Canonical SHA-256 of the frozen V2 protocol body (protocol_id "se-00-v2").
+# Forged alternative V2 bodies/roots are rejected by validate_protocol_chain.
+FROZEN_V2_PROTOCOL_SHA256 = "16d7fcc174c39ee543e6d9d95239c915e69843a4f4289c1444d596daa9056424"
 PROTOCOL_STATUS = "FROZEN_PENDING_M1_M4_OWNER_APPROVAL_AND_SEALED_HOLDOUT"
 REQUIRED_APPROVAL_ROLES = ("M1", "M4", "Owner")
 BASELINE_PROTOCOL_VERSION = 2
@@ -469,16 +487,24 @@ def validate_protocol(protocol: dict[str, Any]) -> dict[str, Any]:
     return seal_protocol(protocol)
 
 
-def validate_protocol_chain(protocols: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def validate_protocol_chain(
+    protocols: list[dict[str, Any]], *, trusted_root_sha256: str | None = None
+) -> list[dict[str, Any]]:
     """Validate an append-only chain starting at frozen V2 and successors only.
 
     - first artifact must be protocol_version=2 with supersedes=null and no changes;
+    - the first artifact's protocol_sha256 must equal the pinned canonical V2
+      protocol root FROZEN_V2_PROTOCOL_SHA256 (default), or an explicitly
+      supplied caller trusted_root_sha256 from an external manifest; forged
+      alternative V2 bodies/roots fail closed;
     - each successor must increment protocol_version by exactly one, supersedes the
       previous artifact's protocol_sha256, keep protocol_id/baseline document, and
       disclose non-empty changes;
     - duplicate hashes, skipped versions, reordered/forged links and baseline
       replacement are rejected.
     """
+    if trusted_root_sha256 is not None:
+        _hex64(trusted_root_sha256, "invalid_trusted_root", "trusted_root_sha256")
     if not isinstance(protocols, list) or not protocols:
         raise ExperimentProtocolError("invalid_protocol_chain", "chain must be a non-empty list")
     validated = [validate_protocol(item) for item in protocols]
@@ -486,6 +512,14 @@ def validate_protocol_chain(protocols: list[dict[str, Any]]) -> list[dict[str, A
     if first["protocol_version"] != BASELINE_PROTOCOL_VERSION or first["supersedes"] is not None:
         raise ExperimentProtocolError(
             "invalid_protocol_chain", "chain must start with frozen V2 (supersedes=null)"
+        )
+    expected_root = (
+        FROZEN_V2_PROTOCOL_SHA256 if trusted_root_sha256 is None else trusted_root_sha256
+    )
+    if first["protocol_sha256"] != expected_root:
+        raise ExperimentProtocolError(
+            "invalid_protocol_root",
+            "V2 protocol root does not match the pinned canonical root or trusted external root",
         )
     seen: set[str] = set()
     for index, item in enumerate(validated):
@@ -557,19 +591,25 @@ def append_protocol_successor(
 
 
 def validate_protocol_against_corpus(
-    protocol: dict[str, Any], corpus_manifest: dict[str, Any]
+    protocol: dict[str, Any],
+    corpus_manifest: dict[str, Any],
+    *,
+    now: Any = None,
 ) -> dict[str, Any]:
     """Bind a validated protocol to a validated corpus manifest and scale minima.
 
-    Requires the corpus manifest protocol_sha256 to equal the protocol hash and
-    checks the sealed_final_test split against minimum_data: at least 2 binary
-    families, 2 defect classes and 40 independent sealed final test cases (or
-    the higher values declared by the protocol).
+    Requires the corpus manifest protocol_sha256 to equal the protocol hash, an
+    explicit now for live corpus/custody validation, and checks the
+    sealed_final_test split against minimum_data. Only eligible sealed cases
+    (supported=true AND prepared=true) count; the denominator is explicitly all
+    eligible sealed_final_test cases. At least the declared binary_families x
+    defect_classes (minimum 2x2) must have a complete family x class
+    cross-coverage sub-grid; global distinct counts alone are insufficient.
     """
     validated_protocol = validate_protocol(protocol)
     from pipeline.evolve.corpus_manifest import validate_corpus_manifest
 
-    manifest = validate_corpus_manifest(corpus_manifest)
+    manifest = validate_corpus_manifest(corpus_manifest, now=now)
     if manifest["protocol_sha256"] != validated_protocol["protocol_sha256"]:
         raise ExperimentProtocolError(
             "corpus_protocol_mismatch", "corpus manifest does not bind this protocol hash"
@@ -590,29 +630,60 @@ def validate_protocol_against_corpus(
         )
     minimum = validated_protocol["minimum_data"]
     sealed_ids = set(manifest["splits"]["sealed_final_test"])
-    sealed_cases = [case for case in manifest["cases"] if case["case_id"] in sealed_ids]
-    families = sorted({case["binary_family_id"] for case in sealed_cases})
-    classes = sorted({case["defect_class"] for case in sealed_cases})
-    if len(sealed_cases) < minimum["sealed_final_test_cases"]:
+    declared_sealed_cases = [case for case in manifest["cases"] if case["case_id"] in sealed_ids]
+    eligible_sealed_cases = [
+        case
+        for case in declared_sealed_cases
+        if case["supported"] is True and case["prepared"] is True
+    ]
+    excluded = len(declared_sealed_cases) - len(eligible_sealed_cases)
+    families = sorted({case["binary_family_id"] for case in eligible_sealed_cases})
+    classes = sorted({case["defect_class"] for case in eligible_sealed_cases})
+    pairs = {(case["binary_family_id"], case["defect_class"]) for case in eligible_sealed_cases}
+    minimum_cases = minimum["sealed_final_test_cases"]
+    minimum_families = minimum["binary_families"]
+    minimum_classes = minimum["defect_classes"]
+    if len(eligible_sealed_cases) < minimum_cases:
         raise ExperimentProtocolError(
             "minimum_scale_not_met",
-            "sealed_final_test has "
-            f"{len(sealed_cases)} cases < {minimum['sealed_final_test_cases']}",
+            "eligible sealed_final_test cases (supported and prepared) has "
+            f"{len(eligible_sealed_cases)} cases < {minimum_cases}; declared="
+            f"{len(declared_sealed_cases)} excluded={excluded}",
         )
-    if len(families) < minimum["binary_families"]:
+    if len(families) < minimum_families:
         raise ExperimentProtocolError(
             "minimum_scale_not_met",
-            f"sealed_final_test has {len(families)} binary families < {minimum['binary_families']}",
+            f"eligible sealed_final_test has {len(families)} binary families < {minimum_families}",
         )
-    if len(classes) < minimum["defect_classes"]:
+    if len(classes) < minimum_classes:
         raise ExperimentProtocolError(
             "minimum_scale_not_met",
-            f"sealed_final_test has {len(classes)} defect classes < {minimum['defect_classes']}",
+            f"eligible sealed_final_test has {len(classes)} defect classes < {minimum_classes}",
+        )
+    cross_covered = any(
+        all(
+            (family, defect_class) in pairs
+            for family in family_combo
+            for defect_class in class_combo
+        )
+        for family_combo in combinations(families, minimum_families)
+        for class_combo in combinations(classes, minimum_classes)
+    )
+    if not cross_covered:
+        raise ExperimentProtocolError(
+            "minimum_scale_not_met",
+            "eligible sealed_final_test lacks complete family x class cross-coverage for "
+            f"at least {minimum_families} families x {minimum_classes} classes",
         )
     return {
         "protocol_sha256": validated_protocol["protocol_sha256"],
         "corpus_id": manifest["corpus_id"],
-        "sealed_final_test_cases": len(sealed_cases),
+        "sealed_final_test_cases": len(eligible_sealed_cases),
+        "sealed_final_test_declared_cases": len(declared_sealed_cases),
+        "sealed_final_test_excluded_cases": excluded,
+        "sealed_final_test_denominator": "supported_and_prepared_sealed_final_test_cases",
         "binary_families": families,
         "defect_classes": classes,
+        "family_class_pairs": [list(pair) for pair in sorted(pairs)],
+        "cross_coverage_verified": True,
     }

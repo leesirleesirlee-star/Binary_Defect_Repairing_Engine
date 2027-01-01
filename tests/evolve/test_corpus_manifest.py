@@ -19,6 +19,7 @@ HEX_F = "f" * 64
 PROTOCOL_SHA = "9" * 64
 TS = "2026-12-23T00:00:00+08:00"
 EXPIRY = "2026-12-31T23:59:59+08:00"
+NOW = "2026-12-24T12:00:00+08:00"
 
 
 def _provenance(source_ref: str = "fixture://source", source_sha: str = HEX_A) -> dict:
@@ -151,7 +152,7 @@ def _body(
 
 
 def _sealed() -> dict:
-    return cm.seal_corpus_manifest(_body())
+    return cm.seal_corpus_manifest(_body(), now=NOW)
 
 
 def _unlock_event(manifest: dict, **overrides: object) -> dict:
@@ -184,7 +185,7 @@ def test_valid_manifest_seals_hash_bound_and_deterministic() -> None:
     cases, splits = _cases_and_splits()
     body = _body(cases=list(reversed(cases)), splits=splits)
     assert "manifest_sha256" not in body
-    manifest = cm.seal_corpus_manifest(body)
+    manifest = cm.seal_corpus_manifest(body, now=NOW)
     assert "manifest_sha256" not in body
     assert manifest["cases"] == sorted(cases, key=lambda c: c["case_id"])
     assert [case["case_id"] for case in manifest["cases"]] == [
@@ -219,8 +220,8 @@ def test_valid_manifest_seals_hash_bound_and_deterministic() -> None:
         ).encode("utf-8")
     ).hexdigest()
     assert manifest["manifest_sha256"] == manual
-    assert cm.seal_corpus_manifest(manifest) == manifest
-    assert cm.validate_corpus_manifest(manifest) == manifest
+    assert cm.seal_corpus_manifest(manifest, now=NOW) == manifest
+    assert cm.validate_corpus_manifest(manifest, now=NOW) == manifest
     assert [record["split"] for record in manifest["custody"]] == list(cm.SPLITS)
 
 
@@ -228,75 +229,101 @@ def test_case_fields_provenance_and_support_status_fail_closed() -> None:
     cases, splits = _cases_and_splits()
     bad = copy.deepcopy(cases)
     del bad[0]["license"]
-    _assert_code("invalid_case", cm.seal_corpus_manifest, _body(cases=bad, splits=splits))
+    _assert_code("invalid_case", cm.seal_corpus_manifest, _body(cases=bad, splits=splits), now=NOW)
 
     bad = copy.deepcopy(cases)
     bad[0]["extra"] = "x"
-    _assert_code("invalid_case", cm.seal_corpus_manifest, _body(cases=bad, splits=splits))
+    _assert_code("invalid_case", cm.seal_corpus_manifest, _body(cases=bad, splits=splits), now=NOW)
 
     bad = copy.deepcopy(cases)
     bad[0]["case_id"] = "bad id"
     _assert_code(
-        "invalid_case", cm.seal_corpus_manifest, _body(cases=bad, splits=splits, custody=[])
+        "invalid_case",
+        cm.seal_corpus_manifest,
+        _body(cases=bad, splits=splits, custody=[]),
+        now=NOW,
     )
 
     bad = copy.deepcopy(cases)
     bad[0]["binary_sha256"] = "XYZ"
-    _assert_code("invalid_case", cm.seal_corpus_manifest, _body(cases=bad, splits=splits))
+    _assert_code("invalid_case", cm.seal_corpus_manifest, _body(cases=bad, splits=splits), now=NOW)
 
     bad = copy.deepcopy(cases)
     bad[0]["license"] = "  "
-    _assert_code("invalid_case", cm.seal_corpus_manifest, _body(cases=bad, splits=splits))
+    _assert_code("invalid_case", cm.seal_corpus_manifest, _body(cases=bad, splits=splits), now=NOW)
 
     bad = copy.deepcopy(cases)
     bad[0]["provenance"] = {"source_kind": "fixture", "source_ref": "x"}
-    _assert_code("invalid_provenance", cm.seal_corpus_manifest, _body(cases=bad, splits=splits))
+    _assert_code(
+        "invalid_provenance", cm.seal_corpus_manifest, _body(cases=bad, splits=splits), now=NOW
+    )
 
     bad = copy.deepcopy(cases)
     bad[0]["provenance"]["source_sha256"] = "not-hex"
-    _assert_code("invalid_provenance", cm.seal_corpus_manifest, _body(cases=bad, splits=splits))
+    _assert_code(
+        "invalid_provenance", cm.seal_corpus_manifest, _body(cases=bad, splits=splits), now=NOW
+    )
 
     bad = copy.deepcopy(cases)
     bad[0]["provenance"]["extra"] = "x"
-    _assert_code("invalid_provenance", cm.seal_corpus_manifest, _body(cases=bad, splits=splits))
+    _assert_code(
+        "invalid_provenance", cm.seal_corpus_manifest, _body(cases=bad, splits=splits), now=NOW
+    )
 
     bad = copy.deepcopy(cases)
     bad[0]["unsupported_reason"] = "should not be here"
-    _assert_code("invalid_support_status", cm.seal_corpus_manifest, _body(cases=bad, splits=splits))
+    _assert_code(
+        "invalid_support_status", cm.seal_corpus_manifest, _body(cases=bad, splits=splits), now=NOW
+    )
 
     bad = copy.deepcopy(cases)
     bad[0]["supported"] = False
     bad[0]["unsupported_reason"] = None
-    _assert_code("invalid_support_status", cm.seal_corpus_manifest, _body(cases=bad, splits=splits))
+    _assert_code(
+        "invalid_support_status", cm.seal_corpus_manifest, _body(cases=bad, splits=splits), now=NOW
+    )
 
     bad = copy.deepcopy(cases)
     bad[0]["prepared"] = False
-    _assert_code("invalid_support_status", cm.seal_corpus_manifest, _body(cases=bad, splits=splits))
+    _assert_code(
+        "invalid_support_status", cm.seal_corpus_manifest, _body(cases=bad, splits=splits), now=NOW
+    )
 
     bad = copy.deepcopy(cases)
     bad[0]["supported"] = "yes"
-    _assert_code("invalid_support_status", cm.seal_corpus_manifest, _body(cases=bad, splits=splits))
+    _assert_code(
+        "invalid_support_status", cm.seal_corpus_manifest, _body(cases=bad, splits=splits), now=NOW
+    )
 
     bad = copy.deepcopy(cases)
     bad[0]["unsupported_reason"] = None
     bad[0]["prepared"] = True
     bad[0]["supported"] = False
-    _assert_code("invalid_support_status", cm.seal_corpus_manifest, _body(cases=bad, splits=splits))
+    _assert_code(
+        "invalid_support_status", cm.seal_corpus_manifest, _body(cases=bad, splits=splits), now=NOW
+    )
 
     bad = copy.deepcopy(cases)
     bad.append(copy.deepcopy(bad[0]))
-    _assert_code("duplicate_case_id", cm.seal_corpus_manifest, _body(cases=bad, splits=splits))
+    _assert_code(
+        "duplicate_case_id", cm.seal_corpus_manifest, _body(cases=bad, splits=splits), now=NOW
+    )
 
     # Same binary SHA cannot be assigned to two different families.
     bad = copy.deepcopy(cases)
     bad[1]["binary_family_id"] = "other-family"
-    _assert_code("binary_family_mismatch", cm.seal_corpus_manifest, _body(cases=bad, splits=splits))
+    _assert_code(
+        "binary_family_mismatch", cm.seal_corpus_manifest, _body(cases=bad, splits=splits), now=NOW
+    )
 
     # Unsupported with a non-empty reason is valid.
     ok = copy.deepcopy(cases)
     ok[0]["supported"] = False
     ok[0]["unsupported_reason"] = "not in declared envelope"
-    assert cm.seal_corpus_manifest(_body(cases=ok, splits=splits))["cases"][0]["supported"] is False
+    assert (
+        cm.seal_corpus_manifest(_body(cases=ok, splits=splits), now=NOW)["cases"][0]["supported"]
+        is False
+    )
 
 
 def test_split_overlap_assignment_and_empty_splits_fail_closed() -> None:
@@ -304,19 +331,28 @@ def test_split_overlap_assignment_and_empty_splits_fail_closed() -> None:
     bad = copy.deepcopy(splits)
     bad["validation"] = ["fit-1", "val-1"]
     _assert_code(
-        "split_overlap", cm.seal_corpus_manifest, _body(cases=cases, splits=bad, custody=[])
+        "split_overlap",
+        cm.seal_corpus_manifest,
+        _body(cases=cases, splits=bad, custody=[]),
+        now=NOW,
     )
 
     bad = copy.deepcopy(splits)
     bad["sealed_final_test"] = ["fit-2", "sealed-1", "sealed-2"]
     _assert_code(
-        "split_overlap", cm.seal_corpus_manifest, _body(cases=cases, splits=bad, custody=[])
+        "split_overlap",
+        cm.seal_corpus_manifest,
+        _body(cases=cases, splits=bad, custody=[]),
+        now=NOW,
     )
 
     bad = copy.deepcopy(splits)
     bad["sealed_final_test"] = ["val-1", "sealed-1", "sealed-2"]
     _assert_code(
-        "split_overlap", cm.seal_corpus_manifest, _body(cases=cases, splits=bad, custody=[])
+        "split_overlap",
+        cm.seal_corpus_manifest,
+        _body(cases=cases, splits=bad, custody=[]),
+        now=NOW,
     )
 
     bad = copy.deepcopy(splits)
@@ -325,6 +361,7 @@ def test_split_overlap_assignment_and_empty_splits_fail_closed() -> None:
         "duplicate_split_assignment",
         cm.seal_corpus_manifest,
         _body(cases=cases, splits=bad, custody=[]),
+        now=NOW,
     )
 
     bad = copy.deepcopy(splits)
@@ -333,25 +370,35 @@ def test_split_overlap_assignment_and_empty_splits_fail_closed() -> None:
         "unknown_case_reference",
         cm.seal_corpus_manifest,
         _body(cases=cases, splits=bad, custody=[]),
+        now=NOW,
     )
 
     bad = copy.deepcopy(splits)
     bad["fit"] = ["fit-1"]
     _assert_code(
-        "unassigned_case", cm.seal_corpus_manifest, _body(cases=cases, splits=bad, custody=[])
+        "unassigned_case",
+        cm.seal_corpus_manifest,
+        _body(cases=cases, splits=bad, custody=[]),
+        now=NOW,
     )
 
     for split in cm.SPLITS:
         bad = copy.deepcopy(splits)
         bad[split] = []
         _assert_code(
-            "invalid_splits", cm.seal_corpus_manifest, _body(cases=cases, splits=bad, custody=[])
+            "invalid_splits",
+            cm.seal_corpus_manifest,
+            _body(cases=cases, splits=bad, custody=[]),
+            now=NOW,
         )
 
     bad = copy.deepcopy(splits)
     bad["extra"] = ["fit-1"]
     _assert_code(
-        "invalid_splits", cm.seal_corpus_manifest, _body(cases=cases, splits=bad, custody=[])
+        "invalid_splits",
+        cm.seal_corpus_manifest,
+        _body(cases=cases, splits=bad, custody=[]),
+        now=NOW,
     )
 
 
@@ -368,6 +415,7 @@ def test_binary_and_family_leakage_across_sealed_boundary_fails_closed() -> None
         "binary_split_leakage",
         cm.seal_corpus_manifest,
         _body(cases=leaked, splits=splits, custody=[]),
+        now=NOW,
     )
 
     # Same binary family in fit and sealed -> family leakage.
@@ -378,6 +426,7 @@ def test_binary_and_family_leakage_across_sealed_boundary_fails_closed() -> None
         "family_split_leakage",
         cm.seal_corpus_manifest,
         _body(cases=leaked, splits=splits, custody=[]),
+        now=NOW,
     )
 
     # Same binary SHA in validation and sealed -> binary leakage.
@@ -390,6 +439,7 @@ def test_binary_and_family_leakage_across_sealed_boundary_fails_closed() -> None
         "binary_split_leakage",
         cm.seal_corpus_manifest,
         _body(cases=leaked, splits=splits, custody=[]),
+        now=NOW,
     )
 
     # Same family in validation and sealed -> family leakage.
@@ -400,16 +450,33 @@ def test_binary_and_family_leakage_across_sealed_boundary_fails_closed() -> None
         "family_split_leakage",
         cm.seal_corpus_manifest,
         _body(cases=leaked, splits=splits, custody=[]),
+        now=NOW,
     )
 
-    # Fit and validation may share a family/binary; only the sealed boundary is cut.
+    # Fit and validation are isolated too: same binary -> binary leakage.
     shared = copy.deepcopy(cases)
-    shared[1]["binary_family_id"] = "fit-fam"
-    shared[2]["binary_family_id"] = "fit-fam"
     shared[2]["binary_sha256"] = HEX_A
-    sealed = cm.seal_corpus_manifest(_body(cases=shared, splits=splits))
+    shared[2]["binary_family_id"] = "fit-fam"
+    _assert_code(
+        "binary_split_leakage",
+        cm.seal_corpus_manifest,
+        _body(cases=shared, splits=splits, custody=_custody_for(shared, splits)),
+        now=NOW,
+    )
+    # Same family only (distinct binary) across fit/validation -> family leakage.
+    shared = copy.deepcopy(cases)
+    shared[2]["binary_family_id"] = "fit-fam"
+    _assert_code(
+        "family_split_leakage",
+        cm.seal_corpus_manifest,
+        _body(cases=shared, splits=splits, custody=_custody_for(shared, splits)),
+        now=NOW,
+    )
+    sealed = cm.seal_corpus_manifest(_body(), now=NOW)
     assert sealed["split_sha256"][cm.SEALED_SPLIT]
-    assert cm.validate_corpus_manifest(sealed)["manifest_sha256"] == sealed["manifest_sha256"]
+    assert (
+        cm.validate_corpus_manifest(sealed, now=NOW)["manifest_sha256"] == sealed["manifest_sha256"]
+    )
 
 
 def test_custody_records_validate_person_access_reason_timestamp_expiry() -> None:
@@ -424,6 +491,7 @@ def test_custody_records_validate_person_access_reason_timestamp_expiry() -> Non
         "invalid_custody",
         cm.seal_corpus_manifest,
         _body(cases=cases, splits=splits, custody=custody[:2]),
+        now=NOW,
     )
 
     # Duplicate custody split.
@@ -433,6 +501,7 @@ def test_custody_records_validate_person_access_reason_timestamp_expiry() -> Non
         "duplicate_custody",
         cm.seal_corpus_manifest,
         _body(cases=cases, splits=splits, custody=custody),
+        now=NOW,
     )
 
     # Wrong split hash in custody.
@@ -442,6 +511,7 @@ def test_custody_records_validate_person_access_reason_timestamp_expiry() -> Non
         "split_hash_mismatch",
         cm.seal_corpus_manifest,
         _body(cases=cases, splits=splits, custody=custody),
+        now=NOW,
     )
 
     # Bad person / reason / access log / timestamps / expiry.
@@ -471,11 +541,12 @@ def test_custody_records_validate_person_access_reason_timestamp_expiry() -> Non
             code,
             cm.seal_corpus_manifest,
             _body(cases=cases, splits=splits, custody=custody),
+            now=NOW,
         )
 
     # Valid custody access entry works.
     custody = _custody_for(cases, splits, fit={"access_log": [_access_entry()]})
-    sealed = cm.seal_corpus_manifest(_body(cases=cases, splits=splits, custody=custody))
+    sealed = cm.seal_corpus_manifest(_body(cases=cases, splits=splits, custody=custody), now=NOW)
     assert sealed["custody"][0]["access_log"] == [_access_entry()]
 
 
@@ -492,6 +563,7 @@ def test_sealed_custody_requires_non_empty_access_log() -> None:
         "invalid_access_log",
         cm.seal_corpus_manifest,
         _body(cases=cases, splits=splits, custody=custody),
+        now=NOW,
     )
 
 
@@ -499,39 +571,39 @@ def test_manifest_and_split_hashes_detect_tampering() -> None:
     manifest = _sealed()
     tampered = copy.deepcopy(manifest)
     tampered["cases"][0]["license"] = "changed-license"
-    _assert_code("split_hash_mismatch", cm.validate_corpus_manifest, tampered)
+    _assert_code("split_hash_mismatch", cm.validate_corpus_manifest, tampered, now=NOW)
 
     tampered = copy.deepcopy(manifest)
     tampered["split_sha256"]["fit"] = "0" * 64
-    _assert_code("split_hash_mismatch", cm.validate_corpus_manifest, tampered)
+    _assert_code("split_hash_mismatch", cm.validate_corpus_manifest, tampered, now=NOW)
 
     tampered = copy.deepcopy(manifest)
     tampered["manifest_sha256"] = "0" * 64
-    _assert_code("manifest_hash_mismatch", cm.validate_corpus_manifest, tampered)
+    _assert_code("manifest_hash_mismatch", cm.validate_corpus_manifest, tampered, now=NOW)
 
     tampered = copy.deepcopy(manifest)
     tampered["custody"][0]["reason"] = "changed custody reason"
-    _assert_code("manifest_hash_mismatch", cm.validate_corpus_manifest, tampered)
+    _assert_code("manifest_hash_mismatch", cm.validate_corpus_manifest, tampered, now=NOW)
 
     tampered = copy.deepcopy(manifest)
     tampered["protocol_sha256"] = "8" * 64
-    _assert_code("manifest_hash_mismatch", cm.validate_corpus_manifest, tampered)
+    _assert_code("manifest_hash_mismatch", cm.validate_corpus_manifest, tampered, now=NOW)
 
     tampered = copy.deepcopy(manifest)
     tampered["schema_version"] = "OtherV9"
-    _assert_code("invalid_schema", cm.validate_corpus_manifest, tampered)
+    _assert_code("invalid_schema", cm.validate_corpus_manifest, tampered, now=NOW)
 
     tampered = copy.deepcopy(manifest)
     tampered["manifest_sha256"] = "not-hex"
-    _assert_code("invalid_manifest_hash", cm.validate_corpus_manifest, tampered)
+    _assert_code("invalid_manifest_hash", cm.validate_corpus_manifest, tampered, now=NOW)
 
     # Re-sealing with a wrong precomputed hash fails closed.
     body = _body()
     with pytest.raises(cm.CorpusManifestError) as exc:
-        cm.seal_corpus_manifest({**body, "manifest_sha256": "0" * 64})
+        cm.seal_corpus_manifest({**body, "manifest_sha256": "0" * 64}, now=NOW)
     assert exc.value.code == "manifest_hash_mismatch"
     with pytest.raises(cm.CorpusManifestError) as exc:
-        cm.seal_corpus_manifest({**body, "split_sha256": {s: "0" * 64 for s in cm.SPLITS}})
+        cm.seal_corpus_manifest({**body, "split_sha256": {s: "0" * 64 for s in cm.SPLITS}}, now=NOW)
     assert exc.value.code == "split_hash_mismatch"
 
 
@@ -599,7 +671,7 @@ def test_unlock_event_requires_binding_now_state_and_consumes_once() -> None:
     )
 
     # Empty list is a no-op; a single list entry consumes through the state.
-    assert cm.validate_unlock_events(manifest, []) == []
+    assert cm.validate_unlock_events(manifest, [], now=NOW) == []
     state2 = cm.UnlockConsumptionState()
     assert cm.validate_unlock_events(manifest, [event], now=now, state=state2) == [event]
     _assert_code(
@@ -678,7 +750,7 @@ def test_unlock_event_legacy_and_binding_mismatches_fail_closed() -> None:
         if case["case_id"] in splits["fit"]:
             case["provenance"]["source_ref"] = "fixture://changed-fit"
             break
-    changed = cm.seal_corpus_manifest(_body(cases=cases, splits=splits))
+    changed = cm.seal_corpus_manifest(_body(cases=cases, splits=splits), now=NOW)
     assert changed["manifest_sha256"] != manifest["manifest_sha256"]
     assert changed["split_sha256"][cm.SEALED_SPLIT] == manifest["split_sha256"][cm.SEALED_SPLIT]
     assert changed["protocol_sha256"] == manifest["protocol_sha256"]
@@ -850,7 +922,7 @@ def test_fit_only_view_cannot_expose_validation_or_sealed_facts() -> None:
             "access_log": [_access_entry(actor="SEALED-SECRET-ACTOR")],
         },
     )
-    manifest = cm.seal_corpus_manifest(_body(cases=cases, splits=splits, custody=custody))
+    manifest = cm.seal_corpus_manifest(_body(cases=cases, splits=splits, custody=custody), now=NOW)
     event = _unlock_event(
         manifest,
         custody_person="SEALED-SECRET-CUSTODIAN",
@@ -863,7 +935,7 @@ def test_fit_only_view_cannot_expose_validation_or_sealed_facts() -> None:
         now="2026-12-24T12:00:00+08:00",
         state=cm.UnlockConsumptionState(),
     )
-    view = cm.build_fit_only_view(manifest)
+    view = cm.build_fit_only_view(manifest, now=NOW)
     assert view["schema_version"] == cm.FIT_VIEW_SCHEMA_VERSION
     assert view["split"] == "fit"
     assert view["case_count"] == 1
@@ -899,27 +971,30 @@ def test_fit_only_view_cannot_expose_validation_or_sealed_facts() -> None:
     view["cases"][0]["license"] = "mutated"
     assert fit_case["license"] == "FIT-LICENSE"
 
-    # Even if fit and validation share a family, validation facts stay hidden.
+    # Fit/validation sharing is rejected rather than projected, so validation
+    # facts never reach a fit view.
     shared_cases = copy.deepcopy(cases)
     shared_cases[1]["binary_family_id"] = "fit-fam"
     shared_cases[1]["binary_sha256"] = HEX_A
-    shared = cm.seal_corpus_manifest(
-        _body(cases=shared_cases, splits=splits, custody=_custody_for(shared_cases, splits))
+    _assert_code(
+        "binary_split_leakage",
+        cm.seal_corpus_manifest,
+        _body(cases=shared_cases, splits=splits, custody=_custody_for(shared_cases, splits)),
+        now=NOW,
     )
-    rendered_shared = json.dumps(cm.build_fit_only_view(shared), sort_keys=True)
-    assert "VAL-SECRET" not in rendered_shared
-    assert "SEALED-SECRET" not in rendered_shared
-    assert "SEALED-SECRET-FAMILY" not in rendered_shared
+    assert "VAL-SECRET" not in rendered
+    assert "SEALED-SECRET" not in rendered
+    assert "SEALED-SECRET-FAMILY" not in rendered
 
     # A tampered manifest fails before any view is projected.
     tampered = copy.deepcopy(manifest)
     tampered["cases"][2]["license"] = "changed"
-    _assert_code("split_hash_mismatch", cm.build_fit_only_view, tampered)
+    _assert_code("split_hash_mismatch", cm.build_fit_only_view, tampered, now=NOW)
 
 
 def test_corpus_scale_facts_and_protocol_binding_format() -> None:
     manifest = _sealed()
-    facts = cm.corpus_scale_facts(manifest)
+    facts = cm.corpus_scale_facts(manifest, now=NOW)
     assert facts["total_cases"] == 5
     assert facts["splits"]["fit"]["case_count"] == 2
     assert facts["splits"]["fit"]["distinct_binary_sha256_count"] == 1
@@ -934,6 +1009,7 @@ def test_corpus_scale_facts_and_protocol_binding_format() -> None:
             "invalid_protocol_sha256",
             cm.seal_corpus_manifest,
             _body(cases=None, splits=None, custody=None, protocol_sha=bad_protocol),
+            now=NOW,
         )
 
 
@@ -942,22 +1018,121 @@ def test_manifest_top_level_keys_and_metadata_fail_closed() -> None:
     for missing in ("schema_version", "corpus_id", "protocol_sha256", "cases", "splits", "custody"):
         tampered = copy.deepcopy(manifest)
         del tampered[missing]
-        _assert_code("invalid_manifest", cm.validate_corpus_manifest, tampered)
+        _assert_code("invalid_manifest", cm.validate_corpus_manifest, tampered, now=NOW)
     tampered = copy.deepcopy(manifest)
     tampered["extra"] = "x"
-    _assert_code("invalid_manifest", cm.validate_corpus_manifest, tampered)
+    _assert_code("invalid_manifest", cm.validate_corpus_manifest, tampered, now=NOW)
     tampered = copy.deepcopy(manifest)
     tampered["corpus_id"] = "bad id"
-    _assert_code("invalid_corpus_id", cm.validate_corpus_manifest, tampered)
+    _assert_code("invalid_corpus_id", cm.validate_corpus_manifest, tampered, now=NOW)
     tampered = copy.deepcopy(manifest)
     tampered["protocol_sha256"] = "not-hex"
-    _assert_code("invalid_protocol_sha256", cm.validate_corpus_manifest, tampered)
+    _assert_code("invalid_protocol_sha256", cm.validate_corpus_manifest, tampered, now=NOW)
     tampered = copy.deepcopy(manifest)
     tampered["custody"] = "not-a-list"
-    _assert_code("invalid_custody", cm.validate_corpus_manifest, tampered)
+    _assert_code("invalid_custody", cm.validate_corpus_manifest, tampered, now=NOW)
     body = _body()
     del body["custody"]
-    _assert_code("invalid_manifest", cm.seal_corpus_manifest, body)
+    _assert_code("invalid_manifest", cm.seal_corpus_manifest, body, now=NOW)
     body = _body()
     body["extra"] = "x"
-    _assert_code("invalid_manifest", cm.seal_corpus_manifest, body)
+    _assert_code("invalid_manifest", cm.seal_corpus_manifest, body, now=NOW)
+
+
+def test_validate_view_scale_and_seal_require_explicit_now_and_reject_expired_custody() -> None:
+    manifest = _sealed()
+    for func in (
+        cm.validate_corpus_manifest,
+        cm.build_fit_only_view,
+        cm.corpus_scale_facts,
+    ):
+        _assert_code("explicit_now_required", func, manifest)
+        _assert_code("explicit_now_required", func, manifest, now=None)
+        _assert_code("invalid_now", func, manifest, now="not-a-date")
+    _assert_code("explicit_now_required", cm.seal_corpus_manifest, _body())
+    _assert_code("explicit_now_required", cm.seal_corpus_manifest, _body(), now=None)
+    # Custody window is [timestamp, expiry); expired or not-yet-valid fails closed.
+    _assert_code("custody_expired", cm.validate_corpus_manifest, manifest, now=EXPIRY)
+    _assert_code("custody_expired", cm.build_fit_only_view, manifest, now=EXPIRY)
+    _assert_code("custody_expired", cm.corpus_scale_facts, manifest, now=EXPIRY)
+    _assert_code("custody_expired", cm.seal_corpus_manifest, manifest, now=EXPIRY)
+    _assert_code(
+        "custody_not_yet_valid",
+        cm.validate_corpus_manifest,
+        manifest,
+        now="2026-12-22T23:59:59+08:00",
+    )
+    assert (
+        cm.validate_corpus_manifest(manifest, now=NOW)["manifest_sha256"]
+        == manifest["manifest_sha256"]
+    )
+    # Sealing also enforces explicit now and rejects a body expired at that now.
+    cases, splits = _cases_and_splits()
+    custody = _custody_for(cases, splits, fit={"expiry": "2026-12-23T12:00:00+08:00"})
+    _assert_code(
+        "custody_expired",
+        cm.seal_corpus_manifest,
+        _body(cases=cases, splits=splits, custody=custody),
+        now=NOW,
+    )
+
+
+def test_custody_access_log_timestamps_must_be_within_custody_window() -> None:
+    cases, splits = _cases_and_splits()
+    for bad_ts in (
+        "2026-12-22T23:59:59+08:00",
+        EXPIRY,
+        "2027-01-01T00:00:00+08:00",
+    ):
+        custody = _custody_for(cases, splits, fit={"access_log": [_access_entry(timestamp=bad_ts)]})
+        _assert_code(
+            "access_log_timestamp_outside_window",
+            cm.seal_corpus_manifest,
+            _body(cases=cases, splits=splits, custody=custody),
+            now=NOW,
+        )
+    for good_ts in (TS, "2026-12-24T12:00:00+08:00"):
+        custody = _custody_for(
+            cases, splits, fit={"access_log": [_access_entry(timestamp=good_ts)]}
+        )
+        sealed = cm.seal_corpus_manifest(
+            _body(cases=cases, splits=splits, custody=custody), now=NOW
+        )
+        assert sealed["custody"][0]["access_log"][0]["timestamp"] == good_ts
+
+
+def test_json_round_trip_and_empty_unlock_events_time_behavior() -> None:
+    manifest = _sealed()
+    now = "2026-12-24T12:00:00+08:00"
+    event = _unlock_event(manifest)
+    manifest_round_trip = json.loads(json.dumps(manifest))
+    assert cm.validate_corpus_manifest(manifest_round_trip, now=now) == manifest
+    state = cm.UnlockConsumptionState()
+    event_round_trip = json.loads(json.dumps(event))
+    assert (
+        cm.validate_unlock_event(manifest_round_trip, event_round_trip, now=now, state=state)
+        == event
+    )
+    state_round_trip = cm.UnlockConsumptionState.from_dict(json.loads(json.dumps(state.to_dict())))
+    assert state_round_trip.to_dict() == state.to_dict()
+    assert state_round_trip.used_event_ids == state.used_event_ids
+    assert state_round_trip.used_nonces == state.used_nonces
+    assert state_round_trip.records == state.records
+    _assert_code(
+        "unlock_event_replayed",
+        cm.validate_unlock_event,
+        manifest_round_trip,
+        event_round_trip,
+        now=now,
+        state=state_round_trip,
+    )
+    # Empty unlock list still requires explicit now, validates custody at that
+    # now, consumes nothing and does not require state.
+    _assert_code("explicit_now_required", cm.validate_unlock_events, manifest, [])
+    _assert_code("invalid_now", cm.validate_unlock_events, manifest, [], now="not-a-date")
+    _assert_code("custody_expired", cm.validate_unlock_events, manifest, [], now=EXPIRY)
+    fresh_state = cm.UnlockConsumptionState()
+    assert cm.validate_unlock_events(manifest, [], now=now, state=fresh_state) == []
+    assert fresh_state.used_event_ids == ()
+    assert fresh_state.used_nonces == ()
+    assert cm.validate_unlock_events(manifest, [], now=now) == []

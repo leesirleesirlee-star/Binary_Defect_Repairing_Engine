@@ -13,6 +13,7 @@ from pipeline.evolve import experiment_protocol as ep
 
 TS = "2026-12-23T00:00:00+08:00"
 EXPIRY = "2026-12-31T23:59:59+08:00"
+NOW = "2026-12-24T12:00:00+08:00"
 FIT_BINARY = "a" * 64
 VAL_BINARY = "b" * 64
 
@@ -108,6 +109,9 @@ def _case(
     binary: str,
     defect: str,
     oracle_version: str = "case-oracle-v1",
+    prepared: bool = True,
+    supported: bool = True,
+    unsupported_reason: str | None = None,
 ) -> dict:
     return {
         "case_id": case_id,
@@ -118,9 +122,9 @@ def _case(
         "contract_sha256": "c" * 64,
         "input_sha256": "d" * 64,
         "provenance": _provenance("fixture://" + case_id),
-        "prepared": True,
-        "supported": True,
-        "unsupported_reason": None,
+        "prepared": prepared,
+        "supported": supported,
+        "unsupported_reason": unsupported_reason,
         "oracle_version": oracle_version,
     }
 
@@ -157,6 +161,9 @@ def _corpus(
     fit_count: int = 2,
     validation_count: int = 1,
     oracle_version: str = "case-oracle-v1",
+    sealed_cross_coverage: bool = True,
+    unsupported_sealed: int = 0,
+    unprepared_sealed: int = 0,
 ) -> dict:
     families = tuple(families)
     defect_classes = tuple(defect_classes)
@@ -197,7 +204,22 @@ def _corpus(
     for index in range(sealed_count):
         cid = f"sealed-{index:03d}"
         family = families[index % len(families)]
-        defect = defect_classes[index % len(defect_classes)]
+        if sealed_cross_coverage:
+            # Complete family x class cross-coverage (2x2 for the default fixture).
+            defect = defect_classes[(index // len(families)) % len(defect_classes)]
+        else:
+            # Legacy non-cross layout: family and class cycle in lockstep (A-X/B-Y).
+            defect = defect_classes[index % len(defect_classes)]
+        prepared = True
+        supported = True
+        reason: str | None = None
+        if index < unprepared_sealed:
+            prepared = False
+            supported = False
+            reason = "unprepared sealed case"
+        elif index < unprepared_sealed + unsupported_sealed:
+            supported = False
+            reason = "unsupported sealed case"
         sealed_ids.append(cid)
         cases.append(
             _case(
@@ -206,6 +228,9 @@ def _corpus(
                 binary=sealed_binaries[family],
                 defect=defect,
                 oracle_version=oracle_version,
+                prepared=prepared,
+                supported=supported,
+                unsupported_reason=reason,
             )
         )
     splits = {
@@ -226,7 +251,7 @@ def _corpus(
         "splits": splits,
         "custody": custody,
     }
-    return cm.seal_corpus_manifest(body)
+    return cm.seal_corpus_manifest(body, now=NOW)
 
 
 def test_valid_v2_protocol_is_sealed_hash_bound_and_deterministic() -> None:
@@ -392,6 +417,58 @@ def test_frozen_v2_baseline_immutable_versions_and_append_successor() -> None:
     wrong_baseline["baseline_document_sha256"] = "0" * 64
     _assert_code("invalid_baseline_document", ep.seal_protocol, wrong_baseline)
     _assert_code("invalid_protocol_chain", ep.validate_protocol_chain, [])
+
+
+def test_protocol_chain_pins_canonical_v2_root_and_rejects_forged_roots() -> None:
+    v2 = _protocol()
+    assert (
+        ep.FROZEN_V2_PROTOCOL_SHA256
+        == "16d7fcc174c39ee543e6d9d95239c915e69843a4f4289c1444d596daa9056424"
+    )
+    assert v2["protocol_sha256"] == ep.FROZEN_V2_PROTOCOL_SHA256
+    assert ep.validate_protocol_chain([v2]) == [v2]
+    assert ep.validate_protocol_chain([v2], trusted_root_sha256=v2["protocol_sha256"]) == [v2]
+
+    # A forged alternative V2 body (valid protocol shape, different root) is
+    # rejected by the pinned root, with or without a consistent successor.
+    forged_body = _protocol_body()
+    forged_body["budgets"]["tokens_per_case"] = 12345
+    forged = ep.seal_protocol(forged_body)
+    assert forged["protocol_sha256"] != v2["protocol_sha256"]
+    _assert_code("invalid_protocol_root", ep.validate_protocol_chain, [forged])
+    forged_v3 = copy.deepcopy(forged)
+    forged_v3.pop("protocol_sha256")
+    forged_v3["protocol_version"] = 3
+    forged_v3["supersedes"] = forged["protocol_sha256"]
+    forged_v3["changes"] = ["forged successor"]
+    forged_successor = ep.append_protocol_successor(forged, forged_v3)
+    _assert_code("invalid_protocol_root", ep.validate_protocol_chain, [forged, forged_successor])
+    # An explicit external trusted root must match; malformed/mismatched roots
+    # fail closed. Default remains the pinned canonical V2 root.
+    _assert_code(
+        "invalid_protocol_root",
+        ep.validate_protocol_chain,
+        [v2],
+        trusted_root_sha256=forged["protocol_sha256"],
+    )
+    _assert_code(
+        "invalid_protocol_root",
+        ep.validate_protocol_chain,
+        [forged],
+        trusted_root_sha256=v2["protocol_sha256"],
+    )
+    _assert_code(
+        "invalid_trusted_root",
+        ep.validate_protocol_chain,
+        [v2],
+        trusted_root_sha256="not-hex",
+    )
+    _assert_code(
+        "invalid_trusted_root",
+        ep.validate_protocol_chain,
+        [v2],
+        trusted_root_sha256="A" * 64,
+    )
 
 
 def test_four_arms_are_fixed_and_cannot_be_overridden() -> None:
@@ -560,35 +637,94 @@ def test_budgets_stop_rules_controls_claims_and_status_fail_closed() -> None:
 def test_protocol_against_corpus_enforces_scale_oracle_binding_and_hash() -> None:
     protocol = _protocol()
     corpus = _corpus(protocol)
-    result = ep.validate_protocol_against_corpus(protocol, corpus)
+    result = ep.validate_protocol_against_corpus(protocol, corpus, now=NOW)
     assert result["protocol_sha256"] == protocol["protocol_sha256"]
     assert result["sealed_final_test_cases"] == 40
+    assert result["sealed_final_test_declared_cases"] == 40
+    assert result["sealed_final_test_excluded_cases"] == 0
+    assert (
+        result["sealed_final_test_denominator"] == "supported_and_prepared_sealed_final_test_cases"
+    )
     assert result["binary_families"] == ["sealed-a", "sealed-b"]
     assert result["defect_classes"] == ["CWE-121", "CWE-134"]
+    assert result["family_class_pairs"] == [
+        ["sealed-a", "CWE-121"],
+        ["sealed-a", "CWE-134"],
+        ["sealed-b", "CWE-121"],
+        ["sealed-b", "CWE-134"],
+    ]
+    assert result["cross_coverage_verified"] is True
+
+    # Explicit now is required and custody expiry fails closed (corpus errors).
+    with pytest.raises(cm.CorpusManifestError) as now_exc:
+        ep.validate_protocol_against_corpus(protocol, corpus)
+    assert now_exc.value.code == "explicit_now_required"
+    with pytest.raises(cm.CorpusManifestError) as exp_exc:
+        ep.validate_protocol_against_corpus(protocol, corpus, now=EXPIRY)
+    assert exp_exc.value.code == "custody_expired"
+
+    # Global distinct families/classes are not enough: A-X/B-Y lacks 2x2
+    # family x class cross-coverage and is rejected.
+    _assert_code(
+        "minimum_scale_not_met",
+        ep.validate_protocol_against_corpus,
+        protocol,
+        _corpus(protocol, sealed_cross_coverage=False),
+        now=NOW,
+    )
+    with pytest.raises(ep.ExperimentProtocolError) as cross_exc:
+        ep.validate_protocol_against_corpus(
+            protocol, _corpus(protocol, sealed_cross_coverage=False), now=NOW
+        )
+    assert cross_exc.value.code == "minimum_scale_not_met"
+    assert "cross-coverage" in str(cross_exc.value)
+
+    # Unsupported/unprepared sealed cases are excluded from the minimum
+    # denominator: 40 declared with one excluded has only 39 eligible.
+    for kwargs in ({"unsupported_sealed": 1}, {"unprepared_sealed": 1}):
+        _assert_code(
+            "minimum_scale_not_met",
+            ep.validate_protocol_against_corpus,
+            protocol,
+            _corpus(protocol, **kwargs),
+            now=NOW,
+        )
+    # 41 declared with one excluded still has 40 eligible and cross-coverage;
+    # the result reports both declared and eligible counts explicitly.
+    mixed = _corpus(protocol, sealed_count=41, unsupported_sealed=1)
+    mixed_result = ep.validate_protocol_against_corpus(protocol, mixed, now=NOW)
+    assert mixed_result["sealed_final_test_cases"] == 40
+    assert mixed_result["sealed_final_test_declared_cases"] == 41
+    assert mixed_result["sealed_final_test_excluded_cases"] == 1
+    assert mixed_result["cross_coverage_verified"] is True
 
     _assert_code(
         "minimum_scale_not_met",
         ep.validate_protocol_against_corpus,
         protocol,
         _corpus(protocol, sealed_count=39),
+        now=NOW,
     )
     _assert_code(
         "minimum_scale_not_met",
         ep.validate_protocol_against_corpus,
         protocol,
         _corpus(protocol, families=("sealed-a",)),
+        now=NOW,
     )
     _assert_code(
         "minimum_scale_not_met",
         ep.validate_protocol_against_corpus,
         protocol,
         _corpus(protocol, defect_classes=("CWE-121",)),
+        now=NOW,
     )
     _assert_code(
         "oracle_version_mismatch",
         ep.validate_protocol_against_corpus,
         protocol,
         _corpus(protocol, oracle_version="other-oracle"),
+        now=NOW,
     )
 
     # Protocol hash binding mismatch.
@@ -600,12 +736,14 @@ def test_protocol_against_corpus_enforces_scale_oracle_binding_and_hash() -> Non
         ep.validate_protocol_against_corpus,
         protocol,
         _corpus(other_protocol),
+        now=NOW,
     )
     _assert_code(
         "corpus_protocol_mismatch",
         ep.validate_protocol_against_corpus,
         other_protocol,
         corpus,
+        now=NOW,
     )
 
     # Higher declared minima are enforced against the same corpus.
@@ -617,14 +755,15 @@ def test_protocol_against_corpus_enforces_scale_oracle_binding_and_hash() -> Non
         ep.validate_protocol_against_corpus,
         strict_protocol,
         _corpus(strict_protocol, sealed_count=40),
+        now=NOW,
     )
 
     # Tampered corpus/manifest fails before any scale claim.
     tampered = copy.deepcopy(corpus)
     tampered["cases"][0]["license"] = "changed"
     for call in (
-        lambda: cm.validate_corpus_manifest(tampered),
-        lambda: ep.validate_protocol_against_corpus(protocol, tampered),
+        lambda: cm.validate_corpus_manifest(tampered, now=NOW),
+        lambda: ep.validate_protocol_against_corpus(protocol, tampered, now=NOW),
     ):
         with pytest.raises(cm.CorpusManifestError) as exc:
             call()
