@@ -1,0 +1,976 @@
+{
+  "title": "ROUND50_484_CROSS_MODULE_SCOPE_EVIDENCE — #484 bounded evolve+infra cross-module scope evidence package",
+  "version_date_sgt": "v1.0 · 2027-01-01 21:08 SGT",
+  "version_date_utc": "v1.0 · 2027-01-01 13:08 UTC",
+  "source_main": "a902564e6c3d5536437787cb512ba89debed6eac",
+  "source_pr_heads": {
+    "#503": "da2838de47d32f56376e071a4fadae702f5faea0",
+    "#484": "da6f5d736717c4cf237ef89b9fcb03b1ef89c97d",
+    "#478": "45ffe9952d1c2d02308cae5ee601671cafa55ff6",
+    "#510": "a58f4fc7221048f55be1e8f4072201603a8f310f",
+    "#485": "7ad8649424738589da7e20da1aacd159edefec9c",
+    "#493": "14eb35f86f19ee125fd31f20a5e624b385a6e85c",
+    "#513": "7325b08dca756a674ba3df4a24859e4f968d4835 (test success; modules failure)",
+    "#512": "a0301b91583d00c25e233bc18d59b6d77706ba6e (docs-only)"
+  },
+  "source_old_heads_preserved": {
+    "#484": "bef0658a2fd223b93d1aa3c98e73472c37a299ec (old review 6574610177 CHANGES_REQUESTED; preserved)",
+    "#503": "e0906f538e448c3d606a807c734f196f089e4bb7",
+    "#485": "25b98936123b6f0af0a9977accfa57409122a738",
+    "#493": "1eb2d4594fb2646edb137cc40df3e95bad85ee65",
+    "#478": "8f949d394cff3bbc90719ccac9524b0a1ea68330",
+    "#510": "566a05ea12d5ba4534da9cf7b13ed18824b19790"
+  },
+  "evidence_sha256": "0183f15b93cbea6011d77d42087b6f5e5c217c80e76712fa487347400f478890",
+  "responsible_m2": "M2 — archive-417 (read-only evidence package; M2 implementation owner @huajinyao; no self-approval/merge; only assigned root files and copies written)",
+  "status": "EVIDENCE COMPLETE — #484 Option A/(b)/strict-demo logic and tests independently verified PASS at exact head da6f5d73; cross-module scope BLOCKED ON M1/Owner bounded-scope decision; CI test failure is the known 25 pre-existing G-4 failures (separate; #513 needed); CI modules failure is the evolve+infra cross-module rule conflict; no merge, no approval, no M1/Owner reply since 12:12Z; D-03 EXPIRED/not relied on.",
+  "blocker": "M1/Owner written decision required among APPROVE_BOUNDED_CROSS_MODULE_SCOPE / REQUIRE_RESTRUCTURE / BLOCKED_POLICY_DECISION for PR #484 exact head da6f5d73 over base a902564e and the exact 17 files; no current legal module-label combination passes both check_modules and check_import_boundaries; #513 (test-only G-4 clock determinism) remains separate and needed for a green test job; old #484 review 6574610177 applies only to old head bef0658a; no M1/Owner reply since 12:12Z; no merge/approval.",
+  "next": "M1/Owner records one written option on #484; APPROVE_BOUNDED_CROSS_MODULE_SCOPE must explicitly include (i) a written one-head modules-check waiver for exact head/file list or (ii) direction to a separate authorized module/CI-owner allowlist/label change; then M1 exact-head code review, fresh exact-head CI test green after #513/G-4 disposition, and modules disposition; M2 makes no code/CI/PR/GitHub writes and no merge/approval; if REQUIRE_RESTRUCTURE or BLOCKED_POLICY_DECISION, #484 remains open/unapproved and #501 remains BLOCKED_ON_484/NOT PASS.",
+  "evidence_sha256_sources": {
+    "m1_484_decision_8275790194": "e06d2d1f4e4f6783047a7832f68935bec18413319683054fc75547085afafb71",
+    "m1_update_8275968705": "1d40083f0f882a2b84cf62cc68e350dab8df5bca434975f292b218671c0a0f62",
+    "round49_execution_report": "21ebb435ca7ce8aed6c843fcefb2e77d8ac26978724373c2785c9f6adf4c394d",
+    "round49_485_493_recon": "4a5c0c5a5107511ec3dcfcd37871ab29467234b6a29f960b7c67cf1d6d1475fd",
+    "pr484_diff_a902_to_da6f5d73": "6a8c75b463d5bd788fee15adaf87912e29e4cb1061391b130c070d130de6cd24",
+    "pr484_17_file_manifest": "5e94cd4c16390aec32e615a0d1bdc1da65331783cd47f072f25810b6e99d79f6",
+    "logs": {
+      "base_old_infra": "90c4a5b6a9de5575007d30f14999d94f1035eae80142cd1b53fb4925b3752d08",
+      "evolve_only_old_infra": "b9fcf757654d7a253b9011386201e720bc7bf2c331023d1b4b0275da00985a90",
+      "evolve_only_evolve": "4b07d7b7dd43f1d83a396cb06890c17a9d442faeed39bda1841614101ebea92b",
+      "infra_tests_only_new_infra": "957e15be9f60f6726658a9f799cb3d79c137f009930e0711c62da7703663dffc",
+      "infra_without_evolve_new_infra": "9fb192595eaf3145c21a9672393a6688706e1c0341303e2a7e141009bde9b3cd",
+      "final_new_infra": "69ea5d1e62661718e1b0403ec923ae87dd6b95f72eea957293b631e753b1dc3a",
+      "targeted_6_files": "7c4c714643e4ff7f6986b1dc71fb70e92409baf532fadcaee0dd36225080c768",
+      "tests_evolve": "eae1f4a7aebc890af5246b7b29f62d5033c6161bed0a4726e21146c430c56077",
+      "history_demo_subset": "7dd6ba11a0e4ccc2f7f7b9282e21d3f913f47377c0bfc77d5221c4cbac646b59",
+      "conditional_501": "7fefcaf66f6e7137767bc25d16d128cbf7b8617ad0b6f14fbf9a0b8e7fdd81cd",
+      "ruff_check": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+      "ruff_format": "a0631b1b9ffaefe92de574df95960f959df5a61d69012f0ef52c61684447d985"
+    }
+  },
+  "evidence_core": {
+    "scope_and_method": {
+      "pr": "#484",
+      "exact_head": "da6f5d736717c4cf237ef89b9fcb03b1ef89c97d",
+      "exact_base": "a902564e6c3d5536437787cb512ba89debed6eac",
+      "merge_base": "a902564e6c3d5536437787cb512ba89debed6eac",
+      "worktree": "/tmp/plan18/r49-484",
+      "read_only": true,
+      "diff_files": 17,
+      "diff_insertions": 6628,
+      "diff_deletions": 397,
+      "diff_shortstat": "17 files changed, 6628 insertions(+), 397 deletions(-)",
+      "diff_sha256": "6a8c75b463d5bd788fee15adaf87912e29e4cb1061391b130c070d130de6cd24",
+      "file_manifest_sha256": "5e94cd4c16390aec32e615a0d1bdc1da65331783cd47f072f25810b6e99d79f6",
+      "deliverable_assignment": "Only assigned root file ROUND50_484_CROSS_MODULE_SCOPE_EVIDENCE.md, round-g/ROUND50_484_cross_module_scope.json, and copies of both are written; no repo code/PR/GitHub writes; no approval/merge; no D-03 reliance."
+    },
+    "files": [
+      {
+        "path": "docs/evolve/R484_POLICY_A_AND_RESIDUALS.md",
+        "module": "infra",
+        "owner": "@huajinyao",
+        "purpose": "Policy record: Option A real production CriticRecord requirement, pending_provenance removal, P1 Option (b) residual, narrow self-improve-demo carve-out, legacy-direct read-only marker, test matrix, unresolved M1/Owner items, follow-up verification notes (non-runtime).",
+        "required_for_option_a": "yes",
+        "option_a_basis": "M1 decision requires explicit non-production/read-only isolation in code and documentation; this file documents Option A/(b)/demo/legacy limits, tests and residual items (documentation-only, not runtime).",
+        "source_commit": "da6f5d736717c4cf237ef89b9fcb03b1ef89c97d",
+        "source_commit_short": "da6f5d73",
+        "source_commit_subject": "chore(evolve): format #484 policy A files and add demo participation regression",
+        "added_lines": 64,
+        "deleted_lines": 0,
+        "total_lines": 64,
+        "lines": "+64/-0; total 64",
+        "head_blob_sha256": "c19d0860151e6d6023b7aafe671918300f8001546964201ff948606b1caadc65"
+      },
+      {
+        "path": "pipeline/evolve/critic.py",
+        "module": "evolve",
+        "owner": "@huajinyao",
+        "purpose": "Strict deterministic production critic judge/SPEC and CriticRecord; canonical #504 record fields, raw output hash, scope and source binding; separates offline demo judge; supplies the real approved production CriticRecord required by Option A.",
+        "required_for_option_a": "yes",
+        "option_a_basis": "Production critic identity/record/raw-output/canonical alignment is needed for a real approved production CriticRecord that Option A accepts; gate rejects demo/gate-only/malformed records.",
+        "source_commit": "ec985c09b7077ca6dd60893b715c14746964fe6a",
+        "source_commit_short": "ec985c09",
+        "source_commit_subject": "fix(evolve): align #484 critic, scope and gate with canonical #504 contract",
+        "added_lines": 627,
+        "deleted_lines": 0,
+        "total_lines": 801,
+        "lines": "+627/-0; total 801",
+        "head_blob_sha256": "1fb2e508949148d63e2e9a58955413408af55126fdac31651de6d7829027f917"
+      },
+      {
+        "path": "pipeline/evolve/evolution_loop.py",
+        "module": "evolve",
+        "owner": "@huajinyao",
+        "purpose": "New SE-03 deterministic propose -> critic -> merge -> gate -> ledger loop with judge resolution/demo path, accepted/rejected provenance, retire/rollback; original loop feature; exercises Option A gate/critic paths in tests.",
+        "required_for_option_a": "no",
+        "option_a_basis": "SE-03 loop feature; live Option A enforcement is in gate.py + scripts/evolve_gate_orchestrator.py; not semantically required for Option A policy (still part of exact head and scope request).",
+        "source_commit": "c87c60978c43d933aaebb7c9d65207906dd181d9",
+        "source_commit_short": "c87c6097",
+        "source_commit_subject": "fix(evolve): isolate demo and legacy boundaries and enforce canonical validation",
+        "added_lines": 767,
+        "deleted_lines": 0,
+        "total_lines": 767,
+        "lines": "+767/-0; total 767",
+        "head_blob_sha256": "e67dda6d58ad71136d918adf8c08f69ea7cc1fb66483c8688a961bcfce75b82e"
+      },
+      {
+        "path": "pipeline/evolve/gate.py",
+        "module": "evolve",
+        "owner": "@huajinyao",
+        "purpose": "Core Option A enforcement: accepted production gate requires real approved CriticRecordV1; removes pending_provenance bypass; canonical boundary validation; explicit legacy-direct read-only marker; narrow historical-demo carve-out; P1 rejection/no strip; demo isolation/partial-scope fail-closed.",
+        "required_for_option_a": "yes",
+        "option_a_basis": "Central Option A/pending-bypass/P1/demo/legacy/canonical enforcement file.",
+        "source_commit": "da6f5d736717c4cf237ef89b9fcb03b1ef89c97d",
+        "source_commit_short": "da6f5d73",
+        "source_commit_subject": "chore(evolve): format #484 policy A files and add demo participation regression",
+        "added_lines": 1452,
+        "deleted_lines": 84,
+        "total_lines": 2634,
+        "lines": "+1452/-84; total 2634",
+        "head_blob_sha256": "b320fb81dc2964293a43c8a56423df1dcdd008a8a39f9909717a2e3a127de256"
+      },
+      {
+        "path": "pipeline/evolve/merge.py",
+        "module": "evolve",
+        "owner": "@huajinyao",
+        "purpose": "SE-03 scope-required merge and behavior-change variants/compression; original loop feature/scope propagation.",
+        "required_for_option_a": "no",
+        "option_a_basis": "SE-03 merge/scope feature; not required for Option A gate/critic policy (still in exact head).",
+        "source_commit": "ec985c09b7077ca6dd60893b715c14746964fe6a",
+        "source_commit_short": "ec985c09",
+        "source_commit_subject": "fix(evolve): align #484 critic, scope and gate with canonical #504 contract",
+        "added_lines": 75,
+        "deleted_lines": 1,
+        "total_lines": 300,
+        "lines": "+75/-1; total 300",
+        "head_blob_sha256": "a3911749378e5defca5f2b79464bf9916257ac8930f62d092eb0e388d961dd3e"
+      },
+      {
+        "path": "pipeline/evolve/proposer.py",
+        "module": "evolve",
+        "owner": "@huajinyao",
+        "purpose": "SE-03 proposal evidence/scope preservation and validation; original loop feature.",
+        "required_for_option_a": "no",
+        "option_a_basis": "SE-03 proposer/scope feature; not required for Option A gate/critic policy (still in exact head).",
+        "source_commit": "ec985c09b7077ca6dd60893b715c14746964fe6a",
+        "source_commit_short": "ec985c09",
+        "source_commit_subject": "fix(evolve): align #484 critic, scope and gate with canonical #504 contract",
+        "added_lines": 78,
+        "deleted_lines": 2,
+        "total_lines": 385,
+        "lines": "+78/-2; total 385",
+        "head_blob_sha256": "87edfb33d2f8fe855fc9c3b9d18d403ca5e1219dd93a02ffd177ac30977786e3"
+      },
+      {
+        "path": "scripts/evolve_gate_orchestrator.py",
+        "module": "infra",
+        "owner": "@huajinyao",
+        "purpose": "Live orchestrator/CLI Option A: default accepted gate-only fails closed accepted_gate_requires_production_critic_record (no mutation/outputs); --critic-record required for accepted; canonical decision + CriticSourceBindingV1 built before append; infra module.",
+        "required_for_option_a": "yes",
+        "option_a_basis": "Live production admission path named by M1 Option A; default/CLI fail-closed and real critic binding are enforced here.",
+        "source_commit": "0692ad588cb209987117033962042c9378302769",
+        "source_commit_short": "0692ad58",
+        "source_commit_subject": "fix(evolve): enforce #484 policy Option A critic provenance and demo/legacy isolation",
+        "added_lines": 151,
+        "deleted_lines": 182,
+        "total_lines": 1716,
+        "lines": "+151/-182; total 1716",
+        "head_blob_sha256": "1ac0f0c0cae49801ec016cc0bd475822095e0ff1a7303c271e9ba3f84795b6a6"
+      },
+      {
+        "path": "tests/evolve/test_484_policy_a.py",
+        "module": "evolve",
+        "owner": "@huajinyao",
+        "purpose": "Option A/(b)/demo/legacy regressions: default/CLI fail-closed, production critic/canonical binding, pending bypass removed, P1 canonical rejection, strict demo shape/invalid participation, legacy read-only marker, raw canonical rejects.",
+        "required_for_option_a": "yes",
+        "option_a_basis": "Option A regression test file required by M1 decision.",
+        "source_commit": "da6f5d736717c4cf237ef89b9fcb03b1ef89c97d",
+        "source_commit_short": "da6f5d73",
+        "source_commit_subject": "chore(evolve): format #484 policy A files and add demo participation regression",
+        "added_lines": 466,
+        "deleted_lines": 0,
+        "total_lines": 466,
+        "lines": "+466/-0; total 466",
+        "head_blob_sha256": "9c7056745aa225852f4cfd8466f281c8ca72d77b24546318b53512f9c45f2074"
+      },
+      {
+        "path": "tests/evolve/test_critic.py",
+        "module": "evolve",
+        "owner": "@huajinyao",
+        "purpose": "Canonical critic record/raw-output/source-binding/scope tests supporting the required production critic path; updated for canonical #504 alignment.",
+        "required_for_option_a": "yes",
+        "option_a_basis": "Regression coverage for required production critic record/canonical source-binding behavior.",
+        "source_commit": "c87c60978c43d933aaebb7c9d65207906dd181d9",
+        "source_commit_short": "c87c6097",
+        "source_commit_subject": "fix(evolve): isolate demo and legacy boundaries and enforce canonical validation",
+        "added_lines": 91,
+        "deleted_lines": 2,
+        "total_lines": 394,
+        "lines": "+91/-2; total 394",
+        "head_blob_sha256": "83d6a5d2e1e8793f656f43b96a2ed49828f85148994423ab05bde33e02ca5c16"
+      },
+      {
+        "path": "tests/evolve/test_evolution_loop.py",
+        "module": "evolve",
+        "owner": "@huajinyao",
+        "purpose": "Tests for new SE-03 loop: demo/offline separation, critic/gate/merge ordering, rejected/retired/rollback provenance; original feature.",
+        "required_for_option_a": "no",
+        "option_a_basis": "SE-03 loop feature tests; not Option A policy requirement (still in exact head).",
+        "source_commit": "c87c60978c43d933aaebb7c9d65207906dd181d9",
+        "source_commit_short": "c87c6097",
+        "source_commit_subject": "fix(evolve): isolate demo and legacy boundaries and enforce canonical validation",
+        "added_lines": 934,
+        "deleted_lines": 0,
+        "total_lines": 934,
+        "lines": "+934/-0; total 934",
+        "head_blob_sha256": "7661df3cf3144ec9ec25b4361bb692e09525dd3504512504275a0740f284f77e"
+      },
+      {
+        "path": "tests/evolve/test_gate.py",
+        "module": "evolve",
+        "owner": "@huajinyao",
+        "purpose": "Gate behavior/legacy/demo/scope/canonical validation expectations updated for Option A; default gate-only legacy marker and production rejection covered.",
+        "required_for_option_a": "yes",
+        "option_a_basis": "Gate regression tests aligned to Option A and original blockers.",
+        "source_commit": "c87c60978c43d933aaebb7c9d65207906dd181d9",
+        "source_commit_short": "c87c6097",
+        "source_commit_subject": "fix(evolve): isolate demo and legacy boundaries and enforce canonical validation",
+        "added_lines": 93,
+        "deleted_lines": 16,
+        "total_lines": 290,
+        "lines": "+93/-16; total 290",
+        "head_blob_sha256": "9088a5adf49a903481f369b941923b08cb2f50c8209d36323cad50dd25b09cd0"
+      },
+      {
+        "path": "tests/evolve/test_ledger_memory_bridge.py",
+        "module": "evolve",
+        "owner": "@huajinyao",
+        "purpose": "4-line fixture alignment: removes legacy_direct_test_only from manually attached canonical decision/critic fixture so #495 bridge tests stay canonical-valid after the explicit legacy marker is introduced.",
+        "required_for_option_a": "yes",
+        "option_a_basis": "Required fixture alignment to keep existing #495 bridge tests passing under the new gate legacy marker.",
+        "source_commit": "0692ad588cb209987117033962042c9378302769",
+        "source_commit_short": "0692ad58",
+        "source_commit_subject": "fix(evolve): enforce #484 policy Option A critic provenance and demo/legacy isolation",
+        "added_lines": 4,
+        "deleted_lines": 0,
+        "total_lines": 3278,
+        "lines": "+4/-0; total 3278",
+        "head_blob_sha256": "6c12572eb29f89a03c23f5f40e9c5817f7c89a553d1615e4aaef9ddcfac01500"
+      },
+      {
+        "path": "tests/evolve/test_merge.py",
+        "module": "evolve",
+        "owner": "@huajinyao",
+        "purpose": "SE-03 merge/scope tests updated for scope-required merge; original feature.",
+        "required_for_option_a": "no",
+        "option_a_basis": "SE-03 merge/scope tests; not Option A policy requirement (still in exact head).",
+        "source_commit": "c87c60978c43d933aaebb7c9d65207906dd181d9",
+        "source_commit_short": "c87c6097",
+        "source_commit_subject": "fix(evolve): isolate demo and legacy boundaries and enforce canonical validation",
+        "added_lines": 33,
+        "deleted_lines": 9,
+        "total_lines": 396,
+        "lines": "+33/-9; total 396",
+        "head_blob_sha256": "d08cf4ff843c2b0c014a046f3285079ccc550e0edc0850116d78f2831cf5b02f"
+      },
+      {
+        "path": "tests/evolve/test_p1.py",
+        "module": "evolve",
+        "owner": "@huajinyao",
+        "purpose": "P1 Option (b) canonical rejection/no-strip expectations plus legacy-marker P1 non-production boundary and byte-identical default expectations.",
+        "required_for_option_a": "yes",
+        "option_a_basis": "Part of M1 P1 Option (b) decision and legacy-marker regression alignment.",
+        "source_commit": "0692ad588cb209987117033962042c9378302769",
+        "source_commit_short": "0692ad58",
+        "source_commit_subject": "fix(evolve): enforce #484 policy Option A critic provenance and demo/legacy isolation",
+        "added_lines": 122,
+        "deleted_lines": 9,
+        "total_lines": 690,
+        "lines": "+122/-9; total 690",
+        "head_blob_sha256": "93c24969656e6a7700324d2062ceb1eca273e26d17f5442b16dcf518d0c570fb"
+      },
+      {
+        "path": "tests/evolve/test_proposer.py",
+        "module": "evolve",
+        "owner": "@huajinyao",
+        "purpose": "SE-03 proposer/scope tests; original feature.",
+        "required_for_option_a": "no",
+        "option_a_basis": "SE-03 proposer/scope tests; not Option A policy requirement (still in exact head).",
+        "source_commit": "c87c60978c43d933aaebb7c9d65207906dd181d9",
+        "source_commit_short": "c87c6097",
+        "source_commit_subject": "fix(evolve): isolate demo and legacy boundaries and enforce canonical validation",
+        "added_lines": 28,
+        "deleted_lines": 8,
+        "total_lines": 433,
+        "lines": "+28/-8; total 433",
+        "head_blob_sha256": "9bc2071700d9d230661865815fa4fa1f0371b3fe32ecaeae09db0e12df5d3293"
+      },
+      {
+        "path": "tests/evolve/test_scope_fields.py",
+        "module": "evolve",
+        "owner": "@huajinyao",
+        "purpose": "Original blockers + Option A canonical boundary tests: demo isolation/no production poisoning, partial/legacy-unscoped scope fail-closed, explicit legacy-direct marker with exact raw-canonical rejection, #495-style scope/critic tests.",
+        "required_for_option_a": "yes",
+        "option_a_basis": "Covers original M1 blockers and exact raw-canonical rejection required by decision.",
+        "source_commit": "da6f5d736717c4cf237ef89b9fcb03b1ef89c97d",
+        "source_commit_short": "da6f5d73",
+        "source_commit_subject": "chore(evolve): format #484 policy A files and add demo participation regression",
+        "added_lines": 1448,
+        "deleted_lines": 0,
+        "total_lines": 1448,
+        "lines": "+1448/-0; total 1448",
+        "head_blob_sha256": "96cf3d331018e9b27c3da8de780cfe70539000817a6eb7932aded924d9082419"
+      },
+      {
+        "path": "tests/infra/test_evolve_gate_orchestrator.py",
+        "module": "infra",
+        "owner": "@huajinyao",
+        "purpose": "Orchestrator/CLI Option A tests: canonical accepted provenance, supplied critic binding, full canonical output, malformed/demo/gate-only rejection, default/CLI fail-closed no mutation/outputs, pending bypass removed, source-binding tamper, live CLI stack; #501 conditional history_demo test executes/passes; infra module.",
+        "required_for_option_a": "yes",
+        "option_a_basis": "Live orchestrator/CLI Option A regression tests required by decision; infra module.",
+        "source_commit": "da6f5d736717c4cf237ef89b9fcb03b1ef89c97d",
+        "source_commit_short": "da6f5d73",
+        "source_commit_subject": "chore(evolve): format #484 policy A files and add demo participation regression",
+        "added_lines": 195,
+        "deleted_lines": 84,
+        "total_lines": 1918,
+        "lines": "+195/-84; total 1918",
+        "head_blob_sha256": "c0b88a32dc95dd5cc479799c88d5eee495f214501f92fb68cc1a178678bb466c"
+      }
+    ],
+    "file_manifest_sha256": "5e94cd4c16390aec32e615a0d1bdc1da65331783cd47f072f25810b6e99d79f6",
+    "commits": {
+      "da6f5d736717c4cf237ef89b9fcb03b1ef89c97d": "chore(evolve): format #484 policy A files and add demo participation regression",
+      "0692ad588cb209987117033962042c9378302769": "fix(evolve): enforce #484 policy Option A critic provenance and demo/legacy isolation",
+      "c87c60978c43d933aaebb7c9d65207906dd181d9": "fix(evolve): isolate demo and legacy boundaries and enforce canonical validation",
+      "7b5a960c831861cec18925390f4e20f1f940e043": "fix(evolve): canonical-validate production cost-extended rejected gates",
+      "ec985c09b7077ca6dd60893b715c14746964fe6a": "fix(evolve): align #484 critic, scope and gate with canonical #504 contract",
+      "6eebf08d0700e9b2db8131a4280f6906cf92a4c8": "fix(evolve): carry recorded skill scope and raw critic output (SE-03 F3/F5)",
+      "516f2bcf190c15c124b51c8630e40c7dbba56924": "feat(evolve): wire independent critic and deterministic merge loop (SE-03)"
+    },
+    "module_ownership": {
+      "command": "python3 scripts/check_modules.py --base a902564e6c3d5536437787cb512ba89debed6eac (no labels; table rows give actual module from modules.json/check_modules, not directory guess)",
+      "module_paths": {
+        "evolve": [
+          "pipeline/evolve/",
+          "tests/evolve/"
+        ],
+        "infra": [
+          ".github/",
+          "scripts/",
+          "docs/",
+          "tests/",
+          "benchmark/",
+          "README.md",
+          "START-HERE.md",
+          "AGENTS.md",
+          "CONTRIBUTING.md",
+          "SECURITY.md",
+          "LICENSE",
+          ".gitignore",
+          ".gitattributes",
+          ".editorconfig",
+          "requirements.txt",
+          "pyproject.toml",
+          "modules.json",
+          "pipeline/README.md"
+        ]
+      },
+      "files": {
+        "evolve": [
+          "pipeline/evolve/critic.py",
+          "pipeline/evolve/evolution_loop.py",
+          "pipeline/evolve/gate.py",
+          "pipeline/evolve/merge.py",
+          "pipeline/evolve/proposer.py",
+          "tests/evolve/test_484_policy_a.py",
+          "tests/evolve/test_critic.py",
+          "tests/evolve/test_evolution_loop.py",
+          "tests/evolve/test_gate.py",
+          "tests/evolve/test_ledger_memory_bridge.py",
+          "tests/evolve/test_merge.py",
+          "tests/evolve/test_p1.py",
+          "tests/evolve/test_proposer.py",
+          "tests/evolve/test_scope_fields.py"
+        ],
+        "infra": [
+          "docs/evolve/R484_POLICY_A_AND_RESIDUALS.md",
+          "scripts/evolve_gate_orchestrator.py",
+          "tests/infra/test_evolve_gate_orchestrator.py"
+        ]
+      },
+      "note": "docs/evolve/R484_POLICY_A_AND_RESIDUALS.md maps to infra (not evolve); scripts/evolve_gate_orchestrator.py and tests/infra/test_evolve_gate_orchestrator.py map to infra; 14 evolve files."
+    },
+    "m4_owned_paths_excluded": {
+      "touched_modules": [
+        "evolve",
+        "infra"
+      ],
+      "touched_owners": [
+        "@huajinyao"
+      ],
+      "file_counts": {
+        "evolve": 14,
+        "infra": 3,
+        "total": 17
+      },
+      "m4_owned_modules": [
+        "analysis",
+        "ai",
+        "audit"
+      ],
+      "m4_owned_owners": [
+        "@hxw64"
+      ],
+      "m4_owned_paths_excluded": [
+        "pipeline/analyze/",
+        "tests/analysis/",
+        "docs/analysis/",
+        "pipeline/ai/",
+        "prompts/",
+        "tests/ai/",
+        "pipeline/audit/",
+        "docs/audit/",
+        "tests/audit/"
+      ],
+      "other_modules_untouched": [
+        "contract",
+        "fixture",
+        "guest",
+        "verify",
+        "repair",
+        "gui",
+        "jobs"
+      ],
+      "no_canonical_504_change": "pipeline/evolve/ledger_contract.py is not in the 17-file diff; no canonical validator/projection change.",
+      "no_other_changes": [
+        "no #488/#494 edits",
+        "no #501 edits",
+        "no #513 edits in #484",
+        "no #512 docs package changes",
+        "no D1-D12 signing",
+        "no M4/governance/CI/modules.json/CODEOWNERS/workflow changes",
+        "no main changes"
+      ],
+      "d03": "D-03 EXPIRED; not relied on; no Owner/M4 written approval; no merge/approval."
+    },
+    "proof_of_cross_module_necessity": {
+      "method": "Read-only evidence commands; proof copies created only under /tmp/plan18/r50-484-proof from git archive of base a902564e and head da6f5d73; no repository, root deliverable other than assigned files, or GitHub writes.",
+      "copies": {
+        "base": "/tmp/plan18/r50-484-proof/base (git archive a902564e)",
+        "evolve_only": "/tmp/plan18/r50-484-proof/evolve_only (head 17 files then revert docs/evolve/..., scripts/evolve_gate_orchestrator.py, tests/infra/test_evolve_gate_orchestrator.py to base; 14 evolve files remain)",
+        "infra_tests_only": "/tmp/plan18/r50-484-proof/infra_tests_only (base + only new tests/infra/test_evolve_gate_orchestrator.py)",
+        "infra_without_evolve": "/tmp/plan18/r50-484-proof/infra_without_evolve (base + docs/evolve/..., scripts/evolve_gate_orchestrator.py, tests/infra/test_evolve_gate_orchestrator.py; no evolve files)"
+      },
+      "experiments": [
+        {
+          "id": "E0",
+          "name": "baseline old infra tests on base a902564e",
+          "command": "cd /tmp/plan18/r50-484-proof/base && PYTHONDONTWRITEBYTECODE=1 TMPDIR=/tmp/plan18/r50-484-proof/tmp python3 -m pytest tests/infra/test_evolve_gate_orchestrator.py -o addopts='' -q --tb=no -p no:cacheprovider",
+          "result": "63 passed, 1 skipped in 1.37s (rc 0)",
+          "note": "The 1 skipped test is the #501 conditional history_demo recorded-scope test, skipped on base because the installed gate does not enforce recorded scope.",
+          "log": "/tmp/plan18/r50-484-proof/base_old_infra.log",
+          "log_sha256": "90c4a5b6a9de5575007d30f14999d94f1035eae80142cd1b53fb4925b3752d08"
+        },
+        {
+          "id": "E1",
+          "name": "evolve-only 14 files changed; old script, old infra test, old docs at base",
+          "files_applied": "14 evolve files = pipeline/evolve/{critic,evolution_loop,gate,merge,proposer}.py + tests/evolve/9 files; docs/evolve, scripts/evolve_gate_orchestrator.py, tests/infra/test_evolve_gate_orchestrator.py remain base versions",
+          "commands": [
+            "PYTHONDONTWRITEBYTECODE=1 TMPDIR=/tmp/plan18/r50-484-proof/tmp python3 -m pytest tests/evolve -o addopts='' -q --tb=no -p no:cacheprovider",
+            "PYTHONDONTWRITEBYTECODE=1 TMPDIR=/tmp/plan18/r50-484-proof/tmp python3 -m pytest tests/infra/test_evolve_gate_orchestrator.py -o addopts='' -q --tb=short -p no:cacheprovider",
+            "check_modules.py --files <14 evolve files> --labels module:evolve",
+            "check_import_boundaries.py --files <14 evolve files> --labels module:evolve"
+          ],
+          "results": {
+            "tests_evolve": "323 passed in 4.64s (rc 0)",
+            "old_infra_tests": "2 failed, 62 passed in 1.86s (rc 1)",
+            "module_checks_on_14_files": "check_modules RC0 (touched modules: evolve; declared module: evolve); check_import_boundaries RC0 (no cross-module imports); module ownership is not the blocker for this split",
+            "old_script_cli": "base/evolve_only scripts/evolve_gate_orchestrator.py contains 0 occurrences of --critic-record or accepted_gate_requires_production_critic_record (final head contains 4); old CLI lacks Option A critic-required behavior"
+          },
+          "failed_tests": [
+            "tests/infra/test_evolve_gate_orchestrator.py::test_orchestrator_stacks_prior_ledger_and_only_gate_writes_it",
+            "tests/infra/test_evolve_gate_orchestrator.py::test_live_cli_end_to_end_with_verifier_evidence_and_ledger_stack"
+          ],
+          "failure_behaviors": [
+            "test_orchestrator_stacks_prior_ledger_and_only_gate_writes_it: second stacked _run raises EvolveError ('mixed_nonproduction_ledger', 'gate target mixes production/demo/legacy entries') from new gate.py because old orchestrator calls apply_gate without decision/critic; the first gate-only write becomes explicit legacy non-production output and cannot be stacked/mixed; old test expects accepted stacking.",
+            "test_live_cli_end_to_end_with_verifier_evidence_and_ledger_stack: old CLI second call returns exit 2 with reason ('mixed_nonproduction_ledger', 'gate target mixes production/demo/legacy entries'); old test expects returncode 0 and revision 2.",
+            "Old script also still calls orchestrate_gate without critic and has no --critic-record flag or accepted_gate_requires_production_critic_record guard, so Option A live CLI default fail-closed semantics are absent in this split."
+          ],
+          "logs": [
+            "/tmp/plan18/r50-484-proof/evolve_only_evolve.log",
+            "/tmp/plan18/r50-484-proof/evolve_only_old_infra.log"
+          ],
+          "log_sha256": [
+            "4b07d7b7dd43f1d83a396cb06890c17a9d442faeed39bda1841614101ebea92b",
+            "b9fcf757654d7a253b9011386201e720bc7bf2c331023d1b4b0275da00985a90"
+          ],
+          "conclusion": "Evolve-only core PR cannot pass the existing old infra tests and does not implement Option A at the live CLI; infra changes (script and/or tests/infra) are unavoidable for a shippable Option A head."
+        },
+        {
+          "id": "E2",
+          "name": "only new infra tests changed (base a902 + tests/infra/test_evolve_gate_orchestrator.py from head; no production/script changes)",
+          "command": "cd /tmp/plan18/r50-484-proof/infra_tests_only && PYTHONDONTWRITEBYTECODE=1 TMPDIR=/tmp/plan18/r50-484-proof/tmp python3 -m pytest tests/infra/test_evolve_gate_orchestrator.py -o addopts='' -q --tb=line -p no:cacheprovider",
+          "result": "12 failed, 55 passed, 1 skipped in 0.92s (rc 1)",
+          "failed_tests": [
+            "test_accepted_gate_emits_canonical_history_provenance",
+            "test_accepted_gate_provenance_requires_full_canonical_critic_output",
+            "test_accepted_gate_provenance_rejects_malformed_critic_envelope",
+            "test_manifest_binds_raw_input_bytes_and_changes_with_input",
+            "test_default_accepted_without_critic_fails_closed_without_mutation_or_outputs",
+            "test_production_ledger_pending_provenance_bypass_is_removed",
+            "test_cli_accepted_without_critic_fails_closed_without_outputs",
+            "test_canonical_source_binding_tamper_is_rejected",
+            "test_live_cli_requires_verifier_evidence_and_rejects_legacy_mandatory_flags",
+            "test_live_cli_end_to_end_with_verifier_evidence_and_ledger_stack",
+            "test_live_cli_cost_overflow_and_bad_per_class_option_exit_2",
+            "test_live_cli_prereg_binding_and_mismatch"
+          ],
+          "failure_behaviors": [
+            "Production critic canonical provenance/binding tests fail: base gate/critic/orchestrator do not emit the canonical CriticRecord/CriticSourceBindingV1 history provenance or reject missing/malformed/demo/gate-only critic envelopes.",
+            "Default/CLI fail-closed tests fail: base orchestrator accepts gate-only without raising accepted_gate_requires_production_critic_record; base CLI has no --critic-record failure path.",
+            "Pending-provenance bypass test fails: base gate retains the old pending_provenance/legacy path; new required rejection is unimplemented.",
+            "Source-binding tamper, manifest input-binding and live CLI stack/cost/prereg tests fail because production semantics and CLI flags are absent.",
+            "#501 conditional history_demo test is still skipped on base (1 skipped); it does not execute without the new gate semantics."
+          ],
+          "log": "/tmp/plan18/r50-484-proof/infra_tests_only_new_infra.log",
+          "log_sha256": "957e15be9f60f6726658a9f799cb3d79c137f009930e0711c62da7703663dffc",
+          "module_checks": "check_modules/import_boundaries on the single tests/infra file with module:infra both RC0; module ownership is not the blocker; the test job fails 12 tests because production semantics are unimplemented.",
+          "conclusion": "Infra-tests-only changes are not shippable and leave Option A production semantics unimplemented; evolve production changes are required."
+        },
+        {
+          "id": "E3",
+          "name": "infra-only split without evolve (base + docs/evolve + scripts/evolve_gate_orchestrator.py + tests/infra/test_evolve_gate_orchestrator.py)",
+          "command": "cd /tmp/plan18/r50-484-proof/infra_without_evolve && PYTHONDONTWRITEBYTECODE=1 TMPDIR=/tmp/plan18/r50-484-proof/tmp python3 -m pytest tests/infra/test_evolve_gate_orchestrator.py -o addopts='' -q --tb=line -p no:cacheprovider",
+          "result": "27 failed, 40 passed, 1 skipped in 1.39s (rc 1)",
+          "module_checks": "check_modules --files <3 infra files> --labels module:infra RC0; check_import_boundaries --files <3 infra files> --labels module:infra RC0 (script allowed cross-module imports -> evolve); module ownership passes but test job fails 27 tests",
+          "failure_behaviors": [
+            "New orchestrator/CLI calls new gate semantics (decision_builder/canonical binding/legacy/demo/P1) that are absent in base evolve; default accepted fail-closed, pending bypass, canonical tamper, mandatory/gate/CLI tests fail."
+          ],
+          "log": "/tmp/plan18/r50-484-proof/infra_without_evolve_tests.log",
+          "log_sha256": "9fb192595eaf3145c21a9672393a6688706e1c0341303e2a7e141009bde9b3cd",
+          "conclusion": "Infra-only script/tests/docs split without evolve changes is also not shippable; Option A needs both evolve and infra changes."
+        },
+        {
+          "id": "E4",
+          "name": "final exact head da6f5d73 (all 17 files)",
+          "commands": [
+            "PYTHONDONTWRITEBYTECODE=1 TMPDIR=/tmp/r50_tmp python3 -m pytest tests/evolve/test_484_policy_a.py tests/evolve/test_gate.py tests/evolve/test_p1.py tests/evolve/test_scope_fields.py tests/evolve/test_evolution_loop.py tests/infra/test_evolve_gate_orchestrator.py -o addopts='' -q --tb=short -p no:cacheprovider",
+            "PYTHONDONTWRITEBYTECODE=1 TMPDIR=/tmp/r50_tmp python3 -m pytest tests/evolve -o addopts='' -q --tb=short -p no:cacheprovider",
+            "PYTHONDONTWRITEBYTECODE=1 TMPDIR=/tmp/r50_tmp python3 -m pytest tests/infra/test_evolve_gate_orchestrator.py -o addopts='' -q --tb=no -p no:cacheprovider",
+            "PYTHONDONTWRITEBYTECODE=1 TMPDIR=/tmp/r50_tmp python3 -m pytest tests/infra/test_evolve_gate_orchestrator.py -k history_demo -o addopts='' -rs -q -p no:cacheprovider",
+            "PYTHONDONTWRITEBYTECODE=1 TMPDIR=/tmp/r50_tmp python3 -m pytest tests/infra/test_evolve_gate_orchestrator.py::test_history_demo_fails_closed_when_gate_enforces_recorded_scope -o addopts='' -q -p no:cacheprovider"
+          ],
+          "results": {
+            "targeted_6_files": "137 passed in 2.17s (rc 0)",
+            "tests_evolve": "323 passed in 4.51s (rc 0)",
+            "orchestrator_file": "68 passed in 1.71s (rc 0)",
+            "history_demo_subset": "4 passed, 64 deselected in 0.35s (rc 0; 0 skipped)",
+            "conditional_501_node": "1 passed in 0.17s (rc 0; executes, not skipped)"
+          },
+          "logs": [
+            "/tmp/r50_484_targeted.log",
+            "/tmp/r50_484_evolve.log",
+            "/tmp/r50_484_history.log",
+            "/tmp/plan18/r50-484-proof/final_new_infra.log",
+            "/tmp/plan18/r50-484-proof/conditional_501.log"
+          ],
+          "log_sha256": [
+            "7c4c714643e4ff7f6986b1dc71fb70e92409baf532fadcaee0dd36225080c768",
+            "eae1f4a7aebc890af5246b7b29f62d5033c6161bed0a4726e21146c430c56077",
+            "7dd6ba11a0e4ccc2f7f7b9282e21d3f913f47377c0bfc77d5221c4cbac646b59",
+            "69ea5d1e62661718e1b0403ec923ae87dd6b95f72eea957293b631e753b1dc3a",
+            "7fefcaf66f6e7137767bc25d16d128cbf7b8617ad0b6f14fbf9a0b8e7fdd81cd"
+          ],
+          "conclusion": "All Option A/(b)/strict-demo and original-blocker behavior tests pass at exact head; #501 conditional executes/passes; however modules CI still fails because the same head spans evolve+infra and no legal label passes both checks; test CI is red only from the known 25 pre-existing G-4 failures (separate; #513 needed)."
+        }
+      ],
+      "split_scenarios": [
+        {
+          "split": "evolve-only core (14 evolve files)",
+          "module_checks": "pass with module:evolve",
+          "tests": "tests/evolve 323 passed; old tests/infra 2 failed, 62 passed",
+          "shippable": false,
+          "why": "old infra tests fail; old live CLI lacks --critic-record and Option A fail-closed"
+        },
+        {
+          "split": "infra tests-only (1 tests/infra file)",
+          "module_checks": "pass with module:infra",
+          "tests": "12 failed, 55 passed, 1 skipped; #501 conditional skipped",
+          "shippable": false,
+          "why": "production Option A semantics unimplemented"
+        },
+        {
+          "split": "infra script+tests+docs only (3 infra files, no evolve)",
+          "module_checks": "pass with module:infra",
+          "tests": "27 failed, 40 passed, 1 skipped",
+          "shippable": false,
+          "why": "base evolve lacks gate/critic semantics required by new orchestrator/tests"
+        },
+        {
+          "split": "evolve core + new orchestrator script (infra)",
+          "module_checks": "fails: touched modules evolve+infra, no single module label passes both checks",
+          "tests": "would still need new tests/infra test file; old tests/infra fails 2 on evolve-only, and new script semantics require new gate/critic; not independently tested as a separate copy",
+          "shippable": false,
+          "why": "cross-module label failure remains; infra test update still needed"
+        },
+        {
+          "split": "restructure with CI/modules/allowlist change",
+          "module_checks": "would require a separate authorized governance/module-owner/CI change; not made or requested here",
+          "tests": "new head would require fresh CI/M1 review",
+          "shippable": false,
+          "why": "not achievable under current rules without an explicit M1/Owner restructure direction"
+        }
+      ],
+      "label_matrix_commands": [
+        "python3 scripts/check_modules.py --base a902564e6c3d5536437787cb512ba89debed6eac --labels <labels>",
+        "python3 scripts/check_import_boundaries.py --base a902564e6c3d5536437787cb512ba89debed6eac --labels <labels>",
+        "CI modules job uses .github/workflows/ci.yml lines 46-55 with PR base SHA and PR labels joined by comma"
+      ],
+      "label_matrix": [
+        {
+          "labels": "module:evolve",
+          "check_modules": {
+            "rc": 1,
+            "errors": [
+              "outside module evolve: docs/evolve/R484_POLICY_A_AND_RESIDUALS.md -> infra",
+              "outside module evolve: scripts/evolve_gate_orchestrator.py -> infra",
+              "outside module evolve: tests/infra/test_evolve_gate_orchestrator.py -> infra"
+            ]
+          },
+          "import_boundaries": {
+            "rc": 1,
+            "errors": [
+              "outside module evolve: scripts/evolve_gate_orchestrator.py -> infra"
+            ]
+          },
+          "passes_both": false
+        },
+        {
+          "labels": "module:infra",
+          "check_modules": {
+            "rc": 1,
+            "errors": [
+              "outside module infra: 14 evolve files (pipeline/evolve/{critic,evolution_loop,gate,merge,proposer}.py + tests/evolve/9 files)"
+            ]
+          },
+          "import_boundaries": {
+            "rc": 1,
+            "errors": [
+              "outside module infra: pipeline/evolve/critic.py -> evolve",
+              "outside module infra: pipeline/evolve/evolution_loop.py -> evolve",
+              "outside module infra: pipeline/evolve/gate.py -> evolve",
+              "outside module infra: pipeline/evolve/merge.py -> evolve",
+              "outside module infra: pipeline/evolve/proposer.py -> evolve"
+            ]
+          },
+          "passes_both": false
+        },
+        {
+          "labels": "module:integration",
+          "check_modules": {
+            "rc": 0,
+            "note": "integration label bypasses single-module ownership"
+          },
+          "import_boundaries": {
+            "rc": 1,
+            "errors": [
+              "ERROR: module:integration requires the type:test label",
+              "plus every changed path not allowlisted (all 17 files)"
+            ]
+          },
+          "passes_both": false
+        },
+        {
+          "labels": "module:integration,type:test (+ optional priority)",
+          "check_modules": {
+            "rc": 0
+          },
+          "import_boundaries": {
+            "rc": 1,
+            "errors": [
+              "all 17 changed paths are not allowlisted; allowlist is only scripts/ws2d_acceptance.py, tests/ws2d/, docs/e2e/, docs/plan/39-ws2d-acceptance.md (WS2d acceptance harness)"
+            ]
+          },
+          "passes_both": false
+        },
+        {
+          "labels": "module:evolve,type:feat,priority:P1 (live PR #484 labels)",
+          "check_modules": {
+            "rc": 1,
+            "errors": [
+              "same 3 infra files outside module evolve"
+            ]
+          },
+          "import_boundaries": {
+            "rc": 1,
+            "errors": [
+              "outside module evolve: scripts/evolve_gate_orchestrator.py -> infra"
+            ]
+          },
+          "passes_both": false
+        },
+        {
+          "labels": "module:infra,type:feat,priority:P1",
+          "check_modules": {
+            "rc": 1,
+            "errors": [
+              "14 evolve files outside module infra"
+            ]
+          },
+          "import_boundaries": {
+            "rc": 1,
+            "errors": [
+              "5 evolve production files outside module infra"
+            ]
+          },
+          "passes_both": false
+        },
+        {
+          "labels": "type:feat,priority:P1 or empty labels (no module label)",
+          "check_modules": {
+            "rc": 1,
+            "errors": [
+              "exactly one module:<id> label is required; found none"
+            ]
+          },
+          "import_boundaries": {
+            "rc": 1,
+            "errors": [
+              "exactly one module:<id> label is required; found none"
+            ]
+          },
+          "passes_both": false,
+          "note": "CI passes PR labels; labels are type:feat, priority:P1, module:evolve on #484. check_modules without --labels happens to pass ownership but is not the CI call and no-module-label is not a legal PR state."
+        }
+      ],
+      "no_legal_label_combination": "For the exact 17 files, NO legal PR label combination passes both check_modules.py and check_import_boundaries.py under current rules: module:evolve/module:infra fail both; module:integration(+type:test) passes check_modules but fails import-boundary allowlist for all 17 paths (allowlist is WS2d acceptance only); labels without a module label fail 'exactly one module:<id> label required'. CI workflow .github/workflows/ci.yml passes PR labels to both scripts; no CI/modules/allowlist changes are made or requested by this package.",
+      "ci_and_513": {
+        "pr484_head_checks_read_only_api": [
+          [
+            "modules",
+            "completed",
+            "failure"
+          ],
+          [
+            "test",
+            "completed",
+            "failure"
+          ]
+        ],
+        "pr484_reviews": "Only old review 6574610177 CHANGES_REQUESTED at old head bef0658a; no M1/Owner reply since 12:12Z; no review at da6f5d73; no merge/approval.",
+        "test_failure_separate": "Test job failure on da6f5d73 is the known pre-existing G-4 date-boundary set of 25 tests (2027-01-01 clock vs 2026-12-31 fixtures) across jobs/app/infra/contract; same failure set as base/parent; none from #484. Not fixed in #484; no production G-4 change.",
+        "pr513": {
+          "head": "7325b08dca756a674ba3df4a24859e4f968d4835",
+          "title": "test(jobs): make G-4 legacy null-capability tests clock-deterministic",
+          "files": 9,
+          "files_list": [
+            "tests/app/p0_four_surface_support.py",
+            "tests/app/test_p0_four_surface_audit.py",
+            "tests/app/test_unified_workspaces.py",
+            "tests/app/test_verified_outcome_cas_revalidation.py",
+            "tests/contract/test_capability_attestation.py",
+            "tests/infra/test_outcome_v2_binding_audit.py",
+            "tests/jobs/test_jobs_successor_parity.py",
+            "tests/jobs/test_outcome_evidence_cli.py",
+            "tests/jobs/test_outcome_integrity.py"
+          ],
+          "labels": [
+            "type:test"
+          ],
+          "ci_checks_read_only_api": [
+            [
+              "test",
+              "completed",
+              "success"
+            ],
+            [
+              "modules",
+              "completed",
+              "failure"
+            ]
+          ],
+          "modules_failure_reason": "Touches 4 modules (contract, gui, infra, jobs) with only type:test and no module label; check_modules/import_boundaries require exactly one module:<id> label; #513 needs separate module-label/CI disposition (not part of #484 scope).",
+          "needed": "Required to make the known 25 G-4 tests clock-deterministic and allow #484 exact-head test job to be green after #513 lands/rebase; separate from #484 cross-module scope and G-4 production behavior (no production G-4 change in #513; test-only)."
+        },
+        "required_fresh_ci_after_push": "exact-head CI test job must show actual success after #513/G-4 disposition; modules job must have explicit disposition from M1/Owner (one-head waiver or separately authorized label/allowlist change); old CI/review not inherited."
+      },
+      "cross_module_conclusion": "No shippable split under current single-module label and WS2d-only import-allowlist rules: evolve-only fails 2 old infra tests and lacks CLI Option A; infra-tests-only fails 12; infra-only without evolve fails 27; adding script/tests/docs to evolve touches both modules and still requires old infra test updates. The 17-file exact head requires an M1/Owner bounded cross-module scope decision or an explicitly directed restructure with rule/CI disposition. No code/CI/modules/CODEOWNERS change is made or included."
+    },
+    "option_a_confirmation": {
+      "semantics_unchanged": {
+        "delta_0692ad58_to_da6f5d73": "5 files (+68/-26): docs/evolve/R484_POLICY_A_AND_RESIDUALS.md, pipeline/evolve/gate.py, tests/evolve/test_484_policy_a.py, tests/evolve/test_scope_fields.py, tests/infra/test_evolve_gate_orchestrator.py",
+        "production_code_delta": "pipeline/evolve/gate.py changes are formatting-only (string wrap and boolean line wrap); no Option A gate/script/critic semantics changed; no canonical #504/ledger_contract.py change; no main change; no script change in this delta.",
+        "test_delta": "Raw-canonical rejection assertions tightened to exact codes (invalid_gate_ledger for explicit legacy marker with marker detail; missing_decision_or_payload for stripped production) and new test_fresh_historical_demo_with_participation_is_forbidden; no weakening.",
+        "docs_delta": "Follow-up verification notes, formatting note and fresh demo participation regression note added.",
+        "verified_behaviors": [
+          "Option A: orchestrate_gate(critic_record=None) / gate-only accepted fails accepted_gate_requires_production_critic_record before mutation/output; CLI accepted without --critic-record exits 2 with no ledger/gate outputs; accepted production requires real approved CriticRecordV1 with canonical source binding; malformed/gate-only/demo/missing-output critic and source-binding tamper rejected; no canonical #504 change.",
+          "pending_provenance bypass removed: production ledger with accepted entry lacking decision/critic fails legacy_direct_production_mixing_forbidden; no exemption/reclassification; every production revision canonical-validated; markers cannot downgrade production.",
+          "P1 Option (b): no local extension; active/retired participated_cases rejected by canonical/produced boundary; revoked row rejected fail-closed without canonical #504 change; no silent strip; legacy boundary explicit non-production; residual documented.",
+          "Strict demo: exact self-improve-demo closed direct accepted + optional rejected read-only carve-out; raw canonical rejects; production launder/mixed refused; fresh participation/P1/cost/P4 rejected; no active production skill; #501 historical_demo_missing_recorded_scope fail-closed and conditional test executes/passes.",
+          "Original blockers retained: demo isolation, partial-scope fail-closed, explicit legacy-direct read-only marker/canonical rejection, #495 bridge compatibility."
+        ]
+      },
+      "fresh_verification_at_da6f5d73": {
+        "targeted_6_files": "137 passed in 2.17s (rc 0)",
+        "tests_evolve": "323 passed in 4.51s (rc 0)",
+        "orchestrator_file": "68 passed in 1.71s (rc 0; 0 skipped)",
+        "history_demo_subset": "4 passed, 64 deselected in 0.35s (rc 0; 0 skipped)",
+        "conditional_501_node": "1 passed in 0.17s (rc 0; executes, not skipped)",
+        "ruff_check_all_17_py_files": "All checks passed (rc 0); repo-wide ruff check . also rc 0",
+        "ruff_format_check_17_py_files": "FAIL: 5 files would be reformatted, 11 already formatted (critic.py, merge.py, proposer.py, test_merge.py, test_proposer.py); these 5 are not changed by the Option A commits 0692ad58/da6f5d73 and are pre-existing formatting debt from earlier #484 commits/base; CI test job runs ruff check only"
+      },
+      "prior_independent_verification": "ROUND49_EXECUTION_REPORT.md records independent verification logic PASS at da6f5d73 and review request comment 8280737986; fresh commands above reconfirm logic/tests at exact head.",
+      "guard_audit_note": "No standalone guard/Audit verification artifact file was found under /tmp/plan18 or workspace root at write time; this package uses M1_484_DECISION_8275790194.md, ROUND49_EXECUTION_REPORT.md independent-verification record, M1_UPDATE_8275968705.md and fresh local commands listed in proof. If a separate guard/Audit artifact exists outside those paths, it was not used.",
+      "independent_verification_conclusion": "PASS for Option A/(b)/strict demo logic and tests at exact head da6f5d73; formatting-check residual not clean (5 pre-existing files) and disclosed; no merge/approval; old review/CI not inherited."
+    },
+    "decision_request": {
+      "decision_owner": "M1 / Owner (M1 code reviewer and Owner governance; M2 does not self-approve or merge).",
+      "pr": "#484",
+      "exact_head": "da6f5d736717c4cf237ef89b9fcb03b1ef89c97d",
+      "exact_base": "a902564e6c3d5536437787cb512ba89debed6eac",
+      "merge_base": "a902564e6c3d5536437787cb512ba89debed6eac",
+      "file_list": [
+        "docs/evolve/R484_POLICY_A_AND_RESIDUALS.md",
+        "pipeline/evolve/critic.py",
+        "pipeline/evolve/evolution_loop.py",
+        "pipeline/evolve/gate.py",
+        "pipeline/evolve/merge.py",
+        "pipeline/evolve/proposer.py",
+        "scripts/evolve_gate_orchestrator.py",
+        "tests/evolve/test_484_policy_a.py",
+        "tests/evolve/test_critic.py",
+        "tests/evolve/test_evolution_loop.py",
+        "tests/evolve/test_gate.py",
+        "tests/evolve/test_ledger_memory_bridge.py",
+        "tests/evolve/test_merge.py",
+        "tests/evolve/test_p1.py",
+        "tests/evolve/test_proposer.py",
+        "tests/evolve/test_scope_fields.py",
+        "tests/infra/test_evolve_gate_orchestrator.py"
+      ],
+      "file_list_count": 17,
+      "modules": [
+        "evolve",
+        "infra"
+      ],
+      "module_file_counts": {
+        "evolve": 14,
+        "infra": 3
+      },
+      "module_label_current": [
+        "type:feat",
+        "priority:P1",
+        "module:evolve"
+      ],
+      "requested_action": "M1/Owner must record exactly one written option on PR #484 for this exact head/base/file list; no approval or merge is implied by this request.",
+      "test_requirements": {
+        "required_evidence_before_merge": [
+          "targeted 6 files 137 passed at da6f5d73 (fresh exact-head rerun after any push)",
+          "tests/evolve 323 passed; orchestrator file 68 passed; history_demo 4 passed/0 skipped; #501 conditional node executes/passes",
+          "fresh exact-head CI test job green after #513/G-4 disposition (known 25 G-4 failures separate; #513 test-only needed)",
+          "M1 exact-head code review approval at da6f5d73 (or any new head); old review 6574610177 on bef0658a not inherited",
+          "ruff check . passes (currently rc 0); ruff format --check residual 5 pre-existing files disclosed, not claimed clean",
+          "modules check disposition explicitly recorded by M1/Owner as part of the option"
+        ],
+        "known_25_g4": "Known pre-existing 25 G-4 date-boundary failures across app/contract/infra/jobs at 2027-01-01 vs 2026-12-31 fixtures; same on base/parent; none from #484; separate from cross-module scope; #513 (test success/modules failure) is needed to make tests clock-deterministic; no production G-4 changes in #484."
+      },
+      "m4_owned_excluded": [
+        "analysis",
+        "ai",
+        "audit modules @hxw64 and paths pipeline/analyze/, tests/analysis/, docs/analysis/, pipeline/ai/, prompts/, tests/ai/, pipeline/audit/, docs/audit/, tests/audit/",
+        "no D1-D12 signing",
+        "no Owner/M4 approval"
+      ],
+      "conditions_and_limits": [
+        "Scope approval only, not code approval, not merge approval, not V2/Trust Root/Operational/Release/A9/Goal-complete claim.",
+        "Exact head da6f5d73 over base a902564e and exact 17 paths only; any new commit/rebase/push changes head and voids this scope decision; new request and fresh CI/M1 review required.",
+        "Touched modules limited to evolve+infra, owners @huajinyao; M4-owned analysis/ai/audit excluded; no files outside 17 paths; no other modules.",
+        "No canonical #504/ledger_contract.py changes; no #501/#513/#488/#494 edits; no D1-D12 signing; no CI/workflow/modules.json/CODEOWNERS/governance edits by M2.",
+        "No automatic precedent for any other PR/head/file; no implicit cross-module exemption.",
+        "No old review/CI inheritance; #501 remains BLOCKED_ON_484/NOT PASS until #484 merges and clean-main rerun; #494 locked; #488 unrelated; D-03 EXPIRED/no reliance."
+      ],
+      "options": [
+        {
+          "option": "APPROVE_BOUNDED_CROSS_MODULE_SCOPE",
+          "meaning": "M1/Owner approves only the bounded cross-module scope of PR #484 at exact head da6f5d73 over base a902564e for the exact 17-file list and touched modules evolve+infra, so the PR may proceed to M1 exact-head code review and merge process subject to conditions below. It is not code approval, not merge approval, and creates no precedent.",
+          "required_explicit_modules_ci_disposition": "Because no legal label combination passes both modules checks under current rules, this approval must explicitly include one of: (i) a written one-head waiver of the modules CI job failure for PR #484 at da6f5d73 with exact 17-file list and existing labels [type:feat, priority:P1, module:evolve], with no CI/modules/CODEOWNERS change; OR (ii) direction to a separate authorized module-owner/CI change (e.g., bounded allowlist/label handling) that must be approved and applied before modules job can be green; this package makes no such change. Absent explicit (i) or (ii), APPROVE_BOUNDED_CROSS_MODULE_SCOPE is incomplete and the modules failure remains a merge blocker.",
+          "conditions": [
+            "Exact head da6f5d73, base a902564e, 17 paths, modules evolve+infra only; no additional paths/heads.",
+            "M1 exact-head code review approval at da6f5d73; fresh exact-head CI test job green after #513/G-4 disposition; required tests in test_requirements.",
+            "Written modules disposition (i) or (ii) explicitly recorded; test failure #513/G-4 separate and still required; no old review/CI inheritance.",
+            "No code/CI/modules/CODEOWNERS/governance changes by M2; no D1-D12 signing; M4-owned paths excluded; no canonical #504 change; #501/#493/#494/#488/#513 separate; no merge/approval by M2."
+          ]
+        },
+        {
+          "option": "REQUIRE_RESTRUCTURE",
+          "meaning": "M1/Owner declines bounded scope for the exact 17-file head and requires a split/new head. Under current single-module label and WS2d-only import-allowlist rules, the tested splits fail or are incomplete: evolve-only 14 files (old infra 2 failed, CLI lacks Option A --critic-record/fail-closed), infra-tests-only 1 file (12 failed), infra-only script+tests+docs 3 files (27 failed), evolve+script touches both modules and still needs infra test updates. Restructure therefore requires M1/Owner to specify the allowed split/label/allowlist/CI disposition and stacked order; M2 makes no restructure/head change without direction; no approval/merge now.",
+          "conditions": [
+            "Explicit M1/Owner restructure direction naming allowed file subsets, module-label/import-allowlist/CI disposition, and review/CI order; new head must be built/reviewed separately; no #484 approval/merge from this option; #501/#493/#494/#488 remain blocked/locked accordingly."
+          ]
+        },
+        {
+          "option": "BLOCKED_POLICY_DECISION",
+          "meaning": "No bounded-scope approval and no restructure direction recorded. PR #484 remains open, unapproved and blocked on the modules single-label/import-allowlist rule conflict; test job remains red on known 25 G-4 until #513/G-4 disposition; no merge/approval, no fresh CI/M1 approval claim; #501 remains BLOCKED_ON_484/NOT PASS; #494 remains locked; D-03 EXPIRED/no reliance.",
+          "conditions": [
+            "Keep #484 unmerged/unapproved; do not treat old review 6574610177 or old CI as approval/current-head evidence; M1/Owner must later record one of the other options for this exact head or a new head."
+          ]
+        }
+      ],
+      "current_state": "No M1/Owner reply since 12:12Z; only old #484 review 6574610177 CHANGES_REQUESTED at old head bef0658a; no review at da6f5d73; no merge/approval; D-03 EXPIRED; test failure known 25 G-4 separate; modules failure cross-module rule; exact-head CI fresh test+modules still required after any push."
+    },
+    "sources": {
+      "files_read": [
+        "/tmp/plan18/M1_484_DECISION_8275790194.md",
+        "/tmp/plan18/M1_UPDATE_8275968705.md",
+        "/Users/huageorge/Desktop/二进制2/ROUND49_EXECUTION_REPORT.md",
+        "/Users/huageorge/Desktop/二进制2/ROUND49_485_493_RECON.md",
+        "/tmp/plan18/r49-484 (clean worktree at da6f5d73)",
+        "/tmp/plan18/r49-484/modules.json",
+        "/tmp/plan18/r49-484/scripts/check_modules.py",
+        "/tmp/plan18/r49-484/scripts/check_import_boundaries.py",
+        "/tmp/plan18/r49-484/.github/workflows/ci.yml",
+        "/tmp/plan18/r49-484/docs/evolve/R484_POLICY_A_AND_RESIDUALS.md",
+        "/tmp/plan18/r50-484-proof proof logs and /tmp/r50_484_*.log"
+      ],
+      "read_only_github_api": [
+        "GET /repos/leigh.../pulls/484 and /pulls/513 metadata (head/base/labels/state/mergeable);",
+        "GET commits/da6f5d73.../check-runs (modules failure, test failure), commits/7325b08d.../check-runs (test success, modules failure); reviews/484 (only old 6574610177 on bef0658a)",
+        "Note: repository string in actual command was leesirleesirlee-star/Binary_Defect_Repairing_Engine; no writes."
+      ],
+      "guard_audit_verification": "No standalone guard/Audit verification artifact file was found under /tmp/plan18 or workspace root at write time; independent verification is cited from ROUND49_EXECUTION_REPORT.md line 22 (independent verification logic PASS) and reconfirmed by fresh commands in proof. If a separate guard/Audit artifact exists outside these paths, it was not used.",
+      "evidence_hashes": {
+        "m1_484_decision_8275790194": "e06d2d1f4e4f6783047a7832f68935bec18413319683054fc75547085afafb71",
+        "m1_update_8275968705": "1d40083f0f882a2b84cf62cc68e350dab8df5bca434975f292b218671c0a0f62",
+        "round49_execution_report": "21ebb435ca7ce8aed6c843fcefb2e77d8ac26978724373c2785c9f6adf4c394d",
+        "round49_485_493_recon": "4a5c0c5a5107511ec3dcfcd37871ab29467234b6a29f960b7c67cf1d6d1475fd",
+        "pr484_diff_a902_to_da6f5d73": "6a8c75b463d5bd788fee15adaf87912e29e4cb1061391b130c070d130de6cd24",
+        "pr484_17_file_manifest": "5e94cd4c16390aec32e615a0d1bdc1da65331783cd47f072f25810b6e99d79f6",
+        "logs": {
+          "base_old_infra": "90c4a5b6a9de5575007d30f14999d94f1035eae80142cd1b53fb4925b3752d08",
+          "evolve_only_old_infra": "b9fcf757654d7a253b9011386201e720bc7bf2c331023d1b4b0275da00985a90",
+          "evolve_only_evolve": "4b07d7b7dd43f1d83a396cb06890c17a9d442faeed39bda1841614101ebea92b",
+          "infra_tests_only_new_infra": "957e15be9f60f6726658a9f799cb3d79c137f009930e0711c62da7703663dffc",
+          "infra_without_evolve_new_infra": "9fb192595eaf3145c21a9672393a6688706e1c0341303e2a7e141009bde9b3cd",
+          "final_new_infra": "69ea5d1e62661718e1b0403ec923ae87dd6b95f72eea957293b631e753b1dc3a",
+          "targeted_6_files": "7c4c714643e4ff7f6986b1dc71fb70e92409baf532fadcaee0dd36225080c768",
+          "tests_evolve": "eae1f4a7aebc890af5246b7b29f62d5033c6161bed0a4726e21146c430c56077",
+          "history_demo_subset": "7dd6ba11a0e4ccc2f7f7b9282e21d3f913f47377c0bfc77d5221c4cbac646b59",
+          "conditional_501": "7fefcaf66f6e7137767bc25d16d128cbf7b8617ad0b6f14fbf9a0b8e7fdd81cd",
+          "ruff_check": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+          "ruff_format": "a0631b1b9ffaefe92de574df95960f959df5a61d69012f0ef52c61684447d985"
+        }
+      }
+    },
+    "residuals_and_limitations": [
+      "No M1/Owner reply since 12:12Z; no review at da6f5d73; no merge/approval; D-03 EXPIRED and not relied on.",
+      "No standalone guard/Audit verification file found; independent verification uses ROUND49_EXECUTION_REPORT + fresh commands; if a separate guard/Audit artifact exists outside searched paths, it was not used.",
+      "ruff format --check on all 17 files fails on 5 pre-existing files (critic.py, merge.py, proposer.py, test_merge.py, test_proposer.py); ruff check . passes; CI Lint runs ruff check only; not claimed format-clean.",
+      "Coverage/required-for-Option-A classification is M2 semantic assessment for scope decision; all 17 files are in exact head da6f5d73 and requested together; No files cannot be dropped without changing head/review.",
+      "Modules CI disposition must be explicit under APPROVE_BOUNDED_CROSS_MODULE_SCOPE: one-head waiver or separate authorized allowlist/label change; no CI/modules/CODEOWNERS edits made or requested here.",
+      "#513 test success/modules failure: G-4 test maintenance separate; #513 needs its own module-label/CI disposition; #484 test job remains red on known 25 G-4 until #513 lands or equivalent disposition.",
+      "No full non-guest rerun was performed for this evidence package; known 25 G-4 pre-existing per Round-49 and prior logs; targeted/tests/evolve/orchestrator all pass at da6f5d73.",
+      "No D1-D12 signing; M4-owned analysis/ai/audit untouched; no #488/#494 edits; no canonical #504 change; no Operational/V2/Trust Root/Release claim."
+    ]
+  }
+}
