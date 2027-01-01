@@ -1,0 +1,188 @@
+{
+  "schema": "round48-w1-w3-published-package-index-v1",
+  "title": "Round-48 W1-W3 Decision Packages Published Index",
+  "version": "1.1",
+  "date_sgt": "2027-01-01 21:54 SGT",
+  "date_utc": "2027-01-01 13:54 UTC",
+  "baseline_main": "a902564e6c3d5536437787cb512ba89debed6eac",
+  "publication_branch": "docs/round48-decision-packages",
+  "publication_only": true,
+  "no_code": true,
+  "no_merge": true,
+  "no_acceptance": true,
+  "references_issue": 287,
+  "status": "PUBLICATION ONLY — W1 PROPOSED/PENDING M1 formal decision; W2 DECISION PACKAGE ONLY/NO DEVELOPMENT/BLOCKED_EXTERNAL_DEPENDENCY+BLOCKED_AUTHORIZATION; W3 AWAITING_M1_DECISION/none authorized",
+  "package_statuses": {
+    "W1": "PROPOSED / PENDING M1 exact-version formal decision; contract v1.2 candidate; 67/67 scored model-only + registry auxiliary + consistency PASS auxiliary; not accepted/implemented/production validated",
+    "W2": "DECISION PACKAGE ONLY / NO DEVELOPMENT; BLOCKED_EXTERNAL_DEPENDENCY + BLOCKED_AUTHORIZATION; all five gates lack required external resources and/or written authority; M1/Owner/M4/security Q1-Q17; no implementation/gate acceptance",
+    "W3": "AWAITING_M1_DECISION — all R1-R6; none AUTHORIZED; five outcomes per residual; M1 alone decides; no implementation"
+  },
+  "how_m1_requests_decisions": {
+    "W1": "exact-version formal decision record using W1 decision template answering Q1-Q7 with exact SHAs",
+    "W2": "written answers Q1-Q17 + named owners/resources for five external gates; separate future authorization before development",
+    "W3": "one written admission decision per R1-R6 using exactly one of five outcomes; AUTHORIZED_TO_IMPLEMENT binds exact contract SHA/main/files/tests/reviewer/CI/conditions/expiry",
+    "general": "formal written M1 decision in traceable record (e.g., #287 or linked decision file); comments/reactions/CI/selftest/docs/silence not substitutes; no M2 self-approval; no D-03 revival"
+  },
+  "artifacts": [
+    {
+      "group": "W1",
+      "name": "ROUND48_CONTRACT_V12_FREEZE_DECISION_PACKAGE.md",
+      "sha256": "d498e654d89d34372ccb0f8a28176d2cfd0f0494957ddf118a225d55c9013ec4",
+      "bytes": 29277,
+      "original_source_path": "root: ROUND48_CONTRACT_V12_FREEZE_DECISION_PACKAGE.md (identical copy at round-2027-01-01-d/)",
+      "role": "W1 formal freeze decision package (v1.2 PROPOSED; Q1-Q7; decision template)"
+    },
+    {
+      "group": "W1",
+      "name": "contract_v12_freeze_decision_package.json",
+      "sha256": "a5d53228d6e8940c30fea2d87d8e6c582843648c1ae6d1126d6da64758c1a471",
+      "bytes": 28173,
+      "original_source_path": "round-2027-01-01-d/contract_v12_freeze_decision_package.json",
+      "role": "W1 machine manifest/index"
+    },
+    {
+      "group": "W1",
+      "name": "ROUND47_MEMORY_LIFECYCLE_CONTRACT.md",
+      "sha256": "a16cb275ee0fd3eb7af4efafa2f24b654c94f8ae6217e9cb73d5f11fad61ce55",
+      "bytes": 105920,
+      "original_source_path": "root: ROUND47_MEMORY_LIFECYCLE_CONTRACT.md (identical copy at round-2027-01-01-c/)",
+      "role": "Contract v1.2 candidate MD (PROPOSED; not accepted/implemented)"
+    },
+    {
+      "group": "W1",
+      "name": "memory_lifecycle_contract_v1_2.json",
+      "sha256": "3c9a8bcf68bea20f9c8ad4807ddc6e612f5f1ce67c030272fe12d67b4635aa90",
+      "bytes": 183802,
+      "original_source_path": "root: memory_lifecycle_contract_v1_2.json (identical copy at round-2027-01-01-c/)",
+      "role": "Contract v1.2 candidate JSON (PROPOSED)"
+    },
+    {
+      "group": "W1",
+      "name": "contract_model_selftest_v1_2.py.txt",
+      "sha256": "fafb269476abd6e91c1d750c6212675f9b0d60c86aa5ff17ba180e017d89082e",
+      "bytes": 109595,
+      "original_source_path": "root: contract_model_selftest_v1_2.py (identical copy at round-2027-01-01-c/)",
+      "role": "model-only selftest (67/67 scored; registry auxiliary; NOT production validation)",
+      "original_name": "contract_model_selftest_v1_2.py",
+      "publication_note": "byte-identical text-evidence copy renamed .py.txt for docs lint; not the current execution entrypoint; original hash unchanged"
+    },
+    {
+      "group": "W1",
+      "name": "contract_consistency_check_v1_2.py.txt",
+      "sha256": "469bbf720a9898fb3c31a4e1af43a77cce6fa7e43ab928475e25c7f15b8ef186",
+      "bytes": 16453,
+      "original_source_path": "root: contract_consistency_check_v1_2.py (identical copy at round-2027-01-01-c/)",
+      "role": "MD-vs-JSON consistency checker (PASS auxiliary; unscored; NOT production validation)",
+      "original_name": "contract_consistency_check_v1_2.py",
+      "publication_note": "byte-identical text-evidence copy renamed .py.txt for docs lint; not the current execution entrypoint; original hash unchanged"
+    },
+    {
+      "group": "W1",
+      "name": "ROUND47_CONTRACT_ADVERSARIAL_REVIEW.md",
+      "sha256": "7d0ba33700b27c2db6d9e3756baee1a410503d1e260c49edb52ba56fd6a83f57",
+      "bytes": 25084,
+      "original_source_path": "root: ROUND47_CONTRACT_ADVERSARIAL_REVIEW.md (identical copy at round-2027-01-01-c/)",
+      "role": "adversarial review of v1.1/v1.2 candidate (not M1 acceptance)"
+    },
+    {
+      "group": "W1",
+      "name": "ROUND48_CLOSEOUT.md",
+      "sha256": "7e6f35dd24a8440568f437c21fbfebe4253e67cc38590353ee90ca6933872f74",
+      "bytes": 7338,
+      "original_source_path": "root: ROUND48_CLOSEOUT.md (identical copy at round-2027-01-01-d/)",
+      "role": "Round-48 closeout (W1/W2/W3 status: DECISION_PACKAGE_SUBMITTED / WAITING_FOR_AUTHORIZATION)"
+    },
+    {
+      "group": "W2",
+      "name": "ROUND48_EVIDENCE_INTERFACE_DEPENDENCY_DECISION_PACKAGE.md",
+      "sha256": "457c6069772cee96f4716b228df3835fbe57fc0c47956f2290ed3e4ebc3f5447",
+      "bytes": 62350,
+      "original_source_path": "root: ROUND48_EVIDENCE_INTERFACE_DEPENDENCY_DECISION_PACKAGE.md (identical copy at round-2027-01-01-d/)",
+      "role": "W2 evidence-interface dependency/resource decision package (Q1-Q17; no development; BLOCKED_EXTERNAL_DEPENDENCY + BLOCKED_AUTHORIZATION)"
+    },
+    {
+      "group": "W2",
+      "name": "evidence_interface_dependency_decision_package.json",
+      "sha256": "3921b29fb67dc365a97a4a192676e04861114fa3de90dddb64006f12f6c3f82d",
+      "bytes": 73781,
+      "original_source_path": "round-2027-01-01-d/evidence_interface_dependency_decision_package.json",
+      "role": "W2 machine decision package JSON"
+    },
+    {
+      "group": "W2",
+      "name": "ROUND47_PROBE_V3_EVIDENCE_INTERFACE_SPECS.md",
+      "sha256": "015b8e80b7bcdd40afe786dcae6a19a1d199382e946ca98fb900092f7fcb5953",
+      "bytes": 54718,
+      "original_source_path": "root: ROUND47_PROBE_V3_EVIDENCE_INTERFACE_SPECS.md (identical copy at round-2027-01-01-c/)",
+      "role": "W2 input: Probe v3 evidence-interface specs (five gates; no field expansion)"
+    },
+    {
+      "group": "W2",
+      "name": "probe_v3_evidence_interface_specs.json",
+      "sha256": "b6402fc003f91f611f70b0fdcbdef83ed33e3c53e7691b773f202b5cac8dee6a",
+      "bytes": 50221,
+      "original_source_path": "round-2027-01-01-c/probe_v3_evidence_interface_specs.json",
+      "role": "W2 input: machine Probe v3 interface specs"
+    },
+    {
+      "group": "W3",
+      "name": "ROUND48_R1_R6_ADMISSION_DECISION_PACKAGE.md",
+      "sha256": "36fdba4d1cd87051c75c45bdfb309a1484e446c04b6019dbf44548aa73f9f8b9",
+      "bytes": 42384,
+      "original_source_path": "root: ROUND48_R1_R6_ADMISSION_DECISION_PACKAGE.md (identical copy at round-2027-01-01-d/)",
+      "role": "W3 R1-R6 individual admission decision package (AWAITING_M1_DECISION; five outcomes; none authorized)"
+    },
+    {
+      "group": "W3",
+      "name": "r1_r6_admission_decision_package.json",
+      "sha256": "4a6ef09a718228f7d5582468e8ca41c1386ac43b07e6cccd5a50cd6a107dbf18",
+      "bytes": 47304,
+      "original_source_path": "round-2027-01-01-d/r1_r6_admission_decision_package.json",
+      "role": "W3 machine admission decision package JSON"
+    },
+    {
+      "group": "W3",
+      "name": "ROUND47_R1_R6_ADMISSION_CHECKLISTS.md",
+      "sha256": "ca7fd052d3e3d6c11ccc33d7e1d7ced8fe4dfde70d67a46e1168755b90b5774d",
+      "bytes": 34638,
+      "original_source_path": "root: ROUND47_R1_R6_ADMISSION_CHECKLISTS.md (identical copy at round-2027-01-01-c/)",
+      "role": "W3 input: R1-R6 admission checklists (PREPARED/BLOCKED; none READY)"
+    },
+    {
+      "group": "W3",
+      "name": "r1_r6_admission_checklists.json",
+      "sha256": "2dbd5092cb76e742ce23d3e50ab8f087763c337ec28782d0205c842de47ed877",
+      "bytes": 39699,
+      "original_source_path": "round-2027-01-01-c/r1_r6_admission_checklists.json",
+      "role": "W3 input: machine R1-R6 admission checklists (any_ready=false)"
+    }
+  ],
+  "package_files": [
+    {
+      "name": "README.md",
+      "sha256": "81d27eaf8aa018eb13bbe646fca836ba9aae700f17df8fe2c570d6354c4b5784",
+      "role": "index"
+    },
+    {
+      "name": "PACKAGE_INDEX.json",
+      "sha256": "self-excluded: this file; full hash reported in SHA256SUMS and PR body"
+    },
+    {
+      "name": "SHA256SUMS",
+      "sha256": "reported in PR body/final report; checksum file does not include own hash"
+    },
+    {
+      "name": "REVISION_NOTES.md",
+      "sha256": "reported in SHA256SUMS",
+      "role": "publication revision history"
+    }
+  ],
+  "manifest_notes": "v1.1: SHA256SUMS covers README.md, PACKAGE_INDEX.json, REVISION_NOTES.md and all 16 W1/W2/W3 artifacts, generated from copies; two script copies are published as .py.txt with the original .py SHA-256 unchanged; original W1/W2/W3 artifact bytes are untouched; SHA256SUMS and PACKAGE_INDEX self-hashes are reported in PR body/final report.",
+  "nonclaims": [
+    "publication only; docs-only PR; no merge/acceptance/approval/completion",
+    "no code/interface/schema/test/governance change; no D-03 reliance",
+    "W1 W2 W3 statuses as above; no M1 replies; no Owner/M4 written approval; D-03 EXPIRED archived",
+    "no Phase-2/3/4/5 completion, V2 READY, Operational Runner, four-arm, clean Guest PASS, production Trust Root/Release/Verified/Operational/Goal-complete claim"
+  ],
+  "publication_revision": "v1.1 lint-safe publication layout: two script copies renamed to .py.txt (bytes and hashes unchanged); original W1/W2/W3 artifacts unchanged; see REVISION_NOTES.md"
+}

@@ -1,0 +1,6 @@
+# REVISION_NOTES — Round-48 W1–W3 publication (v1.0 → v1.1, lint-safe layout)
+
+- **v1.0:** PR #512 head a0301b91583d00c25e233bc18d59b6d77706ba6e, base a902564e6c3d5536437787cb512ba89debed6eac; SHA256SUMS e05f29e449a1123822fff0ea21846de5567b5956c282488ce273485e479afab8. Copies of contract_model_selftest_v1_2.py and contract_consistency_check_v1_2.py were published with .py extensions under docs/; CI test job failed at Lint because repo-wide ruff check . lints them (441 errors). pytest did not run.
+- **v1.1 (this revision):** only publication layout changed: the two copies are renamed to contract_model_selftest_v1_2.py.txt and contract_consistency_check_v1_2.py.txt; README/PACKAGE_INDEX/SHA256SUMS/REVISION_NOTES updated. Their bytes are unchanged (SHA-256 fafb269476abd6e91c1d750c6212675f9b0d60c86aa5ff17ba180e017d89082e and 469bbf720a9898fb3c31a4e1af43a77cce6fa7e43ab928475e25c7f15b8ef186). No W1/W2/W3 artifact, contract content, decision bytes, code, tests, Ruff config, CI or governance changed.
+- These .py.txt files are text-evidence copies, **not the current execution entrypoint**; to run the original scripts use the original executable paths in the repository root / original round directories. No execution success is inferred from docs copies.
+- M1 decisions remain pending; publication is not acceptance; no merge/approval; D-03 EXPIRED.
