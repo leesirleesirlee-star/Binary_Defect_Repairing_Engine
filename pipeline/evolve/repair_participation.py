@@ -29,8 +29,14 @@ revoked_proof_sha256s=(), now=None, index_path=None) -> dict
      and must be present as an explicit list (an explicit empty list is valid)
      exactly equal to skill_ids; optional
      fingerprint with binary_sha256/contract_sha256 that must match the job;
-     optional ledger_sha256/gate_ledger_sha256. Skills listed while
-     injection_applied is false are treated as unused (never entered prompt).
+     optional ledger_sha256/gate_ledger_sha256. Semantics: injection_applied=true
+     with empty skill_ids/injected_skill_ids (exact empty match) is valid (no
+     skills injected); injection_applied=false with empty skill_ids/
+     injected_skill_ids is valid (nothing injected, nothing unused);
+     injection_applied=false with non-empty skill_ids treats every listed skill
+     as unused (never entered prompt). Missing injected_skill_ids key or any
+     mismatch between injected_skill_ids and skill_ids (including [] vs
+     non-empty, or non-empty vs []) fails invalid_gated_prompt.
    * memory_hints_provenance: snapshot_sha256 (canonical memory snapshot),
      optional skill_library_sha256, optional ledger_sha256/ledger_revision,
      prompt_hint_ids (hints that entered the prompt), optional
@@ -46,14 +52,17 @@ revoked_proof_sha256s=(), now=None, index_path=None) -> dict
    verdicts its canonical stored value is derived as
    "verifier-proof:<proof_sha256>" (logical evidence is identified by the proof
    hash; local/temp path or URL variation cannot split/conflict an event); for
-   non-verified verdicts it is canonical None. Known non-semantic fields
-   verified_at/checked_at/timestamp/created_at (UTC) and path-like
-   proof_path/proof_file/local_path/artifact_path/verification_path/
-   verifier_run_id/host/hostname/cwd/tmp_path (strings) are accepted and
-   excluded from identity/binding/participation IDs. Any unknown verifier field
-   is rejected with invalid_verifier. For verified a non-empty
-   verification_proof_bytes whose SHA-256 equals proof_sha256 is required.
-   Revoked proof hashes (revoked_proof_sha256s or store lifecycle) are rejected.
+   non-verified verdicts it is canonical None. The non-semantic allowlist is
+   EXACT and closed: verified_at, checked_at, timestamp, created_at, proof_path,
+   proof_file, local_path, artifact_path, verification_path, verifier_run_id,
+   host, hostname, cwd, tmp_path. Only these exact names (plus the semantic
+   fields listed above) are accepted; they are excluded from identity/binding/
+   participation IDs. There is no suffix/token heuristic: arbitrary names such
+   as foo_path, random_time, custom_at, evil_host or extra_url are unknown and
+   rejected with invalid_verifier, as is every other field not in the allowlist.
+   For verified a non-empty verification_proof_bytes whose SHA-256 equals
+   proof_sha256 is required. Revoked proof hashes (revoked_proof_sha256s or
+   store lifecycle) are rejected.
 4. plan_application - plan-applied evidence: job_id, request_fingerprint,
    prompt_sha256, case_id, plan_sha256 (64-hex), applied bool,
    applied_skill_ids/applied_hint_ids. case_id and all target IDs are validated
@@ -154,8 +163,10 @@ Binding & success rules:
   supplied provenance (prompt_block hash is recomputed and checked against
   prompt_block_sha256 when present).
 - Idempotent/replay-safe: deterministic participation ids; verifier identity
-  uses only the strict semantic allowlist (verified_at and local/temp path-like
-  fields excluded; verified proof_ref canonicalized to proof hash); an existing
+  uses only the strict semantic allowlist (exact closed non-semantic allowlist
+  verified_at/proof_path/local_path/... excluded; verified proof_ref
+  canonicalized to proof hash; unknown fields including *_path/*_time/*_at/
+  *_host/*_url rejected invalid_verifier); an existing
   canonical record with identical stable evidence/binding is returned as
   replayed=true; conflicting reuse of an id/record hash raises. Replay writes
   no duplicate canonical record, no duplicate projection entry, and never
@@ -536,11 +547,8 @@ def _normalize_gated_prompt(
                 "injected_skill_ids must exactly match skill_ids (including empty lists)",
             )
         if not injection_applied:
-            if not skill_ids:
-                _fail(
-                    "invalid_gated_prompt",
-                    "injection_applied=false requires an empty skill_ids list",
-                )
+            # Injection skipped: any listed skill IDs are unused (never entered);
+            # an empty skill_ids list is valid here (including false+empty exact match).
             unused.update(skill_ids)
             skill_ids = []
         fingerprint = evolve.get("fingerprint")
@@ -735,37 +743,6 @@ def _normalize_plan(plan: Any, job: dict[str, str], prompt_sha: str) -> dict[str
     }
 
 
-def _is_nonsemantic_verifier_field(name: str) -> bool:
-    """Known local/timestamp-ish verifier metadata excluded from identity (never arbitrary)."""
-    lowered = name.lower()
-    if lowered in _VERIFIER_NONSEMANTIC_FIELDS:
-        return True
-    tokens = set(lowered.split("_"))
-    return bool(
-        tokens
-        & {
-            "path",
-            "file",
-            "url",
-            "uri",
-            "cwd",
-            "dir",
-            "directory",
-            "host",
-            "hostname",
-            "workspace",
-            "tmp",
-            "temp",
-            "timestamp",
-            "at",
-            "time",
-        }
-    ) or any(
-        token.endswith(("path", "file", "dir", "url", "uri", "timestamp", "time"))
-        for token in tokens
-    )
-
-
 def _normalize_verifier(
     verifier: Any,
     job: dict[str, str],
@@ -774,24 +751,22 @@ def _normalize_verifier(
     proof_bytes: bytes | None,
     revoked_proof_sha256s: Sequence[str],
 ) -> dict[str, Any]:
-    """Validate verifier evidence with a strict allowlist.
+    """Validate verifier evidence with an exact closed allowlist.
 
     Semantic identity fields: job_id, request_fingerprint, prompt_sha256,
     plan_application_sha256, case_id, verdict, proof_sha256 and logical
-    proof_ref. Timestamps/local-temp paths (verified_at, proof_path, ...) are
-    accepted only from the known non-semantic allowlist and excluded from
-    identity; any unknown caller field is rejected. For verified verdicts the
-    canonical proof_ref is derived from proof_sha256 so path/URL variation
-    cannot split or conflict logical events.
+    proof_ref. Non-semantic fields are accepted only when their exact name is
+    in _VERIFIER_NONSEMANTIC_FIELDS (verified_at, proof_path, local_path, ...)
+    and are excluded from identity. There is no suffix/token heuristic: all
+    other fields, including foo_path/random_time/custom_at/evil_host/extra_url,
+    are rejected with invalid_verifier. For verified verdicts canonical
+    proof_ref is derived from proof_sha256 so path/URL variation cannot split
+    or conflict logical events.
     """
     if not isinstance(verifier, Mapping):
         _fail("invalid_verifier", "verifier must be an object")
     _reject_hidden_truth(verifier, "verifier")
-    unknown_fields = sorted(
-        field
-        for field in set(verifier)
-        if field not in _VERIFIER_ALLOWED_FIELDS and not _is_nonsemantic_verifier_field(str(field))
-    )
+    unknown_fields = sorted(set(verifier) - _VERIFIER_ALLOWED_FIELDS)
     if unknown_fields:
         _fail("invalid_verifier", f"unknown verifier field(s): {unknown_fields}")
     if verifier.get("job_id") != job["job_id"]:

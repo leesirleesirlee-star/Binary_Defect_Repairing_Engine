@@ -1567,6 +1567,110 @@ def test_round49_n4_docs_describe_authority_non_authority_and_allowlist() -> Non
     assert "injected_skill_ids" in doc
     assert "recovery_issues" in doc
     assert "evolve-only" in doc and "memory-only" in doc
+    assert "foo_path" in doc and "exact and closed" in doc.lower()
+    assert "injection_applied=false with empty skill_ids" in doc
+
+
+def test_round49_b3_exact_allowlist_rejects_unknown_suffix_fields(tmp_path: Path) -> None:
+    store, report = _setup(tmp_path)
+    index = _index_path(tmp_path)
+    first = _persist(store, report, index_path=index, now=NOW)
+    binding_dir = Path(store.root) / rp.BINDING_DIR_NAME
+    binding_before = sorted(path.name for path in binding_dir.glob("job-*.json"))
+    canonical_before = len(
+        [x for x in store.read_index() if x.get("record_type") == "participation"]
+    )
+    assert canonical_before == 2
+    for field in ("foo_path", "random_time", "custom_at", "evil_host", "extra_url"):
+        with pytest.raises(rp.RepairParticipationError) as exc:
+            _persist(store, report, verifier=_verifier(**{field: "x"}), now=NOW2, index_path=index)
+        assert exc.value.code == "invalid_verifier", field
+        assert (
+            len([x for x in store.read_index() if x.get("record_type") == "participation"])
+            == canonical_before
+        )
+        assert len(index.read_text().splitlines()) == 2
+        assert sorted(path.name for path in binding_dir.glob("job-*.json")) == binding_before
+    # Explicitly allowlisted local/timestamp metadata stays excluded from identity.
+    replay = _persist(
+        store,
+        report,
+        verifier=_verifier(
+            verified_at=NOW2,
+            checked_at=NOW2,
+            proof_path="/tmp/local-run/proof.bin",
+            local_path="/tmp/local-run",
+            cwd="/tmp/local-run",
+            host="local-host",
+        ),
+        now=NOW2,
+        index_path=index,
+    )
+    assert replay["replayed"] is True
+    assert replay["binding_sha256"] == first["binding_sha256"]
+    assert len([x for x in store.read_index() if x.get("record_type") == "participation"]) == 2
+    assert len(index.read_text().splitlines()) == 2
+    # Real semantic identity change (case_id) is a distinct logical event.
+    alt_plan = _plan(case_id="case-eval-2")
+    alt_verifier = _verifier(case_id="case-eval-2")
+    alt = _persist(store, report, plan=alt_plan, verifier=alt_verifier, now=NOW2, index_path=index)
+    assert alt["replayed"] is False
+    assert alt["binding_sha256"] != first["binding_sha256"]
+    assert len([x for x in store.read_index() if x.get("record_type") == "participation"]) == 4
+    assert len(index.read_text().splitlines()) == 4
+    assert alt["binding"]["case_id"] == "case-eval-2"
+    assert {record["participation_id"] for record in alt["records"]} != {
+        record["participation_id"] for record in first["records"]
+    }
+
+
+def test_round49_n1_injection_empty_exact_match_semantics(tmp_path: Path) -> None:
+    # injection_applied=false + explicit empty exact-match lists is valid (nothing injected/unused).
+    store, report = _setup(tmp_path / "false-empty")
+    gated = _gated(report)
+    evolve = gated["evolve_injection_provenance"]
+    evolve["injection_applied"] = False
+    evolve["skill_ids"] = []
+    evolve["injected_skill_ids"] = []
+    plan = _plan(applied_skill_ids=[], applied_hint_ids=["ep-a"])
+    result = _persist(store, report, gated=gated, plan=plan, now=NOW)
+    assert result["unused_target_ids"] == []
+    assert [record["target_kind"] for record in result["records"]] == ["episode"]
+    assert result["claims"]["participation_recorded"] is True
+    # injection_applied=true + explicit empty exact-match lists is valid (no skills injected).
+    store2, report2 = _setup(tmp_path / "true-empty")
+    gated2 = _gated(report2)
+    evolve2 = gated2["evolve_injection_provenance"]
+    evolve2["injection_applied"] = True
+    evolve2["skill_ids"] = []
+    evolve2["injected_skill_ids"] = []
+    result2 = _persist(
+        store2,
+        report2,
+        gated=gated2,
+        plan=_plan(applied_skill_ids=[], applied_hint_ids=["ep-a"]),
+        now=NOW,
+    )
+    assert result2["unused_target_ids"] == []
+    assert [record["target_kind"] for record in result2["records"]] == ["episode"]
+    # Missing key fails closed before WAL/canonical writes.
+    store3, report3 = _setup(tmp_path / "missing-key")
+    gated3 = _gated(report3)
+    gated3["evolve_injection_provenance"].pop("injected_skill_ids")
+    with pytest.raises(rp.RepairParticipationError) as exc3:
+        _persist(store3, report3, gated=gated3, now=NOW)
+    assert exc3.value.code in ("invalid_gated_prompt", "invalid_binding")
+    assert not (Path(store3.root) / rp.BINDING_DIR_NAME).exists()
+    assert not [x for x in store3.read_index() if x.get("record_type") == "participation"]
+    # Non-empty vs empty mismatch fails closed before WAL/canonical writes.
+    store4, report4 = _setup(tmp_path / "mismatch")
+    gated4 = _gated(report4)
+    gated4["evolve_injection_provenance"]["injected_skill_ids"] = []
+    with pytest.raises(rp.RepairParticipationError) as exc4:
+        _persist(store4, report4, gated=gated4, now=NOW)
+    assert exc4.value.code in ("invalid_gated_prompt", "invalid_binding")
+    assert not (Path(store4.root) / rp.BINDING_DIR_NAME).exists()
+    assert not [x for x in store4.read_index() if x.get("record_type") == "participation"]
 
 
 def test_round49_n6_dead_helpers_removed() -> None:
